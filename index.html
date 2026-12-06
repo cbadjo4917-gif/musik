@@ -240,6 +240,15 @@
   .tick-in.still { padding-left: 0; animation: none; width: 100%; text-align: center; font-size: clamp(17px, 5.2vw, 22px); }
   .tick-in i { font-style: normal; color: #fcd34d; margin: 0 14px; }
   @keyframes tick { to { transform: translateX(-100%); } }
+  #fback { position: fixed; left: calc(env(safe-area-inset-left) + 14px); bottom: calc(env(safe-area-inset-bottom) + 14px); width: 84px; height: 84px; border-radius: 50%;
+    background: #333; z-index: 20; display: none; align-items: center; justify-content: center; box-shadow: 0 6px 18px rgba(0,0,0,.45); transition: opacity .35s; animation: fbpulse 1.8s ease-in-out infinite; }
+  #fback.on { display: flex; } #fback.scrolling { opacity: .55; }
+  #fback svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+  #fback .ring { transform: rotate(-90deg); transform-origin: 50% 50%; transition: stroke-dashoffset .15s linear; }
+  #fback .arrow { animation: fbnudge 1.8s ease-in-out infinite; }
+  @keyframes fbpulse { 0%, 100% { box-shadow: 0 6px 18px rgba(0,0,0,.45), 0 0 0 0 rgba(255,212,0,.7); } 50% { box-shadow: 0 6px 18px rgba(0,0,0,.45), 0 0 0 12px rgba(255,212,0,0); } }
+  @keyframes fbnudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-4px); } }
+  .fbhide { display: none !important; } body.hasfb { padding-bottom: calc(env(safe-area-inset-bottom) + 116px); }
   .c10 { background: #15803d; } .c11 { background: #0e7490; } .c12 { background: #334155; }
   .ht.clock { grid-column: span 2; flex-direction: row; gap: 14px; font-size: 24px; min-height: 0; white-space: nowrap; }
   .ht.clock span { margin: 0; font-size: 34px; } .ht.clock b { font-size: 30px; }
@@ -264,6 +273,10 @@
 </head>
 <body>
 
+<div id="fback" data-act="fback" aria-label="Zurück" role="button"><svg viewBox="0 0 84 84" aria-hidden="true">
+  <circle cx="42" cy="42" r="37" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="6"/>
+  <circle class="ring" id="fbRing" cx="42" cy="42" r="37" fill="none" stroke="#ffd400" stroke-width="6" stroke-linecap="round" stroke-dasharray="232.5" stroke-dashoffset="232.5"/>
+  <g class="arrow"><path d="M50 26L32 42l18 16" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></g></svg></div>
 <!-- ========== START ========== -->
 <section id="home" class="screen active">
   <div class="hdate" data-act="sayToday"><span id="hdDate"></span><b id="hdTime"></b></div>
@@ -523,7 +536,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "39";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "40";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -695,6 +708,7 @@ function show(id) {
   if (id === "tv") tvNowLine();
   if (id === "chat" && chatWith) loadPostData().then(renderChat);
   if (id === "chat") { $("toBack").setAttribute("data-a", "chat"); $("sentBack").setAttribute("data-a", "chat"); $("sentBack").textContent = "← Zurück zur Unterhaltung"; }
+  setTimeout(fbSetup, 0);
   if (id === "anrufen") buildCallList();
   if (id === "lex") buildLexChips();
   if (id !== "lexart") { try { speechSynthesis.cancel(); } catch (e) {} }
@@ -1143,7 +1157,7 @@ function supaStamp(iso) { var d = new Date(iso), p = function (n) { return ("0" 
 function supaRows(filter) {
   return fetch(SUPA_URL + "/rest/v1/antworten?select=*&order=created_at.asc" + (filter || ""), { headers: { apikey: SUPA_KEY } })
     .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-    .then(function (rows) { return rows.map(function (x) {
+    .then(function (rows) { return rows.filter(function (x) { return !/^_/.test(x.an || ""); }).map(function (x) {
       return { from: "mutti", to: x.an, type: x.foto ? "foto" : "text", text: x.text || "", foto: x.foto || "", re: x.re || "",
         name: supaStamp(x.created_at) + " supa-" + x.id, file: { name: supaStamp(x.created_at) + " supa-" + x.id } }; }); })
     .catch(function () { return []; });
@@ -1711,6 +1725,27 @@ function lexSearch(s) {
   }).catch(function () { $("lexHits").innerHTML = '<div class="msg">Das Lexikon ist gerade nicht erreichbar.</div>'; });
 }
 ACT.lexPick = function (t) { lexFrom = "lexlist"; lexOpen(t, false); };
+
+/* ---------- Runder Zurück-Knopf: immer sichtbar, zeigt am Ring, wie weit gescrollt ist ---------- */
+var fbTarget = null, fbTimer = 0;
+function fbSetup() {
+  var sc = document.querySelector(".screen.active"), t = null;
+  if (sc && sc.id !== "home" && sc.id !== "kbs") {   // bei der Tastatur würde der Knopf Tasten verdecken
+    var first = sc.firstElementChild;
+    if (first && /\bback\b/.test(first.className) && first.getAttribute("data-act")) t = first;
+    else t = sc.querySelector(".cback[data-act], .kbtop .b[data-act='kbBack']");
+  }
+  var old = document.querySelectorAll(".fbhide"); for (var i = 0; i < old.length; i++) old[i].classList.remove("fbhide");
+  fbTarget = t; $("fback").classList.toggle("on", !!t); document.body.classList.toggle("hasfb", !!t);
+  if (t) { t.classList.add("fbhide");
+    var last = sc.lastElementChild;   // der doppelte Zurück-Knopf am Seitenende wird nicht mehr gebraucht
+    if (last && last !== t && /\bback\b/.test(last.className) && last.getAttribute("data-act") === t.getAttribute("data-act") && last.getAttribute("data-a") === t.getAttribute("data-a")) last.classList.add("fbhide"); }
+  fbRing();
+}
+function fbRing() { var max = document.documentElement.scrollHeight - window.innerHeight, p = max > 20 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+  $("fbRing").style.strokeDashoffset = (232.5 * (1 - p)).toFixed(1); }
+window.addEventListener("scroll", function () { fbRing(); $("fback").classList.add("scrolling"); clearTimeout(fbTimer); fbTimer = setTimeout(function () { $("fback").classList.remove("scrolling"); }, 500); }, { passive: true });
+ACT.fback = function () { if (!fbTarget) return; var f = ACT[fbTarget.getAttribute("data-act")]; if (f) f(fbTarget.getAttribute("data-a"), fbTarget.getAttribute("data-b")); };
 
 /* ---------- Fernsteuerung und Ansicht aus dem Cockpit ---------- */
 var VORSCHAU = /[?&]vorschau=1/.test(location.search) || window.parent !== window;   // im Cockpit eingebettet = immer Vorschau
