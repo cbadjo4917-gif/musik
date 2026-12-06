@@ -487,7 +487,7 @@ function copy(text, btn) {
   if (navigator.clipboard) navigator.clipboard.writeText(text).then(done); else { prompt("Kopieren:", text); }
 }
 /* ---------- Muttis Gerät: mitsteuern und Ansicht ---------- */
-var GO_NAMES = { home: "Start", ki: "Künstliche Intelligenz", post: "Post", musik: "Musik", tv: "Fernsehen", hoeren: "Gedichte", spiele: "Spiele", lex: "Lexikon", anrufen: "Anrufen", advent: "Adventskalender", geld: "Konto", heute: "Heute" };
+var GO_NAMES = { home: "Start", ki: "Künstliche Intelligenz", erinn: "Erinnerungen", erinnart: "Erinnerung", post: "Post", musik: "Musik", tv: "Fernsehen", hoeren: "Gedichte", spiele: "Spiele", lex: "Lexikon", anrufen: "Anrufen", advent: "Adventskalender", geld: "Konto", heute: "Heute" };
 var TILES = [["ki", "Künstliche Intelligenz"], ["anrufen", "Anrufen"], ["melden", "Bitte melden"], ["geld", "Konto"], ["post", "Post"], ["musik", "Musik"], ["tv", "Fernsehen & Filme"], ["hoeren", "Gedichte & Geschichten"], ["spiele", "Spiele"], ["advent", "Adventskalender"], ["lex", "Lexikon"]];
 var ansicht = { aus: [], gross: false, hinweis: "" }, mit = true, lastGo = "", steuerReady = false;
 function supaAdd(row) { return fetch(SUPA_URL + "/rest/v1/antworten", { method: "POST", headers: { apikey: SUPA_KEY, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify(row) })
@@ -534,7 +534,7 @@ function saveAnsicht() {
   supaAdd({ an: "_ansicht", text: JSON.stringify(ansicht) }).then(function () { st("aStatus", "Übernommen ✓ Kommt in wenigen Sekunden an.", true); }).catch(function (e) { st("aStatus", e.message, false); });
 }
 /* Rückmeldung von Muttis Geräten */
-var STATUS_NAMEN = { home: "Startseite", ki: "Künstliche Intelligenz", post: "Post", chat: "Unterhaltung", musik: "Musik", watch: "Video", tv: "Fernsehen", tvwatch: "Fernsehen (läuft)", hoeren: "Gedichte", gedicht: "Gedicht", wslist: "Gedichte-Liste", lvlist: "Hörbücher", lvplay: "Hörbuch (läuft)", spiele: "Spiele", lex: "Lexikon", lexlist: "Lexikon", lexart: "Lexikon-Artikel", anrufen: "Anrufen", advent: "Adventskalender", geld: "Konto", heute: "Heute", kbs: "Tastatur", results: "Suchergebnisse", setup: "Einrichtung" };
+var STATUS_NAMEN = { home: "Startseite", ki: "Künstliche Intelligenz", erinn: "Erinnerungen", erinnart: "Erinnerung", post: "Post", chat: "Unterhaltung", musik: "Musik", watch: "Video", tv: "Fernsehen", tvwatch: "Fernsehen (läuft)", hoeren: "Gedichte", gedicht: "Gedicht", wslist: "Gedichte-Liste", lvlist: "Hörbücher", lvplay: "Hörbuch (läuft)", spiele: "Spiele", lex: "Lexikon", lexlist: "Lexikon", lexart: "Lexikon-Artikel", anrufen: "Anrufen", advent: "Adventskalender", geld: "Konto", heute: "Heute", kbs: "Tastatur", results: "Suchergebnisse", setup: "Einrichtung" };
 function vorWann(ms) { var m = Math.round(ms / 60000); return m < 1 ? "gerade eben" : m < 60 ? "vor " + m + " Min." : m < 1440 ? "vor " + Math.round(m / 60) + " Std." : "vor " + Math.round(m / 1440) + " Tagen"; }
 function ladeGeraete() {
   fetch(SUPA_URL + "/rest/v1/antworten?select=text,created_at&an=eq._status&order=id.desc&limit=40", { headers: { apikey: SUPA_KEY } })

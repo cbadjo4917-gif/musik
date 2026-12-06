@@ -31,9 +31,22 @@
   sec.innerHTML = '<div class="big back" data-act="kiZurueck">← Zurück zum Start</div><h1 style="text-align:center">Künstliche Intelligenz</h1>' +
     '<div id="kiOrb" data-act="kiStart" class="kiorb start"><canvas class="kiswarm" width="600" height="600"></canvas></div><div class="kistat" id="kiStat">Zum Sprechen auf den Kreis tippen</div>' +
     '<div class="kitxt du" id="kiDu" style="display:none"><b>Sie</b><span></span></div><div class="kitxt" id="kiSie" style="display:none"><b>Antwort</b><span></span></div>' +
+    '<div id="kiRec" style="display:none;text-align:center;font-size:22px;font-weight:900;color:#b91c1c;margin:-4px 0 10px">● Ihre Stimme wird aufgenommen</div>' +
+    '<div class="big" data-act="go" data-a="erinn" style="background:#5b21b6">Meine Erinnerungen</div>' +
     '<div class="big" data-act="kiAus" id="kiStopBtn" style="background:#b22222;display:none">Künstliche Intelligenz ausschalten</div>' +
     '<div class="hint" style="font-size:19px">Sie können einfach fragen, zum Beispiel:<br>„Spiel mir Heintje.“ · „Lies mir ein Gedicht von Rilke vor.“ · „Schreib Jo, dass ich mich gefreut habe.“ · „Ruf Jo an.“</div>';
   var home = document.getElementById("home"); home.parentNode.insertBefore(sec, home.nextSibling);
+  var sec2 = document.createElement("section"); sec2.id = "erinn"; sec2.className = "screen";
+  sec2.innerHTML = '<div class="big back" data-act="go" data-a="ki">← Zurück</div><h1>Meine Erinnerungen</h1><div id="erListe"></div>' +
+    '<h2 style="margin-top:24px">Das hat sich die KI gemerkt</h2><div id="erFakten"></div>' +
+    '<div class="hint" style="font-size:17px">Alles bleibt nur auf diesem Gerät gespeichert.</div><div class="big back" data-act="go" data-a="home">← Zurück zum Start</div>';
+  home.parentNode.insertBefore(sec2, sec.nextSibling);
+  var sec3 = document.createElement("section"); sec3.id = "erinnart"; sec3.className = "screen";
+  sec3.innerHTML = '<div class="big back" data-act="go" data-a="erinn">← Zurück</div><div class="lextitle" id="erTitel"></div><div class="lexsrc" id="erDatum" style="text-align:left"></div>' +
+    '<div class="big green" data-act="erPlay" id="erPlay">▶ Meine Stimme anhören</div><div class="lextext" id="erText"></div>' +
+    '<div class="big" data-act="erVorlesen" style="background:#6b3fa0">Vorlesen</div><div class="big grey" data-act="erLoeschen" id="erDel">Diese Erinnerung löschen</div>';
+  home.parentNode.insertBefore(sec3, sec2.nextSibling);
+  if (typeof GO_OK !== "undefined") GO_OK.push("erinn");
   // Kachel oben, über die ganze Breite
   var grid = home.querySelector(".hgrid"), tile = document.createElement("div");
   tile.className = "ht wide c13"; tile.setAttribute("data-act", "go"); tile.setAttribute("data-a", "ki");
@@ -138,6 +151,34 @@
 
   /* ---------- Was die KI in der App tun darf ---------- */
   var S = "STRING";
+  /* ---------- Gedächtnis und Erinnerungen: nur auf diesem Gerät (IndexedDB) ---------- */
+  var mem = { fakten: [], erinn: [] }, dbP = null;
+  function db() { if (dbP) return dbP; dbP = new Promise(function (ok, no) { try { var q = indexedDB.open("nahbei-ki", 1);
+      q.onupgradeneeded = function () { var d = q.result; d.createObjectStore("fakten", { keyPath: "id" }); d.createObjectStore("erinn", { keyPath: "id" }); d.createObjectStore("audio", { keyPath: "id" }); };
+      q.onsuccess = function () { ok(q.result); }; q.onerror = function () { no(q.error); }; } catch (e) { no(e); } }); return dbP; }
+  function dbDo(store, mode, fn) { return db().then(function (d) { return new Promise(function (ok, no) { var tx = d.transaction(store, mode), st = tx.objectStore(store), res = fn(st);
+    tx.oncomplete = function () { ok(res && res.result !== undefined ? res.result : res); }; tx.onerror = function () { no(tx.error); }; }); }); }
+  function dbAll(store) { return dbDo(store, "readonly", function (st) { return st.getAll(); }); }
+  function memLaden() { return Promise.all([dbAll("fakten"), dbAll("erinn")]).then(function (r) { mem.fakten = r[0] || []; mem.erinn = (r[1] || []).sort(function (a, b) { return b.d - a.d; }); }).catch(function () {}); }
+  memLaden();
+  function neuId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function datumTxt(ms) { return new Date(ms).toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" }); }
+  // Aufnahme ihrer Stimme: nur die Mikrofon-Stücke, die auch an die KI gehen (also nicht, während die KI spricht)
+  var aufn = null;   // { start, teile: [Int16Array] }
+  function wav(teile) { var n = 0; teile.forEach(function (t) { n += t.length; }); var b = new ArrayBuffer(44 + n * 2), v = new DataView(b);
+    var w = function (o, s) { for (var i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    w(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); w(8, "WAVE"); w(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, 16000, true); v.setUint32(28, 32000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, n * 2, true);
+    var o = 44; teile.forEach(function (t) { for (var i = 0; i < t.length; i++, o += 2) v.setInt16(o, t[i], true); }); return b; }
+  function gedaechtnisText() {
+    var t = "";
+    if (mem.fakten.length) t += "Was du dir über sie gemerkt hast (sie hat zugestimmt): " + mem.fakten.slice(-50).map(function (f) { return f.t; }).join("; ") + ". ";
+    if (mem.erinn.length) t += "Erinnerungen, die ihr schon festgehalten habt: " + mem.erinn.slice(0, 15).map(function (e) { return "„" + e.titel + "“ (" + datumTxt(e.d) + "): " + (e.text || "").slice(0, 160); }).join(" | ") + ". ";
+    var l = null; try { l = JSON.parse(ls("kiLetztes", "null")); } catch (e) {}
+    if (l && l.v && l.v.length && !verlauf.length) t += "Euer letztes Gespräch war am " + datumTxt(l.d) + ": " + l.v.join(" | ") + ". Du kannst später daran anknüpfen, wenn es passt. ";
+    return t;
+  }
+
   var FUNKTIONEN = [
     { name: "musik_abspielen", description: "Spielt ein bestimmtes Lied, einen Interpreten oder eine Musikrichtung auf YouTube ab. NUR aufrufen, wenn sie selbst gesagt hat, WAS sie hören möchte. Sagt sie nur 'Musik' oder 'spiel was', erst fragen und auf ihre Antwort warten. Nie selbst etwas aussuchen.", parameters: { type: "OBJECT", properties: { suche: { type: S, description: "Suchbegriff, z. B. Interpret und Titel" } }, required: ["suche"] } },
     { name: "gedicht_oeffnen", description: "Öffnet ein Gedicht, ein Märchen oder eine Geschichte aus der freien Bibliothek (Wikisource) und liest es auf Wunsch vor.", parameters: { type: "OBJECT", properties: { titel: { type: S, description: "Titel, falls bekannt" }, autor: { type: S, description: "Dichter, falls genannt" }, vorlesen: { type: "BOOLEAN" } } } },
@@ -145,6 +186,11 @@
     { name: "nachricht_vorbereiten", description: "Bereitet eine Nachricht an ein Familienmitglied vor. Sie wird NICHT sofort gesendet: Auf dem Bildschirm erscheint sie zum Prüfen, sie tippt selbst auf Senden.", parameters: { type: "OBJECT", properties: { person: { type: S, description: "Name aus der Familienliste" }, text: { type: S, description: "Nachricht in ihren Worten, kurz" } }, required: ["person", "text"] } },
     { name: "anrufen", description: "Startet einen Anruf bei einem Familienmitglied. Das Gerät fragt danach noch einmal nach.", parameters: { type: "OBJECT", properties: { person: { type: S } }, required: ["person"] } },
     { name: "bitte_melden", description: "Schickt der Familie die Bitte, sich zu melden. Nutzen, wenn sie sagt, dass es ihr nicht gut geht, sie gestürzt ist, Hilfe braucht oder jemanden sprechen möchte.", parameters: { type: "OBJECT", properties: { grund: { type: S } } } },
+    { name: "merken", description: "Merkt sich dauerhaft etwas Persönliches über sie, z. B. Lieblingslied, Herkunft, Namen von Freundinnen, Vorlieben. Nur aufrufen, wenn sie es möchte oder auf deine Frage 'Darf ich mir das merken?' ja gesagt hat.", parameters: { type: "OBJECT", properties: { fakt: { type: S, description: "kurzer Satz, z. B. 'Ist in Altona aufgewachsen'" } }, required: ["fakt"] } },
+    { name: "vergessen", description: "Löscht Gemerktes, wenn sie das möchte.", parameters: { type: "OBJECT", properties: { stichwort: { type: S } }, required: ["stichwort"] } },
+    { name: "aufnahme_starten", description: "Startet die Aufnahme ihrer Stimme für eine Erinnerung. Nur nach ihrem Ja auf die Frage, ob du ihre Erzählung aufnehmen darfst.", parameters: { type: "OBJECT", properties: {} } },
+    { name: "erinnerung_festhalten", description: "Speichert eine Erinnerung, die sie erzählt hat, mit Titel und dem Inhalt in ihren Worten (Ich-Form). War eine Aufnahme gestartet, wird ihre Stimme mitgespeichert. Nur auf ihren Wunsch.", parameters: { type: "OBJECT", properties: { titel: { type: S }, text: { type: S, description: "ihre Geschichte in Ich-Form, ausführlich, mit Namen, Orten und Jahreszahlen, die sie genannt hat" } }, required: ["titel", "text"] } },
+    { name: "erinnerungen_zeigen", description: "Öffnet ihre festgehaltenen Erinnerungen, auf Wunsch eine bestimmte zum Anhören.", parameters: { type: "OBJECT", properties: { stichwort: { type: S } } } },
     { name: "app_oeffnen", description: "Öffnet einen Bereich der App.", parameters: { type: "OBJECT", properties: { bereich: { type: S, enum: ["start", "post", "musik", "fernsehen", "gedichte", "spiele", "lexikon", "anrufen", "adventskalender"] } }, required: ["bereich"] } }
   ];
   function finde(name) {
@@ -199,6 +245,30 @@
         return Promise.all(ids.map(function (i) { return fetch(SUPA_URL + "/rest/v1/antworten", { method: "POST", headers: { apikey: SUPA_KEY, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify({ an: i, text: txt }) }); }))
           .then(function () { return { ok: true, hinweis: "Die Familie hat Bescheid bekommen." }; }, function () { return { ok: false, fehler: "Senden ging nicht." }; });
       }
+      if (f.name === "merken") {
+        var ft = (a.fakt || "").trim(); if (!ft) return { ok: false };
+        var doppelt = mem.fakten.some(function (x) { return x.t.toLowerCase() === ft.toLowerCase(); }); if (doppelt) return { ok: true, hinweis: "Wusste ich schon." };
+        var e1 = { id: neuId(), t: ft, d: Date.now() }; mem.fakten.push(e1); return dbDo("fakten", "readwrite", function (st) { st.put(e1); }).then(function () { return { ok: true }; }, function () { return { ok: false, fehler: "Speichern ging nicht." }; });
+      }
+      if (f.name === "vergessen") {
+        var sw = (a.stichwort || "").toLowerCase(), weg = mem.fakten.filter(function (x) { return x.t.toLowerCase().indexOf(sw) > -1; });
+        mem.fakten = mem.fakten.filter(function (x) { return weg.indexOf(x) < 0; });
+        return dbDo("fakten", "readwrite", function (st) { weg.forEach(function (x) { st["delete"](x.id); }); }).then(function () { return { ok: true, geloescht: weg.map(function (x) { return x.t; }) }; });
+      }
+      if (f.name === "aufnahme_starten") { aufn = { start: Date.now(), teile: [] }; status("Ich höre zu und nehme auf …", "hoert"); $("kiRec").style.display = ""; return { ok: true, hinweis: "Aufnahme läuft. Bitte sie zu erzählen und unterbrich sie nicht, nur kurze Ermutigungen." }; }
+      if (f.name === "erinnerung_festhalten") {
+        var e2 = { id: neuId(), titel: (a.titel || "Erinnerung").slice(0, 80), text: a.text || "", d: Date.now(), ton: false }, teile = aufn ? aufn.teile : null; aufn = null; $("kiRec").style.display = "none";
+        var sek = 0; if (teile) teile.forEach(function (t) { sek += t.length / 16000; });
+        var schritte = [dbDo("erinn", "readwrite", function (st) { e2.ton = sek > 3; st.put(e2); })];
+        if (sek > 3) schritte.push(dbDo("audio", "readwrite", function (st) { st.put({ id: e2.id, wav: wav(teile) }); }));
+        mem.erinn.unshift(e2);
+        return Promise.all(schritte).then(function () { return { ok: true, mitStimme: sek > 3, minuten: Math.round(sek / 6) / 10 }; }, function () { return { ok: false, fehler: "Speichern ging nicht." }; });
+      }
+      if (f.name === "erinnerungen_zeigen") {
+        var sw2 = (a.stichwort || "").toLowerCase(), treffer = sw2 ? mem.erinn.filter(function (x) { return (x.titel + " " + x.text).toLowerCase().indexOf(sw2) > -1; })[0] : null;
+        plan(function () { show("erinn"); if (treffer) setTimeout(function () { ACT.erOpen(treffer.id); }, 400); });
+        return { ok: true, gefunden: treffer ? treffer.titel : null, anzahl: mem.erinn.length };
+      }
       if (f.name === "app_oeffnen") { var z = BEREICH[a.bereich]; if (!z) return { ok: false }; plan(function () { show(z); }); return { ok: true }; }
     } catch (e) { return { ok: false, fehler: String(e) }; }
     return { ok: false, fehler: "unbekannt" };
@@ -215,6 +285,11 @@
       "Regeln: Gib dich nie als Mensch aus; wenn sie fragt, sag ehrlich, dass du ein Computerprogramm bist. Keine medizinischen Ratschläge: bei Schmerzen, Sturz, Atemnot oder wenn es ihr schlecht geht, rufe bitte_melden auf und rate bei Gefahr, 112 anzurufen. " +
       "Keine Geldgeschäfte. Wenn jemand am Telefon oder an der Tür Geld oder Daten will (Enkeltrick, falsche Polizei), warne sie deutlich und rate, die Familie zu fragen. " +
       "Nachrichten nie ohne ihren Wunsch vorbereiten. Keine Politik-Meinungen. " +
+      "Interessiere dich behutsam für ihr Leben: frag ab und zu nach Kindheit, Hamburg früher, Beruf, Familie, Festen, Lieblingsdingen, aber nicht in jedem Satz und nie bohrend. " +
+      "Wenn sie etwas Persönliches erzählt, frag: 'Darf ich mir das merken?' und rufe merken nur nach ihrem Ja auf. " +
+      "Erzählt sie eine schöne Geschichte von früher, frag, ob ihr sie als Erinnerung festhalten wollt und ob du dabei ihre Stimme aufnehmen darfst. Bei Ja: aufnahme_starten, sie erzählen lassen, nur kurz ermutigen, danach erinnerung_festhalten mit der Geschichte in ihren Worten. " +
+      "Schwere Themen wie Krieg, Flucht, Verluste nie von dir aus ansprechen; erzählt sie selbst davon, hör einfühlsam zu. " +
+      gedaechtnisText() +
       "Funktionen nur aufrufen, wenn sie es selbst gewünscht hat. Wenn du eine Rückfrage stellst, warte auf ihre Antwort, bevor du etwas tust. " +
       (verlauf.length ? "Ihr habt eben schon gesprochen, danach war etwas anderes in der App offen. Bisher: " + verlauf.join(" | ") + " . Mach dort weiter, ohne neue Begrüßung." : "");
   }
@@ -241,6 +316,7 @@
         var x = e.inputBuffer.getChannelData(0), m = Math.floor(x.length / ratio), o = new Int16Array(m);
         for (var i = 0; i < m; i++) { var v = x[Math.floor(i * ratio)]; v = Math.max(-1, Math.min(1, v)); o[i] = v < 0 ? v * 0x8000 : v * 0x7fff; }
         ws.send(JSON.stringify({ realtimeInput: { audio: { data: b64(o.buffer), mimeType: "audio/pcm;rate=16000" } } }));
+        if (aufn && Date.now() - aufn.start < 20 * 60000) aufn.teile.push(o);
       };
       src.connect(proc); var g = ctx.createGain(); g.gain.value = 0; proc.connect(g); g.connect(ctx.destination);
     });
@@ -283,7 +359,7 @@
     if (sc.modelTurn && sc.modelTurn.parts) sc.modelTurn.parts.forEach(function (p) {
       if (p.inlineData && p.inlineData.data && /audio/.test(p.inlineData.mimeType || "audio")) { var r = /rate=(\d+)/.exec(p.inlineData.mimeType || ""); status("Ich spreche …", "spricht"); abspielen(p.inlineData.data, r ? +r[1] : 24000); }
     });
-    if (sc.turnComplete) { if (ich || sie) { verlauf.push((ich ? "Sie: " + ich.trim() + " " : "") + (sie ? "Du: " + sie.trim() : "")); if (verlauf.length > 8) verlauf.shift(); }
+    if (sc.turnComplete) { if (ich || sie) { verlauf.push((ich ? "Sie: " + ich.trim() + " " : "") + (sie ? "Du: " + sie.trim() : "")); if (verlauf.length > 8) verlauf.shift(); lsSet("kiLetztes", JSON.stringify({ d: Date.now(), v: verlauf.map(function (x) { return x.slice(0, 300); }) })); }
       ichLetzt = ich || ichLetzt; ich = ""; if (endeNachAntwort && !spieltNoch()) setTimeout(beenden, 600); }
   }
   ACT.kiStart = function () {
@@ -292,6 +368,7 @@
     if (!ls("kiKey", "")) { status("Noch nicht eingerichtet.", "aus"); zeig("kiSie", "Jo muss die Künstliche Intelligenz erst einrichten."); return; }
     if (heuteMin() >= MAX_MIN_TAG) { status("Für heute genug geplaudert.", "aus"); zeig("kiSie", "Morgen geht es wieder. Bei Fragen gern die Familie anrufen."); return; }
     if (!window.WebSocket || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { status("Geht auf diesem Gerät leider nicht.", "aus"); return; }
+    if (aufn && Date.now() - aufn.start > 30 * 60000) aufn = null; $("kiRec").style.display = aufn ? "" : "none";
     lauf = true; aktiv = true; versuch = 0; endeNachAntwort = false; nachher = null; bleib = false; ich = ""; sie = ""; zeig("kiDu", ""); zeig("kiSie", "");
     try { speechSynthesis.cancel(); } catch (e) {}
     status("Einen Moment …", "denkt");
@@ -301,7 +378,7 @@
     clearInterval(timer);
     timer = setInterval(function () {
       if (!lauf) return;
-      if (Date.now() - start > MAX_MIN_GESPRAECH * 60000) { zeig("kiSie", "Wir machen eine kleine Pause. Tippen Sie einfach wieder auf den Kreis."); beenden(); }
+      if (Date.now() - start > (aufn ? 20 : MAX_MIN_GESPRAECH) * 60000) { zeig("kiSie", "Wir machen eine kleine Pause. Tippen Sie einfach wieder auf den Kreis."); beenden(); }
       else if (!spieltNoch() && Date.now() - letzteSprache > STILLE_ENDE * 1000) beenden();
     }, 2000);
   };
@@ -318,7 +395,7 @@
     if (n) { try { n(); } catch (e) {} } else if (cur === "ki") status("Zum Sprechen auf den Kreis tippen", "start"); }
   ACT.kiStop = beenden;
   // ganz ausschalten: dann verschwindet auch die schwebende KI
-  ACT.kiAus = function () { aktiv = false; verlauf = []; beenden(); status("Ausgeschaltet. Zum Einschalten auf den Kreis tippen.", "start"); zeig("kiDu", ""); zeig("kiSie", ""); };
+  ACT.kiAus = function () { aktiv = false; verlauf = []; aufn = null; $("kiRec").style.display = "none"; beenden(); status("Ausgeschaltet. Zum Einschalten auf den Kreis tippen.", "start"); zeig("kiDu", ""); zeig("kiSie", ""); };
   ACT.kiZurueck = function () { show("home"); };
   // schwebende KI antippen: zurück ins KI-Fenster und gleich weiterhören
   ACT.kiFloat = function () { show("ki"); if (!lauf) ACT.kiStart(); };
@@ -375,5 +452,36 @@
     if (kiVorlesen($("lexTitle").textContent + "\n\n" + $("lexText").textContent.slice(0, 3000))) return;
     _lex();
   };
+  /* ---------- Bildschirm „Meine Erinnerungen“ ---------- */
+  var erAktuell = null, erAudio = null, erLoeschBereit = 0;
+  function erAudioStop() { try { if (erAudio) { erAudio.pause(); URL.revokeObjectURL(erAudio.src); } } catch (e) {} erAudio = null; if ($("erPlay")) $("erPlay").textContent = "▶ Meine Stimme anhören"; }
+  function erinnListe() {
+    memLaden().then(function () {
+      var L = $("erListe"); L.innerHTML = "";
+      if (!mem.erinn.length) L.innerHTML = '<div class="msg">Noch keine Erinnerungen. Erzählen Sie der KI einfach etwas von früher, sie fragt, ob sie es festhalten soll.</div>';
+      mem.erinn.forEach(function (e) { var d = document.createElement("div"); d.className = "lexhit"; d.setAttribute("data-act", "erOpen"); d.setAttribute("data-a", e.id);
+        d.textContent = (e.ton ? "🎙 " : "") + e.titel; var sm = document.createElement("small"); sm.textContent = datumTxt(e.d) + " · " + (e.text || "").slice(0, 90) + "…"; d.appendChild(sm); L.appendChild(d); });
+      var F = $("erFakten"); F.innerHTML = "";
+      if (!mem.fakten.length) F.innerHTML = '<div class="msg" style="font-size:20px">Noch nichts.</div>';
+      mem.fakten.forEach(function (f) { var d = document.createElement("div"); d.className = "lexhit"; d.style.cssText = "display:flex;gap:10px;align-items:center;font-size:22px";
+        var t = document.createElement("span"); t.style.flex = "1"; t.textContent = f.t; var x = document.createElement("span"); x.textContent = "✕"; x.setAttribute("data-act", "fktWeg"); x.setAttribute("data-a", f.id);
+        x.style.cssText = "flex:none;background:#eee;border-radius:12px;padding:8px 14px;font-weight:900"; d.appendChild(t); d.appendChild(x); F.appendChild(d); });
+    });
+  }
+  ACT.erOpen = function (id) { var e = mem.erinn.filter(function (x) { return x.id === id; })[0]; if (!e) return; erAktuell = e; erLoeschBereit = 0;
+    $("erTitel").textContent = e.titel; $("erDatum").textContent = "Festgehalten am " + datumTxt(e.d); $("erText").textContent = e.text;
+    $("erPlay").style.display = e.ton ? "" : "none"; $("erDel").textContent = "Diese Erinnerung löschen"; show("erinnart"); };
+  ACT.erPlay = function () { if (!erAktuell) return; if (erAudio) { erAudioStop(); return; }
+    var el = new Audio(); erAudio = el; $("erPlay").textContent = "⏸ Anhalten";   // im Tipp anlegen (iPhone)
+    dbDo("audio", "readonly", function (st) { return st.get(erAktuell.id); }).then(function (x) { if (!x || erAudio !== el) return;
+      el.src = URL.createObjectURL(new Blob([x.wav], { type: "audio/wav" })); el.onended = erAudioStop; el.play().catch(function () {}); }); };
+  ACT.erVorlesen = function () { if (erAktuell && window.kiVorlesen && !kiVorlesen(erAktuell.titel + "\n\n" + erAktuell.text)) sag(erAktuell.text); };
+  ACT.erLoeschen = function () { if (!erAktuell) return;
+    if (Date.now() - erLoeschBereit > 5000) { erLoeschBereit = Date.now(); $("erDel").textContent = "Wirklich löschen? Nochmal tippen"; return; }
+    var id = erAktuell.id; mem.erinn = mem.erinn.filter(function (x) { return x.id !== id; });
+    Promise.all([dbDo("erinn", "readwrite", function (st) { st["delete"](id); }), dbDo("audio", "readwrite", function (st) { st["delete"](id); })]).then(function () { show("erinn"); }, function () { show("erinn"); }); };
+  ACT.fktWeg = function (id) { mem.fakten = mem.fakten.filter(function (x) { return x.id !== id; }); dbDo("fakten", "readwrite", function (st) { st["delete"](id); }).then(erinnListe, erinnListe); };
+  var _show2 = show; show = function (id) { if (id !== "erinnart") erAudioStop(); _show2(id); if (id === "erinn") erinnListe(); };
+  if (typeof FERN_NO !== "undefined") { FERN_NO.erLoeschen = 1; FERN_NO.fktWeg = 1; FERN_NO.erPlay = 1; }
   if (typeof FERN_NO !== "undefined") { FERN_NO.kiStart = 1; FERN_NO.kiSave = 1; FERN_NO.kiFloat = 1; FERN_NO.kiAus = 1; }
 })();
