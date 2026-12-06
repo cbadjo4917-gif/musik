@@ -37,7 +37,7 @@ def parse_time(s):
     return int((dt - off).replace(tzinfo=timezone.utc).timestamp())
 
 now = int(time.time())
-window_end = now + 36 * 3600
+window_end = now + 60 * 3600
 result = {}
 
 for url in SOURCES:

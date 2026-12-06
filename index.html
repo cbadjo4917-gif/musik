@@ -449,6 +449,7 @@
   <div class="gtabs">
     <div data-act="guide" data-a="jetzt" id="gt_jetzt">Jetzt</div>
     <div data-act="guide" data-a="abend" id="gt_abend">Heute Abend</div>
+    <div data-act="guide" data-a="morgen" id="gt_morgen">Morgen Abend</div>
     <div data-act="guide" data-a="krimi" id="gt_krimi">Krimis</div>
   </div>
   <div id="guideList"><div class="msg">⏳ Einen Moment…</div></div>
@@ -614,7 +615,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "67";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "68";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -902,13 +903,13 @@ function tvVorschauStart() {
   tvVorschauStop(); naechster();
 }
 ACT.guide = function (mode) {
-  ["jetzt", "abend", "krimi"].forEach(function (m) { $("gt_" + m).classList.toggle("on", m === mode); });
+  ["jetzt", "abend", "morgen", "krimi"].forEach(function (m) { $("gt_" + m).classList.toggle("on", m === mode); });
   if (cur !== "tvguide") show("tvguide");
   var box = $("guideList"); box.innerHTML = '<div class="msg">⏳ Einen Moment…</div>';
   loadTvData().then(function (d) {
     var now = Date.now() / 1000, t0 = new Date(); t0.setHours(0, 0, 0, 0);
     var dayEnd = t0.getTime() / 1000 + 86400 + 3 * 3600;
-    var ev = new Date(); ev.setHours(19, 30, 0, 0); var evS = ev.getTime() / 1000, evE = evS + 4.5 * 3600;
+    var ev = new Date(); ev.setHours(19, 30, 0, 0); if (mode === "morgen") ev.setDate(ev.getDate() + 1); var evS = ev.getTime() / 1000, evE = evS + 4.5 * 3600;
     var html = "", any = false;
     if (mode === "krimi") {
       var all = [];
@@ -2195,7 +2196,7 @@ setInterval(checkUpdate, 30 * 60000);
 <script src="spiele.js?v=51"></script>
 <script src="radio.js?v=66"></script>
 <script src="bedienung.js?v=66"></script>
-<script src="ki.js?v=67"></script>
+<script src="ki.js?v=68"></script>
 <script src="retro.js?v=66"></script>
 </body>
 </html>

@@ -12,6 +12,8 @@
   var ws = null, ctx = null, stream = null, src = null, proc = null, playT = 0, quellen = [], start = 0, letzteSprache = 0,
     bereit = false, versuch = 0, endeNachAntwort = false, timer = null, ich = "", sie = "", lauf = false, nachher = null, notT = null, bleib = false, aktiv = false, verlauf = [], ichLetzt = "", sieLetzt = "";
   // App-Aktion erst ausführen, wenn die KI ausgesprochen hat (sonst redet sie über die Musik)
+  // Nicht-Medien (Programm, Lexikon, Post …): sofort öffnen, die KI redet weiter
+  function offen(fn) { bleib = true; try { fn(); } catch (e) {} }
   function plan(fn) { endeNachAntwort = true; nachher = fn; clearTimeout(notT); notT = setTimeout(function () { if (lauf && !spieltNoch()) beenden(); }, 9000); }
 
   /* ---------- Oberfläche ---------- */
@@ -102,7 +104,7 @@
   var flo = document.createElement("div"); flo.id = "kiFloat"; flo.setAttribute("data-act", "kiFloat"); flo.setAttribute("aria-label", "Künstliche Intelligenz");
   flo.innerHTML = '<canvas class="kiswarm" width="272" height="272"></canvas>'; document.body.appendChild(flo);
   var zustand = "start";   // start | hoert | spricht | denkt | aus
-  function floAktual() { var zeigen = ["home", "ki", "kbs", "setup", "hilfe", "tv", "musik", "hoeren", "lex", "spiele", "radio"].indexOf(cur) < 0; flo.className = zeigen ? "on" + (lauf ? "" : " ruht") : ""; }
+  function floAktual() { var zeigen = lauf ? cur !== "ki" && cur !== "kbs" : ["home", "ki", "kbs", "setup", "hilfe", "tv", "musik", "hoeren", "lex", "spiele", "radio"].indexOf(cur) < 0; flo.className = zeigen ? "on" + (lauf ? "" : " ruht") : ""; }
   setInterval(floAktual, 400);
   /* Schwarm, freigestellt: viele Lichtpunkte bilden eine lebendige, atmende Wolke ohne Hintergrund.
      Ruhe: langsam und klein. Zuhören: atmet. Denken: kreist schneller. Sprechen: dehnt sich und pulsiert. */
@@ -210,7 +212,8 @@
     { name: "radio_einschalten", description: "Schaltet einen Radiosender live ein. NDR 90,3 ist die Hamburg-Welle, NDR Schlager und WDR 4 spielen Schlager und Oldies, NDR Kultur und Klassik Radio Klassik, NDR Info und Deutschlandfunk Nachrichten.", parameters: { type: "OBJECT", properties: { sender: { type: S, enum: (window.RADIO || []).map(function (x) { return x[0]; }).concat(window.RADIO ? [] : ["NDR 90,3"]) } }, required: ["sender"] } },
     { name: "radio_aus", description: "Schaltet das Radio aus.", parameters: { type: "OBJECT", properties: {} } },
     { name: "film_abspielen", description: "Sucht einen ganzen Film und spielt ihn ab, z. B. einen Krimi, Edgar Wallace, Heinz Rühmann, Heimatfilm, Western oder einen bestimmten Filmtitel. Für 'mach mir einen Krimi an' ohne passenden Krimi gerade im Fernsehen.", parameters: { type: "OBJECT", properties: { suche: { type: S, description: "z. B. 'Edgar Wallace' oder 'Krimi Klassiker' oder ein Filmtitel" } }, required: ["suche"] } },
-    { name: "fernsehprogramm_zeigen", description: "Zeigt das Fernsehprogramm: was jetzt läuft, heute Abend, oder Krimis heute.", parameters: { type: "OBJECT", properties: { was: { type: S, enum: ["jetzt", "abend", "krimi"] } }, required: ["was"] } },
+    { name: "fernsehprogramm_zeigen", description: "Öffnet das Fernsehprogramm auf dem Bildschirm: jetzt, heute Abend, morgen Abend oder Krimis heute. Das Gespräch läuft weiter.", parameters: { type: "OBJECT", properties: { was: { type: S, enum: ["jetzt", "abend", "morgen", "krimi"] } }, required: ["was"] } },
+    { name: "fernsehprogramm_abfragen", description: "Liefert, was zu einer Zeit im Fernsehen läuft, damit du es ihr vorlesen kannst.", parameters: { type: "OBJECT", properties: { tag: { type: S, enum: ["heute", "morgen", "übermorgen"] }, zeit: { type: S, enum: ["jetzt", "vormittag", "nachmittag", "abend", "nacht"] }, sender: { type: S } }, required: ["tag", "zeit"] } },
     { name: "app_oeffnen", description: "Öffnet einen Bereich der App.", parameters: { type: "OBJECT", properties: { bereich: { type: S, enum: ["start", "post", "musik", "fernsehen", "gedichte", "spiele", "lexikon", "anrufen", "adventskalender"] } }, required: ["bereich"] } }
   ];
   function finde(name) {
@@ -247,7 +250,7 @@
       if (f.name === "lexikon_zeigen") {
         return wiki("action=query&list=search&srnamespace=0&srlimit=1&srsearch=" + encodeURIComponent(a.begriff)).then(function (d) {
           var l = d.query && d.query.search; if (!l || !l.length) return { ok: false, fehler: "Nichts gefunden." };
-          plan(function () { lexFrom = "lex"; lexOpen(l[0].title, false); }); return { ok: true, artikel: l[0].title }; });
+          offen(function () { lexFrom = "lex"; lexOpen(l[0].title, false); }); return { ok: true, artikel: l[0].title, hinweis: "Artikel ist offen. Erzähl ihr kurz das Wichtigste dazu und frag, ob du mehr vorlesen sollst." }; });
       }
       if (f.name === "nachricht_senden") {
         var id = finde(a.person); if (!id) return { ok: false, fehler: "Diese Person ist nicht in der Familienliste. Familie: " + familieText() };
@@ -277,7 +280,14 @@
       if (f.name === "radio_aus") { if (window.radioAus) radioAus(); return { ok: true }; }
       if (f.name === "film_abspielen") { var fs = (a.suche || "").trim(); if (fs.length < 3) return { ok: false, fehler: "Welcher Film? Frag kurz nach." };
         plan(function () { search(fs + " ganzer Film deutsch", fs, 2400, true); }); return { ok: true, hinweis: "Film wird gesucht und startet gleich." }; }
-      if (f.name === "fernsehprogramm_zeigen") { plan(function () { ACT.guide(a.was || "jetzt"); }); return { ok: true }; }
+      if (f.name === "fernsehprogramm_zeigen") { offen(function () { ACT.guide(a.was || "jetzt"); }); return { ok: true, hinweis: "Programm ist geöffnet. Sag kurz, dass du es geöffnet hast, und erzähl trotzdem, was läuft (fernsehprogramm_abfragen)." }; }
+      if (f.name === "fernsehprogramm_abfragen") return loadTvData().then(function (d) {
+        var t0 = new Date(); t0.setHours(0, 0, 0, 0); var tag = a.tag === "morgen" ? 1 : a.tag === "übermorgen" ? 2 : 0, base = t0.getTime() / 1000 + tag * 86400, now = Date.now() / 1000;
+        var Z = { vormittag: [6, 12], nachmittag: [12, 18], abend: [18.5, 23.5], nacht: [22, 27] }, z = Z[a.zeit], von = a.zeit === "jetzt" ? now - 1 : base + z[0] * 3600, bis = a.zeit === "jetzt" ? now + 3600 : base + z[1] * 3600;
+        var out = []; TV.forEach(function (ch) { if (a.sender && ch[1].toLowerCase().indexOf(a.sender.toLowerCase()) < 0) return;
+          (d.channels[ch[1]] || []).forEach(function (p) { if ((a.zeit === "jetzt" ? p.s <= now && p.e > now : p.s >= von && p.s < bis) && p.e - p.s >= 600) out.push(ch[1] + " " + new Date(p.s * 1000).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) + ": " + p.t + (p.c ? " (" + p.c + ")" : "")); }); });
+        return out.length ? { ok: true, sendungen: out.slice(0, 40), hinweis: "Nenne ihr nur die interessantesten 3 bis 5, mit Uhrzeit und Sender." } : { ok: false, fehler: "Für diese Zeit ist noch kein Programm da." };
+      }, function () { return { ok: false, fehler: "Programm gerade nicht erreichbar." }; });
       if (f.name === "merken") {
         var ft = (a.fakt || "").trim(); if (!ft) return { ok: false };
         var doppelt = mem.fakten.some(function (x) { return x.t.toLowerCase() === ft.toLowerCase(); }); if (doppelt) return { ok: true, hinweis: "Wusste ich schon." };
@@ -299,10 +309,10 @@
       }
       if (f.name === "erinnerungen_zeigen") {
         var sw2 = (a.stichwort || "").toLowerCase(), treffer = sw2 ? mem.erinn.filter(function (x) { return (x.titel + " " + x.text).toLowerCase().indexOf(sw2) > -1; })[0] : null;
-        plan(function () { show("erinn"); if (treffer) setTimeout(function () { ACT.erOpen(treffer.id); }, 400); });
+        offen(function () { show("erinn"); if (treffer) setTimeout(function () { ACT.erOpen(treffer.id); }, 400); });
         return { ok: true, gefunden: treffer ? treffer.titel : null, anzahl: mem.erinn.length };
       }
-      if (f.name === "app_oeffnen") { var z = BEREICH[a.bereich]; if (!z) return { ok: false }; plan(function () { show(z); }); return { ok: true }; }
+      if (f.name === "app_oeffnen") { var z = BEREICH[a.bereich]; if (!z) return { ok: false }; offen(function () { show(z); }); return { ok: true, hinweis: "Ist geöffnet, das Gespräch läuft weiter. Frag, ob du dort noch helfen kannst." }; }
     } catch (e) { return { ok: false, fehler: String(e) }; }
     return { ok: false, fehler: "unbekannt" };
   }
@@ -323,6 +333,7 @@
       "Erzählt sie eine schöne Geschichte von früher, frag, ob ihr sie als Erinnerung festhalten wollt und ob du dabei ihre Stimme aufnehmen darfst. Bei Ja: aufnahme_starten, sie erzählen lassen, nur kurz ermutigen, danach erinnerung_festhalten mit der Geschichte in ihren Worten. " +
       "Schwere Themen wie Krieg, Flucht, Verluste nie von dir aus ansprechen; erzählt sie selbst davon, hör einfühlsam zu. " +
       gedaechtnisText() + hinweisWissen() + (tvJetzt ? "Gerade im Fernsehen: " + tvJetzt + ". Wünscht sie einen Krimi und läuft gerade einer, schalte den Sender ein; sonst film_abspielen. " : "") +
+      "Wenn du etwas öffnest, sag kurz „Ich öffne jetzt …“ und beantworte ihre Frage trotzdem selbst mündlich; das Gespräch geht danach weiter. Nur bei Musik, Filmen, Fernsehen und Radio endet das Gespräch, sobald es losgeht. " +
       "Funktionen nur aufrufen, wenn sie es selbst gewünscht hat. Wenn du eine Rückfrage stellst, warte auf ihre Antwort, bevor du etwas tust. " +
       (verlauf.length ? "Ihr habt eben schon gesprochen, danach war etwas anderes in der App offen. Bisher: " + verlauf.join(" | ") + " . Mach dort weiter, ohne neue Begrüßung." : "");
   }
@@ -519,7 +530,8 @@
   // schwebende KI antippen: zurück ins KI-Fenster und gleich weiterhören
   ACT.kiFloat = function () { if (lauf) { show("ki"); return; } if (cur === "home" || cur === "ki") { show("ki"); ACT.kiStart(); return; } ACT.hilfe(); };
   // Gespräch endet, sobald ein anderer Bildschirm kommt (z. B. Musik startet) oder die App in den Hintergrund geht
-  var _show = show; show = function (id) { vorleseStop(); if (id !== "ki" && lauf && !(bleib && (id === "gedicht" || id === "lexart"))) { nachher = null; beenden(); } if (id === "setup") setupFuellen(); _show(id); if (id === "ki" && !lauf) status("Zum Sprechen auf den Kreis tippen", "start"); };
+  var MEDIEN = ["watch", "tvwatch", "lvplay", "results"];
+  var _show = show; show = function (id) { vorleseStop(); if (id !== "ki" && lauf && (!bleib || MEDIEN.indexOf(id) > -1)) { nachher = null; beenden(); } if (id === "setup") setupFuellen(); _show(id); if (id === "ki" && !lauf) status("Zum Sprechen auf den Kreis tippen", "start"); };
   document.addEventListener("visibilitychange", function () { if (document.hidden) beenden(); });
   setTimeout(function () { verlauf = []; }, 0);
   /* ---------- Vorlesen mit Gemini-Stimme (statt Computerstimme), wenn ein Schlüssel da ist ---------- */
