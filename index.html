@@ -74,7 +74,7 @@
     <button type="submit">Los</button>
   </form>
   <div id="dictHint" class="hint" style="display:none">
-    <b>So geht Sprechen:</b> Oben ins weiße Feld tippen. Dann unten auf der Tastatur das Mikrofon 🎙 antippen, sprechen, dann <b>„Los“</b> tippen.
+    <b>👇 Jetzt unten auf der Tastatur das Mikrofon 🎙 antippen.</b><br>Sprechen. Dann <b>„Los“</b> tippen.
   </div>
 
   <h2 style="text-align:center;margin-top:26px">👇 Oder einfach antippen:</h2>
@@ -202,15 +202,19 @@ function search(q, title) {
   lastQuery = q;
   $("resTitle").textContent = label(title);
   show("results");
-  if (!API_KEY) {
-    $("resList").innerHTML = '<div class="msg">🔧 Die Suche ist noch nicht eingerichtet.<br><br>Bitte Jo Bescheid sagen.</div>';
-    return;
-  }
   $("resList").innerHTML = '<div class="msg">⏳ Einen Moment…</div>';
 
   var key = "yt2_" + q, cached = null;
   try { cached = JSON.parse(localStorage.getItem(key)); } catch (e) {}
   if (cached && Date.now() - cached.t < CACHE_HOURS * 3600000) { render(cached.items); return; }
+
+  if (!API_KEY) {
+    keylessSearch(q).then(function (list) {
+      try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), items: list })); } catch (e) {}
+      render(list);
+    }).catch(function () { failed(q); });
+    return;
+  }
 
   var base = "https://www.googleapis.com/youtube/v3/";
   var url = base + "search?part=id&type=video&videoEmbeddable=true&videoSyndicated=true" +
@@ -237,10 +241,77 @@ function search(q, title) {
     list = list.slice(0, RESULTS);
     try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), items: list })); } catch (e) {}
     render(list);
-  }).catch(function () {
-    $("resList").innerHTML = '<div class="msg">😕 Das hat nicht geklappt.<br>Bitte gleich nochmal versuchen.</div>' +
-      '<button class="big green" onclick="search(lastQuery, $(\'resTitle\').textContent)">🔄 Nochmal versuchen</button>';
+  }).catch(function () { failed(q); });
+}
+
+function failed(q) {
+  $("resList").innerHTML = '<div class="msg">😕 Das hat gerade nicht geklappt.</div>' +
+    '<button class="big green" onclick="search(lastQuery, $(\'resTitle\').textContent)">🔄 Nochmal versuchen</button>' +
+    '<button class="big grey" onclick="window.open(\'https://m.youtube.com/results?search_query=\' + encodeURIComponent(lastQuery), \'_blank\')">📺 Bei YouTube suchen</button>';
+}
+
+/* ---------- Suche ohne Schlüssel: öffentliche Piped-/Invidious-Server ---------- */
+var PIPED = ["https://pipedapi.kavin.rocks", "https://piped-api.privacy.com.de", "https://pipedapi.adminforge.de",
+  "https://api.piped.yt", "https://pipedapi.drgns.space", "https://api.piped.private.coffee"];
+var INVIDIOUS = ["https://inv.nadeko.net", "https://invidious.nerdvpn.de", "https://yewtu.be",
+  "https://invidious.privacyredirect.com", "https://iv.melmac.space"];
+
+function withTimeout(promise, ms) {
+  return new Promise(function (res, rej) {
+    var tm = setTimeout(function () { rej(new Error("timeout")); }, ms);
+    promise.then(function (v) { clearTimeout(tm); res(v); }, function (e) { clearTimeout(tm); rej(e); });
   });
+}
+function getJSON(url) {
+  return withTimeout(fetch(url).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }), 6000);
+}
+function mkItem(id, title, ch, sec, desc) {
+  var text = title + "\n" + (desc || "");
+  return { id: id, title: title, ch: ch || "", img: "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg", dur: sec || 0,
+    komp: findKnown(text, COMPOSERS), dir: findPerson(text, CONDUCTORS, CONDUCTOR_LABELS),
+    sol: findPerson(text, SOLOISTS, SOLOIST_LABELS) };
+}
+function fromPiped(host, q) {
+  return getJSON(host + "/search?filter=videos&q=" + encodeURIComponent(q)).then(function (d) {
+    var out = [];
+    (d.items || []).forEach(function (it) {
+      if (it.type && it.type !== "stream") return;
+      var m = /v=([\w-]{11})/.exec(it.url || ""); if (!m) return;
+      if (it.duration > 0 && it.duration < 90) return;
+      out.push(mkItem(m[1], it.title, it.uploaderName, it.duration, it.shortDescription));
+    });
+    if (!out.length) throw new Error("leer");
+    return out;
+  });
+}
+function fromInvidious(host, q) {
+  return getJSON(host + "/api/v1/search?type=video&region=DE&q=" + encodeURIComponent(q)).then(function (d) {
+    var out = [];
+    (d || []).forEach(function (it) {
+      if (it.type !== "video" || !it.videoId) return;
+      if (it.lengthSeconds > 0 && it.lengthSeconds < 90) return;
+      out.push(mkItem(it.videoId, it.title, it.author, it.lengthSeconds, it.description));
+    });
+    if (!out.length) throw new Error("leer");
+    return out;
+  });
+}
+function keylessSearch(q) {
+  var tries = [];
+  PIPED.forEach(function (h) { tries.push({ k: "p|" + h, f: function () { return fromPiped(h, q); } }); });
+  INVIDIOUS.forEach(function (h) { tries.push({ k: "i|" + h, f: function () { return fromInvidious(h, q); } }); });
+  var good = null; try { good = localStorage.getItem("goodServer"); } catch (e) {}
+  tries.sort(function (a, b) { return (a.k === good ? -1 : 0) - (b.k === good ? -1 : 0); });
+  var i = 0;
+  function next() {
+    if (i >= tries.length) return Promise.reject(new Error("alle aus"));
+    var t = tries[i++];
+    return t.f().then(function (list) {
+      try { localStorage.setItem("goodServer", t.k); } catch (e) {}
+      return list.slice(0, RESULTS);
+    }, next);
+  }
+  return next();
 }
 
 /* ---------- Komponist / Dirigent / Solist aus Titel + Beschreibung erkennen ---------- */
@@ -334,7 +405,7 @@ function render(list) {
     row("Komponist", it.komp);
     row("Dirigent", it.dir);
     row("Solist", it.sol);
-    row("Dauer", durText(it.dur));
+    if (it.dur) row("Dauer", durText(it.dur));
     var p = document.createElement("p"); p.textContent = "▶ Antippen zum Ansehen";
     b.appendChild(img); b.appendChild(t); b.appendChild(info); b.appendChild(p);
     box.appendChild(b);
@@ -396,7 +467,8 @@ function backToResults() { show(items.length ? "results" : "home"); }
 var rec = null;
 function voiceSearch() {
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) { useDictation(); return; }
+  // Als Homescreen-App klappt die eingebaute Erkennung auf iPhones meist nicht -> direkt Tastatur-Diktat
+  if (!SR || window.navigator.standalone) { useDictation(); return; }
   try {
     rec = new SR();
     rec.lang = "de-DE"; rec.interimResults = false; rec.maxAlternatives = 1;
@@ -415,7 +487,7 @@ function voiceSearch() {
 }
 function stopListen() { $("listen").classList.remove("on"); try { if (rec) rec.abort(); } catch (e) {} }
 function showDictHint() { $("dictHint").style.display = "block"; }
-function useDictation() { showDictHint(); $("q").focus(); }
+function useDictation() { showDictHint(); $("q").focus(); $("dictHint").scrollIntoView(); }
 </script>
 </body>
 </html>
