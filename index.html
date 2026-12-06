@@ -523,7 +523,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "36";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "37";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -686,6 +686,7 @@ function show(id) {
   $(id).classList.add("active");
   if (cur !== id) lastShow = Date.now();
   cur = id;
+  try { if (typeof VORSCHAU !== "undefined" && VORSCHAU && window.parent !== window && window.parent.vorschauShow) window.parent.vorschauShow(id); } catch (e) {}
   window.scrollTo(0, 0);
   if (id === "post") loadPost(true);
   if (id === "advent") buildAdvent();
@@ -1735,6 +1736,7 @@ function fernPoll() {
     else if (c.c === "neu") location.reload();
   }).catch(function () {});
 }
+if (VORSCHAU) ["sendReply", "callGo", "callPick", "saveTels", "saveSetup"].forEach(function (k) { ACT[k] = function () {}; });   // in der Vorschau nichts abschicken, nicht anrufen
 fernPoll(); setInterval(fernPoll, 6000);
 document.addEventListener("visibilitychange", function () { if (!document.hidden) fernPoll(); });
 

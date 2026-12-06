@@ -6,46 +6,56 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mutti-Post">
 <meta name="robots" content="noindex">
-<title>Mutti-Post</title>
+<title>Cockpit</title>
 <style>
-  * { box-sizing: border-box; }
-  html, body { margin: 0; background: #f6f3ee; color: #1a1a1a; font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 17px; }
-  body { padding: calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 20px); }
+  :root { --bg:#f6f5f1; --ink:#17201d; --mut:#6b7772; --line:#e6e3da; --acc:#0f6e5c; --acc2:#e7f2ee; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: -apple-system, "Segoe UI", system-ui, sans-serif; font-size: 16px; line-height: 1.45; }
+  body { padding: calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 86px); max-width: 980px; margin: 0 auto; }
   .hidden { display: none !important; }
-  h1 { font-size: 24px; margin: 4px 0 12px; }
-  h2 { font-size: 19px; margin: 0 0 10px; }
-  .card { background: #fff; border-radius: 16px; padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
-  input[type=text], input[type=password], input[type=url], textarea { width: 100%; font: inherit; font-size: 17px; padding: 12px;
-    border: 2px solid #ccc; border-radius: 12px; margin-bottom: 10px; background: #fff; }
-  textarea { min-height: 110px; resize: vertical; }
-  button, .btn { display: block; width: 100%; font: inherit; font-size: 17px; font-weight: 700; padding: 13px; border: none;
-    border-radius: 12px; background: #c2410c; color: #fff; text-align: center; cursor: pointer; margin-bottom: 8px; }
-  button.sec, .btn.sec { background: #e8e4dd; color: #222; }
+  h1 { font-size: 22px; margin: 4px 0 12px; letter-spacing: -.01em; }
+  h2 { font-size: 13px; margin: 0 0 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--mut); font-weight: 700; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 12px; }
+  input[type=text], input[type=password], input[type=url], textarea { width: 100%; font: inherit; padding: 11px 12px; border: 1px solid var(--line); border-radius: 12px; margin-bottom: 10px; background: #fff; }
+  textarea { min-height: 96px; resize: vertical; }
+  button, .btn { display: block; width: 100%; font: inherit; font-weight: 600; padding: 12px; border: 1px solid var(--acc); border-radius: 12px; background: var(--acc); color: #fff; text-align: center; cursor: pointer; margin-bottom: 8px; text-decoration: none; }
+  button.sec, .btn.sec { background: #fff; color: var(--ink); border-color: var(--line); }
+  button.on { background: var(--acc2); color: var(--acc); border-color: var(--acc); }
   button:disabled { opacity: .5; }
-  .status { font-weight: 600; margin-top: 6px; } .ok { color: #1f7a3a; } .err { color: #b22222; }
+  .status { font-size: 14px; font-weight: 600; margin-top: 6px; min-height: 20px; } .ok { color: var(--acc); } .err { color: #b42318; }
   .top { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
-  .top .who { flex: 1; font-weight: 700; font-size: 19px; }
-  .top button { width: auto; margin: 0; padding: 9px 13px; background: #e8e4dd; color: #222; }
-  .av { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; background: #ddd; display: inline-flex; align-items: center;
-    justify-content: center; font-weight: 800; color: #fff; flex: none; }
+  .top .who { flex: 1; font-weight: 700; font-size: 20px; letter-spacing: -.01em; }
+  .top button { width: auto; margin: 0; padding: 8px 12px; background: #fff; color: var(--ink); border-color: var(--line); }
+  .av { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: #cfd8d4; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; color: #fff; flex: none; }
   .actions { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 12px; }
-  .actions button { margin: 0; padding: 14px 4px; font-size: 15px; }
-  .actions button span { display: block; font-size: 26px; }
-  .thread { display: flex; flex-direction: column; gap: 10px; }
-  .b { max-width: 85%; border-radius: 16px; padding: 10px 12px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
-  .b.me { align-self: flex-end; background: #fde3d3; }
-  .b.her { align-self: flex-start; background: #fff; }
-  .b small { display: block; color: #777; font-size: 13px; margin-bottom: 4px; }
+  .actions button { margin: 0; padding: 12px 4px; font-size: 14px; background: #fff; color: var(--ink); border-color: var(--line); }
+  .actions button span { display: block; font-size: 22px; }
+  .thread { display: flex; flex-direction: column; gap: 8px; }
+  .b { max-width: 84%; border-radius: 16px; padding: 9px 13px; }
+  .b.me { align-self: flex-end; background: var(--acc); color: #fff; } .b.me small { color: rgba(255,255,255,.75); } .b.me .del { color: rgba(255,255,255,.8); }
+  .b.her { align-self: flex-start; background: #fff; border: 1px solid var(--line); }
+  .b small { display: block; color: var(--mut); font-size: 12px; margin-bottom: 3px; }
   .b img { width: 100%; border-radius: 10px; display: block; margin: 4px 0; min-height: 60px; background: #eee; }
-  .b .txt { white-space: pre-wrap; font-size: 17px; }
-  .b .del { color: #b22222; font-size: 13px; margin-top: 6px; text-align: right; cursor: pointer; }
-  .b.new { outline: 3px solid #ffd400; }
+  .b .txt { white-space: pre-wrap; }
+  .b .del { font-size: 12px; margin-top: 5px; text-align: right; cursor: pointer; }
+  .b.new { outline: 3px solid #f2b544; }
   .preview { width: 100%; border-radius: 12px; margin-bottom: 10px; }
   .pic { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; display: block; margin: 0 auto 10px; background: #ddd; }
   .contacts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .contacts button { background: #fff; color: #222; border: 2px solid #ddd; display: flex; align-items: center; gap: 8px; }
-  .muted { color: #666; font-size: 15px; line-height: 1.45; }
-  .linkbox { word-break: break-all; background: #f3f0ea; border-radius: 10px; padding: 10px; font-size: 13px; margin-bottom: 8px; }
+  .contacts button { background: #fff; color: var(--ink); border-color: var(--line); display: flex; align-items: center; gap: 8px; }
+  .muted { color: var(--mut); font-size: 14px; line-height: 1.45; }
+  .linkbox { word-break: break-all; background: var(--bg); border-radius: 10px; padding: 10px; font-size: 13px; margin-bottom: 8px; }
+  nav { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--line); display: flex; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); z-index: 6; }
+  nav button { flex: 1; width: auto; margin: 0; border: none; background: none; color: var(--mut); padding: 8px 4px; border-radius: 10px; font-size: 13px; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  nav button.on { color: var(--acc); background: var(--acc2); } nav svg { width: 22px; height: 22px; }
+  .two { display: grid; grid-template-columns: minmax(0,1fr); gap: 14px; } @media (min-width: 820px) { .two { grid-template-columns: 340px minmax(0,1fr); align-items: start; } }
+  .phone { width: 100%; max-width: 300px; aspect-ratio: 375/708; margin: 0 auto; border: 9px solid #17201d; border-radius: 34px; overflow: hidden; background: #fff; position: relative; }
+  .phone iframe { width: 375px; height: 708px; border: 0; transform-origin: 0 0; position: absolute; left: 0; top: 0; }
+  .live { display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; margin: 10px 0 4px; text-align: center; }
+  .live i { width: 10px; height: 10px; border-radius: 50%; background: #9aa5a0; flex: none; } .live.on i { background: #16a34a; box-shadow: 0 0 0 4px rgba(22,163,74,.18); }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); } .row:first-of-type { border-top: none; }
+  .row button { width: auto; margin: 0; padding: 7px 12px; font-size: 14px; background: #fff; color: var(--ink); border-color: var(--line); } .row button.on { background: var(--acc2); color: var(--acc); border-color: var(--acc); }
+  details.card summary { font-weight: 700; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -85,7 +95,7 @@
 
 <!-- Hauptansicht -->
 <div id="vMain" class="hidden">
-  <div class="top"><span id="meAv"></span><div class="who">💌 An Mutti</div><button onclick="show('vMenu')">⚙️</button></div>
+  <div class="top"><span id="meAv"></span><div class="who">Post an Mutti</div></div>
   <div class="actions">
     <button onclick="openPanel('pText')"><span>✉️</span>Nachricht</button>
     <button onclick="openPanel('pFoto')"><span>📷</span>Foto</button>
@@ -123,9 +133,34 @@
   <div class="thread" id="thread"><div class="muted">Lädt…</div></div>
 </div>
 
+<!-- Steuern -->
+<div id="vSteuer" class="hidden">
+  <div class="top"><div class="who">Muttis Gerät</div></div>
+  <div class="two">
+    <div>
+      <div class="phone" id="phone"><iframe id="frame" title="Muttis App"></iframe></div>
+      <div class="live on" id="live"><i></i><span id="liveTxt">Tippe hier wie auf Muttis Handy. Ihr Gerät macht mit.</span></div>
+      <div class="status" id="goStatus" style="text-align:center"></div>
+      <button class="sec" id="bMit" onclick="toggleMit()" style="max-width:300px;margin:6px auto 0">Mitsteuern ausschalten (nur ansehen)</button>
+    </div>
+    <div>
+      <div class="card"><h2>So funktioniert es</h2>
+        <p class="muted" style="margin:0">Links siehst du Muttis App. Tippst du dort auf „Post“, „Musik“ oder „Zurück zum Start“, öffnet sich dasselbe wenige Sekunden später auf ihrem Gerät, sofern ihre App offen ist. Anrufen und Abschicken sind hier gesperrt.</p></div>
+      <details class="card"><summary>Ansicht anpassen</summary>
+        <div id="tiles" style="margin-top:10px"></div>
+        <div class="row"><span>Größere Schrift</span><button id="bGross" onclick="toggleGross()">Aus</button></div>
+        <input type="text" id="hinweis" maxlength="80" placeholder="Hinweis oben auf dem Start, z. B. „Jo kommt um 16 Uhr“" style="margin-top:10px">
+        <button onclick="saveAnsicht()">Auf Muttis Gerät übernehmen</button>
+        <div class="status" id="aStatus"></div>
+      </details>
+      <button class="sec" onclick="cmd({c:'neu'},'Neu laden')">Muttis App neu laden lassen</button>
+    </div>
+  </div>
+</div>
+
 <!-- Menü -->
 <div id="vMenu" class="hidden">
-  <div class="top"><div class="who">⚙️ Einstellungen</div><button onclick="show('vMain')">Fertig</button></div>
+  <div class="top"><div class="who">Einstellungen</div></div>
   <div class="card">
     <h2>👪 Familie einladen</h2>
     <p class="muted">Diesen Link an Familienmitglieder schicken. Wer ihn öffnet, kann sich mit Name und Foto anlegen und Mutti schreiben. Nur an Familie weitergeben!</p>
@@ -163,6 +198,11 @@ Rente 1400</textarea>
   <button class="sec" onclick="logout()">Auf diesem Handy abmelden</button>
 </div>
 
+<nav id="nav" class="hidden">
+  <button id="n_vMain" onclick="show('vMain')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-6l-5 4v-4a3 3 0 0 1-2-3z"/></svg>Post</button>
+  <button id="n_vSteuer" onclick="show('vSteuer')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4"/></svg>Muttis Gerät</button>
+  <button id="n_vMenu" onclick="show('vMenu')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>Einstellungen</button>
+</nav>
 <script>
 var DATA_REPO = "cbadjo4917-gif/musik-post";
 var API = "https://api.github.com/repos/" + DATA_REPO + "/contents/";
@@ -236,7 +276,10 @@ function avatar(c, size) {
 }
 
 /* ---------- Ansichten ---------- */
-function show(v) { ["vNoAccess", "vProfile", "vMain", "vMenu"].forEach(function (k) { $(k).classList.toggle("hidden", k !== v); }); window.scrollTo(0, 0);
+function show(v) { ["vNoAccess", "vProfile", "vMain", "vSteuer", "vMenu"].forEach(function (k) { $(k).classList.toggle("hidden", k !== v); }); window.scrollTo(0, 0);
+  var tabs = ["vMain", "vSteuer", "vMenu"]; $("nav").classList.toggle("hidden", tabs.indexOf(v) < 0);
+  tabs.forEach(function (k) { $("n_" + k).classList.toggle("on", k === v); });
+  if (v === "vSteuer") openSteuer();
   if (v === "vMenu") $("inviteLink").textContent = APP_URL + "familie.html#k=" + encodeURIComponent(token); }
 function openPanel(id) { var p = document.querySelectorAll(".panel"); for (var i = 0; i < p.length; i++) p[i].classList.toggle("hidden", p[i].id !== id || !p[i].classList.contains("hidden")); }
 
@@ -410,6 +453,53 @@ function copy(text, btn) {
   var done = function () { if (btn) { var o = btn.textContent; btn.textContent = "✓ Kopiert"; setTimeout(function () { btn.textContent = o; }, 1500); } };
   if (navigator.clipboard) navigator.clipboard.writeText(text).then(done); else { prompt("Kopieren:", text); }
 }
+/* ---------- Muttis Gerät: mitsteuern und Ansicht ---------- */
+var GO_NAMES = { home: "Start", post: "Post", musik: "Musik", tv: "Fernsehen", hoeren: "Gedichte", spiele: "Spiele", lex: "Lexikon", anrufen: "Anrufen", advent: "Adventskalender", geld: "Konto", heute: "Heute" };
+var TILES = [["anrufen", "Anrufen"], ["melden", "Bitte melden"], ["geld", "Konto"], ["post", "Post"], ["musik", "Musik"], ["tv", "Fernsehen & Filme"], ["hoeren", "Gedichte & Geschichten"], ["spiele", "Spiele"], ["advent", "Adventskalender"], ["lex", "Lexikon"]];
+var ansicht = { aus: [], gross: false, hinweis: "" }, mit = true, lastGo = "", steuerReady = false;
+function supaAdd(row) { return fetch(SUPA_URL + "/rest/v1/antworten", { method: "POST", headers: { apikey: SUPA_KEY, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify(row) })
+  .then(function (r) { if (!r.ok) throw new Error("Fehler " + r.status); }); }
+function frameWin() { try { return $("frame").contentWindow; } catch (e) { return null; } }
+function fitFrame() { var w = $("phone").clientWidth; if (w) $("frame").style.transform = "scale(" + (w / 375) + ")"; }
+function previewApply() { var w = frameWin(); try { if (w && w.applyAnsicht) w.applyAnsicht(ansicht); } catch (e) {} }
+function cmd(c, label) {
+  st("goStatus", "Sende …", true);
+  return supaAdd({ an: "_steuerung", text: JSON.stringify(c) }).then(function () { st("goStatus", "Bei Mutti geöffnet: " + label + " ✓", true); })
+    .catch(function (e) { st("goStatus", e.message, false); });
+}
+// wird von Muttis App in der Vorschau aufgerufen, sobald dort ein Bereich geöffnet wird
+window.vorschauShow = function (id) {
+  if (!steuerReady || !mit || !GO_NAMES[id] || id === lastGo) { if (!GO_NAMES[id]) st("goStatus", "Dieser Schritt wird nur hier gezeigt.", true); return; }
+  lastGo = id; cmd({ c: "go", a: id }, GO_NAMES[id]);
+};
+function toggleMit() { mit = !mit; $("live").className = "live" + (mit ? " on" : "");
+  $("liveTxt").textContent = mit ? "Tippe hier wie auf Muttis Handy. Ihr Gerät macht mit." : "Nur ansehen. Muttis Gerät bleibt, wie es ist.";
+  $("bMit").textContent = mit ? "Mitsteuern ausschalten (nur ansehen)" : "Mitsteuern einschalten"; st("goStatus", "", true); }
+function buildTiles() {
+  var t = $("tiles"); t.innerHTML = "";
+  TILES.forEach(function (x) { var r = document.createElement("div"); r.className = "row"; var sp = document.createElement("span"); sp.textContent = x[1];
+    var on = ansicht.aus.indexOf(x[0]) < 0, b = document.createElement("button"); b.textContent = on ? "Sichtbar" : "Ausgeblendet"; b.className = on ? "on" : "";
+    b.onclick = function () { var i = ansicht.aus.indexOf(x[0]); if (i < 0) ansicht.aus.push(x[0]); else ansicht.aus.splice(i, 1); buildTiles(); previewApply(); };
+    r.appendChild(sp); r.appendChild(b); t.appendChild(r); });
+  $("bGross").textContent = ansicht.gross ? "An" : "Aus"; $("bGross").className = ansicht.gross ? "on" : "";
+}
+function toggleGross() { ansicht.gross = !ansicht.gross; buildTiles(); previewApply(); }
+function saveAnsicht() {
+  ansicht.hinweis = $("hinweis").value.trim(); previewApply(); st("aStatus", "Wird übernommen…", true);
+  supaAdd({ an: "_ansicht", text: JSON.stringify(ansicht) }).then(function () { st("aStatus", "Übernommen ✓ Kommt in wenigen Sekunden an.", true); }).catch(function (e) { st("aStatus", e.message, false); });
+}
+function openSteuer() {
+  if (!$("frame").getAttribute("src")) {
+    $("frame").onload = function () { previewApply(); setTimeout(function () { steuerReady = true; }, 800); };
+    $("frame").src = "index.html?vorschau=1";
+    fetch(SUPA_URL + "/rest/v1/antworten?select=text&an=eq._ansicht&order=id.desc&limit=1", { headers: { apikey: SUPA_KEY } }).then(function (r) { return r.ok ? r.json() : []; })
+      .then(function (l) { if (l[0]) { try { var a = JSON.parse(l[0].text); ansicht = { aus: a.aus || [], gross: !!a.gross, hinweis: a.hinweis || "" }; } catch (e) {} }
+        $("hinweis").value = ansicht.hinweis; buildTiles(); previewApply(); }).catch(function () { buildTiles(); });
+  }
+  fitFrame();
+}
+window.addEventListener("resize", fitFrame);
+
 document.addEventListener("visibilitychange", function () { if (!document.hidden && token && me && !$("vMain").classList.contains("hidden")) loadThread(); });
 setInterval(function () { if (!document.hidden && token && me && !$("vMain").classList.contains("hidden")) loadThread(); }, 60000);
 start();
