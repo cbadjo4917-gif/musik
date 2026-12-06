@@ -413,7 +413,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "20";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "21";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -1259,7 +1259,9 @@ function calcShow() {
 ACT.calc = function (d) { calcAmt = Math.max(5, calcAmt + Number(d)); calcShow(); };
 function loadGeld() {
   var box = $("geldBox");
-  raw("geld.json").then(function (r) { return r.json(); }).then(function (g) {
+  // erst aus der Mutti-Post (musik-post), sonst die Datei hier im App-Repo
+  raw("geld.json").catch(function () { return fetch("geld.json?t=" + Date.now()).then(function (r) { if (!r.ok) throw new Error(r.status); return r; }); })
+  .then(function (r) { return r.json(); }).then(function (g) {
     var d = new Date(g.stand), ds = isNaN(d) ? "" : d.getDate() + ". " + MONTHS[d.getMonth()] + " " + d.getFullYear();
     var h = '<div class="gcard"><div class="lbl">Auf deinem Konto</div><div class="amt" id="gAmt"></div><div class="sub" id="gStand"></div></div>';
     function list(title, arr, cls) {
