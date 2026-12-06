@@ -265,6 +265,12 @@
   .gauthor { text-align: center; font-size: 21px; color: #6b3fa0; font-weight: 700; margin-bottom: 14px; }
   .gtext { background: #fff; border: 3px solid #d9c9a8; border-radius: 18px; padding: 18px 16px; font-size: 23px; line-height: 1.5; white-space: pre-wrap; margin-bottom: 14px; }
   .playerbox iframe { pointer-events: none; }
+  .fsBtn { background: #17201d; box-shadow: 0 4px 0 #000; margin-top: 12px; font-size: 28px; font-weight: 800; }
+  .fsExit { display: none; position: absolute; left: calc(env(safe-area-inset-left) + 12px); top: calc(env(safe-area-inset-top) + 12px); z-index: 3; background: #ffd400; color: #17201d;
+    border: 4px solid #17201d; border-radius: 16px; font-size: 24px; font-weight: 900; padding: 12px 18px; box-shadow: 0 4px 14px rgba(0,0,0,.5); }
+  .playerbox.fs { position: fixed; top: 0; left: 0; right: 0; bottom: 0; width: 100%; height: 100%; padding-top: 0; border-radius: 0; z-index: 60; }
+  .playerbox.fs .fsExit { display: block; }
+  body.fsan { overflow: hidden; } body.fsan #fback, body.fsan #kiFloat { display: none !important; }
   @media (min-width: 700px) { .hgrid { grid-template-columns: repeat(4, 1fr); } .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } .ht .ic { width: 72px; height: 72px; } .ht { font-size: 26px; }
     body { max-width: 1100px; margin: 0 auto; } .gtext { font-size: 32px; } }
   .c10 { background: #15803d; } .c11 { background: #0e7490; } .c12 { background: #334155; }
@@ -413,7 +419,8 @@
 
 <!-- ========== VIDEO ========== -->
 <section id="watch" class="screen">
-  <div class="playerbox"><div id="player"></div></div>
+  <div class="playerbox"><div id="player"></div><div class="fsExit" data-act="vollbildAus">✕ Vollbild beenden</div></div>
+  <div class="big fsBtn" data-act="vollbild">⛶ Vollbild</div>
   <div class="nowtitle" id="nowTitle"></div>
   <div class="hint">Werbung? Einfach kurz warten, sie hört von selbst auf. Bedienen geht nur mit den Knöpfen unten.</div>
   <div class="controls">
@@ -438,7 +445,8 @@
 
 <!-- ========== FERNSEHEN ANSEHEN ========== -->
 <section id="tvwatch" class="screen">
-  <div class="playerbox"><video id="tvvideo" playsinline webkit-playsinline controls autoplay></video></div>
+  <div class="playerbox"><video id="tvvideo" playsinline webkit-playsinline controls autoplay></video><div class="fsExit" data-act="vollbildAus">✕ Vollbild beenden</div></div>
+  <div class="big fsBtn" data-act="vollbild">⛶ Vollbild</div>
   <div class="nowtitle" id="tvTitle"></div>
   <div id="tvMsg" class="hint" style="display:none"></div>
   <div class="controls">
@@ -595,7 +603,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "54";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "55";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -752,7 +760,21 @@ document.addEventListener("click", function (e) {      // für Computer / Fallba
 });
 document.addEventListener("contextmenu", function (e) { if (e.target.tagName !== "INPUT") e.preventDefault(); });
 
+/* Vollbild für Videos: echtes Vollbild wo möglich (iPad, Android), sonst Video über den ganzen Bildschirm (iPhone) */
+function vollbildAus() {
+  var b = document.querySelector(".playerbox.fs"); if (b) b.classList.remove("fs"); document.body.classList.remove("fsan");
+  try { if (document.fullscreenElement) document.exitFullscreen(); else if (document.webkitFullscreenElement) document.webkitExitFullscreen(); } catch (e) {}
+}
+ACT.vollbild = function () {
+  var b = document.querySelector("#" + cur + " .playerbox"); if (!b) return;
+  b.classList.add("fs"); document.body.classList.add("fsan"); window.scrollTo(0, 0);
+  try { var rq = b.requestFullscreen || b.webkitRequestFullscreen; if (rq) { var p = rq.call(b); if (p && p.catch) p.catch(function () {}); } } catch (e) {}
+};
+ACT.vollbildAus = vollbildAus;
+["fullscreenchange", "webkitfullscreenchange"].forEach(function (ev) { document.addEventListener(ev, function () {
+  if (!document.fullscreenElement && !document.webkitFullscreenElement) { var b = document.querySelector(".playerbox.fs"); if (b) { b.classList.remove("fs"); document.body.classList.remove("fsan"); } } }); });
 function show(id) {
+  vollbildAus();
   if (cur === "watch" && player && player.pauseVideo) { try { player.pauseVideo(); } catch (e) {} }
   if (cur === "tvwatch" && id !== "tvwatch") { var v = $("tvvideo"); v.pause(); v.removeAttribute("src"); v.load(); }
   var s = document.querySelectorAll(".screen");
