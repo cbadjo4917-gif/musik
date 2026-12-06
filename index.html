@@ -68,6 +68,34 @@
   .controls .big { margin: 0; font-size: 24px; padding: 20px 8px; }
   .nowtitle { font-size: 22px; font-weight: 700; margin: 10px 2px 0; line-height: 1.3; }
   .msg { text-align: center; font-size: 25px; padding: 30px 10px; line-height: 1.4; }
+  .m5 { background: #c2410c; position: relative; }
+  .badge { position: absolute; top: -10px; right: -6px; background: #ffd400; color: #000; font-size: 20px; font-weight: 900;
+    padding: 6px 12px; border-radius: 20px; border: 3px solid #000; display: none; }
+  .sbar { display: flex; gap: 10px; margin: 6px 0 14px; }
+  .sbar .field { flex: 1; min-width: 0; background: #fff; border: 4px solid #1f7a3a; border-radius: 16px; padding: 14px;
+    font-size: 24px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sbar .field.empty { color: #888; font-weight: 500; }
+  .sbar .mic { background: #1f7a3a; color: #fff; border-radius: 16px; font-size: 34px; padding: 0 16px; display: flex; align-items: center; }
+  .kbshow { background: #fff; border: 4px solid #1f7a3a; border-radius: 16px; padding: 16px; font-size: 34px; font-weight: 800;
+    min-height: 78px; word-break: break-word; }
+  .kbshow.empty { color: #999; font-weight: 500; font-size: 26px; }
+  .kbshow .cur { display: inline-block; width: 3px; height: 34px; background: #1f7a3a; vertical-align: -5px; animation: blink 1s infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .sugg { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
+  .sugg div { background: #e6f3ea; border: 3px solid #1f7a3a; border-radius: 14px; padding: 10px 14px; font-size: 22px; font-weight: 700; }
+  .kb { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; margin-top: 12px; }
+  .kb div { background: #fff; border: 3px solid #aaa; border-radius: 12px; font-size: 30px; font-weight: 800; text-align: center;
+    padding: 12px 0; box-shadow: 0 3px 0 #aaa; }
+  .kb .w2 { grid-column: span 2; font-size: 22px; padding: 16px 0; }
+  .kb .w4 { grid-column: span 4; font-size: 22px; padding: 16px 0; }
+  .kb .del { background: #ffe2e2; border-color: #b22222; }
+  .feed .card { background: #fff; border: 3px solid #d9c9a8; border-radius: 18px; margin-bottom: 18px; overflow: hidden; }
+  .feed .card img { display: block; width: 100%; height: auto; }
+  .feed .date { color: #777; font-size: 19px; padding: 12px 14px 0; }
+  .feed .cap { font-size: 25px; font-weight: 700; padding: 6px 14px 14px; line-height: 1.35; }
+  .feed .msgtext { font-size: 27px; line-height: 1.45; padding: 8px 16px 18px; white-space: pre-wrap; }
+  .feed .new { background: #ffd400; font-weight: 900; padding: 4px 10px; border-radius: 10px; margin-left: 8px; color: #000; }
+  #bigphoto img { width: 100%; height: auto; border-radius: 12px; }
   .ver { text-align: center; color: #aaa; font-size: 14px; margin-top: 20px; }
 
   #listen { position: fixed; inset: 0; background: rgba(0,0,0,.88); color: #fff; display: none;
@@ -84,6 +112,7 @@
 <section id="home" class="screen active">
   <h1>Guten Tag! 👋</h1>
   <div class="hint center"><b>👇 Bitte etwas antippen</b></div>
+  <div class="menu m5" data-act="go" data-a="post"><span class="ic">💌</span><div>Von Jo<small>Fotos und Nachrichten</small></div><span class="badge" id="badge">NEU!</span></div>
   <div class="menu m1" data-act="go" data-a="musik"><span class="ic">🎵</span><div>Musik<small>Klassik, Lieder, Weihnachten</small></div></div>
   <div class="menu m2" data-act="go" data-a="tv"><span class="ic">📺</span><div>Fernsehen<small>NDR, Das Erste, ZDF …</small></div></div>
   <div class="menu m3" data-act="go" data-a="hoeren"><span class="ic">📖</span><div>Gedichte &amp; Geschichten<small>Zum Zuhören</small></div></div>
@@ -96,6 +125,7 @@
 <section id="musik" class="screen">
   <div class="big back" data-act="go" data-a="home">⬅ Zurück zum Start</div>
   <h1>🎵 Musik</h1>
+  <div class="sbar"><div class="field sbtext" data-act="go" data-a="suche"></div><div class="mic" data-act="voice">🎤</div></div>
   <div class="hint center"><b>👇 Etwas antippen</b></div>
   <div id="musikTiles"></div>
   <div class="big back" data-act="go" data-a="home" style="margin-top:20px">⬅ Zurück zum Start</div>
@@ -105,6 +135,7 @@
 <section id="hoeren" class="screen">
   <div class="big back" data-act="go" data-a="home">⬅ Zurück zum Start</div>
   <h1>📖 Gedichte &amp; Geschichten</h1>
+  <div class="sbar"><div class="field sbtext" data-act="go" data-a="suche"></div><div class="mic" data-act="voice">🎤</div></div>
   <div class="hint center"><b>👇 Etwas antippen</b></div>
   <div id="hoerenTiles"></div>
   <div class="big back" data-act="go" data-a="home" style="margin-top:20px">⬅ Zurück zum Start</div>
@@ -119,22 +150,22 @@
   <div class="big back" data-act="go" data-a="home" style="margin-top:20px">⬅ Zurück zum Start</div>
 </section>
 
-<!-- ========== SUCHE ========== -->
+<!-- ========== SUCHE (eigene große Tastatur) ========== -->
 <section id="suche" class="screen">
   <div class="big back" data-act="go" data-a="home">⬅ Zurück zum Start</div>
-  <h1>🔍 Selbst suchen</h1>
-  <div class="big green" data-act="voice" id="btnVoice">🎤 Hier tippen und sprechen<small>Dann sagen, was Sie hören möchten</small></div>
-  <div class="hint center" style="margin-top:20px"><b>Oder schreiben:</b></div>
-  <form class="searchrow" id="form">
-    <input id="q" type="search" placeholder="Hier tippen…" autocomplete="off" enterkeyhint="search">
-    <div class="go" data-act="typed">Los</div>
-  </form>
+  <div class="big green" data-act="voice" id="btnVoice" style="padding:16px">🎤 Sprechen<small>Antippen und sagen, was Sie hören möchten</small></div>
   <div id="dictHint" class="hint" style="display:none"></div>
+  <div style="font-size:20px;color:#555;margin:6px 2px">Im Suchfeld steht:</div>
+  <div class="kbshow" id="kbshow"></div>
+  <div class="sugg" id="sugg"></div>
+  <div class="big green" data-act="typed" style="margin-top:12px">🔍 Suchen</div>
+  <div class="kb" id="kb"></div>
 </section>
 
 <!-- ========== ERGEBNISSE ========== -->
 <section id="results" class="screen">
   <div class="big back" data-act="go" data-a="prev">⬅ Zurück</div>
+  <div class="sbar"><div class="field sbtext" data-act="go" data-a="suche"></div><div class="mic" data-act="voice">🎤</div></div>
   <h2 id="resTitle"></h2>
   <div class="hint center"><b>👇 Ein Video aussuchen und antippen</b></div>
   <div id="resList"></div>
@@ -168,6 +199,19 @@
   <div class="hint">🔊 <b>Lauter / leiser:</b> die Tasten links am Handy drücken.</div>
 </section>
 
+<!-- ========== VON JO ========== -->
+<section id="post" class="screen">
+  <div class="big back" data-act="go" data-a="home">⬅ Zurück zum Start</div>
+  <h1>💌 Von Jo</h1>
+  <div class="feed" id="feed"><div class="msg">⏳ Einen Moment…</div></div>
+  <div class="big back" data-act="go" data-a="home">⬅ Zurück zum Start</div>
+</section>
+<section id="photo" class="screen">
+  <div class="big back" data-act="go" data-a="post">⬅ Zurück</div>
+  <div id="bigphoto"></div>
+  <div class="big back" data-act="go" data-a="post" style="margin-top:14px">⬅ Zurück</div>
+</section>
+
 <div id="listen" data-act="stopListen">
   <div class="mic">🎤</div>
   <p>Jetzt sprechen…</p>
@@ -176,7 +220,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "7";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "8";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -277,7 +321,8 @@ var ACT = {
 var lastFire = 0, lastTouch = 0, tEl = null, tX = 0, tY = 0, moved = false;
 function fire(el) {
   var now = Date.now();
-  if (now - lastFire < 700) return;          // Doppeltippen ignorieren
+  var fast = el.getAttribute("data-act") === "key";
+  if (now - lastFire < (fast ? 200 : 700)) return;   // Doppeltippen ignorieren (Tasten kürzer)
   lastFire = now;
   var f = ACT[el.getAttribute("data-act")];
   if (f) f(el.getAttribute("data-a"), el.getAttribute("data-b"));
@@ -305,7 +350,6 @@ document.addEventListener("click", function (e) {      // für Computer / Fallba
   var el = findAct(e.target); if (el) fire(el);
 });
 document.addEventListener("contextmenu", function (e) { if (e.target.tagName !== "INPUT") e.preventDefault(); });
-$("form").addEventListener("submit", function (e) { e.preventDefault(); typedSearch(); });
 
 function show(id) {
   if (cur === "watch" && player && player.pauseVideo) { try { player.pauseVideo(); } catch (e) {} }
@@ -315,6 +359,7 @@ function show(id) {
   $(id).classList.add("active");
   cur = id;
   window.scrollTo(0, 0);
+  if (id === "post") loadPost(true);
 }
 
 /* ---------- Kacheln bauen ---------- */
@@ -364,12 +409,56 @@ function tvPlay(i) {
 
 /* ---------- Suche ---------- */
 function typedSearch() {
-  var q = $("q").value.trim();
-  if (!q) { $("q").focus(); return; }
-  $("q").blur();
+  var q = kbText.trim();
+  if (!q) { flashShow(); return; }
   prevList = "suche";
   search(q, q);
 }
+
+/* ---------- Eigene große Tastatur ---------- */
+var kbText = "";
+try { kbText = localStorage.getItem("kbText") || ""; } catch (e) {}
+var KEYS = "A B C D E F G H I J K L M N O P Q R S T U V W X Y Z Ä Ö Ü ß".split(" ");
+var WORDS = ["Mozart","Beethoven","Bach","Vivaldi","Brahms","Tschaikowsky","Haydn","Schubert","Chopin","Händel","Strauss",
+  "Violinkonzert","Klavierkonzert","Sinfonie","Weihnachtslieder","Weihnachtsoratorium","Nussknacker","Volkslieder","Hans Albers",
+  "Heinz Erhardt","Loriot","Ohnsorg-Theater","Märchen","Gedichte","Goethe","Schiller","Rilke","Eichendorff","Operette",
+  "André Rieu","Anne-Sophie Mutter","Karajan","Wiener Philharmoniker","Neujahrskonzert","Kirchenlieder","Freddy Quinn",
+  "Heintje","Peter Alexander","Caterina Valente","Lale Andersen","Schlager","Plattdeutsch","Gottesdienst"];
+(function () {
+  var h = "";
+  KEYS.forEach(function (k) { h += '<div data-act="key" data-a="' + k + '">' + k + "</div>"; });
+  h += '<div class="w2 del" data-act="key" data-a="DEL">⌫ Zurück</div>';
+  h += '<div class="w4" data-act="key" data-a=" ">Leertaste</div>';
+  h += '<div class="w2" data-act="key" data-a="-">-</div>';
+  h += '<div class="w4 del" data-act="key" data-a="CLR">✖ Alles löschen</div>';
+  $("kb").innerHTML = h;
+})();
+ACT.key = function (k) {
+  if (k === "DEL") kbText = kbText.slice(0, -1);
+  else if (k === "CLR") kbText = "";
+  else { var c = (kbText === "" || / $/.test(kbText) || /-$/.test(kbText)) ? k : k.toLowerCase(); kbText += c; }
+  updateKb();
+};
+ACT.sugg = function (a) { kbText = a; updateKb(); typedSearch(); };
+function setKbText(s) { kbText = s; updateKb(); }
+function updateKb() {
+  try { localStorage.setItem("kbText", kbText); } catch (e) {}
+  var sh = $("kbshow");
+  if (kbText) { sh.className = "kbshow"; sh.textContent = kbText; var c = document.createElement("span"); c.className = "cur"; sh.appendChild(c); }
+  else { sh.className = "kbshow empty"; sh.textContent = "(noch leer – Buchstaben unten antippen)"; }
+  var bars = document.querySelectorAll(".sbtext");
+  for (var i = 0; i < bars.length; i++) {
+    bars[i].textContent = kbText ? "🔍 " + kbText : "🔍 Hier tippen zum Suchen";
+    bars[i].className = "field sbtext" + (kbText ? "" : " empty");
+  }
+  var s = "", low = kbText.toLowerCase().trim(), n = 0;
+  if (low.length >= 2) WORDS.forEach(function (w) {
+    if (n < 4 && w.toLowerCase().indexOf(low) === 0 && w.toLowerCase() !== low) { s += '<div data-act="sugg" data-a="' + w + '">' + w + "</div>"; n++; }
+  });
+  $("sugg").innerHTML = s ? '<div style="background:none;border:none;padding:10px 0;font-weight:500">Meinten Sie:</div>' + s : "";
+}
+function flashShow() { var sh = $("kbshow"); sh.style.borderColor = "#b22222"; setTimeout(function () { sh.style.borderColor = ""; }, 800); }
+updateKb();
 function decode(s) { var t = document.createElement("textarea"); t.innerHTML = s; return t.value; }
 function label(s) { var t = document.createElement("div"); t.innerHTML = s; return t.textContent; }
 
@@ -559,13 +648,14 @@ var STANDALONE = !!window.navigator.standalone;
 var rec = null;
 function voiceSearch() {
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (cur !== "suche") show("suche");
   if (STANDALONE) { window.open(location.origin + location.pathname + "?sprechen=1", "_blank"); return; }
   if (!SR) { dictation(); return; }
   try {
     rec = new SR(); rec.lang = "de-DE"; rec.interimResults = false; rec.maxAlternatives = 1;
     var got = false;
     rec.onresult = function (e) { got = true; var text = e.results[0][0].transcript;
-      $("q").value = text; stopListen(); prevList = "suche"; search(text, text); };
+      setKbText(text); stopListen(); prevList = "suche"; search(text, text); };
     rec.onerror = function () { stopListen(); if (!got) dictation(); };
     rec.onend = function () { $("listen").classList.remove("on"); };
     $("listen").classList.add("on");
@@ -575,11 +665,85 @@ function voiceSearch() {
 }
 function stopListen() { $("listen").classList.remove("on"); try { if (rec) rec.abort(); } catch (e) {} }
 function dictation() {
-  $("dictHint").innerHTML = "<b>👇 Unten auf der Tastatur das Mikrofon 🎙 antippen.</b><br>Sprechen. Dann <b>„Los“</b> tippen.";
+  if (cur !== "suche") show("suche");
+  $("dictHint").innerHTML = "😕 <b>Sprechen geht gerade nicht.</b><br>Bitte unten die Buchstaben antippen.";
   $("dictHint").style.display = "block";
-  $("q").focus();
 }
 if (/[?&]sprechen=1/.test(location.search)) { show("suche"); $("btnVoice").innerHTML = "🎤 Jetzt hier tippen und sprechen<small>Dann sagen, was Sie hören möchten</small>"; }
+
+/* ---------- Fotos & Nachrichten von Jo (aus dem GitHub-Repo) ---------- */
+// Jo lädt Dateien hoch in die Ordner "fotos" und "nachrichten".
+// Dateiname = Datum + Text, z. B. "2026-12-24 Wir am Weihnachtsbaum.jpg" oder "2026-12-24 Frohe Weihnachten.txt"
+var REPO = "cbadjo4917-gif/musik";
+function listDir(dir) {
+  return fetch("https://api.github.com/repos/" + REPO + "/contents/" + dir + "?t=" + Math.floor(Date.now() / 120000))
+    .then(function (r) { if (r.status === 404) return []; if (!r.ok) throw new Error(r.status); return r.json(); });
+}
+function parseName(name) {
+  var base = name.replace(/\.[^.]+$/, "");
+  var m = /^(\d{4})-(\d{2})-(\d{2})[ _-]*(.*)$/.exec(base);
+  return { sort: m ? m[1] + m[2] + m[3] + " " + base : "0 " + base,
+    date: m ? (+m[3]) + ". " + ["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"][+m[2] - 1] + " " + m[1] : "",
+    text: (m ? m[4] : base).replace(/_/g, " ").trim() };
+}
+var postCache = null;
+function loadPostData() {
+  if (postCache && Date.now() - postCache.t < 120000) return Promise.resolve(postCache.list);
+  return Promise.all([listDir("fotos"), listDir("nachrichten")]).then(function (r) {
+    var list = [];
+    (r[0] || []).forEach(function (f) { if (f.type === "file" && /\.(jpe?g|png|gif|webp|heic)$/i.test(f.name)) {
+      var p = parseName(f.name); p.kind = "foto"; p.url = f.download_url; list.push(p); } });
+    var texts = [];
+    (r[1] || []).forEach(function (f) { if (f.type === "file" && /\.(txt|md)$/i.test(f.name)) {
+      var p = parseName(f.name); p.kind = "text"; p.url = f.download_url; list.push(p);
+      texts.push(fetch(p.url).then(function (x) { return x.text(); }).then(function (s) { p.body = s; }).catch(function () {})); } });
+    return Promise.all(texts).then(function () {
+      list.sort(function (a, b) { return a.sort < b.sort ? 1 : -1; });
+      postCache = { t: Date.now(), list: list };
+      return list;
+    });
+  });
+}
+function loadPost(render) {
+  return loadPostData().then(function (list) {
+    var seen = ""; try { seen = localStorage.getItem("postSeen") || ""; } catch (e) {}
+    var newest = list.length ? list[0].sort : "";
+    $("badge").style.display = newest && newest > seen ? "block" : "none";
+    if (!render) return;
+    var feed = $("feed");
+    if (!list.length) { feed.innerHTML = '<div class="msg">Noch nichts da.<br>Bald kommt etwas von Jo! 💌</div>'; return; }
+    feed.innerHTML = "";
+    list.forEach(function (it, i) {
+      var c = document.createElement("div"); c.className = "card";
+      var d = document.createElement("div"); d.className = "date"; d.textContent = it.date;
+      if (it.sort > seen) { var n = document.createElement("span"); n.className = "new"; n.textContent = "NEU"; d.appendChild(n); }
+      if (it.kind === "foto") {
+        c.setAttribute("data-act", "photo"); c.setAttribute("data-a", i);
+        var img = document.createElement("img"); img.src = it.url; img.alt = ""; img.loading = "lazy";
+        c.appendChild(img); c.appendChild(d);
+        if (it.text) { var cap = document.createElement("div"); cap.className = "cap"; cap.textContent = it.text; c.appendChild(cap); }
+      } else {
+        c.appendChild(d);
+        var tt = document.createElement("div"); tt.className = "cap"; tt.textContent = it.text; c.appendChild(tt);
+        var b = document.createElement("div"); b.className = "msgtext"; b.textContent = (it.body || "").trim(); c.appendChild(b);
+      }
+      feed.appendChild(c);
+    });
+    try { localStorage.setItem("postSeen", list[0].sort); } catch (e) {}
+    $("badge").style.display = "none";
+  }).catch(function () {
+    if (render) $("feed").innerHTML = '<div class="msg">😕 Gerade nicht erreichbar.<br>Bitte später nochmal.</div>';
+  });
+}
+ACT.photo = function (i) {
+  var it = postCache.list[+i];
+  $("bigphoto").innerHTML = "";
+  var img = document.createElement("img"); img.src = it.url; $("bigphoto").appendChild(img);
+  if (it.text) { var c = document.createElement("div"); c.className = "nowtitle"; c.style.fontSize = "26px"; c.textContent = it.text; $("bigphoto").appendChild(c); }
+  show("photo");
+};
+loadPost(false);
+document.addEventListener("visibilitychange", function () { if (!document.hidden) { postCache = null; loadPost(cur === "post"); } });
 
 /* ---------- Automatisch aktualisieren ---------- */
 function checkUpdate() {
