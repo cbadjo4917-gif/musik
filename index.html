@@ -172,6 +172,13 @@
   .gname { flex: 1; font-size: 25px; font-weight: 800; }
   .gnew { background: #0f766e; color: #fff; font-size: 19px; font-weight: 800; padding: 14px 12px; border-radius: 14px; box-shadow: 0 3px 0 #0a4f4a; }
   #geld.active { background: #eef1f5; margin: -10px -14px; padding: calc(env(safe-area-inset-top) + 10px) 14px 30px; min-height: 100vh; }
+  .cbil { margin: 10px 0 4px; border-top: 1px solid #eee; } .crow2 { display: flex; justify-content: space-between; gap: 10px; padding: 8px 2px; font-size: 19px; border-bottom: 1px solid #f2f2f2; text-align: left; }
+  .crow2.in b { color: #15803d; } .crow2.out b { color: #b91c1c; } .crow2.sum { font-weight: 800; font-size: 21px; border-bottom: none; } .crow2 b { white-space: nowrap; }
+  .ckern { margin: 10px 0 14px; padding: 12px; border-radius: 12px; font-size: 21px; font-weight: 800; line-height: 1.3; } .ckern.gut { background: #dcfce7; color: #14532d; } .ckern.knapp { background: #fee2e2; color: #7f1d1d; }
+  .cvh { font-size: 18px; font-weight: 800; color: #555; text-align: left; margin: 4px 0 8px; }
+  .cvr { display: grid; grid-template-columns: 78px 1fr auto; gap: 10px; align-items: center; padding: 6px 0; font-size: 18px; text-align: left; } .cvl { color: #555; font-weight: 700; }
+  .cvb { height: 14px; background: #eef0f3; border-radius: 9px; overflow: hidden; } .cvb i { display: block; height: 100%; background: linear-gradient(90deg, #1e3a5f, #3b82f6); border-radius: 9px; } .cvb i.leer { background: #fca5a5; }
+  .cvr b { font-weight: 800; white-space: nowrap; } .cfuss { font-size: 15px; color: #888; margin-top: 12px; line-height: 1.35; text-align: left; }
   .bank { background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,.12); margin-bottom: 14px; }
   .bhead { background: #1e3a5f; color: #fff; font-size: 22px; font-weight: 700; padding: 14px 16px; letter-spacing: .3px; }
   .bacc { padding: 16px 16px 14px; border-bottom: 1px solid #e5e7eb; }
@@ -617,7 +624,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "69";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "70";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -1651,15 +1658,24 @@ var geldData = null, calcAmt = 105;
 function calcShow() {
   if (!geldData) return;
   $("cVal").textContent = euro(calcAmt);
-  var bal = Number(geldData.kontostand) || 0, months = calcAmt > 0 ? Math.floor(bal / calcAmt) : 0;
-  var y = Math.floor(months / 12), m = months % 12;
-  var txt = "Bei " + euro(calcAmt) + " im Monat reicht der Kontostand für " + months + " Monate (" +
-    (y ? y + (y === 1 ? " Jahr" : " Jahre") : "") + (y && m ? " und " : "") + (m ? m + (m === 1 ? " Monat" : " Monate") : "") + ").";
-  var inc = (geldData.eingaenge || []).reduce(function (s, x) { return s + (Number(x.betrag) || 0); }, 0);
-  if (inc > calcAmt) txt += "\n\nDie monatlichen Eingänge sind höher als die Ausgaben.";
-  $("cRes").textContent = txt;
+  var bal = Number(geldData.kontostand) || 0, inc = (geldData.eingaenge || []).reduce(function (s, x) { return s + (Number(x.betrag) || 0); }, 0), net = inc - calcAmt;
+  var box = $("cRes"); box.innerHTML = "";
+  var add = function (cls, txt) { var d = document.createElement("div"); d.className = cls; d.textContent = txt; box.appendChild(d); return d; };
+  var mon = function (n) { var d = new Date(); d.setMonth(d.getMonth() + n); return d.toLocaleDateString("de-DE", { month: "long", year: "numeric" }); };
+  var bil = document.createElement("div"); bil.className = "cbil"; box.appendChild(bil);
+  [["Eingänge im Monat", "+ " + euro(inc), "in"], ["Ausgaben im Monat", "− " + euro(calcAmt), "out"], [net >= 0 ? "Bleibt jeden Monat übrig" : "Fehlt jeden Monat", (net >= 0 ? "+ " : "− ") + euro(Math.abs(net)), net >= 0 ? "in sum" : "out sum"]].forEach(function (z) {
+    var r = document.createElement("div"); r.className = "crow2 " + z[2]; var a = document.createElement("span"); a.textContent = z[0]; var b = document.createElement("b"); b.textContent = z[1]; r.appendChild(a); r.appendChild(b); bil.appendChild(r); });
+  if (net >= 0) add("ckern gut", "Das Geld wird jeden Monat mehr.");
+  else { var n = Math.floor(bal / -net), y = Math.floor(n / 12), m = n % 12;
+    add("ckern " + (n < 24 ? "knapp" : "gut"), "Der Kontostand reicht noch " + (y ? y + (y === 1 ? " Jahr" : " Jahre") : "") + (y && m ? " und " : "") + (m ? m + (m === 1 ? " Monat" : " Monate") : "") + (n < 1 ? "weniger als einen Monat" : "") + " – bis etwa " + mon(n) + "."); }
+  add("cvh", "Voraussichtlich auf dem Konto in …");
+  var max = bal, pkt = [[0, "Heute"], [12, "1 Jahr"], [36, "3 Jahre"], [60, "5 Jahre"], [120, "10 Jahre"]].map(function (p) { var v = Math.max(0, bal + net * p[0]); if (v > max) max = v; return [p[1], v, p[0]]; });
+  pkt.forEach(function (p) { var r = document.createElement("div"); r.className = "cvr"; var a = document.createElement("span"); a.className = "cvl"; a.textContent = p[0];
+    var bar = document.createElement("span"); bar.className = "cvb"; var i = document.createElement("i"); i.style.width = (max ? Math.max(2, Math.round(p[1] / max * 100)) : 0) + "%"; if (p[1] <= 0) i.className = "leer"; bar.appendChild(i);
+    var v = document.createElement("b"); v.textContent = p[1] <= 0 ? "aufgebraucht" : (Math.round(p[1] / 100) * 100).toLocaleString("de-DE") + " €"; r.appendChild(a); r.appendChild(bar); r.appendChild(v); box.appendChild(r); });
+  add("cfuss", "Gerechnet mit gleichbleibenden Beträgen, ohne Zinsen und ohne einmalige Ausgaben. Mit − und + oben lässt sich ausprobieren, was eine andere monatliche Zahlung ändert.");
 }
-ACT.calc = function (d) { calcAmt = Math.max(5, calcAmt + Number(d)); calcShow(); };
+ACT.calc = function (d) { calcAmt = Math.max(0, calcAmt + Number(d)); calcShow(); };
 function loadGeld() {
   var box = $("geldBox");
   raw("geld.json").catch(function () { return fetch("geld.json?t=" + Date.now()).then(function (r) { if (!r.ok) throw new Error(r.status); return r; }); })
@@ -1678,7 +1694,7 @@ function loadGeld() {
     h += "</div>";
     h += '<div class="bank calc"><div class="bsec" style="margin-top:0">Reichweite</div><div class="cbox">' +
       '<div class="clbl">Monatliche Zahlung</div>' +
-      '<div class="crow"><div class="cbtn" data-act="calc" data-a="-5">−</div><div class="cval" id="cVal"></div><div class="cbtn" data-act="calc" data-a="5">+</div></div>' +
+      '<div class="crow"><div class="cbtn" data-act="calc" data-a="-25">−</div><div class="cval" id="cVal"></div><div class="cbtn" data-act="calc" data-a="25">+</div></div>' +
       '<div class="cres" id="cRes"></div></div></div>';
     h += '<div class="bok" id="gHint"></div>';
     box.innerHTML = h;
