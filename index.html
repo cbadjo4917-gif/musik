@@ -614,7 +614,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "66";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "67";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -1449,7 +1449,9 @@ function loadPost(render) {
     var seenN = ""; try { seenN = localStorage.getItem("postGong") || ""; } catch (e) {}
     if (newest && newest > seenN) { try { localStorage.setItem("postGong", newest); } catch (e) {}
       if (seenN) { var who = ""; order.forEach(function (id) { if (people[id].n > 0 && people[id].last && people[id].last.name === newest) who = cname(id); });
-        bandNeu("Neue Post von " + (who || "der Familie") + " – bitte auf „Post“ tippen", "Neue Post von " + (who || "der Familie") + ".", 6); } }
+        bandNeu("Neue Post von " + (who || "der Familie") + " – bitte auf „Post“ tippen", "Neue Post von " + (who || "der Familie") + ".", 6);
+        var wid = ""; order.forEach(function (id) { if (people[id].n > 0 && people[id].last && people[id].last.name === newest) wid = id; });
+        if (wid && window.kiNeuePost) kiNeuePost(wid, who, people[wid].last); } }
     if (!render) return;
     if (cur === "chat") { renderChat(list); return; }
     var box = $("people"); box.innerHTML = "";
@@ -2193,7 +2195,7 @@ setInterval(checkUpdate, 30 * 60000);
 <script src="spiele.js?v=51"></script>
 <script src="radio.js?v=66"></script>
 <script src="bedienung.js?v=66"></script>
-<script src="ki.js?v=66"></script>
+<script src="ki.js?v=67"></script>
 <script src="retro.js?v=66"></script>
 </body>
 </html>

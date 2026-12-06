@@ -322,7 +322,7 @@
       "Wenn sie etwas Persönliches erzählt, frag: 'Darf ich mir das merken?' und rufe merken nur nach ihrem Ja auf. " +
       "Erzählt sie eine schöne Geschichte von früher, frag, ob ihr sie als Erinnerung festhalten wollt und ob du dabei ihre Stimme aufnehmen darfst. Bei Ja: aufnahme_starten, sie erzählen lassen, nur kurz ermutigen, danach erinnerung_festhalten mit der Geschichte in ihren Worten. " +
       "Schwere Themen wie Krieg, Flucht, Verluste nie von dir aus ansprechen; erzählt sie selbst davon, hör einfühlsam zu. " +
-      gedaechtnisText() + (tvJetzt ? "Gerade im Fernsehen: " + tvJetzt + ". Wünscht sie einen Krimi und läuft gerade einer, schalte den Sender ein; sonst film_abspielen. " : "") +
+      gedaechtnisText() + hinweisWissen() + (tvJetzt ? "Gerade im Fernsehen: " + tvJetzt + ". Wünscht sie einen Krimi und läuft gerade einer, schalte den Sender ein; sonst film_abspielen. " : "") +
       "Funktionen nur aufrufen, wenn sie es selbst gewünscht hat. Wenn du eine Rückfrage stellst, warte auf ihre Antwort, bevor du etwas tust. " +
       (verlauf.length ? "Ihr habt eben schon gesprochen, danach war etwas anderes in der App offen. Bisher: " + verlauf.join(" | ") + " . Mach dort weiter, ohne neue Begrüßung." : "");
   }
@@ -379,7 +379,8 @@
   function nachricht(m) {
     if (m.setupComplete) { bereit = true; status("Ich höre zu …", "hoert");
       var hv = hilfeVon; hilfeVon = null;
-      ws.send(JSON.stringify({ realtimeInput: { text: hv ? "(Sie hat auf dich getippt. Vorher war sie im Bereich „" + (ORTE[hv] || hv) + "“. Sag zuerst genau: „Hallo, ich bin da. Was kann ich für " + (ls("kiAnrede", "") ? "dich" : "Sie") + " tun?“ und warte. Wenn sie sagt, was sie möchte, erledige es sofort mit deinen Funktionen, ohne weitere Rückfragen; nur Nachrichten und Anrufe bestätigt sie selbst. Erkläre in einfachen Worten, falls sie etwas nicht versteht.)" : verlauf.length ? "(Sie ist zurück im KI-Fenster. Sag kurz etwas Passendes, ohne neue Begrüßung, und frag, ob du noch etwas tun kannst.)" : "(Sie hat gerade auf Künstliche Intelligenz getippt. Sag genau: „Hallo, ich bin da. Was kann ich für " + (ls("kiAnrede", "") ? "dich" : "Sie") + " tun?“ und dann nichts weiter.)" } })); return; }
+      var ans = anstossText; anstossText = ""; var neu = hinweisSagen();
+      ws.send(JSON.stringify({ realtimeInput: { text: ans ? ans : neu ? "(Sie hat auf dich getippt. Sag zuerst „Hallo, ich bin da.“ und dann von dir aus: " + neu + " Danach frag, was du tun kannst.)" : hv ? "(Sie hat auf dich getippt. Vorher war sie im Bereich „" + (ORTE[hv] || hv) + "“. Sag zuerst genau: „Hallo, ich bin da. Was kann ich für " + (ls("kiAnrede", "") ? "dich" : "Sie") + " tun?“ und warte. Wenn sie sagt, was sie möchte, erledige es sofort mit deinen Funktionen, ohne weitere Rückfragen; nur Nachrichten und Anrufe bestätigt sie selbst. Erkläre in einfachen Worten, falls sie etwas nicht versteht.)" : verlauf.length ? "(Sie ist zurück im KI-Fenster. Sag kurz etwas Passendes, ohne neue Begrüßung, und frag, ob du noch etwas tun kannst.)" : "(Sie hat gerade auf Künstliche Intelligenz getippt. Sag genau: „Hallo, ich bin da. Was kann ich für " + (ls("kiAnrede", "") ? "dich" : "Sie") + " tun?“ und dann nichts weiter.)" } })); return; }
     if (m.toolCall) {
       status("Einen Moment …", "denkt");
       Promise.all((m.toolCall.functionCalls || []).map(function (f) { return Promise.resolve(ausfuehren(f)).then(function (r) { return { id: f.id, name: f.name, response: { result: r } }; }); }))
@@ -428,6 +429,54 @@
     var n = nachher; nachher = null; endeNachAntwort = false;
     if (n) { try { n(); } catch (e) {} } else if (cur === "ki") status("Zum Sprechen auf den Kreis tippen", "start"); }
   ACT.kiStop = beenden;
+  /* ---------- Anstoß: neue Nachricht oder Hinweis aus dem Cockpit -> Karte zum Antippen, die KI spricht es an ---------- */
+  var anstossText = "";
+  var acss = document.createElement("style");
+  acss.textContent = "#kiAnstoss{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 58px);transform:translateX(-50%);z-index:65;width:min(94vw,460px);box-sizing:border-box;display:none;align-items:center;gap:10px;" +
+    "background:#1e1b4b;color:#fff;border-radius:24px;padding:8px 10px 8px 6px;box-shadow:0 16px 36px rgba(30,27,75,.5);animation:kanst .5s ease-out}#kiAnstoss.on{display:flex}" +
+    "@keyframes kanst{from{transform:translate(-50%,-30px);opacity:0}to{transform:translate(-50%,0);opacity:1}}#kiAnstoss canvas{width:78px;height:78px;flex:none}" +
+    "#kiAnstoss .at{flex:1;min-width:0;font-size:22px;font-weight:900;line-height:1.2}#kiAnstoss .at small{display:block;font-size:17px;font-weight:600;color:#c4b5fd;margin-top:3px}" +
+    "#kiAnstoss .ax{flex:none;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900}";
+  document.head.appendChild(acss);
+  var ans = document.createElement("div"); ans.id = "kiAnstoss"; ans.setAttribute("data-act", "kiAnstossAn");
+  ans.innerHTML = '<canvas class="kiswarm hell" width="156" height="156"></canvas><div class="at"><span id="kaT"></span><small id="kaS"></small></div><div class="ax" data-act="kiAnstossWeg">✕</div>'; document.body.appendChild(ans);
+  function anstoss(titel, unter, text) {
+    if (VORSCHAU_AN || !ls("kiKey", "")) return;
+    if (lauf && ws && ws.readyState === 1 && bereit) { if (!text) text = "(Sag ihr jetzt von dir aus: " + hinweisSagen() + ")"; try { ws.send(JSON.stringify({ realtimeInput: { text: text } })); } catch (e) {} if (cur !== "ki" && !bleib) show("ki"); return; }
+    anstossText = text || ""; $("kaT").textContent = titel; $("kaS").textContent = unter; ans.classList.add("on");
+  }
+  ACT.kiAnstossAn = function () { ans.classList.remove("on"); hilfeVon = null; if (lauf) beenden(); show("ki"); ACT.kiStart(); };
+  ACT.kiAnstossWeg = function () { ans.classList.remove("on"); anstossText = ""; };
+  setInterval(function () { if (cur === "ki" || cur === "watch" || cur === "tvwatch") ans.classList.remove("on"); }, 800);
+  window.kiNeuePost = function (id, name, j) {
+    name = name || "der Familie"; var inhalt = j && j.text ? "„" + j.text.slice(0, 400) + "“" : j && j.type === "foto" ? "ein Foto" : j && j.type === "video" ? "ein Video: " + (j.vtitle || "") : "eine Nachricht";
+    anstoss("Neue Nachricht von " + name, "Antippen – ich lese sie Ihnen vor",
+      "(Gerade ist eine neue Nachricht von " + name + " gekommen: " + inhalt + ". Sag: „Hallo, es ist eine neue Nachricht von " + name + " da.“ " +
+      (j && j.text ? "Lies sie langsam vor und frag dann, ob sie " + name + " antworten möchte. Wenn ja: frag, was du schreiben sollst, lies es vor, frag ob du es so schicken sollst, und schicke es nach ihrem Ja mit nachricht_senden an " + name + "." : "Frag, ob du die Post öffnen sollst, und öffne sie bei Ja mit app_oeffnen post.") + ")");
+  };
+  /* Hinweise, die die Familie im Cockpit für die KI hinterlegt */
+  var hinweise = [];
+  function gesagt() { try { return JSON.parse(ls("kiGesagt", "[]")); } catch (e) { return []; } }
+  function hinweiseHolen() {
+    if (VORSCHAU_AN) return;
+    fetch(SUPA_URL + "/rest/v1/antworten?select=id,text,created_at&an=eq._kihinweis&order=id.desc&limit=40", { headers: { apikey: SUPA_KEY } })
+      .then(function (r) { return r.ok ? r.json() : []; }).then(function (l) {
+        var weg = [], neu = [], jetzt = Date.now();
+        l.forEach(function (x) { var m = {}; try { m = JSON.parse(x.text); } catch (e) { return; } if (m.weg) weg.push(+m.weg); else { m.id = x.id; m.am = new Date(x.created_at).getTime(); neu.push(m); } });
+        var vorher = hinweise.map(function (h) { return h.id; });
+        hinweise = neu.filter(function (h) { return weg.indexOf(h.id) < 0 && (!h.tage || jetzt - h.am < h.tage * 86400000); });
+        var g = gesagt(), frisch = hinweise.filter(function (h) { return h.sagen && g.indexOf(h.id) < 0 && vorher.indexOf(h.id) < 0 && vorher.length + 1 > 0; });
+        if (frisch.length && hinweiseGeladen) { var h = frisch[0]; anstoss((h.von ? cname(h.von) : "Die Familie") + " hat mir etwas für Sie mitgegeben", "Antippen – ich sage es Ihnen", ""); }
+        hinweiseGeladen = true;
+      }).catch(function () {});
+  }
+  var hinweiseGeladen = false; hinweiseHolen(); setInterval(hinweiseHolen, 30000);
+  // für die Begrüßung: was die KI von sich aus sagen soll (und danach als gesagt merken)
+  function hinweisSagen() { var g = gesagt(), l = hinweise.filter(function (h) { return h.sagen && g.indexOf(h.id) < 0; }); if (!l.length) return "";
+    l.forEach(function (h) { g.push(h.id); }); lsSet("kiGesagt", JSON.stringify(g.slice(-100)));
+    return l.map(function (h) { return (h.von ? cname(h.von) : "Die Familie") + " lässt ausrichten: " + h.t; }).join(" "); }
+  function hinweisWissen() { return hinweise.length ? "Hinweise von der Familie, die du kennen und bei Bedarf nutzen sollst: " + hinweise.map(function (h) { return "(" + (h.von ? cname(h.von) : "Familie") + ") " + h.t; }).join("; ") + ". " : ""; }
+
   /* ---------- KI-Hinweis oben: kleiner Schwarm mit Sprechblase ---------- */
   var HIER = { radio: "„Mach NDR 90,3 an“", tv: "„Mach mir einen Krimi an“", musik: "„Spiel mir Heintje“", hoeren: "„Lies mir ein Gedicht vor“", lex: "„Was ist ein Rotkehlchen?“", spiele: "„Was kann ich spielen?“" };
   var hcss = document.createElement("style");
@@ -554,5 +603,5 @@
   var _show2 = show; show = function (id) { if (id !== "erinnart") erAudioStop(); _show2(id); if (id === "erinn") erinnListe(); };
   if (typeof FERN_NO !== "undefined") { FERN_NO.erLoeschen = 1; FERN_NO.fktWeg = 1; FERN_NO.erPlay = 1; }
   if (typeof GO_OK !== "undefined") GO_OK.push("hilfe");
-  if (typeof FERN_NO !== "undefined") { FERN_NO.hilfe = 1; FERN_NO.kiHier = 1; FERN_NO.kiStart = 1; FERN_NO.kiSave = 1; FERN_NO.kiFloat = 1; FERN_NO.kiAus = 1; }
+  if (typeof FERN_NO !== "undefined") { FERN_NO.hilfe = 1; FERN_NO.kiAnstossAn = 1; FERN_NO.kiAnstossWeg = 1; FERN_NO.kiHier = 1; FERN_NO.kiStart = 1; FERN_NO.kiSave = 1; FERN_NO.kiFloat = 1; FERN_NO.kiAus = 1; }
 })();

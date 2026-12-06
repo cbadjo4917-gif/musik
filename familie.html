@@ -142,6 +142,14 @@
       <button class="sec" id="bMit" onclick="toggleMit()" style="max-width:300px;margin:6px auto 0">Mitsteuern ausschalten (nur ansehen)</button>
     </div>
     <div>
+      <div class="card"><h2>Der KI etwas mitgeben</h2>
+        <textarea id="kiHinw" maxlength="400" style="min-height:70px" placeholder="z. B. „Jo kommt morgen um 15 Uhr zu Besuch“ oder „Mutti hat am Donnerstag Fußpflege“"></textarea>
+        <div class="row"><span>Von sich aus sagen</span><button id="bKiSag" class="on" onclick="kiSag=!kiSag;this.className=kiSag?'on':'';this.textContent=kiSag?'Ja':'Nein, nur wissen'">Ja</button></div>
+        <div class="row"><span>Gilt</span><select id="kiTage" style="width:auto;margin:0"><option value="1">1 Tag</option><option value="3">3 Tage</option><option value="7" selected>1 Woche</option><option value="0">bis ich es lösche</option></select></div>
+        <button onclick="sendKiHinweis()">An die KI geben</button>
+        <div class="status" id="kiHStatus"></div>
+        <p class="muted" style="margin:4px 0 0">„Von sich aus sagen“: Die KI meldet sich bei Mutti mit einer Karte zum Antippen und erzählt es ihr. Sonst weiß sie es nur und nutzt es, wenn es passt.</p>
+        <div id="kiHListe" style="margin-top:8px"></div></div>
       <div class="card"><h2>Laufband oben bei Mutti</h2>
         <input type="text" id="bandTxt" maxlength="120" placeholder="z. B. Heute Nachmittag ruft Jan an">
         <button onclick="sendBand()">Ins Laufband (mit Ton und Vorlesen)</button>
@@ -526,6 +534,23 @@ window.vorschauAct = function (n, a, b) {
   var c = n === "go" ? { c: "go", a: a } : { c: "act", n: n }; if (n !== "go") { if (a !== null) c.a = a; if (b !== null) c.b = b; }
   sendCmd(c, "An Mutti gesendet ✓");
 };
+var kiSag = true;
+function sendKiHinweis() { var t = $("kiHinw").value.trim(); if (!t) return; st("kiHStatus", "Wird übergeben…", true);
+  supaAdd({ an: "_kihinweis", text: JSON.stringify({ t: t, sagen: kiSag, tage: +$("kiTage").value, von: me || "" }) })
+    .then(function () { $("kiHinw").value = ""; st("kiHStatus", "Übergeben ✓ " + (kiSag ? "Die KI sagt es Mutti beim nächsten Gespräch." : "Die KI weiß es jetzt."), true); kiHLaden(); })
+    .catch(function (e) { st("kiHStatus", e.message, false); }); }
+function kiHLaden() {
+  fetch(SUPA_URL + "/rest/v1/antworten?select=id,text,created_at&an=eq._kihinweis&order=id.desc&limit=40", { headers: { apikey: SUPA_KEY } }).then(function (r) { return r.ok ? r.json() : []; }).then(function (l) {
+    var weg = [], liste = [], jetzt = Date.now();
+    l.forEach(function (x) { var m = {}; try { m = JSON.parse(x.text); } catch (e) { return; } if (m.weg) weg.push(+m.weg); else { m.id = x.id; m.am = new Date(x.created_at).getTime(); liste.push(m); } });
+    liste = liste.filter(function (h) { return weg.indexOf(h.id) < 0 && (!h.tage || jetzt - h.am < h.tage * 86400000); });
+    var box = $("kiHListe"); box.innerHTML = ""; if (!liste.length) return;
+    var h = document.createElement("p"); h.className = "muted"; h.textContent = "Die KI weiß gerade:"; box.appendChild(h);
+    liste.forEach(function (x) { var r = document.createElement("div"); r.className = "row"; var sp = document.createElement("span"); sp.textContent = x.t + (x.sagen ? " (sagt es)" : "");
+      var b = document.createElement("button"); b.textContent = "Löschen"; b.onclick = function () { supaAdd({ an: "_kihinweis", text: JSON.stringify({ weg: x.id }) }).then(kiHLaden); };
+      r.appendChild(sp); r.appendChild(b); box.appendChild(r); });
+  }).catch(function () {});
+}
 function sendBand() { var x = $("bandTxt").value.trim(); if (!x) return; st("bandStatus", "Wird gesendet…", true);
   supaAdd({ an: "_band", text: JSON.stringify({ t: x }) }).then(function () { $("bandTxt").value = ""; st("bandStatus", "Gesendet ✓ Erscheint in wenigen Sekunden bei Mutti.", true); })
     .catch(function (e) { st("bandStatus", e.message, false); }); }
@@ -571,6 +596,7 @@ function ladeGeraete() {
 }
 setInterval(function () { if (!$("vSteuer").classList.contains("hidden") && !document.hidden) ladeGeraete(); }, 5000);
 function openSteuer() {
+  kiHLaden();
   ladeGeraete();
   if (!$("frame").getAttribute("src")) {
     buildGo();
