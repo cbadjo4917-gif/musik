@@ -50,8 +50,7 @@
     ".urow{display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 16px;border-bottom:1px solid #f0f0f0;font-size:20px}.urow .ud{font-size:16px;color:#777;font-weight:700}.urow .un{-webkit-hyphens:auto;hyphens:auto;overflow-wrap:break-word;line-height:1.25}.urow .ub{font-weight:800;white-space:nowrap;text-align:right}" +
     ".urow .ub.in{color:#15803d}.urow .ub.out{color:#b91c1c}.uhint{font-size:15px;color:#888;padding:8px 16px 12px}";
   document.head.appendChild(gcss);
-  function kontoKachel() { var ic = document.querySelector('#home .ht[data-a="geld"] .ic'); if (ic && !ic.querySelector(".sbank")) { ic.className = "ic"; ic.innerHTML = S_SVG; } }
-  kontoKachel(); setTimeout(kontoKachel, 300); setTimeout(kontoKachel, 1500);
+
   // Umsätze: entweder von Jo eingetragen (geld.umsaetze) oder aus den monatlichen Posten der letzten Monate gebildet
   function umsaetze(g) {
     if (g.umsaetze && g.umsaetze.length) return g.umsaetze.map(function (u) { return { d: new Date(u.datum), n: u.name, b: Number(u.betrag) || 0 }; }).filter(function (u) { return !isNaN(u.d); });
@@ -79,4 +78,40 @@
   // nach dem Laden der Kontoanzeige ergänzen
   var hd = setInterval(function () { if (typeof cur === "undefined") return;
     if (cur === "geld" && typeof geldData !== "undefined" && geldData) { var bh = document.querySelector("#geldBox .bhead"); if (bh && !bh.querySelector(".sbank")) bh.insertAdjacentHTML("afterbegin", S_SVG); umsatzListe(geldData); } }, 400);
+
+  /* ---------- 3) Startbildschirm füllt immer genau den Bildschirm ---------- */
+  var hcss = document.createElement("style");
+  hcss.textContent = "#home.active{min-height:0!important;overflow:hidden}#home .hgrid{grid-auto-rows:minmax(0,1fr)!important;min-height:0}" +
+    "#home .ht{min-height:0;overflow:hidden;font-size:clamp(15px,calc(var(--rh,100px)*.19),26px);padding:4px}" +
+    "#home .ht .ic{width:clamp(26px,calc(var(--rh,100px)*.44),74px)!important;height:clamp(26px,calc(var(--rh,100px)*.44),74px)!important;margin-bottom:clamp(2px,calc(var(--rh,100px)*.05),8px)}" +
+    "#home .ht.wide{font-size:clamp(17px,calc(var(--rh,100px)*.23),30px)}#home .hvol{font-size:14px;margin-top:6px}" +
+    "@media (min-width:700px){#home .ht.wide.c13{grid-column:span 4}}" +
+    /* Adventskalender als schräges, schwebendes Kalenderblatt */
+    "#home .hgrid{grid-auto-flow:row dense}#home .ht.advw{order:99;grid-column:span 2;background:#8e1b1b;background-image:radial-gradient(rgba(255,255,255,.18) 1.2px,transparent 1.6px),radial-gradient(rgba(255,255,255,.12) 1px,transparent 1.4px);background-size:22px 22px,13px 13px;background-position:0 0,7px 9px;" +
+    "border:3px solid #d4af37;border-radius:14px;flex-direction:row;gap:12px;padding:6px 12px;transform:rotate(-2.2deg);animation:advs 5s ease-in-out infinite;box-shadow:0 14px 24px -8px rgba(0,0,0,.55),0 4px 0 #5c0f0f;overflow:visible;z-index:1}" +
+    "@keyframes advs{0%,100%{transform:rotate(-2.2deg) translateY(0)}50%{transform:rotate(-1.2deg) translateY(-4px)}}" +
+    "#home .advw .at{flex:none;text-align:left;font-family:Fraunces,Georgia,serif;font-weight:900;line-height:1.05;text-shadow:0 2px 0 rgba(0,0,0,.35)}#home .advw .at small{display:block;font-family:Figtree,sans-serif;font-size:.62em;font-weight:700;color:#fde68a;margin-top:4px}" +
+    "#home .advw .ag{flex:1;min-width:0;max-width:420px;align-self:center;display:grid;grid-template-columns:repeat(8,1fr);gap:3px}" +
+    "#home .advw .ag i{aspect-ratio:1.3;font-style:normal;display:flex;align-items:center;justify-content:center;background:#fbefd5;color:#7a1414;border-radius:3px;font-size:clamp(9px,calc(var(--rh,100px)*.12),15px);font-weight:900;box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}" +
+    "#home .advw .ag i.z{opacity:.55}#home .advw .ag i.o{background:#e7c873;color:#7a1414}#home .advw .ag i.h{background:#ffd400;color:#17201d;transform:scale(1.18);box-shadow:0 0 10px 3px rgba(255,212,0,.8);z-index:1}" +
+    "#home .advw:before{content:'';position:absolute;left:50%;top:-10px;width:44px;height:16px;margin-left:-22px;background:#d4af37;border-radius:4px 4px 0 0;clip-path:polygon(0 100%,20% 0,80% 0,100% 100%)}";
+  document.head.appendChild(hcss);
+  var homeEl = document.getElementById("home");
+  function passen() {
+    if (!homeEl || !homeEl.classList.contains("active")) return;
+    var bs = getComputedStyle(document.body), h = window.innerHeight - (parseFloat(bs.paddingTop) || 0) - (parseFloat(bs.paddingBottom) || 0);
+    homeEl.style.height = Math.max(420, h) + "px";
+    var g = homeEl.querySelector(".hgrid"), t = g && g.querySelector(".ht:not(.wide):not([style*='none'])"); if (t) g.style.setProperty("--rh", t.getBoundingClientRect().height + "px");
+  }
+  function advent() {
+    var t = document.querySelector('#home .ht[data-a="advent"]'); if (!t) return;
+    var heute = typeof advToday === "function" ? advToday() : 0, op = typeof advOpened === "function" ? advOpened() : [];
+    t.classList.add("advw"); var g = "";
+    for (var i = 1; i <= 24; i++) g += '<i class="' + (i > heute ? "z" : i === heute ? "h" : op.indexOf(i) > -1 ? "o" : "") + '">' + i + "</i>";
+    t.innerHTML = '<div class="at">Advents-<br>kalender<small>' + (heute >= 1 && heute <= 24 ? "Heute: Türchen " + heute : heute > 24 ? "Frohe Weihnachten!" : "Ab 1. Dezember") + "</small></div><div class=\"ag\">" + g + "</div>";
+  }
+  advent(); setInterval(advent, 60000);
+  window.addEventListener("resize", passen); window.addEventListener("orientationchange", function () { setTimeout(passen, 300); });
+  setInterval(passen, 1000); setTimeout(passen, 50); setTimeout(passen, 600);
+  var _sh = show; show = function (id) { _sh(id); if (id === "home") { advent(); setTimeout(passen, 0); } else homeEl.style.height = ""; };
 })();

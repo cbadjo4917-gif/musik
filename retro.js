@@ -214,8 +214,7 @@
     "#hilfeBtn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:22;display:flex;align-items:center;gap:8px;background:#fff8e8;color:#b2462a;border:3px solid #3b2314;border-radius:99px;" +
       "box-shadow:0 5px 0 #3b2314,0 8px 18px rgba(0,0,0,.25);padding:6px 18px 6px 6px;font-family:Fraunces,Georgia,serif;font-weight:900;font-size:24px}",
     "#hilfeBtn .rbild{width:46px;height:46px}#hilfeBtn:active{transform:translate(-50%,3px)}",
-    "body.fsan #hilfeBtn{display:none}",
-    "#home.active{padding-bottom:84px}"
+    "body.fsan #hilfeBtn{display:none}"
   ].join("");
   if (RETRO) document.head.appendChild(st);
   var fnt = document.createElement("link"); fnt.rel = "stylesheet"; fnt.href = "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,700..900,0..100,0..1&display=swap"; if (RETRO) document.head.appendChild(fnt);
@@ -240,7 +239,7 @@
     "⚓": "anchor", "📻": "radio", "📰": "news", "☀": "sun", "🏔": "mountain", "💃": "dance", "🩰": "dance", "🦢": "swan", "👼": "angel", "🎅": "gift", "🧚": "castle", "🤠": "cowboy", "🎩": "hat", "🕵": "search", "👥": "people",
     "🕯": "candle", "🔍": "search", "🎓": "cap", "🎨": "palette", "🎁": "gift", "🧩": "puzzle", "🧱": "blocks", "🔢": "grid9", "🐦": "bird", "🇬🇧": "flag", "🧮": "calc", "🃏": "cards", "🔤": "letters", "🗺": "map", "❓": "question",
     "💬": "chat", "🎲": "dice", "1⃣": "num1", "2⃣": "num2", "1": "num1", "2": "num2", "🏙": "city", "🔴": "connect", "⭕": "xo", "❌": "xo", "🔲": "slide", "🧠": "question", "🎧": "radio", "🌍": "globe", "➕": "calc" };
-  var HOME = { radio: "radio", anrufen: "phone", melden: "bell", post: "post", musik: "musik", tv: "tv", hoeren: "book", spiele: "dice", advent: "advent", lex: "globe" };
+  var HOME = { radio: "radio", anrufen: "phone", melden: "bell", geld: "piggy", post: "post", musik: "musik", tv: "tv", hoeren: "book", spiele: "dice", advent: "advent", lex: "globe" };
   var SPIEL = { "Sudoku": "grid9", "Memory": "cards", "Vogelquiz": "bird", "Tetris": "blocks", "Englisch": "flag", "Musik-Quiz": "piano", "Sprichwörter": "chat", "Buchstabensalat": "letters", "Rechnen": "calc",
     "Schiebepuzzle": "slide", "Vier gewinnt": "connect", "Drei gewinnt": "xo", "Hauptstädte": "globe", "Kopfrechnen": "calc", "Wort raten": "question" };
   function emKey(t) { t = (t || "").replace(/[️‍]/g, "").trim(); return EM[t] || EM[t.replace(/⃣/g, "⃣")] || null; }
