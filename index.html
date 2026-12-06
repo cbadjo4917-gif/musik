@@ -273,7 +273,7 @@
   .gtext { background: #fff; border: 3px solid #d9c9a8; border-radius: 18px; padding: 18px 16px; font-size: 23px; line-height: 1.5; white-space: pre-wrap; margin-bottom: 14px; }
   .playerbox iframe { pointer-events: none; }
   .tvprev { position: relative; width: 112px; height: 63px; border-radius: 8px; overflow: hidden; background: #17201d; pointer-events: none; flex: none; }
-  .tvprev canvas, .tvprev video { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+  .tvprev canvas, .tvprev video { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity .6s; }
   .tvprev i { position: absolute; right: 4px; top: 4px; z-index: 2; background: #c8402f; color: #fff; font-style: normal; font-size: 10px; font-weight: 900; padding: 1px 5px; border-radius: 4px; opacity: 0; }
   .tvprev.on i { opacity: 1; } .tile .tvprev { margin: 8px auto 0; } #tvTiles .tile .tvprev { margin: 8px auto 0; }
   #tvTiles .tile { position: relative; }
@@ -624,7 +624,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "70";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "71";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -892,24 +892,37 @@ function tvNowLine() {   // "Jetzt: ..." unter den Senderkacheln
     });
   }).catch(function () {});
 }
-/* Kleine Live-Bilder in den Senderkästchen: immer ein Sender läuft stumm als Vorschau, die anderen zeigen ihr letztes Bild */
-var tvPrevI = -1, tvPrevT = null, tvPrevV = null;
-function tvVorschauStop() { clearTimeout(tvPrevT); tvPrevT = null; if (tvPrevV) { try { tvPrevV.pause(); tvPrevV.removeAttribute("src"); tvPrevV.load(); } catch (e) {} if (tvPrevV.parentNode) { tvPrevV.parentNode.classList.remove("on"); tvPrevV.parentNode.removeChild(tvPrevV); } tvPrevV = null; } }
+/* Kleine Live-Bilder in den Senderkästchen: der nächste Sender lädt unsichtbar vor und wird erst eingeblendet, wenn er wirklich läuft.
+   Die anderen Kästchen behalten ihr letztes Bild. Abschaltbar im Cockpit (Ansicht). */
+var tvPrevI = -1, tvPrevT = null, tvPrevV = null, tvNextV = null, tvNextI = -1, tvWarte = null;
+function tvVorschauStop() { clearTimeout(tvPrevT); clearTimeout(tvWarte); tvPrevT = tvWarte = null;
+  [tvPrevV, tvNextV].forEach(function (v) { if (!v) return; streamAus(v); if (v.parentNode) { v.parentNode.classList.remove("on"); v.parentNode.removeChild(v); } }); tvPrevV = tvNextV = null; }
+function tvPlatzhalter(cv, name) { try { var g = cv.getContext("2d"), gr = g.createLinearGradient(0, 0, cv.width, cv.height); gr.addColorStop(0, "#1f2937"); gr.addColorStop(1, "#111827"); g.fillStyle = gr; g.fillRect(0, 0, cv.width, cv.height);
+  g.fillStyle = "rgba(255,255,255,.75)"; g.font = "bold 20px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(name, cv.width / 2, cv.height / 2); } catch (e) {} }
 function tvVorschauStart() {
-  if (localStorage.getItem("tvVorschau") === "aus") return;
+  var aus = false; try { aus = localStorage.getItem("tvVorschau") === "aus"; } catch (e) {}
   var tiles = document.querySelectorAll("#tvTiles .tile"); if (!tiles.length) return;
-  for (var i = 0; i < tiles.length; i++) if (!tiles[i].querySelector(".tvprev")) { var pv = document.createElement("div"); pv.className = "tvprev"; pv.innerHTML = '<canvas width="192" height="108"></canvas><i>LIVE</i>'; tiles[i].appendChild(pv); }
-  var naechster = function () {
+  for (var i = 0; i < tiles.length; i++) if (!tiles[i].querySelector(".tvprev")) { var pv = document.createElement("div"); pv.className = "tvprev"; pv.innerHTML = '<canvas width="192" height="108"></canvas><i>LIVE</i>'; tiles[i].appendChild(pv); tvPlatzhalter(pv.querySelector("canvas"), TV[i][1]); }
+  for (var j = 0; j < tiles.length; j++) tiles[j].querySelector(".tvprev").style.display = aus ? "none" : "";
+  if (aus) return;
+  tvVorschauStop();
+  var vorbereiten = function (k, versuche) {
     if (cur !== "tv") { tvVorschauStop(); return; }
-    var alt = tvPrevV, altI = tvPrevI;
-    if (alt) { try { var cv = tiles[altI].querySelector(".tvprev canvas"); cv.getContext("2d").drawImage(alt, 0, 0, cv.width, cv.height); } catch (e) {} }   // letztes Bild festhalten
-    tvVorschauStop(); tvPrevI = (altI + 1) % tiles.length;
-    var box = tiles[tvPrevI].querySelector(".tvprev"), v = document.createElement("video");
-    v.muted = true; v.setAttribute("muted", ""); v.setAttribute("playsinline", ""); v.setAttribute("webkit-playsinline", ""); v.autoplay = true; v.preload = "auto";
-    v.src = TV[tvPrevI][2]; box.appendChild(v); box.classList.add("on"); tvPrevV = v; var p = v.play(); if (p && p.catch) p.catch(function () {});
-    tvPrevT = setTimeout(naechster, 9000);
+    if (versuche > tiles.length) return;
+    var box = tiles[k].querySelector(".tvprev"), v = document.createElement("video");
+    v.muted = true; v.setAttribute("muted", ""); v.setAttribute("playsinline", ""); v.setAttribute("webkit-playsinline", ""); v.style.opacity = "0";
+    box.appendChild(v); tvNextV = v; tvNextI = k;
+    var fertig = false;
+    var umschalten = function () { if (fertig || tvNextV !== v) return; fertig = true; clearTimeout(tvWarte);
+      if (tvPrevV) { try { var cv = tiles[tvPrevI].querySelector(".tvprev canvas"); cv.getContext("2d").drawImage(tvPrevV, 0, 0, cv.width, cv.height); } catch (e) {}
+        streamAus(tvPrevV); if (tvPrevV.parentNode) { tvPrevV.parentNode.classList.remove("on"); tvPrevV.parentNode.removeChild(tvPrevV); } }
+      v.style.opacity = "1"; box.classList.add("on"); tvPrevV = v; tvPrevI = k; tvNextV = null;
+      tvPrevT = setTimeout(function () { vorbereiten((k + 1) % tiles.length, 0); }, 12000); };
+    v.addEventListener("timeupdate", function () { if (v.currentTime > 0.3) umschalten(); });
+    tvWarte = setTimeout(function () { if (fertig) return; streamAus(v); if (v.parentNode) v.parentNode.removeChild(v); vorbereiten((k + 1) % tiles.length, (versuche || 0) + 1); }, 15000);   // geht nicht: nächsten Sender
+    streamAn(v, TV[k][2], true);
   };
-  tvVorschauStop(); naechster();
+  vorbereiten(tvPrevI < 0 ? 0 : (tvPrevI + 1) % tiles.length, 0);
 }
 ACT.guide = function (mode) {
   ["jetzt", "abend", "morgen", "krimi"].forEach(function (m) { $("gt_" + m).classList.toggle("on", m === mode); });
@@ -957,23 +970,36 @@ ACT.guide = function (mode) {
 };
 
 /* ---------- Fernsehen ---------- */
+/* Live-Streams: iPhone/iPad spielen HLS selbst, andere Browser über hls.js */
+var hlsP = null;
+function hlsLaden() { if (window.Hls) return Promise.resolve(); if (hlsP) return hlsP;
+  hlsP = new Promise(function (ok, no) { var sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.light.min.js"; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); }); return hlsP; }
+function streamAus(v) { try { if (v._hls) { v._hls.destroy(); v._hls = null; } v.pause(); v.removeAttribute("src"); v.load(); } catch (e) {} }
+function streamAn(v, url, klein) {
+  streamAus(v);
+  if (v.canPlayType("application/vnd.apple.mpegurl")) { v.src = url; var p = v.play(); if (p && p.catch) p.catch(function () {}); return Promise.resolve(); }
+  return hlsLaden().then(function () {
+    if (!window.Hls || !Hls.isSupported()) { v.src = url; return; }
+    var h = new Hls(klein ? { startLevel: 0, capLevelToPlayerSize: true, maxBufferLength: 8, maxMaxBufferLength: 12 } : { capLevelToPlayerSize: true });
+    v._hls = h; h.loadSource(url); h.attachMedia(v); h.on(Hls.Events.MANIFEST_PARSED, function () { var p = v.play(); if (p && p.catch) p.catch(function () {}); });
+    h.on(Hls.Events.ERROR, function (e, d) { if (d && d.fatal) { try { v.dispatchEvent(new Event("error")); } catch (x) {} } });
+  });
+}
 function tvPlay(i) {
   var v = $("tvvideo");
   $("tvTitle").textContent = "📺 " + TV[i][1];
   $("tvMsg").style.display = "none";
   $("btnTvPlay").innerHTML = "⏸ Pause";
   show("tvwatch");
-  v.src = TV[i][2];
   v.muted = false; $("btnTvMute").innerHTML = "🔇 Ton aus";
-  var p = v.play(); if (p && p.catch) p.catch(function () {
-    $("tvMsg").innerHTML = "<b>👆 Bitte einmal auf das Bild tippen.</b>"; $("tvMsg").style.display = "block"; });
+  streamAn(v, TV[i][2], false).then(function () { setTimeout(function () { if (v.paused && cur === "tvwatch") { $("tvMsg").innerHTML = "<b>👆 Bitte einmal auf das Bild tippen.</b>"; $("tvMsg").style.display = "block"; } }, 4000); });
 }
 (function () {
   var v = $("tvvideo");
   v.addEventListener("playing", function () { $("btnTvPlay").innerHTML = "⏸ Pause"; $("tvMsg").style.display = "none"; });
   v.addEventListener("pause", function () { $("btnTvPlay").innerHTML = "▶ Weiter"; });
   v.addEventListener("error", function () {
-    if (!v.getAttribute("src")) return;
+    if (!v.getAttribute("src") && !v._hls) return;
     $("tvMsg").innerHTML = "😕 <b>Dieser Sender geht gerade nicht.</b><br>Bitte einen anderen wählen.";
     $("tvMsg").style.display = "block";
   });
@@ -2123,6 +2149,7 @@ function applyAnsicht(a) {
   a = a || {}; var aus = a.aus || [];
   ["ki", "anrufen", "melden", "geld", "post", "musik", "radio", "tv", "hoeren", "spiele", "advent", "lex"].forEach(function (k) { var el = tileEl(k); if (el) el.style.display = aus.indexOf(k) > -1 ? "none" : ""; });
   document.documentElement.style.fontSize = a.gross ? "112%" : "";
+  try { localStorage.setItem("tvVorschau", a.tvbilder === false ? "aus" : "an"); } catch (e) {}
   var d = a.design === "minimal" ? "minimal" : "retro", jetzt = "retro"; try { jetzt = localStorage.getItem("design") || "retro"; } catch (e) {}
   if (a.design && d !== jetzt) { try { localStorage.setItem("design", d); } catch (e) {} if (cur !== "watch" && cur !== "tvwatch") location.reload(); }
   var h = $("hinweis"); if (h) { h.textContent = a.hinweis || ""; h.style.display = a.hinweis ? "" : "none"; }
