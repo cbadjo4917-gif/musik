@@ -495,7 +495,7 @@ function frameWin() { try { return $("frame").contentWindow; } catch (e) { retur
 function fitFrame() { var w = $("phone").clientWidth; if (w) $("frame").style.transform = "scale(" + (w / 375) + ")"; }
 function previewApply() { var w = frameWin(); try { if (w && w.applyAnsicht) w.applyAnsicht(ansicht); } catch (e) {} }
 // wird von Muttis App in der Vorschau bei jedem Tipp aufgerufen: denselben Schritt an Muttis Gerät schicken
-var NO_MIRROR = { gedSay: 1, sendReply: 1, callGo: 1, callPick: 1, saveTels: 1, saveSetup: 1, verTap: 1, melden: 1, quickReply: 1, pickTo: 1, key: 1, sugg: 1, kbDo: 1, voice: 1, stopListen: 1, g: 1, gNew: 1, calc: 1, sayToday: 1, lexSay: 1 };
+var NO_MIRROR = { lvTrack: 1, lvToggle: 1, lvNext: 1, lvPick: 1, gedSay: 1, sendReply: 1, callGo: 1, callPick: 1, saveTels: 1, saveSetup: 1, verTap: 1, melden: 1, quickReply: 1, pickTo: 1, key: 1, sugg: 1, kbDo: 1, voice: 1, stopListen: 1, g: 1, gNew: 1, calc: 1, sayToday: 1, lexSay: 1 };
 var sendQ = Promise.resolve();
 function sendCmd(c, okText) { st("goStatus", "Sende …", true);
   sendQ = sendQ.then(function () { return supaAdd({ an: "_steuerung", text: JSON.stringify(c) }); })   // der Reihe nach, damit die Schritte in derselben Folge ankommen
