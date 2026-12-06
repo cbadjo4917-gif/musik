@@ -7,137 +7,196 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Musik">
+<meta http-equiv="Cache-Control" content="no-cache">
 <link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAEpklEQVR4Xu2cUVLbQBAFRYqT2OfhsnAe3yUfqjIq29ga0L55M9v9nRTspNWzWEnePk+nBeAR/xgL/ARyAHJAHMoBlAPiUA6gHBCHcgDlgDiUAygHxKEcQDkgDuUAygFxKAdQDohDOYByQBzKAZQD4lAOoBwQh3IA5YA4lAMoB8ShHEA5IM57/Lc04eNy2X+Sr/N5/y9uw9sk/wVDSIU9zKBLZzkOF+InuorSUA6ZE/c0s6SVHIlabGmjSAc5TJzoF5Lacthq0SMkVeUooUV1RUp+QlrOjGUp+T0XK0dFLW4odF2tVI4GZtRKSI1y9NCiXEIKlKOlGSUS4i5HVzNWzE/nu1bMB3csnrdU03JMZYZtQhzlmM0M2xVjJ8ecZnj64SXHzGYY+mEkB2a4+eEiB2ZsMZmGhRwms7DCYSYWcoAn+XI4PCKepE8mWY7085uTO59MOXJPXoXEKWXKAeakyZH4QJQja1Y5cihP6/nCM4pyYldy5BDzdT73UERMghwpD8GylE+Ifm5qOfQn3FI9IeLpqeVwoLoiMqRyiMV/TtFbiHKGUjncICHP0cmhVD5EOUVkk9TJYU7RLTMU5PimXEJGI5JDVsK/U0IRzTxFcpSDLbMsEjk0mh+OeUIEU6Ucrz8OmbYiyLGLOf0YLoegfhoMt8zo2Q6XoxlTJQQ5whgmZBDI8UtmUGSsHKOXYjrpW2bohMfKMQONE4Icx9BSEeQ4kvQtcyzIcTCdEoIcQ+ihyEA5hl6kS6DZMuPmPFAOWP+xjEaRESCHgqKKIIeOcglBDim1EoIcCVRRBDnS8N8yyJGJeULeM2czPeM+ojgEypGGuRnLQjky8NdihbUipYoWK6wVHbXMoBwiymnBWlFQVIvha8X/Q57RaMwYN2cupEPQaDEa5DiYHloMXysT0skMflo5jGZa8NPKMbTUQrFWxl2kTUg3Y+iEuZD+knQtBCBHmBm0UKyVfsxjhuLF29ClqOTjcnEzY/RseSu7CzctNHDneMGcWujuHKPrNwjDPbJFMFXWymNmDsYVkRwCzY/CPBgrmnly5/iGWtwgKoc/mHGPTg5NCX9BiT0ivoquTL1WqMVzdOWQXaN2UtQMZYBnLEdRLfRIy5Eej3LXixuU2VC8eLtHfMIr1YOhn9sUa6W6Flm8fZ5OKV+bP7AQ+mzkrJWVlNMWJWtW6gspFCJTjqwHohaJU8qUg+XykkQzMu8cV3LP70z6ZJLLAc5YyJH+iBjiMBMLObh83OBghsWdg8uHpxlectAPtwm4rBX64WaGXTlWTDauGMNT25VjTj8MzViWvLeyO2n/8tZTixXTckxyBXE2o4Acja8g5mYUWCtb2qwYfy1qrJUtVWb6nEKnSPtrgn+haEIKaVGvHKVvqeXMKHbnuKdEQipqsVJyrdxgq0hdLfrIccXEkupOXOlQDp+QtNGiYTmyLGnmROdyPOTwjdNViC0N18pOQrrMoMI988oBL3F/KwuJIAf8CHIAckAcygGUA+JQDqAcEIdyAOWAOJQDKAfEoRxAOSAO5QDKAXEoB1AOiEM5gHJAHMoBlAPiUA6gHBCHcgDlgDiUAygHxPkPCYBtNJa1CpAAAAAASUVORK5CYII=">
 <title>Musik</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; padding: 0; background: #fdf8f0; color: #1a1a1a;
     font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 22px; }
-  body { padding: calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 20px); }
+  body { padding: calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 24px);
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  img { -webkit-user-drag: none; pointer-events: none; }
+  input { -webkit-user-select: text; user-select: text; }
   .screen { display: none; }
   .screen.active { display: block; }
-  h1 { font-size: 30px; margin: 6px 0 14px; text-align: center; }
-  h2 { font-size: 24px; margin: 22px 0 10px; }
-  button { font: inherit; border: none; border-radius: 18px; cursor: pointer; }
-  .big { display: block; width: 100%; padding: 22px 16px; font-size: 26px; font-weight: 700;
-    color: #fff; background: #b22222; margin-bottom: 12px; box-shadow: 0 4px 0 #7a1515; }
-  .big:active { transform: translateY(3px); box-shadow: 0 1px 0 #7a1515; }
-  .big small { display: block; font-size: 18px; font-weight: 400; opacity: .9; margin-top: 4px; }
+  h1 { font-size: 32px; margin: 8px 0 16px; text-align: center; }
+  h2 { font-size: 25px; margin: 24px 0 10px; }
+  [data-act] { cursor: pointer; transition: transform .05s; }
+  .pressed { transform: translateY(3px) scale(.98); filter: brightness(.92); }
+
+  .menu { display: flex; align-items: center; gap: 16px; width: 100%; padding: 20px 18px; margin-bottom: 14px;
+    border-radius: 22px; color: #fff; font-size: 30px; font-weight: 800; text-align: left; box-shadow: 0 5px 0 rgba(0,0,0,.3); }
+  .menu .ic { font-size: 54px; line-height: 1; }
+  .menu small { display: block; font-size: 19px; font-weight: 500; opacity: .95; margin-top: 4px; }
+  .m1 { background: #b22222; } .m2 { background: #1d4f91; } .m3 { background: #6b3fa0; } .m4 { background: #1f7a3a; }
+
+  .big { display: block; width: 100%; padding: 22px 16px; font-size: 26px; font-weight: 700; text-align: center;
+    color: #fff; background: #b22222; margin-bottom: 12px; border-radius: 18px; box-shadow: 0 4px 0 #7a1515; }
+  .big small { display: block; font-size: 19px; font-weight: 400; opacity: .9; margin-top: 4px; }
   .green { background: #1f7a3a; box-shadow: 0 4px 0 #11502a; }
   .grey { background: #444; box-shadow: 0 4px 0 #222; }
+  .back { background: #444; box-shadow: 0 4px 0 #222; }
+
   .searchrow { display: flex; gap: 8px; }
-  .searchrow input { flex: 1; min-width: 0; font-size: 24px; padding: 16px; border: 3px solid #999;
+  .searchrow input { flex: 1; min-width: 0; font-size: 26px; padding: 18px 14px; border: 4px solid #1f7a3a;
     border-radius: 16px; background: #fff; }
-  .searchrow button { background: #1f7a3a; color: #fff; padding: 0 18px; font-size: 24px; font-weight: 700; }
+  .searchrow .go { background: #1f7a3a; color: #fff; padding: 0 20px; font-size: 26px; font-weight: 800;
+    border-radius: 16px; display: flex; align-items: center; }
+
   .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .tile { background: #fff; border: 3px solid #d9c9a8; padding: 18px 8px; font-size: 22px; font-weight: 700;
-    min-height: 110px; color: #1a1a1a; box-shadow: 0 4px 0 #d9c9a8; }
-  .tile span { display: block; font-size: 38px; margin-bottom: 6px; }
-  .tile:active { transform: translateY(3px); box-shadow: 0 1px 0 #d9c9a8; }
+  .tile { background: #fff; border: 3px solid #d9c9a8; border-radius: 18px; padding: 16px 8px; font-size: 22px;
+    font-weight: 700; min-height: 118px; text-align: center; box-shadow: 0 4px 0 #d9c9a8;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .tile span { display: block; font-size: 40px; margin-bottom: 6px; }
+  .tile.tv { border-color: #1d4f91; box-shadow: 0 4px 0 #1d4f91; font-size: 25px; }
+
   .hint { background: #fff3b0; border: 3px solid #e0c200; border-radius: 16px; padding: 14px;
-    font-size: 21px; margin: 12px 0; line-height: 1.35; }
-  .hint b { font-size: 22px; }
-  .video { display: block; width: 100%; background: #fff; border: 3px solid #d9c9a8; border-radius: 18px;
-    padding: 0; margin-bottom: 16px; text-align: left; overflow: hidden; }
+    font-size: 22px; margin: 12px 0; line-height: 1.35; }
+  .center { text-align: center; }
+
+  .video { background: #fff; border: 3px solid #d9c9a8; border-radius: 18px; margin-bottom: 18px; overflow: hidden; }
   .video img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover; background: #ddd; }
-  .video div { padding: 12px 14px 4px; font-size: 21px; font-weight: 600; line-height: 1.3; }
-  .video p { margin: 0; padding: 16px; background: #1f7a3a; color: #fff; font-weight: 700; font-size: 24px; text-align: center; }
-  .ver { text-align: center; color: #999; font-size: 14px; margin-top: 18px; }
-  .video dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 4px 14px 12px; font-size: 21px; }
-  .video dt { color: #666; }
-  .video dd { margin: 0; font-weight: 700; }
-  .video div { font-size: 23px !important; }
-  #playerBox { position: relative; width: 100%; aspect-ratio: 16/9; background: #000; border-radius: 12px; overflow: hidden; }
-  #playerBox iframe, #player { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .video .t { padding: 12px 14px 4px; font-size: 23px; font-weight: 700; line-height: 1.3; }
+  .video dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 6px 14px 12px; font-size: 21px; }
+  .video dt { color: #666; } .video dd { margin: 0; font-weight: 700; }
+  .video .tap { padding: 18px; background: #1f7a3a; color: #fff; font-weight: 800; font-size: 25px; text-align: center; }
+
+  .playerbox { position: relative; width: 100%; aspect-ratio: 16/9; background: #000; border-radius: 12px; overflow: hidden; }
+  .playerbox iframe, #player, #tvvideo { position: absolute; inset: 0; width: 100%; height: 100%; }
   .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
-  .controls .big { margin: 0; font-size: 23px; padding: 20px 8px; }
-  .wide { grid-column: 1 / 3; }
-  .nowtitle { font-size: 20px; font-weight: 600; margin: 10px 2px 0; line-height: 1.3; }
-  .msg { text-align: center; font-size: 24px; padding: 30px 10px; }
-  #listen { position: fixed; inset: 0; background: rgba(0,0,0,.85); color: #fff; display: none;
+  .controls .big { margin: 0; font-size: 24px; padding: 20px 8px; }
+  .nowtitle { font-size: 22px; font-weight: 700; margin: 10px 2px 0; line-height: 1.3; }
+  .msg { text-align: center; font-size: 25px; padding: 30px 10px; line-height: 1.4; }
+  .ver { text-align: center; color: #aaa; font-size: 14px; margin-top: 20px; }
+
+  #listen { position: fixed; inset: 0; background: rgba(0,0,0,.88); color: #fff; display: none;
     flex-direction: column; align-items: center; justify-content: center; text-align: center; z-index: 10; padding: 30px; }
   #listen.on { display: flex; }
-  #listen .mic { font-size: 110px; animation: pulse 1.2s infinite; }
-  #listen p { font-size: 30px; font-weight: 700; margin: 20px 0; }
+  #listen .mic { font-size: 120px; animation: pulse 1.2s infinite; }
+  #listen p { font-size: 34px; font-weight: 800; margin: 20px 0; }
   @keyframes pulse { 50% { transform: scale(1.15); } }
 </style>
 </head>
 <body>
 
-<!-- STARTSEITE -->
+<!-- ========== START ========== -->
 <section id="home" class="screen active">
-  <h1>🎵 Musik &amp; Videos</h1>
-
-  <button class="big green" onclick="voiceSearch()">🎤 Sprechen<small>Antippen, dann sagen was Sie hören möchten</small></button>
-
-  <form class="searchrow" onsubmit="typedSearch(event)">
-    <input id="q" type="search" placeholder="Oder hier tippen…" autocomplete="off" enterkeyhint="search">
-    <button type="submit">Los</button>
-  </form>
-  <div id="dictHint" class="hint" style="display:none">
-    <b>👇 Jetzt unten auf der Tastatur das Mikrofon 🎙 antippen.</b><br>Sprechen. Dann <b>„Los“</b> tippen.
-  </div>
-
-  <h2 style="text-align:center;margin-top:26px">👇 Oder einfach antippen:</h2>
-  <div id="tiles"></div>
-
+  <h1>Guten Tag! 👋</h1>
+  <div class="hint center"><b>👇 Bitte etwas antippen</b></div>
+  <div class="menu m1" data-act="go" data-a="musik"><span class="ic">🎵</span><div>Musik<small>Klassik, Lieder, Weihnachten</small></div></div>
+  <div class="menu m2" data-act="go" data-a="tv"><span class="ic">📺</span><div>Fernsehen<small>NDR, Das Erste, ZDF …</small></div></div>
+  <div class="menu m3" data-act="go" data-a="hoeren"><span class="ic">📖</span><div>Gedichte &amp; Geschichten<small>Zum Zuhören</small></div></div>
+  <div class="menu m4" data-act="go" data-a="suche"><span class="ic">🔍</span><div>Selbst suchen<small>Sprechen oder tippen</small></div></div>
   <div class="hint">🔊 <b>Lauter / leiser:</b> die Tasten links am Handy drücken.</div>
-  <div class="ver">Version 6</div>
+  <div class="ver" id="ver"></div>
 </section>
 
-<!-- ERGEBNISSE -->
+<!-- ========== MUSIK ========== -->
+<section id="musik" class="screen">
+  <div class="big back" data-act="go" data-a="home">⬅ Zurück zum Start</div>
+  <h1>🎵 Musik</h1>
+  <div class="hint center"><b>👇 Etwas antippen</b></div>
+  <div id="musikTiles"></div>
+  <div class="big back" data-act="go" data-a="home" style="margin-top:20px">⬅ Zurück zum Start</div>
+</section>
+
+<!-- ========== GEDICHTE ========== -->
+<section id="hoeren" class="screen">
+  <div class="big back" data-act="go" data-a="home">⬅ Zurück zum Start</div>
+  <h1>📖 Gedichte &amp; Geschichten</h1>
+  <div class="hint center"><b>👇 Etwas antippen</b></div>
+  <div id="hoerenTiles"></div>
+  <div class="big back" data-act="go" data-a="home" style="margin-top:20px">⬅ Zurück zum Start</div>
+</section>
+
+<!-- ========== FERNSEHEN ========== -->
+<section id="tv" class="screen">
+  <div class="big back" data-act="go" data-a="home">⬅ Zurück zum Start</div>
+  <h1>📺 Fernsehen</h1>
+  <div class="hint center"><b>👇 Einen Sender antippen</b></div>
+  <div class="tiles" id="tvTiles"></div>
+  <div class="big back" data-act="go" data-a="home" style="margin-top:20px">⬅ Zurück zum Start</div>
+</section>
+
+<!-- ========== SUCHE ========== -->
+<section id="suche" class="screen">
+  <div class="big back" data-act="go" data-a="home">⬅ Zurück zum Start</div>
+  <h1>🔍 Selbst suchen</h1>
+  <div class="big green" data-act="voice" id="btnVoice">🎤 Hier tippen und sprechen<small>Dann sagen, was Sie hören möchten</small></div>
+  <div class="hint center" style="margin-top:20px"><b>Oder schreiben:</b></div>
+  <form class="searchrow" id="form">
+    <input id="q" type="search" placeholder="Hier tippen…" autocomplete="off" enterkeyhint="search">
+    <div class="go" data-act="typed">Los</div>
+  </form>
+  <div id="dictHint" class="hint" style="display:none"></div>
+</section>
+
+<!-- ========== ERGEBNISSE ========== -->
 <section id="results" class="screen">
-  <button class="big grey" onclick="show('home')">⬅ Zurück zum Start</button>
+  <div class="big back" data-act="go" data-a="prev">⬅ Zurück</div>
   <h2 id="resTitle"></h2>
-  <div class="hint" style="text-align:center"><b>👇 Ein Video aussuchen und antippen</b></div>
+  <div class="hint center"><b>👇 Ein Video aussuchen und antippen</b></div>
   <div id="resList"></div>
-  <button class="big grey" onclick="show('home')">⬅ Zurück zum Start</button>
+  <div class="big back" data-act="go" data-a="prev">⬅ Zurück</div>
 </section>
 
-<!-- VIDEO -->
+<!-- ========== VIDEO ========== -->
 <section id="watch" class="screen">
-  <div id="playerBox"><div id="player"></div></div>
+  <div class="playerbox"><div id="player"></div></div>
   <div class="nowtitle" id="nowTitle"></div>
   <div class="hint">📺 <b>Werbung?</b> Kurz warten. Dann rechts im Bild <b>„Überspringen“</b> antippen.</div>
   <div class="controls">
-    <button class="big green" id="btnPlay" onclick="togglePlay()">⏸ Pause</button>
-    <button class="big" id="btnMute" onclick="toggleMute()">🔇 Ton aus</button>
-    <button class="big" onclick="playNext()">⏭ Nächstes</button>
-    <button class="big grey" onclick="backToResults()">⬅ Zurück</button>
+    <div class="big green" data-act="ytPlay" id="btnPlay">⏸ Pause</div>
+    <div class="big" data-act="ytMute" id="btnMute">🔇 Ton aus</div>
+    <div class="big" data-act="ytNext">⏭ Nächstes</div>
+    <div class="big back" data-act="go" data-a="results">⬅ Zurück</div>
   </div>
   <div class="hint">🔊 <b>Lauter / leiser:</b> die Tasten links am Handy drücken.</div>
 </section>
 
-<div id="listen" onclick="stopListen()">
+<!-- ========== FERNSEHEN ANSEHEN ========== -->
+<section id="tvwatch" class="screen">
+  <div class="playerbox"><video id="tvvideo" playsinline webkit-playsinline controls autoplay></video></div>
+  <div class="nowtitle" id="tvTitle"></div>
+  <div id="tvMsg" class="hint" style="display:none"></div>
+  <div class="controls">
+    <div class="big green" data-act="tvPlay" id="btnTvPlay">⏸ Pause</div>
+    <div class="big" data-act="tvMute" id="btnTvMute">🔇 Ton aus</div>
+    <div class="big back" data-act="go" data-a="tv" style="grid-column:1/3">⬅ Anderer Sender</div>
+  </div>
+  <div class="hint">🔊 <b>Lauter / leiser:</b> die Tasten links am Handy drücken.</div>
+</section>
+
+<div id="listen" data-act="stopListen">
   <div class="mic">🎤</div>
   <p>Jetzt sprechen…</p>
   <div style="font-size:22px">Zum Abbrechen hier tippen</div>
 </div>
 
 <script>
-/* ======== EINSTELLUNGEN (hier anpassen) ======== */
+/* ================= EINSTELLUNGEN ================= */
+var VERSION = "7";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
+var RESULTS = 8;
+var CACHE_HOURS = 24;
 
-// YouTube-API-Schlüssel (kostenlos, siehe Anleitung). Leer lassen = Suche öffnet normales YouTube.
-var API_KEY = "";
-
-// Schnellwahl: Gruppen mit Kacheln [Symbol, Beschriftung, Suchbegriff]
-var QUICK = [
+// Musik: Gruppen mit Kacheln [Symbol, Beschriftung, Suchbegriff]
+var MUSIK = [
   ["🎄 Weihnachten", [
     ["🎄", "Weihnachts&shy;klassik",   "klassische Weihnachtsmusik Konzert"],
     ["👼", "Weihnachts&shy;oratorium", "Bach Weihnachtsoratorium"],
     ["🩰", "Nuss&shy;knacker",         "Tschaikowsky Nussknacker Ballett"],
     ["🕯", "Weihnachts&shy;lieder",    "Weihnachtslieder Chor klassisch"],
     ["⭐", "Corelli Weihnachts&shy;konzert", "Corelli Weihnachtskonzert"],
-    ["🎅", "Weihnachts&shy;konzert",   "Weihnachtskonzert Orchester"]
-  ]],
+    ["🎅", "Weihnachts&shy;konzert",   "Weihnachtskonzert Orchester"]]],
   ["😊 Stimmung", [
     ["😌", "Ruhig &amp; entspannt", "ruhige klassische Musik entspannend"],
     ["😄", "Fröhlich",              "fröhliche klassische Musik"],
     ["🌙", "Zum Einschlafen",       "klassische Musik zum Einschlafen"],
     ["🎉", "Festlich",              "festliche klassische Musik"],
     ["❤️", "Romantisch",            "romantische klassische Musik"],
-    ["☀️", "Guten Morgen",          "klassische Musik Morgen"]
-  ]],
+    ["☀️", "Guten Morgen",          "klassische Musik Morgen"]]],
   ["🎻 Komponisten", [
     ["🎻", "Mozart",    "Mozart Konzert ganzes Konzert"],
     ["🎼", "Beethoven", "Beethoven Sinfonie Konzert"],
@@ -146,58 +205,171 @@ var QUICK = [
     ["🦢", "Tschai&shy;kowsky", "Tschaikowsky Konzert"],
     ["🎶", "Haydn",     "Haydn Sinfonie"],
     ["🌲", "Schubert",  "Schubert Konzert"],
-    ["🎵", "Brahms",    "Brahms Konzert"]
-  ]],
+    ["🎵", "Brahms",    "Brahms Konzert"]]],
   ["🎹 Konzerte", [
     ["🎻", "Violin&shy;konzerte",   "Violinkonzert ganzes Konzert"],
     ["🎹", "Klavier&shy;konzerte",  "Klavierkonzert ganzes Konzert"],
     ["🎺", "Sinfonien",             "Sinfonie ganzes Konzert Orchester"],
     ["🎤", "Oper &amp; Arien",      "berühmte Opernarien"],
     ["💃", "Walzer",                "Johann Strauss Walzer Konzert"],
-    ["🎆", "Neujahrs&shy;konzert",  "Neujahrskonzert Wiener Philharmoniker"]
-  ]]
+    ["🎆", "Neujahrs&shy;konzert",  "Neujahrskonzert Wiener Philharmoniker"]]],
+  ["🎶 Lieder", [
+    ["🌳", "Volkslieder",           "deutsche Volkslieder Chor"],
+    ["⚓", "Hamburger Lieder",      "Hans Albers Lieder"],
+    ["📻", "Schlager von früher",   "deutsche Schlager 50er 60er"],
+    ["⛪", "Kirchen&shy;lieder",    "Kirchenlieder Chor"],
+    ["🎭", "Operette",              "Operette schönste Melodien"],
+    ["👥", "Chor&shy;musik",        "Chormusik klassisch"]]]
 ];
 
-var RESULTS = 8;           // Anzahl Videos pro Suche
-var CACHE_HOURS = 24;      // Schnellwahl-Ergebnisse so lange merken (spart Kontingent)
+// Gedichte & Geschichten
+var HOEREN = [
+  ["📜 Gedichte", [
+    ["📜", "Gedichte vorgelesen",   "bekannte deutsche Gedichte vorgelesen"],
+    ["🎄", "Weihnachts&shy;gedichte","Weihnachtsgedichte vorgelesen"],
+    ["✒️", "Goethe &amp; Schiller", "Goethe Schiller Gedichte vorgelesen"],
+    ["🌙", "Eichendorff &amp; Rilke","Eichendorff Rilke Gedichte gelesen"],
+    ["😄", "Heinz Erhardt",         "Heinz Erhardt Gedichte"],
+    ["🍂", "Herbst &amp; Winter",   "Wintergedichte vorgelesen"]]],
+  ["📚 Geschichten", [
+    ["🧚", "Märchen",               "Grimms Märchen vorgelesen Hörbuch"],
+    ["📖", "Kurz&shy;geschichten",  "Kurzgeschichten vorgelesen Hörbuch deutsch"],
+    ["🎄", "Weihnachts&shy;geschichten","Weihnachtsgeschichten vorgelesen"],
+    ["⚓", "Platt&shy;deutsch",     "plattdeutsche Geschichten vorgelesen"],
+    ["🎭", "Ohnsorg-Theater",       "Ohnsorg Theater ganze Folge"],
+    ["😂", "Loriot",                "Loriot Sketche"]]]
+];
 
-/* ================================================ */
-
-var items = [], current = -1, player = null, apiReady = false, pendingId = null, lastQuery = "";
+// Fernsehen (Live-Streams von ARD/ZDF, nur in Deutschland)
+var TV = [
+  ["⚓", "NDR Hamburg",   "https://mcdn.ndr.de/ndr/hls/ndr_fs/ndr_hh/master.m3u8"],
+  ["1️⃣", "Das Erste",    "https://daserste-live.ard-mcdn.de/daserste/live/hls/de/master.m3u8"],
+  ["2️⃣", "ZDF",          "https://zdf-hls-15.akamaized.net/hls/live/2016498/de/high/master.m3u8"],
+  ["📰", "Tagesschau 24", "https://tagesschau.akamaized.net/hls/live/2020115/tagesschau/tagesschau_1/master.m3u8"],
+  ["🎨", "3sat",          "https://zdf-hls-18.akamaized.net/hls/live/2016501/dach/high/master.m3u8"],
+  ["🎭", "arte",          "https://artesimulcast.akamaized.net/hls/live/2030993/artelive_de/index.m3u8"],
+  ["🏛", "Phoenix",       "https://zdf-hls-19.akamaized.net/hls/live/2016502/de/high/master.m3u8"],
+  ["🎓", "ARD-alpha",     "https://mcdn.br.de/br/fs/ard_alpha/hls/de/master.m3u8"]
+];
+/* ================================================= */
 
 function $(id) { return document.getElementById(id); }
+var cur = "home", prevList = "home", items = [], current = -1, player = null, apiReady = false, pendingId = null, lastQuery = "";
+$("ver").textContent = "Version " + VERSION;
+
+/* ---------- Tippen: idiotensicher (kurz, lang, doppelt) ---------- */
+var ACT = {
+  go: function (a) {
+    if (a === "prev") a = prevList;
+    show(a);
+  },
+  quick: function (a, b) { var src = a < 100 ? MUSIK : HOEREN; var g = a < 100 ? a : a - 100;
+    var it = src[g][1][b]; prevList = a < 100 ? "musik" : "hoeren"; search(it[2], it[1]); },
+  play: function (a) { play(+a); },
+  tv: function (a) { tvPlay(+a); },
+  typed: function () { typedSearch(); },
+  voice: function () { voiceSearch(); },
+  stopListen: function () { stopListen(); },
+  ytPlay: function () { togglePlay(); }, ytMute: function () { toggleMute(); }, ytNext: function () { playNext(); },
+  tvPlay: function () { var v = $("tvvideo"); if (v.paused) { v.play(); } else { v.pause(); } },
+  tvMute: function () { var v = $("tvvideo"); v.muted = !v.muted; $("btnTvMute").innerHTML = v.muted ? "🔊 Ton an" : "🔇 Ton aus"; }
+};
+var lastFire = 0, lastTouch = 0, tEl = null, tX = 0, tY = 0, moved = false;
+function fire(el) {
+  var now = Date.now();
+  if (now - lastFire < 700) return;          // Doppeltippen ignorieren
+  lastFire = now;
+  var f = ACT[el.getAttribute("data-act")];
+  if (f) f(el.getAttribute("data-a"), el.getAttribute("data-b"));
+}
+function findAct(t) { while (t && t !== document) { if (t.getAttribute && t.getAttribute("data-act")) return t; t = t.parentNode; } return null; }
+document.addEventListener("touchstart", function (e) {
+  tEl = findAct(e.target); moved = false;
+  var p = e.touches[0]; tX = p.clientX; tY = p.clientY;
+  if (tEl) tEl.classList.add("pressed");
+}, { passive: true });
+document.addEventListener("touchmove", function (e) {
+  var p = e.touches[0];
+  if (Math.abs(p.clientX - tX) > 18 || Math.abs(p.clientY - tY) > 18) { moved = true; if (tEl) tEl.classList.remove("pressed"); }
+}, { passive: true });
+document.addEventListener("touchend", function (e) {
+  lastTouch = Date.now();
+  if (!tEl) return;
+  tEl.classList.remove("pressed");
+  if (!moved) { e.preventDefault(); fire(tEl); }   // egal wie lange gedrückt
+  tEl = null;
+}, { passive: false });
+document.addEventListener("touchcancel", function () { if (tEl) tEl.classList.remove("pressed"); tEl = null; });
+document.addEventListener("click", function (e) {      // für Computer / Fallback
+  if (Date.now() - lastTouch < 800) return;
+  var el = findAct(e.target); if (el) fire(el);
+});
+document.addEventListener("contextmenu", function (e) { if (e.target.tagName !== "INPUT") e.preventDefault(); });
+$("form").addEventListener("submit", function (e) { e.preventDefault(); typedSearch(); });
+
 function show(id) {
+  if (cur === "watch" && player && player.pauseVideo) { try { player.pauseVideo(); } catch (e) {} }
+  if (cur === "tvwatch" && id !== "tvwatch") { var v = $("tvvideo"); v.pause(); v.removeAttribute("src"); v.load(); }
   var s = document.querySelectorAll(".screen");
   for (var i = 0; i < s.length; i++) s[i].classList.remove("active");
   $(id).classList.add("active");
+  cur = id;
   window.scrollTo(0, 0);
-  if (id !== "watch" && player && player.pauseVideo) { try { player.pauseVideo(); } catch (e) {} }
 }
 
-// Kacheln bauen
+/* ---------- Kacheln bauen ---------- */
+function buildGroups(target, groups, offset) {
+  var html = "";
+  for (var g = 0; g < groups.length; g++) {
+    html += "<h2>" + groups[g][0] + '</h2><div class="tiles">';
+    var list = groups[g][1];
+    for (var i = 0; i < list.length; i++)
+      html += '<div class="tile" data-act="quick" data-a="' + (g + offset) + '" data-b="' + i + '"><span>' +
+        list[i][0] + "</span>" + list[i][1] + "</div>";
+    html += "</div>";
+  }
+  $(target).innerHTML = html;
+}
+buildGroups("musikTiles", MUSIK, 0);
+buildGroups("hoerenTiles", HOEREN, 100);
 (function () {
   var html = "";
-  for (var g = 0; g < QUICK.length; g++) {
-    html += '<h2>' + QUICK[g][0] + '</h2><div class="tiles">';
-    var list = QUICK[g][1];
-    for (var i = 0; i < list.length; i++) {
-      html += '<button class="tile" onclick="quick(' + g + ',' + i + ')"><span>' +
-        list[i][0] + '</span>' + list[i][1] + '</button>';
-    }
-    html += '</div>';
-  }
-  $("tiles").innerHTML = html;
+  for (var i = 0; i < TV.length; i++)
+    html += '<div class="tile tv" data-act="tv" data-a="' + i + '"><span>' + TV[i][0] + "</span>" + TV[i][1] + "</div>";
+  $("tvTiles").innerHTML = html;
 })();
-function quick(g, i) { var it = QUICK[g][1][i]; search(it[2], it[1]); }
 
-function typedSearch(e) {
-  e.preventDefault();
+/* ---------- Fernsehen ---------- */
+function tvPlay(i) {
+  var v = $("tvvideo");
+  $("tvTitle").textContent = "📺 " + TV[i][1];
+  $("tvMsg").style.display = "none";
+  $("btnTvPlay").innerHTML = "⏸ Pause";
+  show("tvwatch");
+  v.src = TV[i][2];
+  v.muted = false; $("btnTvMute").innerHTML = "🔇 Ton aus";
+  var p = v.play(); if (p && p.catch) p.catch(function () {
+    $("tvMsg").innerHTML = "<b>👆 Bitte einmal auf das Bild tippen.</b>"; $("tvMsg").style.display = "block"; });
+}
+(function () {
+  var v = $("tvvideo");
+  v.addEventListener("playing", function () { $("btnTvPlay").innerHTML = "⏸ Pause"; $("tvMsg").style.display = "none"; });
+  v.addEventListener("pause", function () { $("btnTvPlay").innerHTML = "▶ Weiter"; });
+  v.addEventListener("error", function () {
+    if (!v.getAttribute("src")) return;
+    $("tvMsg").innerHTML = "😕 <b>Dieser Sender geht gerade nicht.</b><br>Bitte einen anderen wählen.";
+    $("tvMsg").style.display = "block";
+  });
+})();
+
+/* ---------- Suche ---------- */
+function typedSearch() {
   var q = $("q").value.trim();
   if (!q) { $("q").focus(); return; }
   $("q").blur();
+  prevList = "suche";
   search(q, q);
 }
-
 function decode(s) { var t = document.createElement("textarea"); t.innerHTML = s; return t.value; }
 function label(s) { var t = document.createElement("div"); t.innerHTML = s; return t.textContent; }
 
@@ -206,76 +378,56 @@ function search(q, title) {
   $("resTitle").textContent = label(title);
   show("results");
   $("resList").innerHTML = '<div class="msg">⏳ Einen Moment…</div>';
-
-  var key = "yt2_" + q, cached = null;
+  var key = "yt3_" + q, cached = null;
   try { cached = JSON.parse(localStorage.getItem(key)); } catch (e) {}
   if (cached && Date.now() - cached.t < CACHE_HOURS * 3600000) { render(cached.items); return; }
-
-  if (!API_KEY) {
-    keylessSearch(q).then(function (list) {
-      try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), items: list })); } catch (e) {}
-      render(list);
-    }).catch(function () { failed(q); });
-    return;
-  }
-
-  var base = "https://www.googleapis.com/youtube/v3/";
-  var url = base + "search?part=id&type=video&videoEmbeddable=true&videoSyndicated=true" +
-    "&safeSearch=moderate&regionCode=DE&relevanceLanguage=de&maxResults=" + (RESULTS + 4) +
-    "&q=" + encodeURIComponent(q) + "&key=" + API_KEY;
-
-  fetch(url).then(function (r) { return r.json(); }).then(function (data) {
-    if (!data.items) throw new Error("leer");
-    var ids = data.items.map(function (it) { return it.id.videoId; }).join(",");
-    return fetch(base + "videos?part=snippet,contentDetails&id=" + ids + "&key=" + API_KEY);
-  }).then(function (r) { return r.json(); }).then(function (data) {
-    if (!data.items) throw new Error("leer");
-    var list = [];
-    data.items.forEach(function (it) {
-      var sec = seconds(it.contentDetails.duration);
-      if (sec < 90) return; // Kurzvideos weglassen
-      var s = it.snippet, th = s.thumbnails;
-      var text = s.title + "\n" + (s.description || "");
-      list.push({ id: it.id, title: decode(s.title), ch: s.channelTitle,
-        img: (th.high || th.medium || th["default"]).url, dur: sec,
-        komp: findKnown(text, COMPOSERS), dir: findPerson(text, CONDUCTORS, CONDUCTOR_LABELS),
-        sol: findPerson(text, SOLOISTS, SOLOIST_LABELS) });
-    });
-    list = list.slice(0, RESULTS);
+  var done = function (list) {
     try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), items: list })); } catch (e) {}
     render(list);
-  }).catch(function () { failed(q); });
+  };
+  (API_KEY ? apiSearch(q) : keylessSearch(q)).then(done).catch(function () {
+    if (API_KEY) keylessSearch(q).then(done).catch(failed); else failed();
+  });
 }
-
-function failed(q) {
+function failed() {
   $("resList").innerHTML = '<div class="msg">😕 Das hat gerade nicht geklappt.</div>' +
-    '<button class="big green" onclick="search(lastQuery, $(\'resTitle\').textContent)">🔄 Nochmal versuchen</button>' +
-    '<button class="big grey" onclick="window.open(\'https://m.youtube.com/results?search_query=\' + encodeURIComponent(lastQuery), \'_blank\')">📺 Bei YouTube suchen</button>';
+    '<div class="big green" data-act="retry">🔄 Nochmal versuchen</div>';
+}
+ACT.retry = function () { search(lastQuery, $("resTitle").textContent); };
+
+function apiSearch(q) {
+  var base = "https://www.googleapis.com/youtube/v3/";
+  return fetch(base + "search?part=id&type=video&videoEmbeddable=true&videoSyndicated=true&safeSearch=moderate" +
+    "&regionCode=DE&relevanceLanguage=de&maxResults=" + (RESULTS + 4) + "&q=" + encodeURIComponent(q) + "&key=" + API_KEY)
+  .then(function (r) { return r.json(); }).then(function (d) {
+    if (!d.items) throw new Error("leer");
+    return fetch(base + "videos?part=snippet,contentDetails&id=" + d.items.map(function (it) { return it.id.videoId; }).join(",") + "&key=" + API_KEY);
+  }).then(function (r) { return r.json(); }).then(function (d) {
+    if (!d.items) throw new Error("leer");
+    var out = [];
+    d.items.forEach(function (it) {
+      var sec = seconds(it.contentDetails.duration); if (sec < 90) return;
+      out.push(mkItem(it.id, decode(it.snippet.title), it.snippet.channelTitle, sec, it.snippet.description));
+    });
+    if (!out.length) throw new Error("leer");
+    return out.slice(0, RESULTS);
+  });
 }
 
-/* ---------- Suche ohne Schlüssel: öffentliche Piped-/Invidious-Server ---------- */
+/* Ohne Schlüssel: öffentliche Piped-/Invidious-Server nacheinander */
 var PIPED = ["https://pipedapi.kavin.rocks", "https://piped-api.privacy.com.de", "https://pipedapi.adminforge.de",
   "https://api.piped.yt", "https://pipedapi.drgns.space", "https://api.piped.private.coffee"];
 var INVIDIOUS = ["https://inv.nadeko.net", "https://invidious.nerdvpn.de", "https://yewtu.be",
   "https://invidious.privacyredirect.com", "https://iv.melmac.space"];
-
-function withTimeout(promise, ms) {
+function withTimeout(p, ms) {
   return new Promise(function (res, rej) {
     var tm = setTimeout(function () { rej(new Error("timeout")); }, ms);
-    promise.then(function (v) { clearTimeout(tm); res(v); }, function (e) { clearTimeout(tm); rej(e); });
+    p.then(function (v) { clearTimeout(tm); res(v); }, function (e) { clearTimeout(tm); rej(e); });
   });
 }
-function getJSON(url) {
-  return withTimeout(fetch(url).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }), 6000);
-}
-function mkItem(id, title, ch, sec, desc) {
-  var text = title + "\n" + (desc || "");
-  return { id: id, title: title, ch: ch || "", img: "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg", dur: sec || 0,
-    komp: findKnown(text, COMPOSERS), dir: findPerson(text, CONDUCTORS, CONDUCTOR_LABELS),
-    sol: findPerson(text, SOLOISTS, SOLOIST_LABELS) };
-}
-function fromPiped(host, q) {
-  return getJSON(host + "/search?filter=videos&q=" + encodeURIComponent(q)).then(function (d) {
+function getJSON(url) { return withTimeout(fetch(url).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }), 6000); }
+function fromPiped(h, q) {
+  return getJSON(h + "/search?filter=videos&q=" + encodeURIComponent(q)).then(function (d) {
     var out = [];
     (d.items || []).forEach(function (it) {
       if (it.type && it.type !== "stream") return;
@@ -283,20 +435,18 @@ function fromPiped(host, q) {
       if (it.duration > 0 && it.duration < 90) return;
       out.push(mkItem(m[1], it.title, it.uploaderName, it.duration, it.shortDescription));
     });
-    if (!out.length) throw new Error("leer");
-    return out;
+    if (!out.length) throw new Error("leer"); return out;
   });
 }
-function fromInvidious(host, q) {
-  return getJSON(host + "/api/v1/search?type=video&region=DE&q=" + encodeURIComponent(q)).then(function (d) {
+function fromInvidious(h, q) {
+  return getJSON(h + "/api/v1/search?type=video&region=DE&q=" + encodeURIComponent(q)).then(function (d) {
     var out = [];
     (d || []).forEach(function (it) {
       if (it.type !== "video" || !it.videoId) return;
       if (it.lengthSeconds > 0 && it.lengthSeconds < 90) return;
       out.push(mkItem(it.videoId, it.title, it.author, it.lengthSeconds, it.description));
     });
-    if (!out.length) throw new Error("leer");
-    return out;
+    if (!out.length) throw new Error("leer"); return out;
   });
 }
 function keylessSearch(q) {
@@ -309,188 +459,141 @@ function keylessSearch(q) {
   function next() {
     if (i >= tries.length) return Promise.reject(new Error("alle aus"));
     var t = tries[i++];
-    return t.f().then(function (list) {
-      try { localStorage.setItem("goodServer", t.k); } catch (e) {}
-      return list.slice(0, RESULTS);
-    }, next);
+    return t.f().then(function (list) { try { localStorage.setItem("goodServer", t.k); } catch (e) {} return list.slice(0, RESULTS); }, next);
   }
   return next();
 }
 
-/* ---------- Komponist / Dirigent / Solist aus Titel + Beschreibung erkennen ---------- */
-// [Suchmuster (klein), Anzeigename]
-var COMPOSERS = [
-  ["mozart","Mozart"],["beethoven","Beethoven"],["bach","Bach"],["vivaldi","Vivaldi"],["brahms","Brahms"],
-  ["tchaikovsky","Tschaikowsky"],["tschaikowsky","Tschaikowsky"],["haydn","Haydn"],["schubert","Schubert"],
-  ["mendelssohn","Mendelssohn"],["bruch","Max Bruch"],["sibelius","Sibelius"],["dvorak","Dvořák"],["dvořák","Dvořák"],
-  ["chopin","Chopin"],["handel","Händel"],["händel","Händel"],["paganini","Paganini"],["rachmaninoff","Rachmaninow"],
-  ["rachmaninov","Rachmaninow"],["mahler","Mahler"],["grieg","Grieg"],["elgar","Elgar"],["schumann","Schumann"],
-  ["liszt","Liszt"],["bruckner","Bruckner"],["johann strauss","Johann Strauss"],["strauss","Strauss"],
-  ["verdi","Verdi"],["puccini","Puccini"],["wagner","Wagner"],["rossini","Rossini"],["telemann","Telemann"],
-  ["pachelbel","Pachelbel"],["saint-saëns","Saint-Saëns"],["saint-saens","Saint-Saëns"],["debussy","Debussy"],
-  ["ravel","Ravel"],["prokofiev","Prokofjew"],["shostakovich","Schostakowitsch"],["schostakowitsch","Schostakowitsch"],
-  ["smetana","Smetana"],["bizet","Bizet"],["offenbach","Offenbach"],["corelli","Corelli"],["boccherini","Boccherini"],
-  ["lalo","Lalo"],["wieniawski","Wieniawski"],["glazunov","Glasunow"],["korngold","Korngold"],["sarasate","Sarasate"]
-];
-var CONDUCTORS = [
-  ["karajan","Herbert von Karajan"],["bernstein","Leonard Bernstein"],["abbado","Claudio Abbado"],["rattle","Simon Rattle"],
+/* Komponist / Dirigent / Solist aus Titel + Beschreibung */
+var COMPOSERS = [["mozart","Mozart"],["beethoven","Beethoven"],["bach","Bach"],["vivaldi","Vivaldi"],["brahms","Brahms"],
+  ["tchaikovsky","Tschaikowsky"],["tschaikowsky","Tschaikowsky"],["haydn","Haydn"],["schubert","Schubert"],["mendelssohn","Mendelssohn"],
+  ["bruch","Max Bruch"],["sibelius","Sibelius"],["dvorak","Dvořák"],["dvořák","Dvořák"],["chopin","Chopin"],["handel","Händel"],
+  ["händel","Händel"],["paganini","Paganini"],["rachmanino","Rachmaninow"],["mahler","Mahler"],["grieg","Grieg"],["elgar","Elgar"],
+  ["schumann","Schumann"],["liszt","Liszt"],["bruckner","Bruckner"],["johann strauss","Johann Strauss"],["strauss","Strauss"],
+  ["verdi","Verdi"],["puccini","Puccini"],["wagner","Wagner"],["rossini","Rossini"],["telemann","Telemann"],["pachelbel","Pachelbel"],
+  ["saint-sa","Saint-Saëns"],["debussy","Debussy"],["ravel","Ravel"],["prokofiev","Prokofjew"],["shostakovich","Schostakowitsch"],
+  ["smetana","Smetana"],["bizet","Bizet"],["offenbach","Offenbach"],["corelli","Corelli"],["boccherini","Boccherini"],["lehár","Lehár"],["lehar","Lehár"]];
+var CONDUCTORS = [["karajan","Herbert von Karajan"],["bernstein","Leonard Bernstein"],["abbado","Claudio Abbado"],["rattle","Simon Rattle"],
   ["barenboim","Daniel Barenboim"],["muti","Riccardo Muti"],["dudamel","Gustavo Dudamel"],["thielemann","Christian Thielemann"],
   ["harnoncourt","Nikolaus Harnoncourt"],["gardiner","John Eliot Gardiner"],["solti","Georg Solti"],["karl böhm","Karl Böhm"],
   ["kleiber","Carlos Kleiber"],["celibidache","Sergiu Celibidache"],["jansons","Mariss Jansons"],["nézet-séguin","Yannick Nézet-Séguin"],
-  ["nezet-seguin","Yannick Nézet-Séguin"],["kirill petrenko","Kirill Petrenko"],["chailly","Riccardo Chailly"],["zubin mehta","Zubin Mehta"],
-  ["ozawa","Seiji Ozawa"],["paavo järvi","Paavo Järvi"],["paavo jarvi","Paavo Järvi"],["andris nelsons","Andris Nelsons"],
-  ["mäkelä","Klaus Mäkelä"],["makela","Klaus Mäkelä"],["gergiev","Valery Gergiev"],["haitink","Bernard Haitink"],
-  ["blomstedt","Herbert Blomstedt"],["andré rieu","André Rieu"],["andre rieu","André Rieu"],["marriner","Neville Marriner"],
-  ["hengelbrock","Thomas Hengelbrock"],["alan gilbert","Alan Gilbert"],["salonen","Esa-Pekka Salonen"],["currentzis","Teodor Currentzis"]
-];
-var SOLOISTS = [
-  ["anne-sophie mutter","Anne-Sophie Mutter"],["hilary hahn","Hilary Hahn"],["itzhak perlman","Itzhak Perlman"],
-  ["oistrakh","David Oistrach"],["oistrach","David Oistrach"],["heifetz","Jascha Heifetz"],["joshua bell","Joshua Bell"],
-  ["kopatchinskaja","Patricia Kopatchinskaja"],["julia fischer","Julia Fischer"],["frank peter zimmermann","Frank Peter Zimmermann"],
-  ["vengerov","Maxim Vengerov"],["janine jansen","Janine Jansen"],["batiashvili","Lisa Batiashvili"],["kavakos","Leonidas Kavakos"],
-  ["ray chen","Ray Chen"],["arabella steinbacher","Arabella Steinbacher"],["menuhin","Yehudi Menuhin"],["nigel kennedy","Nigel Kennedy"],
-  ["lang lang","Lang Lang"],["martha argerich","Martha Argerich"],["argerich","Martha Argerich"],["igor levit","Igor Levit"],
-  ["yuja wang","Yuja Wang"],["daniil trifonov","Daniil Trifonov"],["alfred brendel","Alfred Brendel"],["mitsuko uchida","Mitsuko Uchida"],
-  ["grimaud","Hélène Grimaud"],["khatia buniatishvili","Khatia Buniatishvili"],["kissin","Jewgeni Kissin"],["david garrett","David Garrett"]
-];
+  ["kirill petrenko","Kirill Petrenko"],["chailly","Riccardo Chailly"],["zubin mehta","Zubin Mehta"],["ozawa","Seiji Ozawa"],
+  ["paavo j","Paavo Järvi"],["andris nelsons","Andris Nelsons"],["mäkelä","Klaus Mäkelä"],["gergiev","Valery Gergiev"],["haitink","Bernard Haitink"],
+  ["blomstedt","Herbert Blomstedt"],["rieu","André Rieu"],["marriner","Neville Marriner"],["hengelbrock","Thomas Hengelbrock"],
+  ["alan gilbert","Alan Gilbert"],["salonen","Esa-Pekka Salonen"],["currentzis","Teodor Currentzis"]];
+var SOLOISTS = [["anne-sophie mutter","Anne-Sophie Mutter"],["hilary hahn","Hilary Hahn"],["perlman","Itzhak Perlman"],["oistra","David Oistrach"],
+  ["heifetz","Jascha Heifetz"],["joshua bell","Joshua Bell"],["kopatchinskaja","Patricia Kopatchinskaja"],["julia fischer","Julia Fischer"],
+  ["frank peter zimmermann","Frank Peter Zimmermann"],["vengerov","Maxim Vengerov"],["janine jansen","Janine Jansen"],["batiashvili","Lisa Batiashvili"],
+  ["kavakos","Leonidas Kavakos"],["ray chen","Ray Chen"],["steinbacher","Arabella Steinbacher"],["menuhin","Yehudi Menuhin"],["nigel kennedy","Nigel Kennedy"],
+  ["lang lang","Lang Lang"],["argerich","Martha Argerich"],["igor levit","Igor Levit"],["yuja wang","Yuja Wang"],["trifonov","Daniil Trifonov"],
+  ["brendel","Alfred Brendel"],["uchida","Mitsuko Uchida"],["grimaud","Hélène Grimaud"],["buniatishvili","Khatia Buniatishvili"],["kissin","Jewgeni Kissin"],
+  ["david garrett","David Garrett"]];
 var CONDUCTOR_LABELS = ["dirigent:", "dirigentin:", "leitung:", "conductor:", "conducted by", "dir.:", "cond.:"];
-var SOLOIST_LABELS = ["violine:", "violin:", "solistin:", "solist:", "soloist:", "klavier:", "piano:", "cello:", "violoncello:"];
-
-function findKnown(text, list) {
-  var low = text.toLowerCase();
-  for (var i = 0; i < list.length; i++) if (low.indexOf(list[i][0]) !== -1) return list[i][1];
-  return "";
-}
+var SOLOIST_LABELS = ["violine:", "violin:", "solistin:", "solist:", "soloist:", "klavier:", "piano:", "cello:", "sprecher:", "sprecherin:", "gelesen von", "gesprochen von"];
+function findKnown(text, list) { var low = text.toLowerCase();
+  for (var i = 0; i < list.length; i++) if (low.indexOf(list[i][0]) !== -1) return list[i][1]; return ""; }
 function findPerson(text, list, labels) {
-  var known = findKnown(text, list);
-  if (known) return known;
+  var known = findKnown(text, list); if (known) return known;
   var lines = text.split("\n");
-  for (var i = 0; i < lines.length; i++) {
-    var low = lines[i].toLowerCase();
-    for (var j = 0; j < labels.length; j++) {
-      var k = low.indexOf(labels[j]);
-      if (k !== -1) {
-        var name = lines[i].substr(k + labels[j].length).replace(/^[\s:\-–]+/, "").split(/[,;|(]/)[0].trim();
-        if (name.length > 2 && name.length < 40) return name;
-      }
-    }
-  }
+  for (var i = 0; i < lines.length; i++) { var low = lines[i].toLowerCase();
+    for (var j = 0; j < labels.length; j++) { var k = low.indexOf(labels[j]);
+      if (k !== -1) { var n = lines[i].substr(k + labels[j].length).replace(/^[\s:\-–]+/, "").split(/[,;|(]/)[0].trim();
+        if (n.length > 2 && n.length < 40) return n; } } }
   return "";
 }
-function seconds(iso) {
-  var m = /PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(iso || "") || [];
-  return (+(m[1] || 0)) * 3600 + (+(m[2] || 0)) * 60 + (+(m[3] || 0));
+function mkItem(id, title, ch, sec, desc) {
+  var text = title + "\n" + (desc || "");
+  return { id: id, title: title, ch: ch || "", img: "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg", dur: sec || 0,
+    komp: findKnown(text, COMPOSERS), dir: findPerson(text, CONDUCTORS, CONDUCTOR_LABELS), sol: findPerson(text, SOLOISTS, SOLOIST_LABELS) };
 }
-function durText(s) {
-  var min = Math.round(s / 60);
-  if (min < 60) return min + " Minuten";
-  var h = Math.floor(min / 60), r = min % 60;
-  return h + " Std. " + (r ? r + " Min." : "");
-}
+function seconds(iso) { var m = /PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(iso || "") || [];
+  return (+(m[1] || 0)) * 3600 + (+(m[2] || 0)) * 60 + (+(m[3] || 0)); }
+function durText(s) { var min = Math.round(s / 60); if (min < 60) return min + " Minuten";
+  var h = Math.floor(min / 60), r = min % 60; return h + " Std. " + (r ? r + " Min." : ""); }
 
 function render(list) {
   items = list;
   if (!list.length) { $("resList").innerHTML = '<div class="msg">Nichts gefunden.</div>'; return; }
   var box = $("resList"); box.innerHTML = "";
   list.forEach(function (it, i) {
-    var b = document.createElement("button");
-    b.className = "video";
-    b.onclick = function () { play(i); };
+    var b = document.createElement("div"); b.className = "video";
+    b.setAttribute("data-act", "play"); b.setAttribute("data-a", i);
     var img = document.createElement("img"); img.src = it.img; img.alt = "";
-    var t = document.createElement("div"); t.textContent = it.title;
+    var t = document.createElement("div"); t.className = "t"; t.textContent = it.title;
     var info = document.createElement("dl");
-    function row(k, v) {
-      if (!v) return;
-      var dt = document.createElement("dt"); dt.textContent = k;
-      var dd = document.createElement("dd"); dd.textContent = v;
-      info.appendChild(dt); info.appendChild(dd);
-    }
-    row("Komponist", it.komp);
-    row("Dirigent", it.dir);
-    row("Solist", it.sol);
+    function row(k, v) { if (!v) return; var dt = document.createElement("dt"); dt.textContent = k;
+      var dd = document.createElement("dd"); dd.textContent = v; info.appendChild(dt); info.appendChild(dd); }
+    row("Komponist", it.komp); row("Dirigent", it.dir); row("Solist", it.sol);
     if (it.dur) row("Dauer", durText(it.dur));
-    var p = document.createElement("p"); p.textContent = "👆 Hier tippen zum Abspielen";
+    var p = document.createElement("div"); p.className = "tap"; p.textContent = "👆 Hier tippen zum Abspielen";
     b.appendChild(img); b.appendChild(t); b.appendChild(info); b.appendChild(p);
     box.appendChild(b);
   });
 }
 
-/* ---------- Player ---------- */
-(function () {
-  var s = document.createElement("script");
-  s.src = "https://www.youtube.com/iframe_api";
-  document.head.appendChild(s);
-})();
+/* ---------- YouTube-Player ---------- */
+(function () { var s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(s); })();
 function onYouTubeIframeAPIReady() { apiReady = true; if (pendingId) { var id = pendingId; pendingId = null; load(id); } }
-
-function play(i) {
-  current = i;
-  $("nowTitle").textContent = items[i].title;
-  setPlayLabel(true);
-  show("watch");
-  load(items[i].id);
-}
-
+function play(i) { current = i; $("nowTitle").textContent = items[i].title; setPlayLabel(true); show("watch"); load(items[i].id); }
 function load(id) {
   if (!apiReady) { pendingId = id; return; }
   if (player && player.loadVideoById) { player.loadVideoById(id); return; }
-  player = new YT.Player("player", {
-    videoId: id,
+  player = new YT.Player("player", { videoId: id,
     playerVars: { playsinline: 1, autoplay: 1, rel: 0, modestbranding: 1, fs: 1, hl: "de" },
     events: {
       onReady: function (e) { e.target.playVideo(); },
-      onStateChange: function (e) {
-        if (e.data === 1) setPlayLabel(true);
-        if (e.data === 2) setPlayLabel(false);
-        if (e.data === 0) playNext();
-      },
-      onError: function () {
-        $("nowTitle").textContent = "Dieses Video geht leider nicht – das nächste kommt.";
-        setTimeout(playNext, 2500);
-      }
-    }
-  });
+      onStateChange: function (e) { if (e.data === 1) setPlayLabel(true); if (e.data === 2) setPlayLabel(false); if (e.data === 0) playNext(); },
+      onError: function () { $("nowTitle").textContent = "Dieses Video geht leider nicht – das nächste kommt."; setTimeout(playNext, 2500); }
+    } });
 }
-
-function setPlayLabel(playing) { $("btnPlay").innerHTML = playing ? "⏸ Pause" : "▶ Weiter"; }
-function togglePlay() {
-  if (!player || !player.getPlayerState) return;
-  if (player.getPlayerState() === 1) { player.pauseVideo(); setPlayLabel(false); }
-  else { player.playVideo(); setPlayLabel(true); }
-}
-function toggleMute() {
-  if (!player || !player.isMuted) return;
-  if (player.isMuted()) { player.unMute(); $("btnMute").innerHTML = "🔇 Ton aus"; }
-  else { player.mute(); $("btnMute").innerHTML = "🔊 Ton an"; }
-}
+function setPlayLabel(p) { $("btnPlay").innerHTML = p ? "⏸ Pause" : "▶ Weiter"; }
+function togglePlay() { if (!player || !player.getPlayerState) return;
+  if (player.getPlayerState() === 1) { player.pauseVideo(); setPlayLabel(false); } else { player.playVideo(); setPlayLabel(true); } }
+function toggleMute() { if (!player || !player.isMuted) return;
+  if (player.isMuted()) { player.unMute(); $("btnMute").innerHTML = "🔇 Ton aus"; } else { player.mute(); $("btnMute").innerHTML = "🔊 Ton an"; } }
 function playNext() { if (!items.length) return; play((current + 1) % items.length); }
-function backToResults() { show(items.length ? "results" : "home"); }
 
-/* ---------- Sprachsuche ---------- */
+/* ---------- Sprechen ---------- */
+// Als Homescreen-App blockiert iOS die Spracherkennung -> dann in Safari öffnen, dort klappt sie.
+var STANDALONE = !!window.navigator.standalone;
 var rec = null;
 function voiceSearch() {
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  // Als Homescreen-App klappt die eingebaute Erkennung auf iPhones meist nicht -> direkt Tastatur-Diktat
-  if (!SR || window.navigator.standalone) { useDictation(); return; }
+  if (STANDALONE) { window.open(location.origin + location.pathname + "?sprechen=1", "_blank"); return; }
+  if (!SR) { dictation(); return; }
   try {
-    rec = new SR();
-    rec.lang = "de-DE"; rec.interimResults = false; rec.maxAlternatives = 1;
+    rec = new SR(); rec.lang = "de-DE"; rec.interimResults = false; rec.maxAlternatives = 1;
     var got = false;
-    rec.onresult = function (e) {
-      got = true;
-      var text = e.results[0][0].transcript;
-      $("q").value = text; stopListen(); search(text, text);
-    };
-    rec.onerror = function () { stopListen(); showDictHint(); };
-    rec.onend = function () { $("listen").classList.remove("on"); if (!got) showDictHint(); };
+    rec.onresult = function (e) { got = true; var text = e.results[0][0].transcript;
+      $("q").value = text; stopListen(); prevList = "suche"; search(text, text); };
+    rec.onerror = function () { stopListen(); if (!got) dictation(); };
+    rec.onend = function () { $("listen").classList.remove("on"); };
     $("listen").classList.add("on");
     rec.start();
-    setTimeout(function () { if (!got) { stopListen(); showDictHint(); } }, 8000);
-  } catch (e) { stopListen(); useDictation(); }
+    setTimeout(function () { if (!got && $("listen").classList.contains("on")) { stopListen(); dictation(); } }, 9000);
+  } catch (e) { stopListen(); dictation(); }
 }
 function stopListen() { $("listen").classList.remove("on"); try { if (rec) rec.abort(); } catch (e) {} }
-function showDictHint() { $("dictHint").style.display = "block"; }
-function useDictation() { showDictHint(); $("q").focus(); $("dictHint").scrollIntoView(); }
+function dictation() {
+  $("dictHint").innerHTML = "<b>👇 Unten auf der Tastatur das Mikrofon 🎙 antippen.</b><br>Sprechen. Dann <b>„Los“</b> tippen.";
+  $("dictHint").style.display = "block";
+  $("q").focus();
+}
+if (/[?&]sprechen=1/.test(location.search)) { show("suche"); $("btnVoice").innerHTML = "🎤 Jetzt hier tippen und sprechen<small>Dann sagen, was Sie hören möchten</small>"; }
+
+/* ---------- Automatisch aktualisieren ---------- */
+function checkUpdate() {
+  if (cur === "watch" || cur === "tvwatch") return;   // nicht mitten im Video
+  fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.text(); }).then(function (v) {
+    v = (v || "").trim();
+    if (!v || v === VERSION) return;
+    var n = 0; try { n = +sessionStorage.getItem("upd_" + v) || 0; sessionStorage.setItem("upd_" + v, n + 1); } catch (e) {}
+    if (n < 3) location.replace(location.pathname + "?v=" + v + (/sprechen=1/.test(location.search) ? "&sprechen=1" : ""));
+  }).catch(function () {});
+}
+checkUpdate();
+document.addEventListener("visibilitychange", function () { if (!document.hidden) checkUpdate(); });
+setInterval(checkUpdate, 30 * 60000);
 </script>
 </body>
 </html>
