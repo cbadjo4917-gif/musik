@@ -42,6 +42,10 @@
   .video img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover; background: #ddd; }
   .video div { padding: 12px 14px 4px; font-size: 21px; font-weight: 600; line-height: 1.3; }
   .video p { margin: 0; padding: 0 14px 14px; color: #1f7a3a; font-weight: 700; font-size: 20px; }
+  .video dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 4px 14px 12px; font-size: 21px; }
+  .video dt { color: #666; }
+  .video dd { margin: 0; font-weight: 700; }
+  .video div { font-size: 23px !important; }
   #playerBox { position: relative; width: 100%; aspect-ratio: 16/9; background: #000; border-radius: 12px; overflow: hidden; }
   #playerBox iframe, #player { position: absolute; inset: 0; width: 100%; height: 100%; }
   .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
@@ -162,35 +166,118 @@ function label(s) { var t = document.createElement("div"); t.innerHTML = s; retu
 
 function search(q, title) {
   lastQuery = q;
-  if (!API_KEY) { // ohne Schlüssel: normales YouTube
-    window.open("https://m.youtube.com/results?search_query=" + encodeURIComponent(q), "_blank");
+  $("resTitle").textContent = label(title);
+  show("results");
+  if (!API_KEY) {
+    $("resList").innerHTML = '<div class="msg">🔧 Die Suche ist noch nicht eingerichtet.<br><br>Bitte Jo Bescheid sagen.</div>';
     return;
   }
-  $("resTitle").textContent = label(title);
   $("resList").innerHTML = '<div class="msg">⏳ Einen Moment…</div>';
-  show("results");
 
-  var key = "yt_" + q, cached = null;
+  var key = "yt2_" + q, cached = null;
   try { cached = JSON.parse(localStorage.getItem(key)); } catch (e) {}
   if (cached && Date.now() - cached.t < CACHE_HOURS * 3600000) { render(cached.items); return; }
 
-  var url = "https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true" +
-    "&videoSyndicated=true&safeSearch=moderate&regionCode=DE&relevanceLanguage=de&maxResults=" + RESULTS +
+  var base = "https://www.googleapis.com/youtube/v3/";
+  var url = base + "search?part=id&type=video&videoEmbeddable=true&videoSyndicated=true" +
+    "&safeSearch=moderate&regionCode=DE&relevanceLanguage=de&maxResults=" + (RESULTS + 4) +
     "&q=" + encodeURIComponent(q) + "&key=" + API_KEY;
 
   fetch(url).then(function (r) { return r.json(); }).then(function (data) {
     if (!data.items) throw new Error("leer");
-    var list = data.items.map(function (it) {
-      var th = it.snippet.thumbnails;
-      return { id: it.id.videoId, title: decode(it.snippet.title),
-        ch: decode(it.snippet.channelTitle), img: (th.high || th.medium || th["default"]).url };
+    var ids = data.items.map(function (it) { return it.id.videoId; }).join(",");
+    return fetch(base + "videos?part=snippet,contentDetails&id=" + ids + "&key=" + API_KEY);
+  }).then(function (r) { return r.json(); }).then(function (data) {
+    if (!data.items) throw new Error("leer");
+    var list = [];
+    data.items.forEach(function (it) {
+      var sec = seconds(it.contentDetails.duration);
+      if (sec < 90) return; // Kurzvideos weglassen
+      var s = it.snippet, th = s.thumbnails;
+      var text = s.title + "\n" + (s.description || "");
+      list.push({ id: it.id, title: decode(s.title), ch: s.channelTitle,
+        img: (th.high || th.medium || th["default"]).url, dur: sec,
+        komp: findKnown(text, COMPOSERS), dir: findPerson(text, CONDUCTORS, CONDUCTOR_LABELS),
+        sol: findPerson(text, SOLOISTS, SOLOIST_LABELS) });
     });
+    list = list.slice(0, RESULTS);
     try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), items: list })); } catch (e) {}
     render(list);
   }).catch(function () {
     $("resList").innerHTML = '<div class="msg">😕 Das hat nicht geklappt.<br>Bitte gleich nochmal versuchen.</div>' +
       '<button class="big green" onclick="search(lastQuery, $(\'resTitle\').textContent)">🔄 Nochmal versuchen</button>';
   });
+}
+
+/* ---------- Komponist / Dirigent / Solist aus Titel + Beschreibung erkennen ---------- */
+// [Suchmuster (klein), Anzeigename]
+var COMPOSERS = [
+  ["mozart","Mozart"],["beethoven","Beethoven"],["bach","Bach"],["vivaldi","Vivaldi"],["brahms","Brahms"],
+  ["tchaikovsky","Tschaikowsky"],["tschaikowsky","Tschaikowsky"],["haydn","Haydn"],["schubert","Schubert"],
+  ["mendelssohn","Mendelssohn"],["bruch","Max Bruch"],["sibelius","Sibelius"],["dvorak","Dvořák"],["dvořák","Dvořák"],
+  ["chopin","Chopin"],["handel","Händel"],["händel","Händel"],["paganini","Paganini"],["rachmaninoff","Rachmaninow"],
+  ["rachmaninov","Rachmaninow"],["mahler","Mahler"],["grieg","Grieg"],["elgar","Elgar"],["schumann","Schumann"],
+  ["liszt","Liszt"],["bruckner","Bruckner"],["johann strauss","Johann Strauss"],["strauss","Strauss"],
+  ["verdi","Verdi"],["puccini","Puccini"],["wagner","Wagner"],["rossini","Rossini"],["telemann","Telemann"],
+  ["pachelbel","Pachelbel"],["saint-saëns","Saint-Saëns"],["saint-saens","Saint-Saëns"],["debussy","Debussy"],
+  ["ravel","Ravel"],["prokofiev","Prokofjew"],["shostakovich","Schostakowitsch"],["schostakowitsch","Schostakowitsch"],
+  ["smetana","Smetana"],["bizet","Bizet"],["offenbach","Offenbach"],["corelli","Corelli"],["boccherini","Boccherini"],
+  ["lalo","Lalo"],["wieniawski","Wieniawski"],["glazunov","Glasunow"],["korngold","Korngold"],["sarasate","Sarasate"]
+];
+var CONDUCTORS = [
+  ["karajan","Herbert von Karajan"],["bernstein","Leonard Bernstein"],["abbado","Claudio Abbado"],["rattle","Simon Rattle"],
+  ["barenboim","Daniel Barenboim"],["muti","Riccardo Muti"],["dudamel","Gustavo Dudamel"],["thielemann","Christian Thielemann"],
+  ["harnoncourt","Nikolaus Harnoncourt"],["gardiner","John Eliot Gardiner"],["solti","Georg Solti"],["karl böhm","Karl Böhm"],
+  ["kleiber","Carlos Kleiber"],["celibidache","Sergiu Celibidache"],["jansons","Mariss Jansons"],["nézet-séguin","Yannick Nézet-Séguin"],
+  ["nezet-seguin","Yannick Nézet-Séguin"],["kirill petrenko","Kirill Petrenko"],["chailly","Riccardo Chailly"],["zubin mehta","Zubin Mehta"],
+  ["ozawa","Seiji Ozawa"],["paavo järvi","Paavo Järvi"],["paavo jarvi","Paavo Järvi"],["andris nelsons","Andris Nelsons"],
+  ["mäkelä","Klaus Mäkelä"],["makela","Klaus Mäkelä"],["gergiev","Valery Gergiev"],["haitink","Bernard Haitink"],
+  ["blomstedt","Herbert Blomstedt"],["andré rieu","André Rieu"],["andre rieu","André Rieu"],["marriner","Neville Marriner"],
+  ["hengelbrock","Thomas Hengelbrock"],["alan gilbert","Alan Gilbert"],["salonen","Esa-Pekka Salonen"],["currentzis","Teodor Currentzis"]
+];
+var SOLOISTS = [
+  ["anne-sophie mutter","Anne-Sophie Mutter"],["hilary hahn","Hilary Hahn"],["itzhak perlman","Itzhak Perlman"],
+  ["oistrakh","David Oistrach"],["oistrach","David Oistrach"],["heifetz","Jascha Heifetz"],["joshua bell","Joshua Bell"],
+  ["kopatchinskaja","Patricia Kopatchinskaja"],["julia fischer","Julia Fischer"],["frank peter zimmermann","Frank Peter Zimmermann"],
+  ["vengerov","Maxim Vengerov"],["janine jansen","Janine Jansen"],["batiashvili","Lisa Batiashvili"],["kavakos","Leonidas Kavakos"],
+  ["ray chen","Ray Chen"],["arabella steinbacher","Arabella Steinbacher"],["menuhin","Yehudi Menuhin"],["nigel kennedy","Nigel Kennedy"],
+  ["lang lang","Lang Lang"],["martha argerich","Martha Argerich"],["argerich","Martha Argerich"],["igor levit","Igor Levit"],
+  ["yuja wang","Yuja Wang"],["daniil trifonov","Daniil Trifonov"],["alfred brendel","Alfred Brendel"],["mitsuko uchida","Mitsuko Uchida"],
+  ["grimaud","Hélène Grimaud"],["khatia buniatishvili","Khatia Buniatishvili"],["kissin","Jewgeni Kissin"],["david garrett","David Garrett"]
+];
+var CONDUCTOR_LABELS = ["dirigent:", "dirigentin:", "leitung:", "conductor:", "conducted by", "dir.:", "cond.:"];
+var SOLOIST_LABELS = ["violine:", "violin:", "solistin:", "solist:", "soloist:", "klavier:", "piano:", "cello:", "violoncello:"];
+
+function findKnown(text, list) {
+  var low = text.toLowerCase();
+  for (var i = 0; i < list.length; i++) if (low.indexOf(list[i][0]) !== -1) return list[i][1];
+  return "";
+}
+function findPerson(text, list, labels) {
+  var known = findKnown(text, list);
+  if (known) return known;
+  var lines = text.split("\n");
+  for (var i = 0; i < lines.length; i++) {
+    var low = lines[i].toLowerCase();
+    for (var j = 0; j < labels.length; j++) {
+      var k = low.indexOf(labels[j]);
+      if (k !== -1) {
+        var name = lines[i].substr(k + labels[j].length).replace(/^[\s:\-–]+/, "").split(/[,;|(]/)[0].trim();
+        if (name.length > 2 && name.length < 40) return name;
+      }
+    }
+  }
+  return "";
+}
+function seconds(iso) {
+  var m = /PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(iso || "") || [];
+  return (+(m[1] || 0)) * 3600 + (+(m[2] || 0)) * 60 + (+(m[3] || 0));
+}
+function durText(s) {
+  var min = Math.round(s / 60);
+  if (min < 60) return min + " Minuten";
+  var h = Math.floor(min / 60), r = min % 60;
+  return h + " Std. " + (r ? r + " Min." : "");
 }
 
 function render(list) {
@@ -203,8 +290,19 @@ function render(list) {
     b.onclick = function () { play(i); };
     var img = document.createElement("img"); img.src = it.img; img.alt = "";
     var t = document.createElement("div"); t.textContent = it.title;
+    var info = document.createElement("dl");
+    function row(k, v) {
+      if (!v) return;
+      var dt = document.createElement("dt"); dt.textContent = k;
+      var dd = document.createElement("dd"); dd.textContent = v;
+      info.appendChild(dt); info.appendChild(dd);
+    }
+    row("Komponist", it.komp);
+    row("Dirigent", it.dir);
+    row("Solist", it.sol);
+    row("Dauer", durText(it.dur));
     var p = document.createElement("p"); p.textContent = "▶ Antippen zum Ansehen";
-    b.appendChild(img); b.appendChild(t); b.appendChild(p);
+    b.appendChild(img); b.appendChild(t); b.appendChild(info); b.appendChild(p);
     box.appendChild(b);
   });
 }
