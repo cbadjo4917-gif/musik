@@ -138,6 +138,11 @@
     <button class="sec" onclick="copy(token, this)">Zugangscode kopieren</button>
   </div>
   <div class="card">
+    <h2>🧪 Muttis App hier testen</h2>
+    <p class="muted">Öffnet Muttis App auf <b>diesem</b> Handy mit Zugang. Achtung: Was du dort abschickst, kommt als „von Mutti“ an.</p>
+    <button class="sec" onclick="location.href = APP_URL + '#k=' + encodeURIComponent(token)">Muttis App öffnen</button>
+  </div>
+  <div class="card">
     <h2>👤 Mein Profil</h2>
     <button class="sec" onclick="editProfile()">Name / Foto ändern</button>
   </div>
