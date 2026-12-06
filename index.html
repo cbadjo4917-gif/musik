@@ -389,7 +389,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "15";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "16";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -1179,18 +1179,20 @@ ACT.sendReply = function () {
     for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
     step = fetch(SUPA_URL + "/storage/v1/object/mutti-fotos/" + name, { method: "POST",
       headers: { apikey: SUPA_KEY, "Content-Type": "image/jpeg" }, body: new Blob([arr], { type: "image/jpeg" }) })
-      .then(function (r) { if (!r.ok) throw new Error("foto " + r.status); row.foto = SUPA_URL + "/storage/v1/object/public/mutti-fotos/" + name; });
+      .then(function (r) { if (!r.ok) return r.text().then(function (x) { throw new Error("Foto " + r.status + ": " + x.slice(0, 160)); }); row.foto = SUPA_URL + "/storage/v1/object/public/mutti-fotos/" + name; });
   } else row.text = out.text;
   step.then(function () {
     return fetch(SUPA_URL + "/rest/v1/antworten", { method: "POST",
       headers: { apikey: SUPA_KEY, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify(row) });
   }).then(function (r) {
-    if (!r.ok) throw new Error(r.status);
+    if (!r.ok) return r.text().then(function (x) { throw new Error("Text " + r.status + ": " + x.slice(0, 160)); });
     $("sentHead").textContent = "✅ Gesendet!"; $("sentMsg").textContent = cname(out.to) + " bekommt es.";
     if (out.type === "text" && replyText.trim() === out.text.trim()) { replyText = ""; updateKb(); }
     out.text = ""; out.foto = ""; postCache = null;
-  }).catch(function () {
-    $("sentHead").textContent = "😕 Hat nicht geklappt"; $("sentMsg").textContent = "Bitte später nochmal versuchen.";
+  }).catch(function (e) {
+    $("sentHead").textContent = "😕 Hat nicht geklappt";
+    $("sentMsg").innerHTML = "Bitte später nochmal versuchen.<br><br><small style='font-size:14px;color:#999'></small>";
+    $("sentMsg").querySelector("small").textContent = "(für Jo: " + (e && e.message || e) + ")";
   });
 };
 
