@@ -19,10 +19,10 @@
   css.textContent = ".kiorb{width:300px;height:300px;max-width:84vw;max-height:84vw;margin:0 auto;position:relative}" +
     ".kiorb canvas{position:absolute;left:0;top:0;width:100%;height:100%}.kiorb.aus{filter:grayscale(1);opacity:.5}" +
     "#home .ht.c13{background:linear-gradient(135deg,#2e1065,#5b21b6 55%,#7c3aed)}" +
-    "#kiFloat{position:fixed;right:calc(env(safe-area-inset-right) + 4px);bottom:calc(env(safe-area-inset-bottom) + 4px);width:120px;height:120px;z-index:21;display:none;transition:opacity .6s}" +
+    "#kiFloat{position:fixed;right:calc(env(safe-area-inset-right) + 4px);bottom:calc(env(safe-area-inset-bottom) + 4px);width:136px;height:136px;z-index:21;display:none;transition:opacity .6s}" +
     "#kiFloat canvas{position:absolute;left:0;top:0;width:100%;height:100%}#kiFloat b{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;color:#4c1d95;font-size:26px;font-weight:900;letter-spacing:.04em;" +
     "text-shadow:0 0 6px #fff,0 0 12px #fff,0 0 2px #fff}" +
-    "#kiFloat.ruht{opacity:.55}#kiFloat.on{display:block}" +
+    "#kiFloat.ruht{opacity:.92}#kiFloat.on{display:block}body.fsan #kiFloat{display:none!important}" +
     ".kistat{text-align:center;font-size:30px;font-weight:900;margin:4px 0 12px}.kitxt{background:#fff;border:3px solid #d9c9a8;border-radius:18px;padding:14px 16px;font-size:24px;line-height:1.45;margin-bottom:12px;min-height:60px}" +
     ".kitxt b{display:block;font-size:17px;color:#7c3aed;margin-bottom:2px}.kitxt.du b{color:#555}.c13{background:#7c3aed}";
   document.head.appendChild(css);
@@ -100,9 +100,9 @@
   };
 
   var flo = document.createElement("div"); flo.id = "kiFloat"; flo.setAttribute("data-act", "kiFloat"); flo.setAttribute("aria-label", "Künstliche Intelligenz");
-  flo.innerHTML = '<canvas class="kiswarm" width="240" height="240"></canvas><b>KI</b>'; document.body.appendChild(flo);
+  flo.innerHTML = '<canvas class="kiswarm" width="272" height="272"></canvas>'; document.body.appendChild(flo);
   var zustand = "start";   // start | hoert | spricht | denkt | aus
-  function floAktual() { var zeigen = aktiv && cur !== "ki" && cur !== "setup"; flo.className = zeigen ? "on" + (lauf ? "" : " ruht") : ""; }
+  function floAktual() { var zeigen = ["home", "ki", "kbs", "setup", "hilfe"].indexOf(cur) < 0; flo.className = zeigen ? "on" + (lauf ? "" : " ruht") : ""; }
   setInterval(floAktual, 400);
   /* Schwarm, freigestellt: viele Lichtpunkte bilden eine lebendige, atmende Wolke ohne Hintergrund.
      Ruhe: langsam und klein. Zuhören: atmet. Denken: kreist schneller. Sprechen: dehnt sich und pulsiert. */
@@ -119,7 +119,7 @@
   function schwarm(t) {
     var dt = Math.min(50, t - (alt || t)); alt = t;
     var ziel = zustand === "spricht" ? 1 : zustand === "denkt" ? .7 : zustand === "hoert" ? .5 : zustand === "aus" ? .1 : .3;
-    if (!lauf && aktiv && cur !== "ki") ziel = .22;
+    if (!lauf && cur !== "ki") ziel = .5;
     if (zustand === "spricht") ziel = .8 + .2 * Math.sin(t / 140) * Math.sin(t / 97);   // wirkt wie Sprechen
     pegel += (ziel - pegel) * .07; tempo += ((zustand === "denkt" ? 2.6 : 1 + pegel) - tempo) * .05; zeit += dt / 1000 * tempo;
     var cs = document.querySelectorAll("canvas.kiswarm");
@@ -141,11 +141,21 @@
         var blink = .55 + .45 * Math.sin(zeit * 2.2 * q.fr + q.tw), a = (hell ? .65 : .55) + .4 * pegel * blink;
         var sz = q.s * W / 150 * (.85 + .35 * pegel) * (.75 + .35 * blink);
         g.globalAlpha = Math.min(1, a); var sp = sprite(PAL[q.c], (hell ? "h" : "d") + q.c); g.drawImage(sp, x - sz * 2, y - sz * 2, sz * 4, sz * 4); }
-      g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; }
+      g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
+      if (cv.parentNode === flo) woerter(g, W, t); }
     requestAnimationFrame(schwarm);
   }
   requestAnimationFrame(schwarm);
   window.kiZeige = function (z) { zustand = z; };   // nur zum Ansehen der Zustände
+  var WORTE = ["Hallo", "Ich bin da", "Hilfe?", "Fragen?", "Musik?", "Erzählen", "Gedicht?", "Tippen"], wNr = 0, wT0 = 0;
+  function woerter(g, W, t) {
+    if (lauf) return;
+    var dauer = 2600, p = ((t - wT0) % dauer) / dauer; if (t - wT0 > dauer) { wT0 = t; wNr = (wNr + 1) % WORTE.length; p = 0; }
+    var wort = WORTE[wNr], a = p < .2 ? p / .2 : p > .75 ? (1 - p) / .25 : 1, y = W * (.56 - .42 * p), sz = W * (.13 + .03 * p);
+    g.save(); g.globalAlpha = Math.max(0, a); g.font = "900 " + sz.toFixed(0) + "px Fraunces, Georgia, serif";
+    var br = g.measureText(wort).width; if (br > W * .9) { sz = sz * W * .9 / br; g.font = "900 " + sz.toFixed(0) + "px Fraunces, Georgia, serif"; } g.textAlign = "center"; g.textBaseline = "middle";
+    g.lineWidth = W * .028; g.strokeStyle = "rgba(255,250,240,.95)"; g.lineJoin = "round"; g.strokeText(wort, W / 2, y); g.fillStyle = "#4c1d95"; g.fillText(wort, W / 2, y); g.restore();
+  }
   function status(t, art) { zustand = art || "start"; $("kiStat").textContent = t; $("kiOrb").className = "kiorb " + zustand; $("kiStopBtn").style.display = aktiv ? "" : "none"; floAktual(); }
   function zeig(id, t) { var el = $(id); if (!t) { el.style.display = "none"; return; } el.style.display = ""; el.querySelector("span").textContent = t; }
 
@@ -351,7 +361,7 @@
   function nachricht(m) {
     if (m.setupComplete) { bereit = true; status("Ich höre zu …", "hoert");
       var hv = hilfeVon; hilfeVon = null;
-      ws.send(JSON.stringify({ realtimeInput: { text: hv ? "(Sie hat auf den Knopf HILFE getippt. Vorher war sie im Bereich „" + (ORTE[hv] || hv) + "“. Frag kurz und freundlich, wobei du helfen kannst. Wenn sie sagt, was sie möchte, erledige es sofort mit deinen Funktionen, ohne weitere Rückfragen; nur Nachrichten und Anrufe bestätigt sie selbst. Erkläre in einfachen Worten, falls sie etwas nicht versteht.)" : verlauf.length ? "(Sie ist zurück im KI-Fenster. Sag kurz etwas Passendes, ohne neue Begrüßung, und frag, ob du noch etwas tun kannst.)" : "(Sie hat gerade auf Künstliche Intelligenz getippt. Sag genau: „Hallo, ich bin da. Was kann ich für " + (ls("kiAnrede", "") ? "dich" : "Sie") + " tun?“ und dann nichts weiter.)" } })); return; }
+      ws.send(JSON.stringify({ realtimeInput: { text: hv ? "(Sie hat auf dich getippt. Vorher war sie im Bereich „" + (ORTE[hv] || hv) + "“. Sag zuerst genau: „Hallo, ich bin da. Was kann ich für " + (ls("kiAnrede", "") ? "dich" : "Sie") + " tun?“ und warte. Wenn sie sagt, was sie möchte, erledige es sofort mit deinen Funktionen, ohne weitere Rückfragen; nur Nachrichten und Anrufe bestätigt sie selbst. Erkläre in einfachen Worten, falls sie etwas nicht versteht.)" : verlauf.length ? "(Sie ist zurück im KI-Fenster. Sag kurz etwas Passendes, ohne neue Begrüßung, und frag, ob du noch etwas tun kannst.)" : "(Sie hat gerade auf Künstliche Intelligenz getippt. Sag genau: „Hallo, ich bin da. Was kann ich für " + (ls("kiAnrede", "") ? "dich" : "Sie") + " tun?“ und dann nichts weiter.)" } })); return; }
     if (m.toolCall) {
       status("Einen Moment …", "denkt");
       Promise.all((m.toolCall.functionCalls || []).map(function (f) { return Promise.resolve(ausfuehren(f)).then(function (r) { return { id: f.id, name: f.name, response: { result: r } }; }); }))
@@ -408,12 +418,9 @@
   var hbc = document.createElement("style");
   hbc.textContent = "#hilfeBtn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:22;display:flex;align-items:center;gap:8px;background:#fff;color:#b2462a;border:3px solid #17201d;border-radius:99px;" +
     "box-shadow:0 5px 0 #17201d,0 8px 18px rgba(0,0,0,.25);padding:6px 18px 6px 6px;font-weight:900;font-size:24px}#hilfeBtn .rbild{width:46px;height:46px;display:block}#hilfeBtn:active{transform:translate(-50%,3px)}" +
-    "body.fsan #hilfeBtn{display:none}#home.active{padding-bottom:84px}";
+    "body.fsan #hilfeBtn{display:none}";
   document.head.appendChild(hbc);
-  var hb = document.createElement("div"); hb.id = "hilfeBtn"; hb.setAttribute("data-act", "hilfe"); hb.setAttribute("role", "button");
-  hb.innerHTML = '<span class="rbild">' + (window.retroBild ? "" : "") + "</span>Hilfe"; document.body.appendChild(hb);
-  setInterval(function () { hb.style.display = cur === "ki" || cur === "kbs" || cur === "setup" || cur === "hilfe" || VORSCHAU_AN && false ? "none" : "";
-    var ic = hb.querySelector(".rbild"); if (!ic.firstChild && window.retroBild) ic.innerHTML = retroBild("hilfe"); }, 400);
+  // eigener Hilfe-Knopf entfällt: der schwebende Schwarm ist die Hilfe
   var hs = document.createElement("section"); hs.id = "hilfe"; hs.className = "screen";
   hs.innerHTML = '<div class="big back" data-act="go" data-a="home">← Zurück zum Start</div><h1>Hilfe</h1><div class="hint" style="font-size:22px">Was möchten Sie tun?</div>' +
     '<div class="big green" data-act="go" data-a="home">Zum Startbildschirm</div><div class="big" data-act="go" data-a="anrufen" style="background:#2f7f7a">Jemanden anrufen</div>' +
@@ -430,7 +437,7 @@
   ACT.kiAus = function () { aktiv = false; verlauf = []; aufn = null; $("kiRec").style.display = "none"; beenden(); status("Ausgeschaltet. Zum Einschalten auf den Kreis tippen.", "start"); zeig("kiDu", ""); zeig("kiSie", ""); };
   ACT.kiZurueck = function () { show("home"); };
   // schwebende KI antippen: zurück ins KI-Fenster und gleich weiterhören
-  ACT.kiFloat = function () { show("ki"); if (!lauf) ACT.kiStart(); };
+  ACT.kiFloat = function () { if (lauf) { show("ki"); return; } if (cur === "home" || cur === "ki") { show("ki"); ACT.kiStart(); return; } ACT.hilfe(); };
   // Gespräch endet, sobald ein anderer Bildschirm kommt (z. B. Musik startet) oder die App in den Hintergrund geht
   var _show = show; show = function (id) { vorleseStop(); if (id !== "ki" && lauf && !(bleib && (id === "gedicht" || id === "lexart"))) { nachher = null; beenden(); } if (id === "setup") setupFuellen(); _show(id); if (id === "ki" && !lauf) status("Zum Sprechen auf den Kreis tippen", "start"); };
   document.addEventListener("visibilitychange", function () { if (document.hidden) beenden(); });
