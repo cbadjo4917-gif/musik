@@ -445,26 +445,40 @@
     return make().then(function (v) { if (v) { try { localStorage.setItem(k, v); } catch (e) {} } return v; }); }
   function vBild(v) { return vCache("vb_" + v[1], function () { return jget(WAPI + "action=query&prop=pageimages&piprop=thumbnail&pithumbsize=800&redirects=1&titles=" + encodeURIComponent(v[2]))
     .then(function (d) { var p = d.query.pages, k = Object.keys(p)[0]; return p[k].thumbnail ? p[k].thumbnail.source : ""; }); }); }
-  function vStimme(v) { return vCache("vs_" + v[1], function () {
-    return jget(CAPI + "action=query&list=search&srnamespace=6&srlimit=12&srsearch=" + encodeURIComponent('"' + v[1] + '" filetype:audio')).then(function (d) {
-      var hits = (d.query.search || []).map(function (h) { return h.title; }); if (!hits.length) return "";
-      return jget(CAPI + "action=query&prop=videoinfo&viprop=url|derivatives&titles=" + encodeURIComponent(hits.slice(0, 8).join("|"))).then(function (e) {
-        var p = e.query.pages, out = "";
-        Object.keys(p).forEach(function (k) { if (out) return; var vi = p[k].videoinfo && p[k].videoinfo[0]; if (!vi) return;
-          if (/\.mp3$/i.test(vi.url)) { out = vi.url; return; }
-          (vi.derivatives || []).forEach(function (dv) { if (!out && (/mpeg|mp3/i.test(dv.type || "") || /\.mp3$/i.test(dv.src || ""))) out = dv.src; }); });
-        return out; }); }); }); }
+  // Vogelstimme: nur Aufnahmen aus der Kategorie der Art mit dem lateinischen Namen im Dateinamen, keine Musik oder Chöre
+  var V_SCHLECHT = /chor|choir|choral|lied|song by|music|musik|orchest|piano|klavier|gedicht|poem|vortrag|lesung|spoken|interview|radio|hörspiel|composition|komposition|messiaen|sinfon|symphon|\.mid$/i;
+  function vStimme(v) { return vCache("vs2_" + v[1], function () {
+    var lat = v[1].toLowerCase(), gen = lat.split(" ")[0];
+    var such = function (q) { return jget(CAPI + "action=query&list=search&srnamespace=6&srlimit=25&srsearch=" + encodeURIComponent(q)).then(function (d) { return (d.query.search || []).map(function (h) { return h.title; }); }, function () { return []; }); };
+    return Promise.all([such('intitle:"' + v[1] + '" filetype:audio'), such('deepcat:"' + v[1] + '" filetype:audio')]).then(function (r) {
+      var hits = r[0].concat(r[1]).filter(function (t, i, a) { return a.indexOf(t) === i; })
+        .filter(function (t) { var x = t.toLowerCase().replace(/_/g, " "); return x.indexOf(lat) > -1 && !V_SCHLECHT.test(t); });
+      // Xeno-canto-Aufnahmen und "song/Gesang" zuerst, Rufe danach
+      hits.sort(function (a, b) { var s = function (t) { return (/xc\d|xeno/i.test(t) ? 0 : 2) + (/song|gesang|singing/i.test(t) ? 0 : 1); }; return s(a) - s(b); });
+      if (!hits.length) return "";
+      return jget(CAPI + "action=query&prop=videoinfo&viprop=url|derivatives|size|mime&titles=" + encodeURIComponent(hits.slice(0, 10).join("|"))).then(function (e) {
+        var p = e.query.pages, liste = [];
+        Object.keys(p).forEach(function (k) { var vi = p[k].videoinfo && p[k].videoinfo[0]; if (!vi) return;
+          if (vi.duration && (vi.duration < 3 || vi.duration > 120)) return;   // zu kurz oder lange Tonaufnahme
+          var u = /\.mp3$/i.test(vi.url) ? vi.url : "";
+          (vi.derivatives || []).forEach(function (dv) { if (!u && (/mpeg|mp3/i.test(dv.type || "") || /\.mp3$/i.test(dv.src || ""))) u = dv.src; });
+          if (u) liste.push({ u: u, r: hits.indexOf(p[k].title) }); });
+        liste.sort(function (a, b) { return a.r - b.r; });
+        return liste.length ? liste[0].u : "-";   // "-" = für diese Art nichts Gutes, nicht dauernd neu suchen
+      }); }); }).then(function (u) { return u === "-" ? "" : u; }); }
   function vFakt(v) { return jget(WAPI + "action=query&prop=extracts&exintro=1&explaintext=1&redirects=1&titles=" + encodeURIComponent(v[2])).then(function (d) {
     var p = d.query.pages, t = (p[Object.keys(p)[0]].extract || "").replace(/\s*\([^)]*\)/g, "").trim(); var s = (t.match(/[^.!?]+[.!?]+/g) || [t]).map(function (x) { return x.trim(); }).filter(function (x) { return x.length > 30; });
     if (s.length < 2) return t.slice(0, 400); var i = 1 + rnd(Math.max(1, s.length - 1)); return s[0] + " " + (s[i] || ""); }); }
   var VOGEL = (function () {
-    var lv = 0, md = 3, menu = true, q = null, answered = false, right = 0, total = 0, loading = false, audio = null;
+    var lv = 0, md = 3, menu = true, q = null, answered = false, right = 0, total = 0, loading = false, audio = null, zuletzt = [], vor = null, vorM = -1;
     try { lv = +localStorage.getItem("vgLv") || 0; md = localStorage.getItem("vgMd"); md = md === null ? 3 : +md; if (md >= V_M.length) md = 3; if (lv >= V_L.length) lv = 0; } catch (e) {}
     function pool() { return VOEGEL.slice(0, V_L[lv][1]); }
     function stopA() { try { if (audio) { audio.pause(); audio = null; } } catch (e) {} }
     function raetsel() { var f = BIRDS_FACT[rnd(BIRDS_FACT.length)]; return Promise.resolve({ q: f[0], a: f[1], opts: opts(f[1], BIRDN) }); }
     function makeQ() {
-      var m = V_M[md][1], P = pool(), v = P[rnd(P.length)], names = P.map(function (x) { return x[0]; });
+      var m = V_M[md][1], P = pool(), names = P.map(function (x) { return x[0]; });
+      var frei = P.filter(function (x) { return zuletzt.indexOf(x[0]) < 0; }); if (!frei.length) frei = P;
+      var v = frei[rnd(frei.length)]; zuletzt.push(v[0]); if (zuletzt.length > Math.min(6, P.length - 2)) zuletzt.shift();
       if (m === "mix") m = ["raetsel", "bild", "stimme"][rnd(3)];
       if (m === "raetsel") return raetsel();
       if (m === "fakt") return vFakt(v).then(function (t) { return { fakt: t || "Dazu wurde gerade nichts gefunden.", a: v[0], v: v }; });
@@ -502,20 +516,31 @@
         area().innerHTML = h;
       },
       next: function (tries) {
-        var self = this; stopA(); loading = true; answered = false; this.draw();
+        var self = this; stopA(); answered = false;
+        // schon vorbereitete Frage sofort zeigen: dann spielt die Stimme direkt beim Tippen auf "Weiter" (iPhone erlaubt Ton nur beim Tippen)
+        if (vor && vorM === md && !tries) { q = vor; vor = null; loading = false; this.draw(); if (q.snd) this.tap("play"); this.vorbereiten(); return; }
+        vor = null; loading = true; this.draw();
         makeQ().then(function (x) {
           q = x; loading = false;
-          if (q.fakt) return vBild(q.v).then(function (u) { q.img = u; self.draw(); }, function () { self.draw(); });
-          self.draw(); if (q.snd) self.tap("play");
-        }).catch(function () { loading = false;
-          if ((tries || 0) < 3) return self.next((tries || 0) + 1);
-          raetsel().then(function (x) { q = x; q.q = "(Bilder und Stimmen sind gerade nicht erreichbar.) " + q.q; self.draw(); }); });
+          if (q.fakt) return vBild(q.v).then(function (u) { q.img = u; self.draw(); self.vorbereiten(); }, function () { self.draw(); });
+          self.draw(); if (q.snd) self.tap("play"); self.vorbereiten();
+        }).catch(function () {
+          if ((tries || 0) < 6) return self.next((tries || 0) + 1);   // anderer Vogel, nicht auf Rätsel ausweichen
+          loading = false; q = null; area().innerHTML = '<div class="gq">Die Vogelstimmen sind gerade nicht erreichbar.</div>' + g("next", 0, "Nochmal versuchen", "gopt") + '<div style="margin-top:12px">' + g("menu", 0, "Spiel wechseln", "gopt") + "</div>";
+        });
+      },
+      vorbereiten: function (n) {
+        var m = md; vorM = md;
+        makeQ().then(function (x) { if (m !== md) return;
+          if (x.fakt) return vBild(x.v).then(function (u) { x.img = u; vor = x; }, function () { vor = x; });
+          if (x.img) { var im = new Image(); im.src = x.img; }   // Bild schon laden
+          vor = x; }).catch(function () { if ((n || 0) < 4) VOGEL.vorbereiten((n || 0) + 1); });
       },
       tap: function (a, b) {
         if (a === "lv") { lv = +b; try { localStorage.setItem("vgLv", lv); } catch (e) {} this.draw(); return; }
         if (a === "md") { md = +b; try { localStorage.setItem("vgMd", md); } catch (e) {} this.draw(); return; }
-        if (a === "go") { menu = false; right = 0; total = 0; this.next(); return; }
-        if (a === "menu") { this.start(); return; }
+        if (a === "go") { menu = false; right = 0; total = 0; vor = null; this.next(); return; }
+        if (a === "menu") { vor = null; this.start(); return; }
         if (a === "next") { this.next(); return; }
         if (a === "play") { if (!q || !q.snd) return; stopA(); audio = new Audio(q.snd); audio.play().catch(function () {}); return; }
         if (answered || !q || q.fakt) return;
