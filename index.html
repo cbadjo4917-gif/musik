@@ -413,7 +413,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "19";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "20";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -1282,12 +1282,12 @@ function loadGeld() {
       var rows = lists[k++].querySelectorAll(".grow");
       pair[0].forEach(function (it, i) { rows[i].querySelector(".gn").textContent = it.name; rows[i].querySelector(".gv").textContent = pair[1] + euro(it.betrag); });
     });
-    $("gHint").textContent = g.hinweis || "Alles ist in Ordnung. Jo kümmert sich um alles.";
+    $("gHint").textContent = g.hinweis || "Alles in Ordnung.";
     geldData = g;
     var out = (g.ausgaben || []).reduce(function (s, x) { return s + (Number(x.betrag) || 0); }, 0);
     calcAmt = out > 0 ? out : 105; calcShow();
   }).catch(function () {
-    box.innerHTML = '<div class="greass">Dein Geld ist gut aufgehoben.<br>Jo kümmert sich um alles. 💛</div>';
+    box.innerHTML = '<div class="greass">Alles in Ordnung.</div>';
   });
 }
 
