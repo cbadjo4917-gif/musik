@@ -13,7 +13,7 @@
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; padding: 0; background: #fdf8f0; color: #1a1a1a;
-    font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 22px; }
+    font-family: Figtree, -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 22px; }
   body { padding: calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 24px);
     -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   img { -webkit-user-drag: none; pointer-events: none; }
@@ -44,7 +44,7 @@
   .searchrow .go { background: #1f7a3a; color: #fff; padding: 0 20px; font-size: 26px; font-weight: 800;
     border-radius: 16px; display: flex; align-items: center; }
 
-  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .tile { overflow-wrap: anywhere; hyphens: auto; }
   .tile { background: #fff; border: 3px solid #d9c9a8; border-radius: 18px; padding: 16px 8px; font-size: 22px;
     font-weight: 700; min-height: 118px; text-align: center; box-shadow: 0 4px 0 #d9c9a8;
     display: flex; flex-direction: column; align-items: center; justify-content: center; }
@@ -249,6 +249,16 @@
   @keyframes fbpulse { 0%, 100% { box-shadow: 0 6px 18px rgba(0,0,0,.45), 0 0 0 0 rgba(255,212,0,.7); } 50% { box-shadow: 0 6px 18px rgba(0,0,0,.45), 0 0 0 14px rgba(255,212,0,0); transform: scale(1.06); } }
   @keyframes fbnudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-4px); } }
   .fbhide { display: none !important; } body.hasfb { padding-bottom: calc(env(safe-area-inset-bottom) + 116px); }
+  h1, h2, .hdate, .bigclock, .lextitle, .gq, .gtitle { font-family: "Bricolage Grotesque", Figtree, -apple-system, sans-serif; letter-spacing: -.01em; }
+  .tile .tic { display: block; width: 52px; height: 52px; margin: 0 auto 6px; }
+  .tile .tic svg { width: 100%; height: 100%; display: block; }
+  #musikTiles .tic { color: #b22222; } #hoerenTiles .tic, #gedTiles .tic { color: #6b3fa0; } #tvTiles .tic { color: #1d4f91; } #gameTiles .tic { color: #0f766e; } #filmTiles .tic { color: #1d4f91; }
+  .gtitle { font-size: 32px; font-weight: 800; text-align: center; line-height: 1.15; margin: 10px 0 2px; }
+  .gauthor { text-align: center; font-size: 21px; color: #6b3fa0; font-weight: 700; margin-bottom: 14px; }
+  .gtext { background: #fff; border: 3px solid #d9c9a8; border-radius: 18px; padding: 18px 16px; font-size: 23px; line-height: 1.5; white-space: pre-wrap; margin-bottom: 14px; }
+  .playerbox iframe { pointer-events: none; }
+  @media (min-width: 700px) { .hgrid { grid-template-columns: repeat(4, 1fr); } .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } .ht .ic { width: 72px; height: 72px; } .ht { font-size: 26px; }
+    body { max-width: 1100px; margin: 0 auto; } .gtext { font-size: 32px; } }
   .c10 { background: #15803d; } .c11 { background: #0e7490; } .c12 { background: #334155; }
   .ht.clock { grid-column: span 2; flex-direction: row; gap: 14px; font-size: 24px; min-height: 0; white-space: nowrap; }
   .ht.clock span { margin: 0; font-size: 34px; } .ht.clock b { font-size: 30px; }
@@ -270,6 +280,7 @@
   #listen p { font-size: 34px; font-weight: 800; margin: 20px 0; }
   @keyframes pulse { 50% { transform: scale(1.15); } }
 </style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Figtree:wght@500;600;700;800;900&display=swap" rel="stylesheet">
 </head>
 <body>
 
@@ -314,6 +325,8 @@
   <h1>📖 Gedichte &amp; Geschichten</h1>
   <div class="sbar"><div class="field sbtext" data-act="openKb" data-a="search"></div><div class="mic" data-act="voice">🎤</div></div>
   <div class="hint center"><b>👇 Etwas antippen</b></div>
+  <h2>Gedichte zum Lesen</h2>
+  <div class="tiles" id="gedTiles"></div>
   <div id="hoerenTiles"></div>
   <div class="big back" data-act="go" data-a="home" style="margin-top:20px">← Zurück zum Start</div>
 </section>
@@ -391,7 +404,7 @@
 <section id="watch" class="screen">
   <div class="playerbox"><div id="player"></div></div>
   <div class="nowtitle" id="nowTitle"></div>
-  <div class="hint">📺 <b>Werbung?</b> Kurz warten. Dann rechts im Bild <b>„Überspringen“</b> antippen.</div>
+  <div class="hint">Werbung? Einfach kurz warten, sie hört von selbst auf. Bedienen geht nur mit den Knöpfen unten.</div>
   <div class="controls">
     <div class="big green" data-act="ytPlay" id="btnPlay">⏸ Pause</div>
     <div class="big" data-act="ytMute" id="btnMute">🔇 Ton aus</div>
@@ -490,6 +503,15 @@
   <div class="lexsrc">Text aus Wikipedia (CC BY-SA)</div>
   <div class="big back" data-act="go" data-a="home">← Zurück zum Start</div>
 </section>
+<section id="gedicht" class="screen">
+  <div class="big back" data-act="go" data-a="hoeren">← Zurück</div>
+  <div class="gtitle" id="gTitle"></div>
+  <div class="gauthor" id="gAuthor"></div>
+  <div class="gtext" id="gText"></div>
+  <div class="big green" data-act="gedSay" id="gSay">Vorlesen</div>
+  <div class="big" data-act="gedHear" style="background:#6b3fa0;color:#fff">Vorgetragen anhören</div>
+  <div class="big" data-act="gedNext" style="background:#fff;color:#14231F;border:3px solid #6b3fa0">Nächstes Gedicht</div>
+</section>
 <section id="heute" class="screen">
   <div class="big back" data-act="go" data-a="home">← Zurück zum Start</div>
   <div class="bigclock" id="hClock"></div>
@@ -536,7 +558,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "42";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "43";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -708,7 +730,8 @@ function show(id) {
   if (id === "tv") tvNowLine();
   if (id === "chat" && chatWith) loadPostData().then(renderChat);
   if (id === "chat") { $("toBack").setAttribute("data-a", "chat"); $("sentBack").setAttribute("data-a", "chat"); $("sentBack").textContent = "← Zurück zur Unterhaltung"; }
-  setTimeout(fbSetup, 0);
+  setTimeout(fbSetup, 0); setTimeout(function () { iconize($(id)); }, 0);
+  if (id !== "gedicht" && id !== "lexart") { try { speechSynthesis.cancel(); } catch (e) {} }
   if (id === "anrufen") buildCallList();
   if (id === "lex") buildLexChips();
   if (id !== "lexart") { try { speechSynthesis.cancel(); } catch (e) {} }
@@ -731,6 +754,29 @@ function buildGroups(target, groups, offset) {
 }
 buildGroups("musikTiles", MUSIK, 0);
 buildGroups("hoerenTiles", HOEREN, 100);
+var GEDICHTE = [
+["Wandrers Nachtlied", "Johann Wolfgang von Goethe", "Über allen Gipfeln\nIst Ruh,\nIn allen Wipfeln\nSpürest du\nKaum einen Hauch;\nDie Vögelein schweigen im Walde.\nWarte nur, balde\nRuhest du auch."],
+["Gefunden", "Johann Wolfgang von Goethe", "Ich ging im Walde\nSo für mich hin,\nUnd nichts zu suchen,\nDas war mein Sinn.\n\nIm Schatten sah ich\nEin Blümchen stehn,\nWie Sterne leuchtend,\nWie Äuglein schön.\n\nIch wollt es brechen,\nDa sagt' es fein:\nSoll ich zum Welken\nGebrochen sein?\n\nIch grub's mit allen\nDen Würzlein aus,\nZum Garten trug ich's\nAm hübschen Haus.\n\nUnd pflanzt' es wieder\nAm stillen Ort;\nNun zweigt es immer\nUnd blüht so fort."],
+["Erlkönig", "Johann Wolfgang von Goethe", "Wer reitet so spät durch Nacht und Wind?\nEs ist der Vater mit seinem Kind;\nEr hat den Knaben wohl in dem Arm,\nEr faßt ihn sicher, er hält ihn warm.\n\nMein Sohn, was birgst du so bang dein Gesicht? –\nSiehst, Vater, du den Erlkönig nicht?\nDen Erlenkönig mit Kron und Schweif? –\nMein Sohn, es ist ein Nebelstreif. –\n\n„Du liebes Kind, komm, geh mit mir!\nGar schöne Spiele spiel ich mit dir;\nManch bunte Blumen sind an dem Strand,\nMeine Mutter hat manch gülden Gewand.“\n\nMein Vater, mein Vater, und hörest du nicht,\nWas Erlenkönig mir leise verspricht? –\nSei ruhig, bleibe ruhig, mein Kind;\nIn dürren Blättern säuselt der Wind. –\n\n„Willst, feiner Knabe, du mit mir gehn?\nMeine Töchter sollen dich warten schön;\nMeine Töchter führen den nächtlichen Reihn,\nUnd wiegen und tanzen und singen dich ein.“\n\nMein Vater, mein Vater, und siehst du nicht dort\nErlkönigs Töchter am düstern Ort? –\nMein Sohn, mein Sohn, ich seh es genau:\nEs scheinen die alten Weiden so grau. –\n\n„Ich liebe dich, mich reizt deine schöne Gestalt;\nUnd bist du nicht willig, so brauch ich Gewalt.“\nMein Vater, mein Vater, jetzt faßt er mich an!\nErlkönig hat mir ein Leids getan! –\n\nDem Vater grauset's, er reitet geschwind,\nEr hält in Armen das ächzende Kind,\nErreicht den Hof mit Mühe und Not;\nIn seinen Armen das Kind war tot."],
+["Mondnacht", "Joseph von Eichendorff", "Es war, als hätt der Himmel\nDie Erde still geküßt,\nDaß sie im Blütenschimmer\nVon ihm nun träumen müßt.\n\nDie Luft ging durch die Felder,\nDie Ähren wogten sacht,\nEs rauschten leis die Wälder,\nSo sternklar war die Nacht.\n\nUnd meine Seele spannte\nWeit ihre Flügel aus,\nFlog durch die stillen Lande,\nAls flöge sie nach Haus."],
+["Weihnachten", "Joseph von Eichendorff", "Markt und Straßen stehn verlassen,\nStill erleuchtet jedes Haus,\nSinnend geh ich durch die Gassen,\nAlles sieht so festlich aus.\n\nAn den Fenstern haben Frauen\nBuntes Spielzeug fromm geschmückt,\nTausend Kindlein stehn und schauen,\nSind so wunderstill beglückt.\n\nUnd ich wandre aus den Mauern\nBis hinaus ins freie Feld,\nHehres Glänzen, heilges Schauern!\nWie so weit und still die Welt!\n\nSterne hoch die Kreise schlingen,\nAus des Schnees Einsamkeit\nSteigt's wie wunderbares Singen –\nO du gnadenreiche Zeit!"],
+["Der Mond ist aufgegangen", "Matthias Claudius", "Der Mond ist aufgegangen,\nDie goldnen Sternlein prangen\nAm Himmel hell und klar;\nDer Wald steht schwarz und schweiget,\nUnd aus den Wiesen steiget\nDer weiße Nebel wunderbar.\n\nWie ist die Welt so stille,\nUnd in der Dämmrung Hülle\nSo traulich und so hold!\nAls eine stille Kammer,\nWo ihr des Tages Jammer\nVerschlafen und vergessen sollt.\n\nSeht ihr den Mond dort stehen?\nEr ist nur halb zu sehen,\nUnd ist doch rund und schön!\nSo sind wohl manche Sachen,\nDie wir getrost belachen,\nWeil unsre Augen sie nicht sehn.\n\nWir stolze Menschenkinder\nSind eitel arme Sünder\nUnd wissen gar nicht viel;\nWir spinnen Luftgespinste\nUnd suchen viele Künste\nUnd kommen weiter von dem Ziel.\n\nGott, laß uns dein Heil schauen,\nAuf nichts Vergänglichs trauen,\nNicht Eitelkeit uns freun!\nLaß uns einfältig werden\nUnd vor dir hier auf Erden\nWie Kinder fromm und fröhlich sein!\n\nWollst endlich sonder Grämen\nAus dieser Welt uns nehmen\nDurch einen sanften Tod!\nUnd, wenn du uns genommen,\nLaß uns in Himmel kommen,\nDu unser Herr und unser Gott!\n\nSo legt euch denn, ihr Brüder,\nIn Gottes Namen nieder;\nKalt ist der Abendhauch.\nVerschon uns, Gott, mit Strafen,\nUnd laß uns ruhig schlafen!\nUnd unsern kranken Nachbar auch!"],
+["Er ist's", "Eduard Mörike", "Frühling läßt sein blaues Band\nWieder flattern durch die Lüfte;\nSüße, wohlbekannte Düfte\nStreifen ahnungsvoll das Land.\nVeilchen träumen schon,\nWollen balde kommen.\n– Horch, von fern ein leiser Harfenton!\nFrühling, ja du bist's!\nDich hab ich vernommen!"],
+["Septembermorgen", "Eduard Mörike", "Im Nebel ruhet noch die Welt,\nNoch träumen Wald und Wiesen:\nBald siehst du, wenn der Schleier fällt,\nDen blauen Himmel unverstellt,\nHerbstkräftig die gedämpfte Welt\nIn warmem Golde fließen."],
+["Die Lore-Ley", "Heinrich Heine", "Ich weiß nicht, was soll es bedeuten,\nDaß ich so traurig bin;\nEin Märchen aus alten Zeiten,\nDas kommt mir nicht aus dem Sinn.\nDie Luft ist kühl und es dunkelt,\nUnd ruhig fließt der Rhein;\nDer Gipfel des Berges funkelt\nIm Abendsonnenschein.\n\nDie schönste Jungfrau sitzet\nDort oben wunderbar,\nIhr goldnes Geschmeide blitzet,\nSie kämmt ihr goldenes Haar.\nSie kämmt es mit goldenem Kamme\nUnd singt ein Lied dabei;\nDas hat eine wundersame,\nGewaltige Melodei.\n\nDen Schiffer im kleinen Schiffe\nErgreift es mit wildem Weh;\nEr schaut nicht die Felsenriffe,\nEr schaut nur hinauf in die Höh.\nIch glaube, die Wellen verschlingen\nAm Ende Schiffer und Kahn;\nUnd das hat mit ihrem Singen\nDie Lore-Ley getan."],
+["Herr von Ribbeck auf Ribbeck im Havelland", "Theodor Fontane", "Herr von Ribbeck auf Ribbeck im Havelland,\nEin Birnbaum in seinem Garten stand,\nUnd kam die goldene Herbsteszeit\nUnd die Birnen leuchteten weit und breit,\nDa stopfte, wenn's Mittag vom Thurme scholl,\nDer von Ribbeck sich beide Taschen voll,\nUnd kam in Pantinen ein Junge daher,\nSo rief er: „Junge, wiste 'ne Beer?“\nUnd kam ein Mädel, so rief er: „Lütt Dirn,\nKumm man röwer, ick hebb 'ne Birn.“\n\nSo ging es viel Jahre, bis lobesam\nDer von Ribbeck auf Ribbeck zu sterben kam.\nEr fühlte sein Ende. 's war Herbsteszeit,\nWieder lachten die Birnen weit und breit;\nDa sagte von Ribbeck: „Ich scheide nun ab.\nLegt mir eine Birne mit ins Grab.“\nUnd drei Tage drauf, aus dem Doppeldachhaus,\nTrugen von Ribbeck sie hinaus,\nAlle Bauern und Büdner mit Feiergesicht\nSangen „Jesus meine Zuversicht“,\nUnd die Kinder klagten, das Herze schwer:\n„He is dod nu. Wer giwt uns nu 'ne Beer?“\n\nSo klagten die Kinder. Das war nicht recht –\nAch, sie kannten den alten Ribbeck schlecht;\nDer neue freilich, der knausert und spart,\nHält Park und Birnbaum strenge verwahrt.\nAber der alte, vorahnend schon\nUnd voll Mißtraun gegen den eigenen Sohn,\nDer wußte genau, was damals er that,\nAls um eine Birn' ins Grab er bat,\nUnd im dritten Jahr aus dem stillen Haus\nEin Birnbaumsprößling sproßt heraus.\n\nUnd die Jahre gingen wohl auf und ab,\nLängst wölbt sich ein Birnbaum über dem Grab,\nUnd in der goldenen Herbsteszeit\nLeuchtet's wieder weit und breit.\nUnd kommt ein Jung' übern Kirchhof her,\nSo flüstert's im Baume: „Wiste 'ne Beer?“\nUnd kommt ein Mädel, so flüstert's: „Lütt Dirn,\nKumm man röwer, ick gew' di 'ne Birn.“\n\nSo spendet Segen noch immer die Hand\nDes von Ribbeck auf Ribbeck im Havelland."],
+["Herbsttag", "Rainer Maria Rilke", "Herr: es ist Zeit. Der Sommer war sehr groß.\nLeg deinen Schatten auf die Sonnenuhren,\nund auf den Fluren laß die Winde los.\n\nBefiehl den letzten Früchten voll zu sein;\ngib ihnen noch zwei südlichere Tage,\ndränge sie zur Vollendung hin und jage\ndie letzte Süße in den schweren Wein.\n\nWer jetzt kein Haus hat, baut sich keines mehr.\nWer jetzt allein ist, wird es lange bleiben,\nwird wachen, lesen, lange Briefe schreiben\nund wird in den Alleen hin und her\nunruhig wandern, wenn die Blätter treiben."],
+["Der Panther", "Rainer Maria Rilke", "Sein Blick ist vom Vorübergehn der Stäbe\nso müd geworden, daß er nichts mehr hält.\nIhm ist, als ob es tausend Stäbe gäbe\nund hinter tausend Stäben keine Welt.\n\nDer weiche Gang geschmeidig starker Schritte,\nder sich im allerkleinsten Kreise dreht,\nist wie ein Tanz von Kraft um eine Mitte,\nin der betäubt ein großer Wille steht.\n\nNur manchmal schiebt der Vorhang der Pupille\nsich lautlos auf –. Dann geht ein Bild hinein,\ngeht durch der Glieder angespannte Stille –\nund hört im Herzen auf zu sein."],
+["Das ästhetische Wiesel", "Christian Morgenstern", "Ein Wiesel\nsaß auf einem Kiesel\ninmitten Bachgeriesel.\n\nWißt ihr\nweshalb?\n\nDas Mondkalb\nverriet es mir\nim Stillen:\n\nDas raffinier-\nte Tier\ntat's um des Reimes willen."]
+];
+var gedCur = 0;
+(function () { var h = ""; GEDICHTE.forEach(function (g, i) { h += '<div class="tile" data-act="gedOpen" data-a="' + i + '"><span>📜</span>' + g[0] + '<small style="display:block;font-size:16px;font-weight:600;color:#666;margin-top:4px">' + g[1].split(" ").slice(-1)[0] + "</small></div>"; }); $("gedTiles").innerHTML = h; })();
+ACT.gedOpen = function (i) { gedCur = +i; var g = GEDICHTE[gedCur]; $("gTitle").textContent = g[0]; $("gAuthor").textContent = g[1]; $("gText").textContent = g[2]; $("gSay").textContent = "Vorlesen"; show("gedicht"); };
+ACT.gedNext = function () { ACT.gedOpen((gedCur + 1) % GEDICHTE.length); };
+ACT.gedSay = function () { try { if (speechSynthesis.speaking) { speechSynthesis.cancel(); $("gSay").textContent = "Vorlesen"; return; }
+  var g = GEDICHTE[gedCur], u = new SpeechSynthesisUtterance(g[0] + ". Von " + g[1] + ". " + g[2].replace(/\n\n/g, ". ").replace(/\n/g, ", "));
+  u.lang = "de-DE"; u.rate = 0.82; u.onend = function () { $("gSay").textContent = "Vorlesen"; }; speechSynthesis.speak(u); $("gSay").textContent = "Vorlesen anhalten"; } catch (e) {} };
+ACT.gedHear = function () { var g = GEDICHTE[gedCur]; prevList = "gedicht"; search(g[0] + " " + g[1] + " Gedicht vorgetragen", g[0]); };
 buildGroups("filmTiles", FILME, 200);
 (function () {
   var html = "";
@@ -863,7 +909,8 @@ function setT(s) { if (kbMode === "search") searchText = s; else replyText = s; 
 function setKbText(s) { kbMode = "search"; searchText = s; updateKb(); }
 var lexMode = false;
 ACT.openKb = function (mode) {
-  if (cur !== "kbs") { kbFrom = cur; lexMode = cur === "lex" || cur === "lexlist"; }
+  if (cur === "results") kbFrom = prevList === "kbs" ? (kbFrom || "home") : prevList;   // aus den Ergebnissen: zurück dorthin, wo die Suche begann
+  else if (cur !== "kbs") { kbFrom = cur; lexMode = cur === "lex" || cur === "lexlist"; }
   kbMode = mode;
   $("kblabel").textContent = mode === "search" ? "Im Suchfeld steht:" : "Nachricht an Jo:";
   $("kbaction").innerHTML = mode === "search" ? (lexMode ? "Im Lexikon nachschlagen" : "🔍 Suchen") : "📨 Fertig – abschicken";
@@ -891,7 +938,7 @@ ACT.kbDo = function () {
   var s = getT().trim();
   if (!s) { flashShow(); return; }
   if (kbMode === "search" && lexMode) { lexSearch(s); }
-  else if (kbMode === "search") { prevList = "kbs"; search(s, s); }
+  else if (kbMode === "search") { prevList = kbFrom || "home"; search(s, s); }
   else askSend(s);
 };
 function updateKb() {
@@ -1099,7 +1146,7 @@ function load(id) {
   if (!apiReady) { pendingId = id; return; }
   if (player && player.loadVideoById) { player.loadVideoById(id); return; }
   player = new YT.Player("player", { videoId: id,
-    playerVars: { playsinline: 1, autoplay: 1, rel: 0, modestbranding: 1, fs: 1, hl: "de" },
+    playerVars: { playsinline: 1, autoplay: 1, rel: 0, modestbranding: 1, fs: 0, hl: "de", controls: 0, disablekb: 1, iv_load_policy: 3 },
     events: {
       onReady: function (e) { e.target.playVideo(); },
       onStateChange: function (e) { if (e.data === 1) setPlayLabel(true); if (e.data === 2) setPlayLabel(false); if (e.data === 0) playNext(); },
@@ -1126,7 +1173,7 @@ function voiceSearch() {
     rec = new SR(); rec.lang = "de-DE"; rec.interimResults = false; rec.maxAlternatives = 1;
     var got = false;
     rec.onresult = function (e) { got = true; var text = e.results[0][0].transcript;
-      setKbText(text); stopListen(); prevList = "kbs"; search(text, text); };
+      setKbText(text); stopListen(); prevList = kbFrom || "home"; search(text, text); };
     rec.onerror = function () { stopListen(); if (!got) dictation(); };
     rec.onend = function () { $("listen").classList.remove("on"); };
     $("listen").classList.add("on");
@@ -1275,6 +1322,11 @@ function loadPost(render) {
     family().forEach(function (id) { if (!people[id]) { people[id] = { id: id, last: null, n: 0 }; order.push(id); } });
     var anyNew = order.some(function (id) { return people[id].n > 0; });
     $("badge").style.display = anyNew ? "block" : "none";
+    var newest = ""; order.forEach(function (id) { var p = people[id]; if (p.n > 0 && p.last && p.last.name > newest) newest = p.last.name; });
+    var seenN = ""; try { seenN = localStorage.getItem("postGong") || ""; } catch (e) {}
+    if (newest && newest > seenN) { try { localStorage.setItem("postGong", newest); } catch (e) {}
+      if (seenN) { var who = ""; order.forEach(function (id) { if (people[id].n > 0 && people[id].last && people[id].last.name === newest) who = cname(id); });
+        bandNeu("Neue Post von " + (who || "der Familie") + " – bitte auf „Post“ tippen", "Neue Post von " + (who || "der Familie") + ".", 6); } }
     if (!render) return;
     if (cur === "chat") { renderChat(list); return; }
     var box = $("people"); box.innerHTML = "";
@@ -1595,11 +1647,25 @@ function wannText(d) { var n = new Date(), heute = new Date(n.getFullYear(), n.g
   if (diff === 0) return "Heute " + uhr; if (diff === 1) return "Morgen " + uhr; if (diff === 2) return "Übermorgen " + uhr;
   return TAGE[d.getDay()] + ", " + d.getDate() + ". " + MONATE[d.getMonth()] + ", " + uhr; }
 var lastTick = "";
+var band = []; try { band = JSON.parse(localStorage.getItem("band") || "[]") || []; } catch (e) {}
+function bandSave() { var now = Date.now(); band = band.filter(function (b) { return b.bis > now; }).slice(-5); try { localStorage.setItem("band", JSON.stringify(band)); } catch (e) {} }
+var audioCtx = null;
+function unlockAudio() { try { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === "suspended") audioCtx.resume();
+  if (!unlockAudio.done) { unlockAudio.done = true; var u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); } } catch (e) {} }
+document.addEventListener("touchend", unlockAudio, { passive: true }); document.addEventListener("click", unlockAudio);
+function gong() { try { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); var t0 = audioCtx.currentTime;
+  [[784, 0], [1047, .28], [1319, .56]].forEach(function (n) { var o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = "sine"; o.frequency.value = n[0];
+    g.gain.setValueAtTime(0, t0 + n[1]); g.gain.linearRampToValueAtTime(.35, t0 + n[1] + .03); g.gain.exponentialRampToValueAtTime(.001, t0 + n[1] + 1.2);
+    o.connect(g); g.connect(audioCtx.destination); o.start(t0 + n[1]); o.stop(t0 + n[1] + 1.3); }); } catch (e) {} }
+function sag(t) { try { speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(t); u.lang = "de-DE"; u.rate = .88; speechSynthesis.speak(u); } catch (e) {} }
+function bandNeu(text, vorlesen, stunden) { band.push({ t: text, bis: Date.now() + (stunden || 12) * 3600000 }); bandSave(); lastTick = ""; tickClock();
+  gong(); if (vorlesen) setTimeout(function () { sag(vorlesen); }, 1600); }
 function tickClock() { var n = new Date();
   $("hdDate").textContent = TAGE[n.getDay()] + ", " + n.getDate() + ". " + MONATE[n.getMonth()];
   $("hdTime").textContent = n.getHours() + ":" + zwei(n.getMinutes());
-  var parts = [];
-  naechste().forEach(function (t) { parts.push((parts.length === 0 ? "Als Nächstes: " : "Danach: ") + wannText(t.d) + " – " + t.was); });
+  var parts = []; bandSave();
+  band.slice().reverse().forEach(function (b) { parts.push(b.t); });
+  naechste().forEach(function (t) { parts.push((parts.length === band.length ? "Als Nächstes: " : "Danach: ") + wannText(t.d) + " – " + t.was); });
   var html = parts.map(function (x) { return x.replace(/[<>&]/g, ""); }).join("<i>•</i>");
   var el = $("tickIn"); $("ticker").style.display = parts.length ? "" : "none";
   if (html !== lastTick) { lastTick = html; el.innerHTML = html; el.className = "tick-in";
@@ -1610,7 +1676,7 @@ function renderHeute() { var n = new Date();
   $("hDay").textContent = TAGE[n.getDay()] + ", " + n.getDate() + ". " + MONATE[n.getMonth()] + " " + n.getFullYear();
   $("hSub").textContent = "Es ist " + tageszeit(n.getHours()) + " · " + jahreszeit(n.getMonth() + 1, n.getDate()); }
 tickClock(); ladeTermine(); setInterval(tickClock, 20000); setInterval(ladeTermine, 10 * 60000);
-ACT.sayToday = function () { var n = new Date();
+ACT.sayToday = function () { var n = new Date(); if (band.length) { sag(band.map(function (b) { return b.t; }).join(". ")); return; }
   var t = "Heute ist " + TAGE[n.getDay()] + ", der " + n.getDate() + ". " + MONATE[n.getMonth()] + ". Es ist " + n.getHours() + " Uhr " + (n.getMinutes() ? n.getMinutes() : "") + ".";
   naechste().forEach(function (x, i) { t += (i ? " Danach: " : " Als Nächstes: ") + wannText(x.d) + ", " + x.was + "."; });
   try { speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(t); u.lang = "de-DE"; u.rate = 0.9; speechSynthesis.speak(u); } catch (e) {} };
@@ -1726,6 +1792,18 @@ function lexSearch(s) {
 }
 ACT.lexPick = function (t) { lexFrom = "lexlist"; lexOpen(t, false); };
 
+
+/* ---------- Einheitliche Linien-Symbole statt Emojis ---------- */
+var TIC = {"note": '<path d="M18 34V12l20-4v22"/><circle cx="13" cy="34" r="5"/><circle cx="33" cy="30" r="5"/><path d="M18 18l20-4"/>', "piano": '<rect x="7" y="11" width="34" height="26" rx="3"/><path d="M15 11v26M24 11v26M33 11v26"/><path d="M15 11v14M24 11v14M33 11v14" stroke-width="5"/>', "mic": '<rect x="18" y="6" width="12" height="22" rx="6"/><path d="M11 22a13 13 0 0 0 26 0M24 35v7M17 42h14"/>', "star": '<path d="M24 6l5.4 11.4 12.4 1.6-9.1 8.6 2.3 12.4L24 34l-11 6 2.3-12.4-9.1-8.6 12.4-1.6z"/>', "tree": '<path d="M24 5l10 13h-5l8 11H11l8-11h-5z"/><path d="M24 29v10M18 41h12"/>', "leaf": '<path d="M38 8C18 8 9 18 9 31c0 4 1 7 2 9 3-12 10-20 20-24-8 6-14 14-16 24 18 0 25-14 23-32z"/>', "moon": '<path d="M37 30A15 15 0 1 1 20 9a12 12 0 0 0 17 21z"/>', "heart": '<path d="M24 40C12 32 7 25 7 18a8.5 8.5 0 0 1 17-3 8.5 8.5 0 0 1 17 3c0 7-5 14-17 22z"/>', "smile": '<circle cx="24" cy="24" r="17"/><path d="M16 28a10 10 0 0 0 16 0"/><circle cx="18" cy="19" r="1.5" fill="currentColor"/><circle cx="30" cy="19" r="1.5" fill="currentColor"/>', "mask": '<path d="M8 10h32v12c0 10-7 17-16 17S8 32 8 22z"/><path d="M15 20h5M28 20h5M17 29c4 3 10 3 14 0"/>', "film": '<rect x="7" y="10" width="34" height="28" rx="3"/><path d="M14 10v28M34 10v28M7 17h7M7 24h7M7 31h7M34 17h7M34 24h7M34 31h7"/><path d="M21 19v10l8-5z" fill="currentColor"/>', "tv": '<rect x="6" y="13" width="36" height="24" rx="4"/><path d="M17 6l7 7 7-7M16 41h16"/><path d="M21 20.5v9l7.5-4.5z" fill="currentColor"/>', "book": '<path d="M24 13c-4-3-10-3.5-16-2v25c6-1.5 12-1 16 2 4-3 10-3.5 16-2V11c-6-1.5-12-1-16 2zM24 13v25"/>', "scroll": '<path d="M14 8h22a4 4 0 0 1 0 8h-4v20a4 4 0 0 1-4 4H12a4 4 0 0 1 0-8h4V12a4 4 0 0 0-2-4z"/><path d="M22 18h8M22 24h8M22 30h6"/>', "church": '<path d="M24 5v8M20 9h8M24 13l12 9v18H12V22z"/><path d="M20 40v-8a4 4 0 0 1 8 0v8"/>', "anchor": '<circle cx="24" cy="10" r="4"/><path d="M24 14v26M14 20h20M8 28c2 7 8 12 16 12s14-5 16-12"/>', "radio": '<rect x="6" y="16" width="36" height="24" rx="4"/><path d="M14 16L34 7"/><circle cx="30" cy="28" r="6"/><path d="M12 24h8M12 30h8"/>', "news": '<rect x="8" y="8" width="28" height="32" rx="3"/><path d="M36 16h4v20a4 4 0 0 1-4 4M14 16h16M14 23h16M14 30h10"/>', "sun": '<circle cx="24" cy="24" r="8"/><path d="M24 5v5M24 38v5M5 24h5M38 24h5M10.6 10.6l3.5 3.5M33.9 33.9l3.5 3.5M37.4 10.6l-3.5 3.5M14.1 33.9l-3.5 3.5"/>', "mountain": '<path d="M4 40l14-24 8 12 6-8 12 20z"/><path d="M14 23l4-7 4 6"/>', "dance": '<circle cx="26" cy="8" r="4"/><path d="M26 12l-4 13 8 6-4 11M22 25l-9 6M24 17l10 5"/>', "person": '<circle cx="24" cy="15" r="8"/><path d="M9 42c1-9 7-14 15-14s14 5 15 14"/>', "people": '<circle cx="17" cy="16" r="6"/><circle cx="32" cy="18" r="5"/><path d="M5 40c1-8 6-12 12-12s11 4 12 12M28 29c6 0 11 4 12 11"/>', "candle": '<rect x="17" y="20" width="14" height="22" rx="2"/><path d="M24 20v-4"/><path d="M24 5c3 4 4 6 2 9-1 1-3 1-4 0-2-3-1-5 2-9z" fill="currentColor"/>', "search": '<circle cx="21" cy="21" r="12"/><path d="M30 30l9 9"/>', "cap": '<path d="M4 18l20-9 20 9-20 9z"/><path d="M12 22v10c4 4 20 4 24 0V22M42 19v10"/>', "palette": '<path d="M24 6C13 6 6 14 6 23c0 11 9 19 18 19 3 0 4-2 3-4s0-5 3-5h5c4 0 7-3 7-7 0-11-8-20-18-20z"/><circle cx="16" cy="20" r="2.5" fill="currentColor"/><circle cx="24" cy="14" r="2.5" fill="currentColor"/><circle cx="32" cy="20" r="2.5" fill="currentColor"/>', "party": '<path d="M8 40l8-24 16 16z"/><path d="M28 6v5M38 10l-4 4M42 20h-5M22 10l2 4"/>', "gift": '<rect x="8" y="18" width="32" height="22" rx="2"/><path d="M6 12h36v6H6zM24 12v28M24 12c-4-6-11-6-11-1s7 1 11 1c4 0 11 4 11-1s-7-5-11 1"/>', "puzzle": '<rect x="9" y="9" width="30" height="30" rx="6"/><circle cx="17" cy="17" r="2.6" fill="currentColor"/><circle cx="31" cy="17" r="2.6" fill="currentColor"/><circle cx="24" cy="24" r="2.6" fill="currentColor"/><circle cx="17" cy="31" r="2.6" fill="currentColor"/><circle cx="31" cy="31" r="2.6" fill="currentColor"/>', "grid9": '<rect x="7" y="7" width="34" height="34" rx="3"/><path d="M18.3 7v34M29.6 7v34M7 18.3h34M7 29.6h34"/>', "bird": '<path d="M8 28c6 0 10-4 12-10 2-5 6-8 11-8 4 0 7 3 8 6l5 2-5 2c0 9-7 16-17 16-6 0-11-3-14-8z"/><circle cx="31" cy="16" r="1.6" fill="currentColor"/>', "flag": '<path d="M10 42V6M10 8h26l-5 8 5 8H10"/>', "calc": '<rect x="10" y="6" width="28" height="36" rx="4"/><path d="M15 13h18v7H15z"/><path d="M17 28h2M24 28h2M31 28h2M17 35h2M24 35h2M31 35h2"/>', "cards": '<rect x="6" y="12" width="20" height="28" rx="3"/><rect x="22" y="8" width="20" height="28" rx="3"/>', "letters": '<path d="M8 36l8-24 8 24M11 28h10M30 12v24h6a6 6 0 0 0 0-12h-6 5a6 6 0 0 0 0-12z"/>', "map": '<path d="M6 12l12-5 12 5 12-5v29l-12 5-12-5-12 5z"/><path d="M18 7v29M30 12v29"/>', "question": '<circle cx="24" cy="24" r="17"/><path d="M19 19a5 5 0 1 1 7 4.6c-1.4.6-2 1.6-2 3.4"/><circle cx="24" cy="33" r="1.8" fill="currentColor"/>', "chat": '<path d="M7 12a5 5 0 0 1 5-5h24a5 5 0 0 1 5 5v14a5 5 0 0 1-5 5H21l-9 8v-8a5 5 0 0 1-5-5z"/>', "slide": '<rect x="7" y="7" width="34" height="34" rx="3"/><path d="M18.3 7v34M29.6 7v34M7 18.3h34M7 29.6h34"/><rect x="29.6" y="29.6" width="11.4" height="11.4" fill="currentColor" stroke="none"/>', "connect": '<rect x="6" y="8" width="36" height="32" rx="3"/><circle cx="15" cy="32" r="3.5" fill="currentColor"/><circle cx="24" cy="32" r="3.5" fill="currentColor"/><circle cx="24" cy="23" r="3.5" fill="currentColor"/><circle cx="33" cy="32" r="3.5"/>', "xo": '<path d="M18 6v36M30 6v36M6 18h36M6 30h36"/><path d="M9 9l6 6M15 9l-6 6"/><circle cx="36" cy="36" r="3"/>', "city": '<path d="M6 42V20l10-6v28M16 42V8h14v34M30 42V18h12v24M20 14h6M20 20h6M20 26h6"/>'};
+var TEMO = {"🎵": "note", "🎶": "note", "🎼": "note", "🎻": "note", "violin": "note", "🎺": "note", "🎹": "piano", "🎤": "mic", "⭐": "star", "🎆": "star", "🎉": "party", "🎄": "tree", "🌲": "tree", "🌳": "tree", "🍂": "leaf", "🌙": "moon", "❤️": "heart", "😄": "smile", "😂": "smile", "😌": "smile", "🎭": "mask", "🎬": "film", "🎥": "film", "📺": "tv", "📖": "book", "📜": "scroll", "✒️": "scroll", "⛪": "church", "🏛": "church", "⚓": "anchor", "📻": "radio", "📰": "news", "☀️": "sun", "🏔": "mountain", "💃": "dance", "🩰": "dance", "🦢": "bird", "👼": "person", "🎅": "person", "🧚": "person", "🤠": "person", "🎩": "person", "🕵️": "search", "🕵": "search", "👥": "people", "🕯": "candle", "🔍": "search", "🎓": "cap", "🎨": "palette", "🎁": "gift", "🧩": "puzzle", "🔢": "grid9", "🐦": "bird", "🇬🇧": "flag", "🧮": "calc", "🃏": "cards", "🔤": "letters", "🗺️": "map", "🗺": "map", "❓": "question", "💬": "chat", "🎲": "puzzle"};
+function ticSvg(k) { return '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + TIC[k] + "</svg>"; }
+function iconize(root) {
+  var sp = (root || document).querySelectorAll(".tile > span:first-child");
+  for (var i = 0; i < sp.length; i++) { var t = sp[i].textContent.trim().replace(/\uFE0F/g, ""), k = TEMO[t] || TEMO[t + "\uFE0F"];
+    if (k && TIC[k]) { sp[i].className = "tic"; sp[i].innerHTML = ticSvg(k); } }
+  var hs = (root || document).querySelectorAll("h1, h2");
+  for (var j = 0; j < hs.length; j++) { var n = hs[j].firstChild; if (n && n.nodeType === 3) n.nodeValue = n.nodeValue.replace(/^[\u2600-\u27BF\uD83C-\uDBFF\uDC00-\uDFFF\uFE0F\u200D\u20E3\s]+/, ""); }
+}
 /* ---------- Runder Zurück-Knopf: immer sichtbar, zeigt am Ring, wie weit gescrollt ist ---------- */
 var fbTarget = null, fbTimer = 0;
 function fbSetup() {
@@ -1757,7 +1835,7 @@ function applyAnsicht(a) {
 try { applyAnsicht(JSON.parse(localStorage.getItem("ansicht") || "{}")); } catch (e) {}
 function supaLast(an) { return fetch(SUPA_URL + "/rest/v1/antworten?select=id,text,created_at&an=eq." + an + "&order=id.desc&limit=1", { headers: { apikey: SUPA_KEY } })
   .then(function (r) { return r.ok ? r.json() : []; }).then(function (l) { return l[0] || null; }); }
-var FERN_NO = { sendReply: 1, callGo: 1, callPick: 1, saveTels: 1, saveSetup: 1, verTap: 1, melden: 1, quickReply: 1, pickTo: 1, key: 1, sugg: 1, kbDo: 1, voice: 1, stopListen: 1, g: 1, gNew: 1, calc: 1, sayToday: 1, lexSay: 1 };
+var FERN_NO = { gedSay: 1, sendReply: 1, callGo: 1, callPick: 1, saveTels: 1, saveSetup: 1, verTap: 1, melden: 1, quickReply: 1, pickTo: 1, key: 1, sugg: 1, kbDo: 1, voice: 1, stopListen: 1, g: 1, gNew: 1, calc: 1, sayToday: 1, lexSay: 1 };
 function fernRun(c) {
   try {
     if (c.c === "go" && GO_OK.indexOf(c.a) > -1) show(c.a);
@@ -1769,6 +1847,13 @@ var fernBusy = false, fernTick = 0;
 function fernPoll() {
   if (VORSCHAU || document.hidden || fernBusy) return;
   fernTick++;
+  if (fernTick % 2 === 1) { var bl = null; try { bl = localStorage.getItem("bandId"); } catch (e) {}
+    if (bl === null) supaLast("_band").then(function (x) { try { localStorage.setItem("bandId", x ? x.id : 0); } catch (e) {} }).catch(function () {});
+    else fetch(SUPA_URL + "/rest/v1/antworten?select=id,text,created_at&an=eq._band&id=gt." + (+bl || 0) + "&order=id.asc&limit=5", { headers: { apikey: SUPA_KEY } })
+      .then(function (r) { return r.ok ? r.json() : []; }).then(function (l) { var have = 0; try { have = +localStorage.getItem("bandId") || 0; } catch (e) {}
+        l = l.filter(function (x) { return x.id > have; }); if (!l.length) return; try { localStorage.setItem("bandId", l[l.length - 1].id); } catch (e) {}
+        l.forEach(function (x) { if (Date.now() - new Date(x.created_at).getTime() > 6 * 3600000) return; var m = {}; try { m = JSON.parse(x.text); } catch (e) { m = { t: x.text }; }
+          if (m.t) bandNeu(m.t, m.vor === false ? "" : m.t, m.h || 12); }); }).catch(function () {}); }
   if (fernTick % 6 === 1) supaLast("_ansicht").then(function (x) { if (!x) return; try { var a = JSON.parse(x.text); localStorage.setItem("ansicht", x.text); applyAnsicht(a); } catch (e) {} }).catch(function () {});
   var last = null; try { last = localStorage.getItem("fernId"); } catch (e) {}
   fernBusy = true;

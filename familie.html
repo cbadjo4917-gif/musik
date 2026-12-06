@@ -141,6 +141,11 @@
       <button class="sec" id="bMit" onclick="toggleMit()" style="max-width:300px;margin:6px auto 0">Mitsteuern ausschalten (nur ansehen)</button>
     </div>
     <div>
+      <div class="card"><h2>Laufband oben bei Mutti</h2>
+        <input type="text" id="bandTxt" maxlength="120" placeholder="z. B. Heute Nachmittag ruft Jan an">
+        <button onclick="sendBand()">Ins Laufband (mit Ton und Vorlesen)</button>
+        <div class="status" id="bandStatus"></div>
+        <p class="muted" style="margin:4px 0 0">Erscheint oben unter Datum und Uhrzeit, mit Klingelton, und wird vorgelesen. Bleibt 12 Stunden stehen.</p></div>
       <div class="card"><h2>Auf Muttis Gerät öffnen</h2><div class="grid" id="goBtns"></div>
         <p class="muted" style="margin:10px 0 0">Kommt nach wenigen Sekunden an, wenn die App bei Mutti offen ist. Du kannst auch direkt in der Vorschau tippen.</p></div>
       <div class="card"><h2>Ansicht anpassen</h2>
@@ -490,7 +495,7 @@ function frameWin() { try { return $("frame").contentWindow; } catch (e) { retur
 function fitFrame() { var w = $("phone").clientWidth; if (w) $("frame").style.transform = "scale(" + (w / 375) + ")"; }
 function previewApply() { var w = frameWin(); try { if (w && w.applyAnsicht) w.applyAnsicht(ansicht); } catch (e) {} }
 // wird von Muttis App in der Vorschau bei jedem Tipp aufgerufen: denselben Schritt an Muttis Gerät schicken
-var NO_MIRROR = { sendReply: 1, callGo: 1, callPick: 1, saveTels: 1, saveSetup: 1, verTap: 1, melden: 1, quickReply: 1, pickTo: 1, key: 1, sugg: 1, kbDo: 1, voice: 1, stopListen: 1, g: 1, gNew: 1, calc: 1, sayToday: 1, lexSay: 1 };
+var NO_MIRROR = { gedSay: 1, sendReply: 1, callGo: 1, callPick: 1, saveTels: 1, saveSetup: 1, verTap: 1, melden: 1, quickReply: 1, pickTo: 1, key: 1, sugg: 1, kbDo: 1, voice: 1, stopListen: 1, g: 1, gNew: 1, calc: 1, sayToday: 1, lexSay: 1 };
 var sendQ = Promise.resolve();
 function sendCmd(c, okText) { st("goStatus", "Sende …", true);
   sendQ = sendQ.then(function () { return supaAdd({ an: "_steuerung", text: JSON.stringify(c) }); })   // der Reihe nach, damit die Schritte in derselben Folge ankommen
@@ -503,6 +508,9 @@ window.vorschauAct = function (n, a, b) {
   var c = n === "go" ? { c: "go", a: a } : { c: "act", n: n }; if (n !== "go") { if (a !== null) c.a = a; if (b !== null) c.b = b; }
   sendCmd(c, "An Mutti gesendet ✓");
 };
+function sendBand() { var x = $("bandTxt").value.trim(); if (!x) return; st("bandStatus", "Wird gesendet…", true);
+  supaAdd({ an: "_band", text: JSON.stringify({ t: x }) }).then(function () { $("bandTxt").value = ""; st("bandStatus", "Gesendet ✓ Erscheint in wenigen Sekunden bei Mutti.", true); })
+    .catch(function (e) { st("bandStatus", e.message, false); }); }
 function toggleMit() { mit = !mit; $("live").className = "live" + (mit ? " on" : "");
   $("liveTxt").textContent = mit ? "Vorschau. Tippen hier steuert Muttis Gerät mit." : "Nur ansehen. Muttis Gerät bleibt, wie es ist.";
   $("bMit").textContent = mit ? "Mitsteuern ausschalten (nur ansehen)" : "Mitsteuern einschalten"; st("goStatus", "", true); }
