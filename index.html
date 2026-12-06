@@ -536,7 +536,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "40";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "41";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -1737,9 +1737,6 @@ function fbSetup() {
   }
   var old = document.querySelectorAll(".fbhide"); for (var i = 0; i < old.length; i++) old[i].classList.remove("fbhide");
   fbTarget = t; $("fback").classList.toggle("on", !!t); document.body.classList.toggle("hasfb", !!t);
-  if (t) { t.classList.add("fbhide");
-    var last = sc.lastElementChild;   // der doppelte Zurück-Knopf am Seitenende wird nicht mehr gebraucht
-    if (last && last !== t && /\bback\b/.test(last.className) && last.getAttribute("data-act") === t.getAttribute("data-act") && last.getAttribute("data-a") === t.getAttribute("data-a")) last.classList.add("fbhide"); }
   fbRing();
 }
 function fbRing() { var max = document.documentElement.scrollHeight - window.innerHeight, p = max > 20 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
