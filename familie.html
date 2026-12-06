@@ -244,7 +244,7 @@ function start() {
   if (!token) { show("vNoAccess"); return; }
   loadContacts().then(function () {
     if (!me || !contacts[me]) { showProfile(); return; }
-    show("vMain"); $("meAv").innerHTML = ""; $("meAv").appendChild(avatar(contacts[me])); loadThread();
+    show("vMain"); $("meAv").innerHTML = ""; $("meAv").appendChild(avatar(contacts[me])); loadThread(); rebuildIndex();
   }).catch(function (e) {
     show("vNoAccess"); st("naStatus", e.message === "401" || e.message === "403" || e.message === "404" ? "Der Zugang funktioniert nicht (mehr). Bitte Jo nach einem neuen Link fragen." : "Keine Verbindung. Bitte später nochmal.", false);
   });
@@ -297,10 +297,22 @@ function saveProfile() {
 }
 
 /* ---------- Senden ---------- */
+/* Inhaltsverzeichnis für Muttis App (damit sie ohne GitHub-Limit lesen kann) */
+function rebuildIndex() {
+  return Promise.all([listDir("post"), listDir("kontakte"), gh("index.json").then(function (r) { return r.ok ? r.json() : null; })]).then(function (r) {
+    var idx = { post: r[0].filter(function (f) { return /\.json$/.test(f.name); }).map(function (f) { return f.name; }).sort(),
+      kontakte: r[1].map(function (f) { return f.name; }).sort() };
+    var old = r[2], oldTxt = "";
+    if (old && old.content) { try { oldTxt = decodeURIComponent(escape(atob(old.content.replace(/\n/g, "")))); } catch (e) {} }
+    var txt = JSON.stringify(idx);
+    if (txt === oldTxt) return;
+    return put("index.json", b64(txt), "Inhaltsverzeichnis", old && old.sha);
+  }).catch(function () {});
+}
 function post(obj, label) {
   obj.from = me; obj.to = "mutti";
   var name = stamp() + " " + me + "-" + rnd() + ".json";
-  return put("post/" + name, b64(JSON.stringify(obj)), label).then(function () { loadThread(); });
+  return put("post/" + name, b64(JSON.stringify(obj)), label).then(function () { loadThread(); return rebuildIndex(); });
 }
 function sendText() {
   var t = $("tText").value.trim(); if (!t) { st("tStatus", "Bitte etwas schreiben.", false); return; }
@@ -368,7 +380,7 @@ function loadThread() {
       if (mine) { var d = document.createElement("div"); d.className = "del"; d.textContent = "löschen";
         d.onclick = function () { if (!confirm("Wirklich löschen?")) return;
           gh(j.file.path, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: "Löschen", sha: j.file.sha }) })
-            .then(function () { loadThread(); }); };
+            .then(function () { loadThread(); rebuildIndex(); }); };
         b.appendChild(d); }
       box.appendChild(b);
     });

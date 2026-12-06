@@ -417,7 +417,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "22";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "23";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -964,6 +964,21 @@ function gh(path, opt) {
   if (postToken) opt.headers.Authorization = "Bearer " + postToken;
   return fetch(DAPI + ghPath(path) + (opt.method ? "" : "?t=" + Date.now()), opt);
 }
+var idxPromise = null, idxTime = 0;
+function getIndex() {
+  if (idxPromise && Date.now() - idxTime < 60000) return idxPromise;
+  idxTime = Date.now();
+  idxPromise = fetch("https://raw.githubusercontent.com/" + DATA_REPO + "/main/index.json?t=" + Date.now())
+    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .catch(function () { idxPromise = null; return null; });
+  return idxPromise;
+}
+function listDirSmart(dir) {   // erst Inhaltsverzeichnis (ohne GitHub-Limit), sonst API
+  return getIndex().then(function (idx) {
+    if (idx && idx[dir]) return idx[dir].map(function (n) { return { type: "file", name: n, path: dir + "/" + n }; });
+    return listDir(dir);
+  });
+}
 function listDir(dir) { return gh(dir).then(function (r) { if (r.status === 404) return []; if (!r.ok) throw new Error(r.status); return r.json(); }); }
 function raw(path) {
   // ohne Zugangscode: öffentlich über raw.githubusercontent.com (zählt nicht gegen das API-Limit)
@@ -992,7 +1007,7 @@ function niceDate(name) {
 var contacts = {}, contactsLoaded = 0;
 function loadContacts() {
   if (Date.now() - contactsLoaded < 300000) return Promise.resolve();
-  return listDir("kontakte").then(function (files) {
+  return listDirSmart("kontakte").then(function (files) {
     return Promise.all(files.filter(function (f) { return /\.json$/.test(f.name); }).map(function (f) {
       var id = f.name.replace(/\.json$/, "");
       return raw(f.path).then(function (r) { return r.json(); }).then(function (c) { c.id = id; contacts[id] = c;
@@ -1020,7 +1035,7 @@ function jsonCached(f) {
 function loadPostData() {
   if (postCache && Date.now() - postCache.t < 60000) return Promise.resolve(postCache.list);
   var supa = supaRows();
-  return Promise.all([loadContacts(), listDir("post")]).then(function (r) {
+  return Promise.all([loadContacts(), listDirSmart("post")]).then(function (r) {
     var files = r[1].filter(function (f) { return /\.json$/.test(f.name); });
     return Promise.all(files.map(function (f) { return jsonCached(f).then(function (j) { j.name = f.name; return j; }).catch(function () { return null; }); }));
   }).then(function (list) { return supa.then(function (rows) { return list.concat(rows); }); }).then(function (list) {
@@ -1074,7 +1089,7 @@ function loadPost(render) {
       box.appendChild(d);
     });
   }).catch(function (e) {
-    if (render) $(cur === "chat" ? "chatList" : "people").innerHTML = '<div class="msg">😕 Gerade nicht erreichbar.<br>Bitte später nochmal.</div>';
+    if (render) $(cur === "chat" ? "chatList" : "people").innerHTML = '<div class="msg">😕 Gerade nicht erreichbar.<br>Bitte später nochmal.<br><small style="font-size:14px;color:#999">(für Jo: ' + (e && e.message) + ')</small></div>';
   });
 }
 ACT.openChat = function (id) {
@@ -1244,7 +1259,7 @@ ACT.saveSetup = function () {
 };
 
 loadPost(false);
-document.addEventListener("visibilitychange", function () { if (!document.hidden) { postCache = null; loadPost(cur === "post"); } });
+document.addEventListener("visibilitychange", function () { if (!document.hidden) { postCache = null; idxPromise = null; loadPost(cur === "post"); } });
 
 /* ---------- Mein Geld (Jo trägt den echten Stand in der Mutti-Post ein) ---------- */
 function euro(v) { var n = Number(v) || 0; try { return n.toLocaleString("de-DE", { style: "currency", currency: "EUR" }); } catch (e) { return n.toFixed(2).replace(".", ",") + " €"; } }
