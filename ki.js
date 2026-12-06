@@ -104,7 +104,7 @@
   var flo = document.createElement("div"); flo.id = "kiFloat"; flo.setAttribute("data-act", "kiFloat"); flo.setAttribute("aria-label", "Künstliche Intelligenz");
   flo.innerHTML = '<canvas class="kiswarm" width="272" height="272"></canvas>'; document.body.appendChild(flo);
   var zustand = "start";   // start | hoert | spricht | denkt | aus
-  function floAktual() { var zeigen = lauf ? cur !== "ki" && cur !== "kbs" : ["home", "ki", "kbs", "setup", "hilfe", "tv", "musik", "hoeren", "lex", "spiele", "radio"].indexOf(cur) < 0; flo.className = zeigen ? "on" + (lauf ? "" : " ruht") : ""; }
+  function floAktual() { var zeigen = lauf ? cur !== "ki" && cur !== "kbs" : ["home", "ki", "kbs", "setup", "hilfe", "tv", "musik", "hoeren", "lex", "spiele", "radio", "watch", "tvwatch"].indexOf(cur) < 0; flo.className = zeigen ? "on" + (lauf ? "" : " ruht") : ""; }
   setInterval(floAktual, 400);
   /* Schwarm, freigestellt: viele Lichtpunkte bilden eine lebendige, atmende Wolke ohne Hintergrund.
      Ruhe: langsam und klein. Zuhören: atmet. Denken: kreist schneller. Sprechen: dehnt sich und pulsiert. */

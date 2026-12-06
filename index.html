@@ -2,12 +2,12 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Musik">
-<meta http-equiv="Cache-Control" content="no-cache">
 <link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAEpklEQVR4Xu2cUVLbQBAFRYqT2OfhsnAe3yUfqjIq29ga0L55M9v9nRTspNWzWEnePk+nBeAR/xgL/ARyAHJAHMoBlAPiUA6gHBCHcgDlgDiUAygHxKEcQDkgDuUAygFxKAdQDohDOYByQBzKAZQD4lAOoBwQh3IA5YA4lAMoB8ShHEA5IM57/Lc04eNy2X+Sr/N5/y9uw9sk/wVDSIU9zKBLZzkOF+InuorSUA6ZE/c0s6SVHIlabGmjSAc5TJzoF5Lacthq0SMkVeUooUV1RUp+QlrOjGUp+T0XK0dFLW4odF2tVI4GZtRKSI1y9NCiXEIKlKOlGSUS4i5HVzNWzE/nu1bMB3csnrdU03JMZYZtQhzlmM0M2xVjJ8ecZnj64SXHzGYY+mEkB2a4+eEiB2ZsMZmGhRwms7DCYSYWcoAn+XI4PCKepE8mWY7085uTO59MOXJPXoXEKWXKAeakyZH4QJQja1Y5cihP6/nCM4pyYldy5BDzdT73UERMghwpD8GylE+Ifm5qOfQn3FI9IeLpqeVwoLoiMqRyiMV/TtFbiHKGUjncICHP0cmhVD5EOUVkk9TJYU7RLTMU5PimXEJGI5JDVsK/U0IRzTxFcpSDLbMsEjk0mh+OeUIEU6Ucrz8OmbYiyLGLOf0YLoegfhoMt8zo2Q6XoxlTJQQ5whgmZBDI8UtmUGSsHKOXYjrpW2bohMfKMQONE4Icx9BSEeQ4kvQtcyzIcTCdEoIcQ+ihyEA5hl6kS6DZMuPmPFAOWP+xjEaRESCHgqKKIIeOcglBDim1EoIcCVRRBDnS8N8yyJGJeULeM2czPeM+ojgEypGGuRnLQjky8NdihbUipYoWK6wVHbXMoBwiymnBWlFQVIvha8X/Q57RaMwYN2cupEPQaDEa5DiYHloMXysT0skMflo5jGZa8NPKMbTUQrFWxl2kTUg3Y+iEuZD+knQtBCBHmBm0UKyVfsxjhuLF29ClqOTjcnEzY/RseSu7CzctNHDneMGcWujuHKPrNwjDPbJFMFXWymNmDsYVkRwCzY/CPBgrmnly5/iGWtwgKoc/mHGPTg5NCX9BiT0ivoquTL1WqMVzdOWQXaN2UtQMZYBnLEdRLfRIy5Eej3LXixuU2VC8eLtHfMIr1YOhn9sUa6W6Flm8fZ5OKV+bP7AQ+mzkrJWVlNMWJWtW6gspFCJTjqwHohaJU8qUg+XykkQzMu8cV3LP70z6ZJLLAc5YyJH+iBjiMBMLObh83OBghsWdg8uHpxlectAPtwm4rBX64WaGXTlWTDauGMNT25VjTj8MzViWvLeyO2n/8tZTixXTckxyBXE2o4Acja8g5mYUWCtb2qwYfy1qrJUtVWb6nEKnSPtrgn+haEIKaVGvHKVvqeXMKHbnuKdEQipqsVJyrdxgq0hdLfrIccXEkupOXOlQDp+QtNGiYTmyLGnmROdyPOTwjdNViC0N18pOQrrMoMI988oBL3F/KwuJIAf8CHIAckAcygGUA+JQDqAcEIdyAOWAOJQDKAfEoRxAOSAO5QDKAXEoB1AOiEM5gHJAHMoBlAPiUA6gHBCHcgDlgDiUAygHxPkPCYBtNJa1CpAAAAAASUVORK5CYII=">
 <title>Musik</title>
 <style>
@@ -430,6 +430,7 @@
 
 <!-- ========== VIDEO ========== -->
 <section id="watch" class="screen">
+  <div class="big back" data-act="go" data-a="watchBack">← Zurück</div>
   <div class="playerbox"><div id="player"></div><div class="fsExit" data-act="vollbildAus">✕ Vollbild beenden</div></div>
   <div class="big fsBtn" data-act="vollbild">⛶ Vollbild</div>
   <div class="nowtitle" id="nowTitle"></div>
@@ -457,6 +458,7 @@
 
 <!-- ========== FERNSEHEN ANSEHEN ========== -->
 <section id="tvwatch" class="screen">
+  <div class="big back" data-act="go" data-a="tv">← Anderer Sender</div>
   <div class="playerbox"><video id="tvvideo" playsinline webkit-playsinline controls autoplay></video><div class="fsExit" data-act="vollbildAus">✕ Vollbild beenden</div></div>
   <div class="big fsBtn" data-act="vollbild">⛶ Vollbild</div>
   <div class="nowtitle" id="tvTitle"></div>
@@ -615,7 +617,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "68";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "69";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -2191,12 +2193,21 @@ function checkUpdate() {
 }
 checkUpdate();
 document.addEventListener("visibilitychange", function () { if (!document.hidden) checkUpdate(); });
-setInterval(checkUpdate, 30 * 60000);
+setInterval(function () { if (cur === "home" || document.hidden) checkUpdate(); }, 5 * 60000);   // neue Version: nur auf dem Startbildschirm oder im Hintergrund laden
+/* Herunterziehen soll die App NICHT neu laden (Safari/Chrome „Ziehen zum Aktualisieren“) */
+(function () {
+  var st = document.createElement("style"); st.textContent = "html,body{overscroll-behavior-y:none}"; document.head.appendChild(st);
+  var y0 = 0, innen = null;
+  document.addEventListener("touchstart", function (e) { if (e.touches.length !== 1) return; y0 = e.touches[0].clientY; var t = e.target; innen = null;
+    while (t && t !== document.body) { if (t.scrollHeight > t.clientHeight + 2 && /(auto|scroll)/.test(getComputedStyle(t).overflowY)) { innen = t; break; } t = t.parentNode; } }, { passive: true });
+  document.addEventListener("touchmove", function (e) { if (e.touches.length !== 1) return; var dy = e.touches[0].clientY - y0;
+    if (dy > 0 && (window.scrollY || document.documentElement.scrollTop) <= 0 && (!innen || innen.scrollTop <= 0)) e.preventDefault(); }, { passive: false });
+})();
 </script>
 <script src="spiele.js?v=51"></script>
 <script src="radio.js?v=66"></script>
 <script src="bedienung.js?v=66"></script>
-<script src="ki.js?v=68"></script>
+<script src="ki.js?v=69"></script>
 <script src="retro.js?v=66"></script>
 </body>
 </html>
