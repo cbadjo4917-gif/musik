@@ -267,6 +267,7 @@
 <!-- ========== START ========== -->
 <section id="home" class="screen active">
   <div class="hdate" data-act="sayToday"><span id="hdDate"></span><b id="hdTime"></b></div>
+  <div id="hinweis" style="display:none;flex:none;background:#fde68a;border-radius:14px;padding:10px 14px;margin:0 0 10px;font-size:22px;font-weight:800;text-align:center"></div>
   <div class="ticker" id="ticker" data-act="sayToday" aria-live="polite" style="display:none"><div class="tick-in" id="tickIn"></div></div>
   <div class="hgrid">
     <div class="ht c10" data-act="go" data-a="anrufen"><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14.5 7.5h5.2l2.6 6.6-3.6 2.3a17 17 0 0 0 12.9 12.9l2.3-3.6 6.6 2.6v5.2a3.5 3.5 0 0 1-3.8 3.5C22.4 36 12 25.6 11 11.3a3.5 3.5 0 0 1 3.5-3.8z" fill="#fff" fill-opacity=".22"/><path d="M14.5 7.5h5.2l2.6 6.6-3.6 2.3a17 17 0 0 0 12.9 12.9l2.3-3.6 6.6 2.6v5.2a3.5 3.5 0 0 1-3.8 3.5C22.4 36 12 25.6 11 11.3a3.5 3.5 0 0 1 3.5-3.8z" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M29 8.5a11 11 0 0 1 10.5 10.5M28.5 14a5.5 5.5 0 0 1 5.5 5.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Anrufen</div>
@@ -522,7 +523,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "33";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "36";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -1666,7 +1667,7 @@ function lexOpen(title, fact, tries) {
   lexExtract(title, false).then(function (a) {
     if (fact && a.text.length < 120 && (tries || 0) < 4) return ACT.lexFact(null, (tries || 0) + 1);
     var t = a.text;
-    if (fact) { var m = t.match(/^[\s\S]{80,420}?[.!?](?=\s|$)/); if (m) t = m[0]; }
+    if (fact) { var m = t.match(/^[\s\S]{200,520}?[.!?](?=\s|$)/) || t.match(/^[\s\S]{60,520}[.!?](?=\s|$)/); if (m) t = m[0]; }
     lexCur.title = a.title; $("lexTitle").textContent = a.title; $("lexText").textContent = t || "Dazu steht leider nichts im Lexikon.";
     $("lexMore").style.display = a.text ? "" : "none"; $("lexMore").textContent = fact ? "Mehr dazu lesen" : "Den ganzen Artikel lesen";
     window.scrollTo(0, 0);
@@ -1674,10 +1675,19 @@ function lexOpen(title, fact, tries) {
 }
 ACT.lexFact = function (x, tries) {
   lexFrom = "lex"; lexCur = { title: "", full: false, fact: true }; lexShowMsg("Zufälliger Fakt", "Einen Moment…");
-  var q = lexTopic ? "action=query&list=search&srnamespace=0&srlimit=1&srsort=random&srsearch=" + encodeURIComponent("articletopic:" + lexTopic)
-                   : "action=query&list=random&rnnamespace=0&rnlimit=1";
-  wiki(q).then(function (d) { var l = d.query && (d.query.search || d.query.random); if (!l || !l.length) throw new Error("leer"); lexOpen(l[0].title, true, tries); })
-    .catch(function () { if (lexTopic && !tries) { var keep = lexTopic; lexTopic = ""; ACT.lexFact(null, 1); lexTopic = keep; } else lexShowMsg("Zufälliger Fakt", "Das Lexikon ist gerade nicht erreichbar. Bitte später noch einmal versuchen."); });
+  // nur ausgezeichnete Artikel ("lesenswert" / "exzellent"), damit keine Dorf- und Fußballer-Stummel kommen
+  var tp = lexTopic ? " articletopic:" + lexTopic : "";
+  var qs = ['incategory:"Wikipedia:Lesenswert|Wikipedia:Exzellent"' + tp, "hastemplate:Lesenswert" + tp, "hastemplate:Exzellent" + tp,
+    'incategory:"Wikipedia:Lesenswert|Wikipedia:Exzellent"'];
+  if (tp) qs.push(tp.trim());
+  var i = 0;
+  var next = function () {
+    if (i >= qs.length) return wiki("action=query&list=random&rnnamespace=0&rnlimit=1").then(function (d) { return d.query.random; });
+    return wiki("action=query&list=search&srnamespace=0&srlimit=1&srsort=random&srsearch=" + encodeURIComponent(qs[i++]))
+      .then(function (d) { var l = d.query && d.query.search; return l && l.length ? l : next(); }, function () { return next(); });
+  };
+  next().then(function (l) { if (!l || !l.length) throw new Error("leer"); lexOpen(l[0].title, true, tries); })
+    .catch(function () { lexShowMsg("Zufälliger Fakt", "Das Lexikon ist gerade nicht erreichbar. Bitte später noch einmal versuchen."); });
 };
 ACT.lexNext = function () { ACT.lexFact(); };
 ACT.lexMore = function () {
@@ -1700,6 +1710,34 @@ function lexSearch(s) {
 }
 ACT.lexPick = function (t) { lexFrom = "lexlist"; lexOpen(t, false); };
 
+/* ---------- Fernsteuerung und Ansicht aus dem Cockpit ---------- */
+var VORSCHAU = /[?&]vorschau=1/.test(location.search);
+var GO_OK = ["home", "post", "musik", "tv", "hoeren", "spiele", "lex", "anrufen", "advent", "geld", "heute"];
+function tileEl(k) { return document.querySelector('#home .ht[data-a="' + k + '"]') || (k === "melden" ? document.querySelector('#home .ht[data-act="melden"]') : null); }
+function applyAnsicht(a) {
+  a = a || {}; var aus = a.aus || [];
+  ["anrufen", "melden", "geld", "post", "musik", "tv", "hoeren", "spiele", "advent", "lex"].forEach(function (k) { var el = tileEl(k); if (el) el.style.display = aus.indexOf(k) > -1 ? "none" : ""; });
+  document.documentElement.style.fontSize = a.gross ? "112%" : "";
+  var h = $("hinweis"); if (h) { h.textContent = a.hinweis || ""; h.style.display = a.hinweis ? "" : "none"; }
+}
+try { applyAnsicht(JSON.parse(localStorage.getItem("ansicht") || "{}")); } catch (e) {}
+function supaLast(an) { return fetch(SUPA_URL + "/rest/v1/antworten?select=id,text,created_at&an=eq." + an + "&order=id.desc&limit=1", { headers: { apikey: SUPA_KEY } })
+  .then(function (r) { return r.ok ? r.json() : []; }).then(function (l) { return l[0] || null; }); }
+function fernPoll() {
+  if (VORSCHAU || document.hidden) return;
+  supaLast("_ansicht").then(function (x) { if (!x) return; try { var a = JSON.parse(x.text); localStorage.setItem("ansicht", x.text); applyAnsicht(a); } catch (e) {} }).catch(function () {});
+  supaLast("_steuerung").then(function (x) {
+    if (!x) return; var last = 0; try { last = +localStorage.getItem("fernId") || 0; } catch (e) {}
+    if (x.id <= last) return; try { localStorage.setItem("fernId", x.id); } catch (e) {}
+    if (!last || Date.now() - new Date(x.created_at).getTime() > 180000) return;   // erster Start oder alter Befehl: nur merken
+    var c = {}; try { c = JSON.parse(x.text); } catch (e) { return; }
+    if (c.c === "go" && GO_OK.indexOf(c.a) > -1) show(c.a);
+    else if (c.c === "neu") location.reload();
+  }).catch(function () {});
+}
+fernPoll(); setInterval(fernPoll, 6000);
+document.addEventListener("visibilitychange", function () { if (!document.hidden) fernPoll(); });
+
 /* ---------- Automatisch aktualisieren ---------- */
 function checkUpdate() {
   if (cur === "watch" || cur === "tvwatch") return;   // nicht mitten im Video
@@ -1714,6 +1752,6 @@ checkUpdate();
 document.addEventListener("visibilitychange", function () { if (!document.hidden) checkUpdate(); });
 setInterval(checkUpdate, 30 * 60000);
 </script>
-<script src="spiele.js?v=27"></script>
+<script src="spiele.js?v=36"></script>
 </body>
 </html>

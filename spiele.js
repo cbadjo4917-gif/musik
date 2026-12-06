@@ -418,23 +418,86 @@
     "Hallo=hello|Danke=thank you|Bitte=please|Ja=yes|Nein=no|Guten Morgen=good morning|Gute Nacht=good night|Auf Wiedersehen=goodbye|" +
     "Weihnachten=Christmas|Geschenk=present|Kerze=candle|Schnee=snow|Kuchen=cake|Vogel=bird|Pferd=horse|Kuh=cow|Schaf=sheep|Maus=mouse").split("|")
     .map(function (x) { return x.split("="); });
-  var ENGLISCH = quizGame("Englisch", "🇬🇧", function () {
-    var v = VOK[rnd(VOK.length)];
-    if (Math.random() < .5) return { q: "Was heißt „" + v[0] + "“ auf Englisch?", a: v[1], opts: opts(v[1], VOK.map(function (x) { return x[1]; })) };
-    return { q: "Was heißt „" + v[1] + "“ auf Deutsch?", a: v[0], opts: opts(v[0], VOK.map(function (x) { return x[0]; })) };
-  });
+  function vok(t) { return t.split("|").map(function (x) { return x.split("="); }); }
+  var VOK2 = vok("Frühstück=breakfast|Abendessen=dinner|Gemüse=vegetables|Kartoffel=potato|Erdbeere=strawberry|Zwiebel=onion|Löffel=spoon|Gabel=fork|Messer=knife|Teller=plate|" +
+    "Wohnzimmer=living room|Schlafzimmer=bedroom|Treppe=stairs|Dach=roof|Nachbar=neighbour|Spiegel=mirror|Kissen=pillow|Decke=blanket|Schrank=cupboard|Schublade=drawer|" +
+    "Wetter=weather|Regen=rain|Wolke=cloud|Gewitter=thunderstorm|Nebel=fog|Jahreszeit=season|Wald=forest|Wiese=meadow|Insel=island|Brücke=bridge|" +
+    "Krankenhaus=hospital|Apotheke=pharmacy|Bahnhof=station|Flughafen=airport|Bäckerei=bakery|Bibliothek=library|Rathaus=town hall|Markt=market|Hafen=harbour|Leuchtturm=lighthouse|" +
+    "Gesundheit=health|Kopfschmerzen=headache|Schulter=shoulder|Knie=knee|Finger=finger|Herz=heart|Brille=glasses|Zahn=tooth|Gesicht=face|Stimme=voice|" +
+    "Hochzeit=wedding|Geburtstag=birthday|Urlaub=holiday|Reise=journey|Koffer=suitcase|Fahrkarte=ticket|Gepäck=luggage|Geschichte=story|Lied=song|Erinnerung=memory|" +
+    "fröhlich=cheerful|traurig=sad|ruhig=quiet|laut=loud|hungrig=hungry|durstig=thirsty|freundlich=friendly|wichtig=important|schwierig=difficult|einfach=easy|" +
+    "kochen=to cook|lesen=to read|schreiben=to write|singen=to sing|tanzen=to dance|schwimmen=to swim|lachen=to laugh|schlafen=to sleep|träumen=to dream|helfen=to help|" +
+    "gestern=yesterday|heute=today|morgen=tomorrow|immer=always|manchmal=sometimes|niemals=never|vielleicht=maybe|zusammen=together|draußen=outside|früh=early");
+  var VOK3 = vok("Sehnsucht=longing|Geduld=patience|Gewohnheit=habit|Vergangenheit=past|Zukunft=future|Gegenwart=present|Wahrheit=truth|Zufall=coincidence|Geheimnis=secret|Überraschung=surprise|" +
+    "Mut=courage|Zweifel=doubt|Stolz=pride|Neid=envy|Dankbarkeit=gratitude|Freiheit=freedom|Gerechtigkeit=justice|Verantwortung=responsibility|Erfahrung=experience|Entscheidung=decision|" +
+    "Schmetterling=butterfly|Eichhörnchen=squirrel|Igel=hedgehog|Möwe=seagull|Schildkröte=tortoise|Libelle=dragonfly|Eule=owl|Storch=stork|Hirsch=stag|Dachs=badger|" +
+    "Gänseblümchen=daisy|Löwenzahn=dandelion|Sonnenblume=sunflower|Eiche=oak|Birke=birch|Kastanie=chestnut|Ernte=harvest|Ebbe=low tide|Flut=high tide|Deich=dike|" +
+    "Regenbogen=rainbow|Sonnenaufgang=sunrise|Dämmerung=dusk|Schatten=shadow|Horizont=horizon|Brise=breeze|Tau=dew|Frost=frost|Hagel=hail|Dürre=drought|" +
+    "Handwerk=craft|Schneider=tailor|Zimmermann=carpenter|Kaufmann=merchant|Seemann=sailor|Werft=shipyard|Anker=anchor|Segel=sail|Kompass=compass|Fracht=cargo|" +
+    "großzügig=generous|geizig=stingy|neugierig=curious|schüchtern=shy|zuverlässig=reliable|gemütlich=cosy|seltsam=strange|köstlich=delicious|erschöpft=exhausted|erstaunlich=amazing|" +
+    "sich erinnern=to remember|vergessen=to forget|versprechen=to promise|sich wundern=to wonder|flüstern=to whisper|seufzen=to sigh|stricken=to knit|backen=to bake|ernten=to harvest|verzeihen=to forgive|" +
+    "trotzdem=nevertheless|allmählich=gradually|plötzlich=suddenly|eigentlich=actually|ungefähr=approximately|inzwischen=meanwhile|außerdem=besides|sofort=immediately|selten=rarely|überall=everywhere");
+  var ENG_L = [["Leicht", VOK], ["Mittel", VOK2], ["Schwer", VOK3], ["Alle Stufen", VOK.concat(VOK2, VOK3)]];
+  var ENG_M = [["Auf Englisch?", "de"], ["Auf Deutsch?", "en"], ["Gemischt", "mix"], ["Hören und raten", "hear"], ["Stimmt das?", "tf"], ["Zehn am Stück", "ten"]];
+  function sayEn(t) { try { speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(t.replace(/^to /, "")); u.lang = "en-GB"; u.rate = 0.8; speechSynthesis.speak(u); } catch (e) {} }
+  var ENGLISCH = (function () {
+    var lv = 0, md = 2, q = null, answered = false, right = 0, total = 0, menu = true, streak = 0, best = 0;
+    try { lv = +localStorage.getItem("engLv") || 0; md = +localStorage.getItem("engMd"); if (isNaN(md) || md < 0 || md >= ENG_M.length) md = 2; if (lv >= ENG_L.length) lv = 0; } catch (e) {}
+    function makeQ() {
+      var L = ENG_L[lv][1], v = L[rnd(L.length)], m = ENG_M[md][1];
+      var de = L.map(function (x) { return x[0]; }), en = L.map(function (x) { return x[1]; });
+      if (m === "mix" || m === "ten") m = Math.random() < .5 ? "de" : "en";
+      if (m === "de") return { q: "Was heißt „" + v[0] + "“ auf Englisch?", a: v[1], opts: opts(v[1], en), say: v[1] };
+      if (m === "en") return { q: "Was heißt „" + v[1] + "“ auf Deutsch?", a: v[0], opts: opts(v[0], de), say: v[1] };
+      if (m === "hear") return { q: "Welches Wort hören Sie?", a: v[0], opts: opts(v[0], de), say: v[1], hear: true };
+      var ok = Math.random() < .5, w = ok ? v : L[rnd(L.length)]; if (w[1] === v[1]) ok = true;
+      return { q: "„" + v[0] + "“ heißt auf Englisch „" + w[1] + "“.", a: ok ? "Stimmt" : "Stimmt nicht", opts: ["Stimmt", "Stimmt nicht"], say: v[1], sol: ok ? "" : "Richtig ist: " + v[1] };
+    }
+    return {
+      name: "Englisch", icon: "🇬🇧",
+      start: function () { menu = true; this.draw(); },
+      go: function () { right = 0; total = 0; streak = 0; menu = false; this.next(); },
+      next: function () { q = makeQ(); answered = false; this.draw(); if (q.hear) sayEn(q.say); },
+      draw: function (picked) {
+        var h = "";
+        if (menu) {
+          h += '<style>.gmenu .gopt{padding:11px 6px;font-size:20px}</style><div class="gmenu"><div class="gq" style="font-size:22px;margin:4px 0 8px">Wie schwer?</div><div class="gopts" style="grid-template-columns:1fr 1fr">';
+          ENG_L.forEach(function (l, i) { h += g("lv", i, esc(l[0]), "gopt" + (i === lv ? " right" : "")); });
+          h += '</div><div class="gq" style="font-size:22px;margin:12px 0 8px">Welches Spiel?</div><div class="gopts" style="grid-template-columns:1fr 1fr">';
+          ENG_M.forEach(function (m, i) { h += g("md", i, esc(m[0]), "gopt" + (i === md ? " right" : "")); });
+          h += "</div></div>" + '<div style="margin-top:14px">' + g("go", 0, "▶ Los geht’s", "gopt") + "</div>";
+          area().innerHTML = h; return;
+        }
+        var ten = ENG_M[md][1] === "ten";
+        if (ten && total >= 10 && !answered) {
+          area().innerHTML = '<div class="gwin">' + right + " von 10 richtig" + (right >= 8 ? " – wunderbar!" : right >= 5 ? " – gut gemacht!" : ". Gleich noch einmal?") + "</div>" + g("go", 0, "Noch eine Runde", "gopt") + '<div style="margin-top:12px">' + g("menu", 0, "Stufe oder Spiel ändern", "gopt") + "</div>"; return;
+        }
+        h += '<div class="ghint">' + esc(ENG_L[lv][0]) + " · " + (ten ? "Frage " + Math.min(total + (answered ? 0 : 1), 10) + " von 10 · " : "") + "Richtig: " + right + " von " + total + (best > 2 ? " · Beste Serie: " + best : "") + "</div>";
+        h += '<div class="gq">' + esc(q.q) + "</div>";
+        if (q.hear) h += '<div style="margin-bottom:12px">' + g("say", 0, "🔊 Noch einmal hören", "gopt") + "</div>";
+        h += '<div class="gopts">';
+        q.opts.forEach(function (o, i) { var cls = "gopt"; if (answered) { if (o === q.a) cls += " right"; else if (i === picked) cls += " wrong"; } h += g("o", i, esc(o), cls); });
+        h += "</div>";
+        if (answered) h += '<div class="gmsg">' + (q.opts[picked] === q.a ? "✅ Richtig!" : (q.sol || "Die richtige Antwort ist grün.")) + "</div>" +
+          (q.hear ? "" : '<div style="margin-bottom:12px">' + g("say", 0, "🔊 Englisch anhören", "gopt") + "</div>") + g("next", 0, "➡ Weiter", "gopt") +
+          '<div style="margin-top:12px">' + g("menu", 0, "Stufe oder Spiel ändern", "gopt") + "</div>";
+        area().innerHTML = h;
+      },
+      tap: function (a, b) {
+        if (a === "lv") { lv = +b; try { localStorage.setItem("engLv", lv); } catch (e) {} this.draw(); return; }
+        if (a === "md") { md = +b; try { localStorage.setItem("engMd", md); } catch (e) {} this.draw(); return; }
+        if (a === "go") { this.go(); return; }
+        if (a === "menu") { this.start(); return; }
+        if (a === "say") { sayEn(q.say); return; }
+        if (a === "next") { this.next(); return; }
+        if (answered) return;
+        answered = true; total++;
+        if (q.opts[+b] === q.a) { right++; streak++; if (streak > best) best = streak; } else streak = 0;
+        this.draw(+b);
+      }
+    };
+  })();
 
-  /* ---------- Musik-Quiz ---------- */
-  var MQ = [["Die Vier Jahreszeiten", "Vivaldi"], ["Eine kleine Nachtmusik", "Mozart"], ["Für Elise", "Beethoven"], ["Den Nussknacker", "Tschaikowsky"],
-    ["An der schönen blauen Donau", "Johann Strauss (Sohn)"], ["Die Zauberflöte", "Mozart"], ["Das Weihnachtsoratorium", "Bach"], ["Den Messias", "Händel"],
-    ["Die Ode an die Freude (9. Sinfonie)", "Beethoven"], ["Schwanensee", "Tschaikowsky"], ["Die Ungarischen Tänze", "Brahms"],
-    ["„Guten Abend, gut' Nacht“ (Wiegenlied)", "Brahms"], ["Das Forellenquintett", "Schubert"], ["Den Hochzeitsmarsch aus dem Sommernachtstraum", "Mendelssohn"],
-    ["Die Oper Carmen", "Bizet"], ["Die Oper Aida", "Verdi"], ["Den Boléro", "Ravel"], ["Peer Gynt mit der „Morgenstimmung“", "Grieg"],
-    ["Die Wassermusik", "Händel"], ["Die Moldau", "Smetana"], ["Die Toccata und Fuge d-Moll", "Bach"], ["Die Operette Die Fledermaus", "Johann Strauss (Sohn)"],
-    ["Die Mondscheinsonate", "Beethoven"], ["Die „Unvollendete“ Sinfonie", "Schubert"], ["Den Radetzky-Marsch", "Johann Strauss (Vater)"],
-    ["Den Barbier von Sevilla", "Rossini"], ["Lohengrin", "Wagner"], ["Die Oper La Traviata", "Verdi"], ["Die Oper La Bohème", "Puccini"],
-    ["Die Brandenburgischen Konzerte", "Bach"], ["Die Hochzeit des Figaro", "Mozart"], ["Die Operette Die lustige Witwe", "Lehár"]];
-  var MQN = MQ.map(function (m) { return m[1]; }).filter(function (v, i, a) { return a.indexOf(v) === i; });
   var MUSIKQ = quizGame("Musik-Quiz", "🎼", function () { var m = MQ[rnd(MQ.length)]; return { q: "Wer komponierte " + m[0].replace(/^(Die|Den|Das|Eine) /, function (s) { return s.toLowerCase(); }) + "?", a: m[1], opts: opts(m[1], MQN) }; });
 
   /* ---------- Einbindung ---------- */
