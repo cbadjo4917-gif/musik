@@ -214,7 +214,10 @@
 Lebensversicherung (Werner) 287
 Rente 1400</textarea>
     <p class="muted">Jeden Monat geht raus:</p>
-    <textarea id="gOut" style="min-height:60px">Kursana Zuzahlung 105</textarea>
+    <textarea id="gOut" style="min-height:60px">Kursana Zuzahlung 105
+Kursana 280</textarea>
+    <p class="muted">Umsätze (optional, eine Zeile pro Buchung: Datum, Name, Betrag – Abbuchungen mit Minus), z. B. „01.12.2026 Rente 1400“ oder „03.12.2026 Kursana -280“. Leer lassen: Mutti sieht dann die monatlichen Posten der letzten sechs Monate als Umsätze.</p>
+    <textarea id="gUms" style="min-height:90px" placeholder="01.12.2026 Rente 1400"></textarea>
     <input type="text" id="gHint" placeholder="Beruhigender Satz (optional)">
     <button onclick="saveGeld()">Speichern</button>
     <div class="status" id="gStatus"></div>
@@ -314,6 +317,7 @@ function show(v) { ["vNoAccess", "vProfile", "vMain", "vSteuer", "vMenu", "vAufb
   tabs.forEach(function (k) { $("n_" + k).classList.toggle("on", k === v || (v === "vAufbau" && k === "vMenu")); });
   if (v === "vAufbau") $("nav").classList.remove("hidden");
   if (v === "vSteuer") openSteuer();
+  if (v === "vMenu" && !window.geldGeladen) { window.geldGeladen = true; geldLaden(); }
   if (v === "vMenu") $("inviteLink").textContent = APP_URL + "familie.html#k=" + encodeURIComponent(token); }
 function openPanel(id) { var p = document.querySelectorAll(".panel"); for (var i = 0; i < p.length; i++) p[i].classList.toggle("hidden", p[i].id !== id || !p[i].classList.contains("hidden")); }
 
@@ -466,12 +470,24 @@ function loadThread() {
 }
 
 function num(s) { return parseFloat(String(s || "").replace(/\./g, "").replace(",", ".").replace(/[^\d.\-]/g, "")); }
+// Formular mit dem gespeicherten Stand füllen (Kursana 280 € ergänzen, falls noch nicht drin)
+function geldLaden() {
+  gh("geld.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (f) { if (!f || !f.content) return;
+    var g = JSON.parse(decodeURIComponent(escape(atob(f.content.replace(/\n/g, ""))))), zl = function (a) { return (a || []).map(function (x) { return x.name + " " + x.betrag; }).join("\n"); };
+    if (g.kontostand != null) $("gBal").value = g.kontostand; $("gIn").value = zl(g.eingaenge);
+    var aus = g.ausgaben || []; if (!aus.some(function (x) { return /^kursana$/i.test(x.name.trim()); })) aus.push({ name: "Kursana", betrag: 280 });
+    $("gOut").value = zl(aus); if (g.hinweis) $("gHint").value = g.hinweis;
+    $("gUms").value = (g.umsaetze || []).map(function (u) { var d = u.datum.split("-"); return d[2] + "." + d[1] + "." + d[0] + " " + u.name + " " + u.betrag; }).join("\n");
+  }).catch(function () {});
+}
 function saveGeld() {
   var bal = num($("gBal").value); if (isNaN(bal)) { st("gStatus", "Bitte einen Kontostand eingeben.", false); return; }
   var data = { kontostand: bal, stand: new Date().toISOString() };
   function lines(id) { return $(id).value.split("\n").map(function (l) {
     var m = /^(.*?)[\s:]+(-?[\d.,]+)\s*€?\s*$/.exec(l.trim()); return m ? { name: m[1].trim(), betrag: num(m[2]) } : null; }).filter(Boolean); }
   data.eingaenge = lines("gIn"); data.ausgaben = lines("gOut");
+  data.umsaetze = $("gUms").value.split("\n").map(function (l) { var m = /^(\d{1,2})\.(\d{1,2})\.(\d{2,4})\s+(.*?)\s+(-?[\d.,]+)\s*€?\s*$/.exec(l.trim()); if (!m) return null;
+    var y = +m[3] < 100 ? 2000 + +m[3] : +m[3]; return { datum: y + "-" + ("0" + m[2]).slice(-2) + "-" + ("0" + m[1]).slice(-2), name: m[4], betrag: num(m[5]) }; }).filter(Boolean);
   if ($("gHint").value.trim()) data.hinweis = $("gHint").value.trim();
   st("gStatus", "Wird gespeichert…", true);
   gh("geld.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (old) {

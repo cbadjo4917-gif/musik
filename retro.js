@@ -240,7 +240,7 @@
     "⚓": "anchor", "📻": "radio", "📰": "news", "☀": "sun", "🏔": "mountain", "💃": "dance", "🩰": "dance", "🦢": "swan", "👼": "angel", "🎅": "gift", "🧚": "castle", "🤠": "cowboy", "🎩": "hat", "🕵": "search", "👥": "people",
     "🕯": "candle", "🔍": "search", "🎓": "cap", "🎨": "palette", "🎁": "gift", "🧩": "puzzle", "🧱": "blocks", "🔢": "grid9", "🐦": "bird", "🇬🇧": "flag", "🧮": "calc", "🃏": "cards", "🔤": "letters", "🗺": "map", "❓": "question",
     "💬": "chat", "🎲": "dice", "1⃣": "num1", "2⃣": "num2", "1": "num1", "2": "num2", "🏙": "city", "🔴": "connect", "⭕": "xo", "❌": "xo", "🔲": "slide", "🧠": "question", "🎧": "radio", "🌍": "globe", "➕": "calc" };
-  var HOME = { radio: "radio", anrufen: "phone", melden: "bell", geld: "piggy", post: "post", musik: "musik", tv: "tv", hoeren: "book", spiele: "dice", advent: "advent", lex: "globe" };
+  var HOME = { radio: "radio", anrufen: "phone", melden: "bell", post: "post", musik: "musik", tv: "tv", hoeren: "book", spiele: "dice", advent: "advent", lex: "globe" };
   var SPIEL = { "Sudoku": "grid9", "Memory": "cards", "Vogelquiz": "bird", "Tetris": "blocks", "Englisch": "flag", "Musik-Quiz": "piano", "Sprichwörter": "chat", "Buchstabensalat": "letters", "Rechnen": "calc",
     "Schiebepuzzle": "slide", "Vier gewinnt": "connect", "Drei gewinnt": "xo", "Hauptstädte": "globe", "Kopfrechnen": "calc", "Wort raten": "question" };
   function emKey(t) { t = (t || "").replace(/[️‍]/g, "").trim(); return EM[t] || EM[t.replace(/⃣/g, "⃣")] || null; }
