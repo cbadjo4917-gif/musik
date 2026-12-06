@@ -214,13 +214,43 @@
   .htitle span { display: block; font-size: 17px; font-weight: 600; color: #8a6d00; }
   .hgrid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(92px, 1fr); gap: 10px; }
   .ht { position: relative; border-radius: 20px; color: #fff; font-size: 21px; font-weight: 800; text-align: center; line-height: 1.15;
-    display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px; box-shadow: 0 4px 0 rgba(0,0,0,.3); }
+    display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px; box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 3px 0 rgba(0,0,0,.22), 0 8px 16px -8px rgba(0,0,0,.4); letter-spacing: .01em; }
   .ht span { font-size: 40px; line-height: 1; margin-bottom: 6px; }
+  .ht .ic { display: block; width: 54px; height: 54px; margin: 0 0 6px; }
+  .ht .ic svg { width: 100%; height: 100%; display: block; }
+  .ht.clock .ic { width: 38px; height: 38px; margin: 0; }
   .ht.wide { grid-column: span 2; flex-direction: row; gap: 12px; font-size: 25px; white-space: nowrap; }
   .ht.wide span { margin: 0; font-size: 34px; }
   .c1 { background: #b22222; } .c2 { background: #1d4f91; } .c3 { background: #6b3fa0; } .c9 { background: #1f7a3a; }
   .c5 { background: #c2410c; } .c8 { background: #a16207; } .c6 { background: #0f766e; } .c7 { background: #166534; }
   .ht .badge { top: -8px; right: -4px; font-size: 16px; padding: 3px 8px; }
+  .hdate { flex: none; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 2px 6px 8px; font-weight: 800; }
+  .hdate span { font-size: clamp(19px, 5.6vw, 24px); } .hdate b { font-size: clamp(30px, 9vw, 40px); font-weight: 900; line-height: 1; }
+  .lexchips { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 16px; }
+  .lexchips div { padding: 10px 14px; border-radius: 99px; border: 3px solid #1f7a3a; font-size: 19px; font-weight: 800; background: #fff; color: #1f7a3a; }
+  .lexchips div.on { background: #1f7a3a; color: #fff; }
+  .lextitle { font-size: 30px; font-weight: 900; line-height: 1.15; margin: 14px 0 8px; }
+  .lextext { font-size: 25px; line-height: 1.5; white-space: pre-wrap; background: #fff; border: 3px solid #d9c9a8; border-radius: 18px; padding: 16px; margin-bottom: 14px; }
+  .lexsrc { text-align: center; color: #777; font-size: 15px; margin: 4px 0 14px; }
+  .lexhit { background: #fff; border: 4px solid #1f7a3a; border-radius: 18px; padding: 14px 16px; margin-bottom: 12px; font-size: 26px; font-weight: 800; }
+  .lexhit small { display: block; font-size: 18px; font-weight: 600; color: #555; margin-top: 4px; line-height: 1.3; }
+  .ticker { flex: none; overflow: hidden; background: #1f2937; color: #fff; border-radius: 14px; margin: 0 0 10px; height: 52px;
+    display: flex; align-items: center; font-size: 22px; font-weight: 800; white-space: nowrap; position: relative; }
+  .tick-in { display: inline-block; padding-left: 100%; animation: tick var(--dur, 22s) linear infinite; }
+  .tick-in.still { padding-left: 0; animation: none; width: 100%; text-align: center; font-size: clamp(17px, 5.2vw, 22px); }
+  .tick-in i { font-style: normal; color: #fcd34d; margin: 0 14px; }
+  @keyframes tick { to { transform: translateX(-100%); } }
+  .c10 { background: #15803d; } .c11 { background: #0e7490; } .c12 { background: #334155; }
+  .ht.clock { grid-column: span 2; flex-direction: row; gap: 14px; font-size: 24px; min-height: 0; white-space: nowrap; }
+  .ht.clock span { margin: 0; font-size: 34px; } .ht.clock b { font-size: 30px; }
+  .bigclock { text-align: center; font-size: 96px; font-weight: 900; line-height: 1; margin: 18px 0 6px; }
+  .bigday { text-align: center; font-size: 36px; font-weight: 800; line-height: 1.2; }
+  .bigsub { text-align: center; font-size: 26px; color: #555; margin: 8px 0 22px; }
+  .callTile { display: flex; align-items: center; gap: 18px; background: #fff; border: 4px solid #15803d; border-radius: 20px;
+    padding: 14px 18px; margin-bottom: 14px; font-size: 30px; font-weight: 800; box-shadow: 0 4px 0 rgba(0,0,0,.2); }
+  .callTile .ph { margin-left: auto; font-size: 40px; }
+  .telrow { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; font-size: 20px; font-weight: 700; }
+  .telrow input { font-size: 20px; padding: 12px; border: 3px solid #999; border-radius: 12px; }
   .hvol { flex: none; text-align: center; font-size: 17px; color: #555; margin-top: 8px; }
   .ver { text-align: center; color: #aaa; font-size: 13px; margin-top: 4px; flex: none; }
 
@@ -236,16 +266,19 @@
 
 <!-- ========== START ========== -->
 <section id="home" class="screen active">
-  <div class="htitle">Guten Tag! 👋 <span>Bitte antippen</span></div>
+  <div class="hdate" data-act="sayToday"><span id="hdDate"></span><b id="hdTime"></b></div>
+  <div class="ticker" id="ticker" data-act="sayToday" aria-live="polite" style="display:none"><div class="tick-in" id="tickIn"></div></div>
   <div class="hgrid">
-    <div class="ht c8" data-act="go" data-a="geld"><span>💶</span>Konto</div>
-    <div class="ht c5" data-act="go" data-a="post"><span>💌</span>Post<b class="badge" id="badge">NEU!</b></div>
-    <div class="ht c1" data-act="go" data-a="musik"><span>🎵</span>Musik</div>
-    <div class="ht c2" data-act="go" data-a="tv"><span>📺</span>Fernsehen &amp; Filme</div>
-    <div class="ht c3" data-act="go" data-a="hoeren"><span>📖</span>Gedichte &amp; Geschichten</div>
-    <div class="ht c6" data-act="go" data-a="spiele"><span>🧩</span>Spiele</div>
-    <div class="ht c7" data-act="go" data-a="advent"><span>🎄</span>Advents&shy;kalender</div>
-    <div class="ht c9" data-act="openKb" data-a="search"><span>🔍</span>Selbst suchen</div>
+    <div class="ht c10" data-act="go" data-a="anrufen"><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14.5 7.5h5.2l2.6 6.6-3.6 2.3a17 17 0 0 0 12.9 12.9l2.3-3.6 6.6 2.6v5.2a3.5 3.5 0 0 1-3.8 3.5C22.4 36 12 25.6 11 11.3a3.5 3.5 0 0 1 3.5-3.8z" fill="#fff" fill-opacity=".22"/><path d="M14.5 7.5h5.2l2.6 6.6-3.6 2.3a17 17 0 0 0 12.9 12.9l2.3-3.6 6.6 2.6v5.2a3.5 3.5 0 0 1-3.8 3.5C22.4 36 12 25.6 11 11.3a3.5 3.5 0 0 1 3.5-3.8z" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M29 8.5a11 11 0 0 1 10.5 10.5M28.5 14a5.5 5.5 0 0 1 5.5 5.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Anrufen</div>
+    <div class="ht c11" data-act="melden"><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M9 12a5 5 0 0 1 5-5h20a5 5 0 0 1 5 5v14a5 5 0 0 1-5 5H22l-8 7v-7a5 5 0 0 1-5-5z" fill="#fff" fill-opacity=".22"/><path d="M9 12a5 5 0 0 1 5-5h20a5 5 0 0 1 5 5v14a5 5 0 0 1-5 5H22l-8 7v-7a5 5 0 0 1-5-5z" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M19.5 14.5h3l1.4 3.4-1.9 1.2a8.5 8.5 0 0 0 4 4l1.2-1.9 3.4 1.4v3a1.8 1.8 0 0 1-1.9 1.8A12.5 12.5 0 0 1 17.7 16.4a1.8 1.8 0 0 1 1.8-1.9z" fill="#fff"/></svg></span>Bitte melden</div>
+    <div class="ht c8" data-act="go" data-a="geld"><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="14" width="34" height="24" rx="4" fill="#fff" fill-opacity=".22"/><rect x="7" y="14" width="34" height="24" rx="4" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 14l17-6 3 6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M41 22h-8a4 4 0 0 0 0 8h8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="33.5" cy="26" r="1.6" fill="#fff"/></svg></span>Konto</div>
+    <div class="ht c5" data-act="go" data-a="post"><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="12" width="34" height="25" rx="4" fill="#fff" fill-opacity=".22"/><rect x="7" y="12" width="34" height="25" rx="4" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.5 14.5l15.5 12 15.5-12" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 36.5c-3.6-2.4-6-4.2-6-6.5a2.6 2.6 0 0 1 6-1.4 2.6 2.6 0 0 1 6 1.4c0 2.3-2.4 4.1-6 6.5z" fill="#fff"/></svg></span>Post<b class="badge" id="badge">NEU!</b></div>
+    <div class="ht c1" data-act="go" data-a="musik"><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M18 33V12l20-4v21" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="13" cy="33" r="5" fill="#fff" fill-opacity=".22"/><circle cx="13" cy="33" r="5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="33" cy="29" r="5" fill="#fff" fill-opacity=".22"/><circle cx="33" cy="29" r="5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 18l20-4" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Musik</div>
+    <div class="ht c2" data-act="go" data-a="tv"><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="13" width="36" height="24" rx="4" fill="#fff" fill-opacity=".22"/><rect x="6" y="13" width="36" height="24" rx="4" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M17 6l7 7 7-7M16 41h16" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 20.5v9l7.5-4.5z" fill="#fff"/></svg></span>Fernsehen &amp; Filme</div>
+    <div class="ht c3" data-act="go" data-a="hoeren"><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 13c-4-3-10-3.5-16-2v25c6-1.5 12-1 16 2 4-3 10-3.5 16-2V11c-6-1.5-12-1-16 2z" fill="#fff" fill-opacity=".22"/><path d="M24 13c-4-3-10-3.5-16-2v25c6-1.5 12-1 16 2 4-3 10-3.5 16-2V11c-6-1.5-12-1-16 2zM24 13v25" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.5 18.5c2.8-.6 5.6-.4 7.5.6M12.5 24c2.8-.6 5.6-.4 7.5.6M28 19.1c1.9-1 4.7-1.2 7.5-.6M28 24.6c1.9-1 4.7-1.2 7.5-.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg></span>Gedichte &amp; Geschichten</div>
+    <div class="ht c6" data-act="go" data-a="spiele"><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="9" y="9" width="30" height="30" rx="6" fill="#fff" fill-opacity=".22"/><rect x="9" y="9" width="30" height="30" rx="6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><g fill="#fff"><circle cx="17" cy="17" r="2.8"/><circle cx="31" cy="17" r="2.8"/><circle cx="24" cy="24" r="2.8"/><circle cx="17" cy="31" r="2.8"/><circle cx="31" cy="31" r="2.8"/></g></svg></span>Spiele</div>
+    <div class="ht c7" data-act="go" data-a="advent"><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6l10 13h-5l8 11H11l8-11h-5z" fill="#fff" fill-opacity=".22"/><path d="M24 6l10 13h-5l8 11H11l8-11h-5zM24 30v9M18 41h12" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><g fill="#fff"><circle cx="21" cy="21" r="1.6"/><circle cx="28" cy="25" r="1.6"/><circle cx="19" cy="27" r="1.6"/></g></svg></span>Advents&shy;kalender</div>
+    <div class="ht c9" data-act="go" data-a="lex"><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="21" cy="21" r="12" fill="#fff" fill-opacity=".22"/><circle cx="21" cy="21" r="12" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M30 30l9 9" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-width="4"/><path d="M15.5 18a6.5 6.5 0 0 1 5.5-3.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg></span>Lexikon</div>
   </div>
   <div class="hvol">🔊 Lauter / leiser: Tasten links am Handy</div>
   <div class="ver" id="ver" data-act="verTap"></div>
@@ -253,40 +286,40 @@
 
 <!-- ========== MUSIK ========== -->
 <section id="musik" class="screen">
-  <div class="big back" data-act="go" data-a="home">⬅ Zurück zum Start</div>
+  <div class="big back" data-act="go" data-a="home">← Zurück zum Start</div>
   <h1>🎵 Musik</h1>
   <div class="sbar"><div class="field sbtext" data-act="openKb" data-a="search"></div><div class="mic" data-act="voice">🎤</div></div>
   <div class="hint center"><b>👇 Etwas antippen</b></div>
   <div id="musikTiles"></div>
-  <div class="big back" data-act="go" data-a="home" style="margin-top:20px">⬅ Zurück zum Start</div>
+  <div class="big back" data-act="go" data-a="home" style="margin-top:20px">← Zurück zum Start</div>
 </section>
 
 <!-- ========== GEDICHTE ========== -->
 <section id="hoeren" class="screen">
-  <div class="big back" data-act="go" data-a="home">⬅ Zurück zum Start</div>
+  <div class="big back" data-act="go" data-a="home">← Zurück zum Start</div>
   <h1>📖 Gedichte &amp; Geschichten</h1>
   <div class="sbar"><div class="field sbtext" data-act="openKb" data-a="search"></div><div class="mic" data-act="voice">🎤</div></div>
   <div class="hint center"><b>👇 Etwas antippen</b></div>
   <div id="hoerenTiles"></div>
-  <div class="big back" data-act="go" data-a="home" style="margin-top:20px">⬅ Zurück zum Start</div>
+  <div class="big back" data-act="go" data-a="home" style="margin-top:20px">← Zurück zum Start</div>
 </section>
 
 <!-- ========== MEIN GELD ========== -->
 <section id="geld" class="screen">
-  <div class="big back" data-act="go" data-a="home">⬅ Zurück zum Start</div>
+  <div class="big back" data-act="go" data-a="home">← Zurück zum Start</div>
   
   <div id="geldBox"><div class="msg">⏳ Einen Moment…</div></div>
 </section>
 
 <!-- ========== ADVENTSKALENDER ========== -->
 <section id="advent" class="screen">
-  <div class="big back" data-act="go" data-a="home">⬅ Zurück zum Start</div>
+  <div class="big back" data-act="go" data-a="home">← Zurück zum Start</div>
   <h1>🎄 Adventskalender</h1>
   <div class="hint center" id="advHint"></div>
   <div class="adv" id="advGrid"></div>
 </section>
 <section id="door" class="screen">
-  <div class="big back" data-act="go" data-a="advent">⬅ Zurück zum Kalender</div>
+  <div class="big back" data-act="go" data-a="advent">← Zurück zum Kalender</div>
   <h1 id="doorHead"></h1>
   <div class="hint center"><b>👇 Antippen zum Anhören</b></div>
   <div class="dcard" data-act="advPlay" data-a="m" id="doorMusic"></div>
@@ -295,20 +328,20 @@
 
 <!-- ========== SPIELE ========== -->
 <section id="spiele" class="screen">
-  <div class="big back" data-act="go" data-a="home">⬅ Zurück zum Start</div>
+  <div class="big back" data-act="go" data-a="home">← Zurück zum Start</div>
   <h1>🧩 Spiele</h1>
   <div class="hint center"><b>👇 Ein Spiel antippen</b></div>
   <div class="tiles" id="gameTiles"></div>
 </section>
 <section id="game" class="screen">
-  <div class="gtop"><div class="cback" data-act="go" data-a="spiele">⬅</div><div class="gname" id="gameName"></div>
+  <div class="gtop"><div class="cback" data-act="go" data-a="spiele">←</div><div class="gname" id="gameName"></div>
     <div class="gnew" data-act="gNew">🔄 Neu</div></div>
   <div id="gameArea"></div>
 </section>
 
 <!-- ========== FERNSEHEN ========== -->
 <section id="tv" class="screen">
-  <div class="big back" data-act="go" data-a="home">⬅ Zurück zum Start</div>
+  <div class="big back" data-act="go" data-a="home">← Zurück zum Start</div>
   <h1>📺 Fernsehen</h1>
   <div class="big" style="background:#1d4f91;box-shadow:0 4px 0 #123366" data-act="guide" data-a="jetzt">📋 Fernsehprogramm<small>Was läuft jetzt? Was kommt heute Abend?</small></div>
   <div class="big" style="background:#7f1d1d;box-shadow:0 4px 0 #4c0f0f" data-act="guide" data-a="krimi">🔍 Krimis heute</div>
@@ -317,12 +350,12 @@
   <h1 style="margin-top:26px">🎞 Alte Filme</h1>
   <div class="hint center"><b>Ganze Filme zum Anschauen – antippen</b></div>
   <div id="filmTiles"></div>
-  <div class="big back" data-act="go" data-a="home" style="margin-top:20px">⬅ Zurück zum Start</div>
+  <div class="big back" data-act="go" data-a="home" style="margin-top:20px">← Zurück zum Start</div>
 </section>
 
 <!-- ========== TASTATUR (Suche + Antworten) ========== -->
 <section id="kbs" class="screen">
-  <div class="kbtop"><div class="b" data-act="kbBack">⬅ Zurück</div><div class="b m" data-act="voice" id="kbMic">🎤</div></div>
+  <div class="kbtop"><div class="b" data-act="kbBack">← Zurück</div><div class="b m" data-act="voice" id="kbMic">🎤</div></div>
   <div class="kblabel" id="kblabel">Im Suchfeld steht:</div>
   <div class="kbshow" id="kbshow"></div>
   <div class="sugg" id="sugg"></div>
@@ -332,12 +365,12 @@
 
 <!-- ========== ERGEBNISSE ========== -->
 <section id="results" class="screen">
-  <div class="big back" data-act="go" data-a="prev">⬅ Zurück</div>
+  <div class="big back" data-act="go" data-a="prev">← Zurück</div>
   <div class="sbar"><div class="field sbtext" data-act="openKb" data-a="search"></div><div class="mic" data-act="voice">🎤</div></div>
   <h2 id="resTitle"></h2>
   <div class="hint center"><b>👇 Ein Video aussuchen und antippen</b></div>
   <div id="resList"></div>
-  <div class="big back" data-act="go" data-a="prev">⬅ Zurück</div>
+  <div class="big back" data-act="go" data-a="prev">← Zurück</div>
 </section>
 
 <!-- ========== VIDEO ========== -->
@@ -349,14 +382,14 @@
     <div class="big green" data-act="ytPlay" id="btnPlay">⏸ Pause</div>
     <div class="big" data-act="ytMute" id="btnMute">🔇 Ton aus</div>
     <div class="big" data-act="ytNext">⏭ Nächstes</div>
-    <div class="big back" data-act="go" data-a="watchBack">⬅ Zurück</div>
+    <div class="big back" data-act="go" data-a="watchBack">← Zurück</div>
   </div>
   <div class="hint">🔊 <b>Lauter / leiser:</b> die Tasten links am Handy drücken.</div>
 </section>
 
 <!-- ========== FERNSEHPROGRAMM ========== -->
 <section id="tvguide" class="screen">
-  <div class="big back" data-act="go" data-a="tv">⬅ Zurück</div>
+  <div class="big back" data-act="go" data-a="tv">← Zurück</div>
   <div class="gtabs">
     <div data-act="guide" data-a="jetzt" id="gt_jetzt">Jetzt</div>
     <div data-act="guide" data-a="abend" id="gt_abend">Heute Abend</div>
@@ -373,21 +406,21 @@
   <div class="controls">
     <div class="big green" data-act="tvPlay" id="btnTvPlay">⏸ Pause</div>
     <div class="big" data-act="tvMute" id="btnTvMute">🔇 Ton aus</div>
-    <div class="big back" data-act="go" data-a="tv" style="grid-column:1/3">⬅ Anderer Sender</div>
+    <div class="big back" data-act="go" data-a="tv" style="grid-column:1/3">← Anderer Sender</div>
   </div>
   <div class="hint">🔊 <b>Lauter / leiser:</b> die Tasten links am Handy drücken.</div>
 </section>
 
 <!-- ========== VON JO ========== -->
 <section id="post" class="screen">
-  <div class="big back" data-act="go" data-a="home">⬅ Zurück zum Start</div>
+  <div class="big back" data-act="go" data-a="home">← Zurück zum Start</div>
   <h1>💌 Post</h1>
   <div class="hint center"><b>👇 Eine Person antippen</b></div>
   <div id="people"><div class="msg">⏳ Einen Moment…</div></div>
   <input type="file" id="mfile" accept="image/*" style="display:none">
 </section>
 <section id="chat" class="screen">
-  <div class="chattop"><div class="cback" data-act="go" data-a="post">⬅</div><div class="cname" id="chatName"></div></div>
+  <div class="chattop"><div class="cback" data-act="go" data-a="post">←</div><div class="cname" id="chatName"></div></div>
   <div id="chatList"></div>
   <div class="chatbar">
     <div class="cb answer" data-act="answer" id="btnAnswer">✏️ Antworten</div>
@@ -396,13 +429,13 @@
   </div>
 </section>
 <section id="to" class="screen">
-  <div class="big back" data-act="go" data-a="chat">⬅ Zurück</div>
+  <div class="big back" data-act="go" data-a="chat" id="toBack">← Zurück</div>
   <h1>An wen?</h1>
   <div class="hint center"><b>👇 Eine Person antippen</b></div>
   <div class="toList" id="toList"></div>
 </section>
 <section id="reply" class="screen">
-  <div class="big back" data-act="go" data-a="chat">⬅ Zurück</div>
+  <div class="big back" data-act="go" data-a="chat">← Zurück</div>
   <h1 id="replyHead" class="phead" style="justify-content:center"></h1>
   <div class="hint center"><b>👇 Eine Antwort antippen</b></div>
   <div class="qr" id="qr"></div>
@@ -412,13 +445,55 @@
   <h1>Abschicken?</h1>
   <h2 id="confirmTo" class="phead"></h2>
   <div class="confirm" id="confirmText"></div>
-  <div class="big green" data-act="sendReply" id="confirmGo">✅ Ja, abschicken</div>
-  <div class="big back" data-act="go" data-a="reply" id="confirmBack">❌ Nein, zurück</div>
+  <div class="big green" data-act="sendReply" id="confirmGo">✓ Ja, abschicken</div>
+  <div class="big back" data-act="go" data-a="reply" id="confirmBack">✕ Nein, zurück</div>
 </section>
 <section id="sent" class="screen">
   <h1 id="sentHead">✅ Gesendet!</h1>
   <div class="msg" id="sentMsg"></div>
-  <div class="big back" data-act="go" data-a="chat">⬅ Zurück zur Unterhaltung</div>
+  <div class="big back" data-act="go" data-a="chat" id="sentBack">← Zurück zur Unterhaltung</div>
+</section>
+<section id="lex" class="screen">
+  <div class="big back" data-act="go" data-a="home">← Zurück zum Start</div>
+  <h1>Lexikon</h1>
+  <div class="hint center"><b>Welches Thema?</b></div>
+  <div class="lexchips" id="lexChips"></div>
+  <div class="big green" data-act="lexFact">Ein zufälliger Fakt</div>
+  <div class="big" data-act="lexAsk" style="background:#1d4f91;color:#fff">Etwas nachschlagen</div>
+</section>
+<section id="lexlist" class="screen">
+  <div class="big back" data-act="go" data-a="lex">← Zurück</div>
+  <h1 id="lexListHead">Gefunden</h1>
+  <div id="lexHits"></div>
+</section>
+<section id="lexart" class="screen">
+  <div class="big back" data-act="lexBack">← Zurück</div>
+  <div class="lextitle" id="lexTitle"></div>
+  <div class="lextext" id="lexText"></div>
+  <div class="big green" data-act="lexNext" id="lexNext">Noch ein Fakt</div>
+  <div class="big" data-act="lexMore" id="lexMore" style="background:#1d4f91;color:#fff">Mehr dazu lesen</div>
+  <div class="big" data-act="lexSay" style="background:#6b3fa0;color:#fff">Vorlesen</div>
+  <div class="lexsrc">Text aus Wikipedia (CC BY-SA)</div>
+  <div class="big back" data-act="go" data-a="home">← Zurück zum Start</div>
+</section>
+<section id="heute" class="screen">
+  <div class="big back" data-act="go" data-a="home">← Zurück zum Start</div>
+  <div class="bigclock" id="hClock"></div>
+  <div class="bigday" id="hDay"></div>
+  <div class="bigsub" id="hSub"></div>
+  <div class="big green" data-act="sayToday">Vorlesen</div>
+</section>
+<section id="anrufen" class="screen">
+  <div class="big back" data-act="go" data-a="home">← Zurück zum Start</div>
+  <h1>Wen anrufen?</h1>
+  <div class="hint center"><b>👇 Eine Person antippen</b></div>
+  <div id="callList"></div>
+</section>
+<section id="callok" class="screen">
+  <h1>Anrufen?</h1>
+  <h2 id="callWho" class="phead" style="justify-content:center"></h2>
+  <div class="big green" data-act="callGo" style="margin-top:18px">Ja, jetzt anrufen</div>
+  <div class="big back" data-act="go" data-a="anrufen">✕ Nein, zurück</div>
 </section>
 <section id="setup" class="screen">
   <h1>⚙️ Einrichtung (für Jo)</h1>
@@ -426,12 +501,17 @@
   <input id="setupToken" type="password" placeholder="github_pat_…" autocomplete="off" style="width:100%;font-size:18px;padding:14px;border:3px solid #999;border-radius:12px">
   <div class="big green" data-act="saveSetup" style="margin-top:12px">Speichern</div>
   <div class="msg" id="setupMsg" style="font-size:20px"></div>
-  <div class="big back" data-act="go" data-a="home">⬅ Zurück</div>
+  <h2 style="margin-top:26px">📞 Telefonnummern</h2>
+  <div class="hint">Bleiben nur auf diesem Handy gespeichert (nicht im Internet). Für die Kachel „Anrufen“.</div>
+  <div id="telSetup"></div>
+  <div class="big green" data-act="saveTels">Nummern speichern</div>
+  <div class="msg" id="telMsg" style="font-size:20px"></div>
+  <div class="big back" data-act="go" data-a="home">← Zurück</div>
 </section>
 <section id="photo" class="screen">
-  <div class="big back" data-act="go" data-a="post">⬅ Zurück</div>
+  <div class="big back" data-act="go" data-a="post">← Zurück</div>
   <div id="bigphoto"></div>
-  <div class="big back" data-act="go" data-a="post" style="margin-top:14px">⬅ Zurück</div>
+  <div class="big back" data-act="go" data-a="post" style="margin-top:14px">← Zurück</div>
 </section>
 
 <div id="listen" data-act="stopListen">
@@ -442,7 +522,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "28";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "33";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -611,6 +691,12 @@ function show(id) {
   if (id === "geld") loadGeld();
   if (id === "tv") tvNowLine();
   if (id === "chat" && chatWith) loadPostData().then(renderChat);
+  if (id === "chat") { $("toBack").setAttribute("data-a", "chat"); $("sentBack").setAttribute("data-a", "chat"); $("sentBack").textContent = "← Zurück zur Unterhaltung"; }
+  if (id === "anrufen") buildCallList();
+  if (id === "lex") buildLexChips();
+  if (id !== "lexart") { try { speechSynthesis.cancel(); } catch (e) {} }
+  if (id === "heute") renderHeute();
+  if (id === "setup") buildTelSetup();
 }
 
 /* ---------- Kacheln bauen ---------- */
@@ -758,11 +844,13 @@ var RWORDS = ("Danke Dankeschön lieber liebe lieben Liebe Grüße Gruß schön 
 function getT() { return kbMode === "search" ? searchText : replyText; }
 function setT(s) { if (kbMode === "search") searchText = s; else replyText = s; updateKb(); }
 function setKbText(s) { kbMode = "search"; searchText = s; updateKb(); }
+var lexMode = false;
 ACT.openKb = function (mode) {
-  if (cur !== "kbs") kbFrom = cur;
+  if (cur !== "kbs") { kbFrom = cur; lexMode = cur === "lex" || cur === "lexlist"; }
   kbMode = mode;
   $("kblabel").textContent = mode === "search" ? "Im Suchfeld steht:" : "Nachricht an Jo:";
-  $("kbaction").innerHTML = mode === "search" ? "🔍 Suchen" : "📨 Fertig – abschicken";
+  $("kbaction").innerHTML = mode === "search" ? (lexMode ? "Im Lexikon nachschlagen" : "🔍 Suchen") : "📨 Fertig – abschicken";
+  if (mode === "search" && lexMode) $("kblabel").textContent = "Was möchten Sie wissen?";
   $("kbMic").style.display = mode === "search" ? "" : "none";
   show("kbs"); updateKb();
 };
@@ -785,7 +873,8 @@ ACT.sugg = function (w) {
 ACT.kbDo = function () {
   var s = getT().trim();
   if (!s) { flashShow(); return; }
-  if (kbMode === "search") { prevList = "kbs"; search(s, s); }
+  if (kbMode === "search" && lexMode) { lexSearch(s); }
+  else if (kbMode === "search") { prevList = "kbs"; search(s, s); }
   else askSend(s);
 };
 function updateKb() {
@@ -1111,7 +1200,7 @@ function loadContacts() {
       return raw(f.path).then(function (r) { return r.json(); }).then(function (c) { c.id = id; contacts[id] = c;
         if (c.foto) return imgUrl(c.foto).then(function (u) { c.fotoUrl = u; }).catch(function () {}); }).catch(function () {});
     }));
-  }).then(function () { contactsLoaded = Date.now(); });
+  }).then(function () { contactsLoaded = Date.now(); mergeTel(); });
 }
 function cname(id) { return (contacts[id] && contacts[id].name) || id; }
 function avatarEl(id, size) {
@@ -1470,6 +1559,146 @@ ACT.advPlay = function (which) {
   if (which === "m") search(d[0][1], d[0][0], 90, true);
   else search(d[1][2], d[1][0] + " – " + d[1][1], 30, true);
 };
+
+/* ---------- nahbei: Uhr, Anrufen, Bitte melden ---------- */
+var TAGE = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
+var MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+function zwei(n) { return ("0" + n).slice(-2); }
+function tageszeit(h) { return h < 5 ? "Nacht" : h < 11 ? "Morgen" : h < 14 ? "Mittag" : h < 18 ? "Nachmittag" : h < 22 ? "Abend" : "Nacht"; }
+function jahreszeit(m, d) { var x = m * 100 + d; return x < 320 || x >= 1221 ? "Winter" : x < 621 ? "Frühling" : x < 923 ? "Sommer" : "Herbst"; }
+var termine = [];
+function ladeTermine() { fetch("termine.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : []; })
+  .then(function (d) { termine = Array.isArray(d) ? d : []; tickClock(); }).catch(function () {}); }
+function naechste() { var now = Date.now();
+  return termine.map(function (t) { return { d: new Date(t.wann), was: t.was || "" }; })
+    .filter(function (t) { return !isNaN(t.d) && t.d.getTime() > now - 30 * 60000; })
+    .sort(function (a, b) { return a.d - b.d; }).slice(0, 2); }
+function wannText(d) { var n = new Date(), heute = new Date(n.getFullYear(), n.getMonth(), n.getDate()), tag = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  var diff = Math.round((tag - heute) / 86400000), uhr = d.getHours() + ":" + zwei(d.getMinutes()) + " Uhr";
+  if (diff === 0) return "Heute " + uhr; if (diff === 1) return "Morgen " + uhr; if (diff === 2) return "Übermorgen " + uhr;
+  return TAGE[d.getDay()] + ", " + d.getDate() + ". " + MONATE[d.getMonth()] + ", " + uhr; }
+var lastTick = "";
+function tickClock() { var n = new Date();
+  $("hdDate").textContent = TAGE[n.getDay()] + ", " + n.getDate() + ". " + MONATE[n.getMonth()];
+  $("hdTime").textContent = n.getHours() + ":" + zwei(n.getMinutes());
+  var parts = [];
+  naechste().forEach(function (t) { parts.push((parts.length === 0 ? "Als Nächstes: " : "Danach: ") + wannText(t.d) + " – " + t.was); });
+  var html = parts.map(function (x) { return x.replace(/[<>&]/g, ""); }).join("<i>•</i>");
+  var el = $("tickIn"); $("ticker").style.display = parts.length ? "" : "none";
+  if (html !== lastTick) { lastTick = html; el.innerHTML = html; el.className = "tick-in";
+    el.style.setProperty("--dur", Math.max(14, Math.round(el.textContent.length / 5)) + "s"); }
+  if (cur === "heute") renderHeute(); }
+function renderHeute() { var n = new Date();
+  $("hClock").textContent = n.getHours() + ":" + zwei(n.getMinutes());
+  $("hDay").textContent = TAGE[n.getDay()] + ", " + n.getDate() + ". " + MONATE[n.getMonth()] + " " + n.getFullYear();
+  $("hSub").textContent = "Es ist " + tageszeit(n.getHours()) + " · " + jahreszeit(n.getMonth() + 1, n.getDate()); }
+tickClock(); ladeTermine(); setInterval(tickClock, 20000); setInterval(ladeTermine, 10 * 60000);
+ACT.sayToday = function () { var n = new Date();
+  var t = "Heute ist " + TAGE[n.getDay()] + ", der " + n.getDate() + ". " + MONATE[n.getMonth()] + ". Es ist " + n.getHours() + " Uhr " + (n.getMinutes() ? n.getMinutes() : "") + ".";
+  naechste().forEach(function (x, i) { t += (i ? " Danach: " : " Als Nächstes: ") + wannText(x.d) + ", " + x.was + "."; });
+  try { speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(t); u.lang = "de-DE"; u.rate = 0.9; speechSynthesis.speak(u); } catch (e) {} };
+var localTel = {}; try { localTel = JSON.parse(localStorage.getItem("telnums") || "{}") || {}; } catch (e) {}
+function mergeTel() { Object.keys(localTel).forEach(function (id) { if (contacts[id] && localTel[id]) contacts[id].tel = localTel[id]; }); }
+var callId = "";
+function buildCallList() {
+  var box = $("callList"); box.innerHTML = '<div class="msg">Einen Moment…</div>';
+  loadContacts().then(function () {
+    mergeTel(); box.innerHTML = "";
+    var ids = family().filter(function (id) { return contacts[id] && contacts[id].tel; });
+    if (!ids.length) { box.innerHTML = '<div class="msg">Hier ist noch niemand eingetragen. Jo richtet das ein.</div>'; return; }
+    ids.forEach(function (id) {
+      var d = document.createElement("div"); d.className = "callTile"; d.setAttribute("data-act", "callPick"); d.setAttribute("data-a", id);
+      d.appendChild(avatarEl(id, 72)); var n = document.createElement("div"); n.textContent = cname(id); d.appendChild(n);
+      var ph = document.createElement("span"); ph.className = "ph"; ph.innerHTML = '<svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><path d="M14.5 7.5h5.2l2.6 6.6-3.6 2.3a17 17 0 0 0 12.9 12.9l2.3-3.6 6.6 2.6v5.2a3.5 3.5 0 0 1-3.8 3.5C22.4 36 12 25.6 11 11.3a3.5 3.5 0 0 1 3.5-3.8z" fill="#15803d"/></svg>'; d.appendChild(ph); box.appendChild(d);
+    });
+  });
+}
+ACT.callPick = function (id) { callId = id; ACT.callGo(); };   // das iPhone fragt selbst noch einmal "Anrufen?"
+ACT.callGo = function () { var t = contacts[callId] && contacts[callId].tel; if (t) location.href = "tel:" + t.replace(/[^\d+]/g, ""); };
+ACT.melden = function () {
+  loadContacts().then(function () {
+    out.re = ""; out.type = "text"; out.text = "🙋 Bitte melde dich bei mir. Ich würde mich über einen Anruf freuen.";
+    $("toBack").setAttribute("data-a", "home"); $("sentBack").setAttribute("data-a", "home"); $("sentBack").textContent = "← Zurück zum Start";
+    chooseTo("send");
+    if (cur === "confirm") $("confirmBack").setAttribute("data-a", "home");
+  });
+};
+var _askSend = askSend;
+askSend = function (text) { _askSend(text); if ($("sentBack").getAttribute("data-a") === "home") $("confirmBack").setAttribute("data-a", "home"); };
+var _openReply = openReply;
+openReply = function () { $("toBack").setAttribute("data-a", "chat"); $("sentBack").setAttribute("data-a", "chat"); $("sentBack").textContent = "← Zurück zur Unterhaltung"; _openReply(); };
+function buildTelSetup() {
+  var box = $("telSetup"); box.innerHTML = "";
+  loadContacts().then(function () {
+    family().forEach(function (id) {
+      var r = document.createElement("div"); r.className = "telrow";
+      var l = document.createElement("label"); l.textContent = cname(id); l.setAttribute("for", "tel_" + id);
+      var i = document.createElement("input"); i.type = "tel"; i.id = "tel_" + id; i.setAttribute("data-id", id); i.placeholder = "z. B. 0171 2345678"; i.value = localTel[id] || "";
+      r.appendChild(l); r.appendChild(i); box.appendChild(r);
+    });
+    if (!family().length) box.innerHTML = '<div class="msg">Noch keine Kontakte.</div>';
+  });
+}
+ACT.saveTels = function () {
+  var ins = $("telSetup").querySelectorAll("input[data-id]");
+  for (var i = 0; i < ins.length; i++) { var v = ins[i].value.trim(), id = ins[i].getAttribute("data-id"); if (v) localTel[id] = v; else delete localTel[id]; }
+  try { localStorage.setItem("telnums", JSON.stringify(localTel)); $("telMsg").textContent = "Gespeichert ✓"; } catch (e) { $("telMsg").textContent = "Konnte nicht speichern."; }
+  Object.keys(contacts).forEach(function (id) { if (!localTel[id]) delete contacts[id].tel; }); mergeTel();
+};
+
+/* ---------- Lexikon (Wikipedia, nur Text, ohne Weiterleitung) ---------- */
+var WIKI = "https://de.wikipedia.org/w/api.php?format=json&origin=*&";
+var LEX_T = [["Alles", ""], ["Tiere & Natur", "biology"], ["Länder & Orte", "geographical"], ["Geschichte", "history"], ["Menschen", "biography"],
+  ["Musik", "music"], ["Essen & Trinken", "food-and-drink"], ["Sport", "sports"], ["Weltall", "space"], ["Technik", "technology"], ["Kunst", "visual-arts"], ["Bücher", "literature"]];
+var lexTopic = "", lexCur = { title: "", full: false, fact: false }, lexFrom = "lex";
+function buildLexChips() { var h = ""; LEX_T.forEach(function (t, i) { h += '<div data-act="lexTopic" data-a="' + i + '"' + (t[1] === lexTopic ? ' class="on"' : "") + ">" + t[0] + "</div>"; }); $("lexChips").innerHTML = h; }
+ACT.lexTopic = function (i) { lexTopic = LEX_T[+i][1]; buildLexChips(); };
+ACT.lexAsk = function () { searchText = ""; ACT.openKb("search"); };
+function wiki(q) { return fetch(WIKI + q).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
+function lexShowMsg(title, text) { $("lexTitle").textContent = title; $("lexText").textContent = text; $("lexMore").style.display = "none"; $("lexNext").style.display = lexCur.fact ? "" : "none"; show("lexart"); }
+function lexExtract(title, full) {
+  return wiki("action=query&prop=extracts&explaintext=1&exsectionformat=plain&redirects=1" + (full ? "" : "&exintro=1") + "&titles=" + encodeURIComponent(title))
+    .then(function (d) { var pg = d.query && d.query.pages, k = pg && Object.keys(pg)[0], x = k && pg[k]; return { title: (x && x.title) || title, text: ((x && x.extract) || "").replace(/\n{3,}/g, "\n\n").trim() }; });
+}
+function lexOpen(title, fact, tries) {
+  lexCur = { title: title, full: false, fact: !!fact };
+  lexShowMsg(title, "Einen Moment…");
+  lexExtract(title, false).then(function (a) {
+    if (fact && a.text.length < 120 && (tries || 0) < 4) return ACT.lexFact(null, (tries || 0) + 1);
+    var t = a.text;
+    if (fact) { var m = t.match(/^[\s\S]{80,420}?[.!?](?=\s|$)/); if (m) t = m[0]; }
+    lexCur.title = a.title; $("lexTitle").textContent = a.title; $("lexText").textContent = t || "Dazu steht leider nichts im Lexikon.";
+    $("lexMore").style.display = a.text ? "" : "none"; $("lexMore").textContent = fact ? "Mehr dazu lesen" : "Den ganzen Artikel lesen";
+    window.scrollTo(0, 0);
+  }).catch(function () { lexShowMsg(title, "Das Lexikon ist gerade nicht erreichbar. Bitte später noch einmal versuchen."); });
+}
+ACT.lexFact = function (x, tries) {
+  lexFrom = "lex"; lexCur = { title: "", full: false, fact: true }; lexShowMsg("Zufälliger Fakt", "Einen Moment…");
+  var q = lexTopic ? "action=query&list=search&srnamespace=0&srlimit=1&srsort=random&srsearch=" + encodeURIComponent("articletopic:" + lexTopic)
+                   : "action=query&list=random&rnnamespace=0&rnlimit=1";
+  wiki(q).then(function (d) { var l = d.query && (d.query.search || d.query.random); if (!l || !l.length) throw new Error("leer"); lexOpen(l[0].title, true, tries); })
+    .catch(function () { if (lexTopic && !tries) { var keep = lexTopic; lexTopic = ""; ACT.lexFact(null, 1); lexTopic = keep; } else lexShowMsg("Zufälliger Fakt", "Das Lexikon ist gerade nicht erreichbar. Bitte später noch einmal versuchen."); });
+};
+ACT.lexNext = function () { ACT.lexFact(); };
+ACT.lexMore = function () {
+  $("lexText").textContent = "Einen Moment…"; $("lexMore").style.display = "none";
+  lexExtract(lexCur.title, true).then(function (a) { lexCur.full = true; $("lexText").textContent = a.text.length > 12000 ? a.text.slice(0, 12000) + " …" : a.text; })
+    .catch(function () { $("lexText").textContent = "Das Lexikon ist gerade nicht erreichbar."; });
+};
+ACT.lexSay = function () { try { if (speechSynthesis.speaking) { speechSynthesis.cancel(); return; }
+  var u = new SpeechSynthesisUtterance($("lexTitle").textContent + ". " + $("lexText").textContent.slice(0, 3000)); u.lang = "de-DE"; u.rate = 0.9; speechSynthesis.speak(u); } catch (e) {} };
+ACT.lexBack = function () { show(lexFrom); };
+function lexSearch(s) {
+  $("lexListHead").textContent = "Gefunden zu „" + s + "“"; $("lexHits").innerHTML = '<div class="msg">Einen Moment…</div>'; show("lexlist");
+  var run = function (extra) { return wiki("action=query&list=search&srnamespace=0&srlimit=6&srsearch=" + encodeURIComponent(s + extra)).then(function (d) { return (d.query && d.query.search) || []; }); };
+  run(lexTopic ? " articletopic:" + lexTopic : "").then(function (l) { return l.length || !lexTopic ? l : run(""); }).then(function (l) {
+    var box = $("lexHits"); box.innerHTML = "";
+    if (!l.length) { box.innerHTML = '<div class="msg">Dazu wurde nichts gefunden. Bitte ein anderes Wort versuchen.</div>'; return; }
+    l.forEach(function (h) { var d = document.createElement("div"); d.className = "lexhit"; d.setAttribute("data-act", "lexPick"); d.setAttribute("data-a", h.title);
+      d.textContent = h.title; var sm = document.createElement("small"); sm.textContent = (h.snippet || "").replace(/<[^>]+>/g, "").replace(/&quot;/g, "„").replace(/&amp;/g, "&").slice(0, 110) + "…"; d.appendChild(sm); box.appendChild(d); });
+  }).catch(function () { $("lexHits").innerHTML = '<div class="msg">Das Lexikon ist gerade nicht erreichbar.</div>'; });
+}
+ACT.lexPick = function (t) { lexFrom = "lexlist"; lexOpen(t, false); };
 
 /* ---------- Automatisch aktualisieren ---------- */
 function checkUpdate() {
