@@ -177,6 +177,11 @@
   .grow { display: flex; justify-content: space-between; gap: 10px; font-size: 22px; padding: 10px 2px; border-top: 1px solid #eee; }
   .gn { font-weight: 600; }
   .gv { font-weight: 900; white-space: nowrap; } .gv.in { color: #15803d; } .gv.out { color: #b91c1c; }
+  .crow { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 10px 0 2px; }
+  .cbtn { width: 64px; height: 64px; border-radius: 50%; background: #a16207; color: #fff; font-size: 40px; font-weight: 900;
+    display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 0 #713f12; }
+  .cval { font-size: 34px; font-weight: 900; min-width: 150px; }
+  .cres { font-size: 23px; font-weight: 700; margin-top: 12px; line-height: 1.4; white-space: pre-wrap; color: #14532d; }
   .greass { background: #ecfdf5; border: 3px solid #15803d; border-radius: 18px; padding: 18px; font-size: 25px; font-weight: 700; text-align: center; line-height: 1.4; }
   .feed .mine { background: #eef6f0; border-color: #1f7a3a; }
   .confirm { background: #fff; border: 4px solid #c2410c; border-radius: 18px; padding: 18px; font-size: 26px; font-weight: 700;
@@ -223,7 +228,7 @@
     <div class="ht c3" data-act="go" data-a="hoeren"><span>📖</span>Gedichte &amp; Geschichten</div>
     <div class="ht c6" data-act="go" data-a="spiele"><span>🧩</span>Spiele</div>
     <div class="ht c7" data-act="go" data-a="advent"><span>🎄</span>Advents&shy;kalender</div>
-    <div class="ht c8" data-act="go" data-a="geld"><span>💶</span>Mein Geld</div>
+    <div class="ht c8" data-act="go" data-a="geld"><span>💶</span>Konto</div>
     <div class="ht c9" data-act="openKb" data-a="search"><span>🔍</span>Selbst suchen</div>
   </div>
   <div class="hvol">🔊 Lauter / leiser: Tasten links am Handy</div>
@@ -253,7 +258,7 @@
 <!-- ========== MEIN GELD ========== -->
 <section id="geld" class="screen">
   <div class="big back" data-act="go" data-a="home">⬅ Zurück zum Start</div>
-  <h1>💶 Mein Geld</h1>
+  <h1>💶 Mein Konto</h1>
   <div id="geldBox"><div class="msg">⏳ Einen Moment…</div></div>
 </section>
 
@@ -408,7 +413,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "18";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "19";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -529,7 +534,7 @@ var lastFire = 0, lastTouch = 0, tEl = null, tX = 0, tY = 0, moved = false;
 var lastEl = null, lastShow = 0;
 function fire(el) {
   var now = Date.now();
-  var fa = el.getAttribute("data-act"), fast = fa === "key" || fa === "verTap" || fa === "sugg" || fa === "g";
+  var fa = el.getAttribute("data-act"), fast = fa === "key" || fa === "verTap" || fa === "sugg" || fa === "g" || fa === "calc";
   if (now - lastShow < 600) return;                                  // Tipp, der noch zum vorigen Bildschirm gehörte
   if (el === lastEl && now - lastFire < (fast ? 150 : 700)) return;  // Doppeltippen auf dasselbe Feld
   lastFire = now; lastEl = el;
@@ -1239,6 +1244,19 @@ document.addEventListener("visibilitychange", function () { if (!document.hidden
 
 /* ---------- Mein Geld (Jo trägt den echten Stand in der Mutti-Post ein) ---------- */
 function euro(v) { var n = Number(v) || 0; try { return n.toLocaleString("de-DE", { style: "currency", currency: "EUR" }); } catch (e) { return n.toFixed(2).replace(".", ",") + " €"; } }
+var geldData = null, calcAmt = 105;
+function calcShow() {
+  if (!geldData) return;
+  $("cVal").textContent = euro(calcAmt);
+  var bal = Number(geldData.kontostand) || 0, months = calcAmt > 0 ? Math.floor(bal / calcAmt) : 0;
+  var y = Math.floor(months / 12), m = months % 12;
+  var txt = "Mit " + euro(bal) + " auf dem Konto reicht das für " + months + " Monate – das sind " +
+    (y ? y + (y === 1 ? " Jahr" : " Jahre") : "") + (y && m ? " und " : "") + (m ? m + (m === 1 ? " Monat" : " Monate") : "") + ".";
+  var inc = (geldData.eingaenge || []).reduce(function (s, x) { return s + (Number(x.betrag) || 0); }, 0);
+  if (inc > calcAmt) txt += "\n\nUnd weil jeden Monat mehr reinkommt als rausgeht, bleibt sogar etwas übrig.";
+  $("cRes").textContent = txt;
+}
+ACT.calc = function (d) { calcAmt = Math.max(5, calcAmt + Number(d)); calcShow(); };
 function loadGeld() {
   var box = $("geldBox");
   raw("geld.json").then(function (r) { return r.json(); }).then(function (g) {
@@ -1251,6 +1269,9 @@ function loadGeld() {
       return x + "</div>";
     }
     h += list("Jeden Monat kommt rein", g.eingaenge, "in") + list("Jeden Monat geht raus", g.ausgaben, "out");
+    h += '<div class="gcard calc"><div class="lbl">🧮 Wie lange reicht das?</div>' +
+      '<div class="crow"><div class="cbtn" data-act="calc" data-a="-5">−</div><div class="cval" id="cVal"></div><div class="cbtn" data-act="calc" data-a="5">+</div></div>' +
+      '<div class="sub">im Monat</div><div class="cres" id="cRes"></div></div>';
     h += '<div class="greass" id="gHint"></div>';
     box.innerHTML = h;
     $("gAmt").textContent = euro(g.kontostand);
@@ -1262,6 +1283,9 @@ function loadGeld() {
       pair[0].forEach(function (it, i) { rows[i].querySelector(".gn").textContent = it.name; rows[i].querySelector(".gv").textContent = pair[1] + euro(it.betrag); });
     });
     $("gHint").textContent = g.hinweis || "Alles ist in Ordnung. Jo kümmert sich um alles.";
+    geldData = g;
+    var out = (g.ausgaben || []).reduce(function (s, x) { return s + (Number(x.betrag) || 0); }, 0);
+    calcAmt = out > 0 ? out : 105; calcShow();
   }).catch(function () {
     box.innerHTML = '<div class="greass">Dein Geld ist gut aufgehoben.<br>Jo kümmert sich um alles. 💛</div>';
   });
