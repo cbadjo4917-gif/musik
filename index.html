@@ -77,8 +77,8 @@
     <b>So geht Sprechen:</b> Oben ins weiße Feld tippen. Dann unten auf der Tastatur das Mikrofon 🎙 antippen, sprechen, dann <b>„Los“</b> tippen.
   </div>
 
-  <h2>Schnell wählen – einfach antippen:</h2>
-  <div class="tiles" id="tiles"></div>
+  <h2 style="text-align:center;margin-top:26px">👇 Oder einfach antippen:</h2>
+  <div id="tiles"></div>
 
   <div class="hint">🔊 <b>Lauter / leiser:</b> die Tasten links am Handy drücken.</div>
 </section>
@@ -117,14 +117,42 @@
 // YouTube-API-Schlüssel (kostenlos, siehe Anleitung). Leer lassen = Suche öffnet normales YouTube.
 var API_KEY = "";
 
-// Schnellwahl-Kacheln: Symbol, Beschriftung, Suchbegriff
+// Schnellwahl: Gruppen mit Kacheln [Symbol, Beschriftung, Suchbegriff]
 var QUICK = [
-  ["🎻", "Mozart",          "Mozart Konzert ganzes Konzert"],
-  ["🎻", "Violin&shy;konzerte", "Violinkonzert ganzes Konzert"],
-  ["🎹", "Klavier&shy;konzerte","Klavierkonzert ganzes Konzert"],
-  ["🍂", "Vivaldi",         "Vivaldi Vier Jahreszeiten"],
-  ["🎼", "Beethoven",       "Beethoven Sinfonie Konzert"],
-  ["💃", "Walzer",          "Johann Strauss Walzer Konzert"]
+  ["🎄 Weihnachten", [
+    ["🎄", "Weihnachts&shy;klassik",   "klassische Weihnachtsmusik Konzert"],
+    ["👼", "Weihnachts&shy;oratorium", "Bach Weihnachtsoratorium"],
+    ["🩰", "Nuss&shy;knacker",         "Tschaikowsky Nussknacker Ballett"],
+    ["🕯", "Weihnachts&shy;lieder",    "Weihnachtslieder Chor klassisch"],
+    ["⭐", "Corelli Weihnachts&shy;konzert", "Corelli Weihnachtskonzert"],
+    ["🎅", "Weihnachts&shy;konzert",   "Weihnachtskonzert Orchester"]
+  ]],
+  ["😊 Stimmung", [
+    ["😌", "Ruhig &amp; entspannt", "ruhige klassische Musik entspannend"],
+    ["😄", "Fröhlich",              "fröhliche klassische Musik"],
+    ["🌙", "Zum Einschlafen",       "klassische Musik zum Einschlafen"],
+    ["🎉", "Festlich",              "festliche klassische Musik"],
+    ["❤️", "Romantisch",            "romantische klassische Musik"],
+    ["☀️", "Guten Morgen",          "klassische Musik Morgen"]
+  ]],
+  ["🎻 Komponisten", [
+    ["🎻", "Mozart",    "Mozart Konzert ganzes Konzert"],
+    ["🎼", "Beethoven", "Beethoven Sinfonie Konzert"],
+    ["⛪", "Bach",      "Bach Konzert"],
+    ["🍂", "Vivaldi",   "Vivaldi Vier Jahreszeiten"],
+    ["🦢", "Tschai&shy;kowsky", "Tschaikowsky Konzert"],
+    ["🎶", "Haydn",     "Haydn Sinfonie"],
+    ["🌲", "Schubert",  "Schubert Konzert"],
+    ["🎵", "Brahms",    "Brahms Konzert"]
+  ]],
+  ["🎹 Konzerte", [
+    ["🎻", "Violin&shy;konzerte",   "Violinkonzert ganzes Konzert"],
+    ["🎹", "Klavier&shy;konzerte",  "Klavierkonzert ganzes Konzert"],
+    ["🎺", "Sinfonien",             "Sinfonie ganzes Konzert Orchester"],
+    ["🎤", "Oper &amp; Arien",      "berühmte Opernarien"],
+    ["💃", "Walzer",                "Johann Strauss Walzer Konzert"],
+    ["🎆", "Neujahrs&shy;konzert",  "Neujahrskonzert Wiener Philharmoniker"]
+  ]]
 ];
 
 var RESULTS = 8;           // Anzahl Videos pro Suche
@@ -146,12 +174,18 @@ function show(id) {
 // Kacheln bauen
 (function () {
   var html = "";
-  for (var i = 0; i < QUICK.length; i++) {
-    html += '<button class="tile" onclick="search(QUICK[' + i + '][2], QUICK[' + i + '][1])"><span>' +
-      QUICK[i][0] + '</span>' + QUICK[i][1] + '</button>';
+  for (var g = 0; g < QUICK.length; g++) {
+    html += '<h2>' + QUICK[g][0] + '</h2><div class="tiles">';
+    var list = QUICK[g][1];
+    for (var i = 0; i < list.length; i++) {
+      html += '<button class="tile" onclick="quick(' + g + ',' + i + ')"><span>' +
+        list[i][0] + '</span>' + list[i][1] + '</button>';
+    }
+    html += '</div>';
   }
   $("tiles").innerHTML = html;
 })();
+function quick(g, i) { var it = QUICK[g][1][i]; search(it[2], it[1]); }
 
 function typedSearch(e) {
   e.preventDefault();
