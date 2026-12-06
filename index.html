@@ -603,7 +603,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "58";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "59";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -2041,6 +2041,8 @@ function applyAnsicht(a) {
   a = a || {}; var aus = a.aus || [];
   ["ki", "anrufen", "melden", "geld", "post", "musik", "tv", "hoeren", "spiele", "advent", "lex"].forEach(function (k) { var el = tileEl(k); if (el) el.style.display = aus.indexOf(k) > -1 ? "none" : ""; });
   document.documentElement.style.fontSize = a.gross ? "112%" : "";
+  var d = a.design === "minimal" ? "minimal" : "retro", jetzt = "retro"; try { jetzt = localStorage.getItem("design") || "retro"; } catch (e) {}
+  if (d !== jetzt) { try { localStorage.setItem("design", d); } catch (e) {} if (cur !== "watch" && cur !== "tvwatch") location.reload(); }
   var h = $("hinweis"); if (h) { h.textContent = a.hinweis || ""; h.style.display = a.hinweis ? "" : "none"; }
 }
 try { applyAnsicht(JSON.parse(localStorage.getItem("ansicht") || "{}")); } catch (e) {}
@@ -2128,7 +2130,7 @@ document.addEventListener("visibilitychange", function () { if (!document.hidden
 setInterval(checkUpdate, 30 * 60000);
 </script>
 <script src="spiele.js?v=51"></script>
-<script src="ki.js?v=58"></script>
-<script src="retro.js?v=58"></script>
+<script src="ki.js?v=59"></script>
+<script src="retro.js?v=59"></script>
 </body>
 </html>

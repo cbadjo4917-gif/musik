@@ -152,6 +152,7 @@
       <div class="card"><h2>Ansicht anpassen</h2>
         <div id="tiles"></div>
         <div class="row"><span>Größere Schrift</span><button id="bGross" onclick="toggleGross()">Aus</button></div>
+        <div class="row"><span>Design</span><span style="display:flex;gap:6px"><button id="dRetro" onclick="setDesign('retro')">70er mit Bildern</button><button id="dMinimal" onclick="setDesign('minimal')">Minimalistisch</button></span></div>
         <input type="text" id="hinweis" maxlength="80" placeholder="Hinweis oben auf dem Start, z. B. „Jo kommt um 16 Uhr“" style="margin-top:10px">
         <button onclick="saveAnsicht()">Auf Muttis Gerät übernehmen</button>
         <div class="status" id="aStatus"></div>
@@ -489,7 +490,7 @@ function copy(text, btn) {
 /* ---------- Muttis Gerät: mitsteuern und Ansicht ---------- */
 var GO_NAMES = { home: "Start", ki: "Künstliche Intelligenz", erinn: "Erinnerungen", erinnart: "Erinnerung", post: "Post", musik: "Musik", tv: "Fernsehen", hoeren: "Gedichte", spiele: "Spiele", lex: "Lexikon", anrufen: "Anrufen", advent: "Adventskalender", geld: "Konto", heute: "Heute" };
 var TILES = [["ki", "Künstliche Intelligenz"], ["anrufen", "Anrufen"], ["melden", "Bitte melden"], ["geld", "Konto"], ["post", "Post"], ["musik", "Musik"], ["tv", "Fernsehen & Filme"], ["hoeren", "Gedichte & Geschichten"], ["spiele", "Spiele"], ["advent", "Adventskalender"], ["lex", "Lexikon"]];
-var ansicht = { aus: [], gross: false, hinweis: "" }, mit = true, lastGo = "", steuerReady = false;
+var ansicht = { aus: [], gross: false, hinweis: "", design: "retro" }, mit = true, lastGo = "", steuerReady = false;
 function supaAdd(row) { return fetch(SUPA_URL + "/rest/v1/antworten", { method: "POST", headers: { apikey: SUPA_KEY, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify(row) })
   .then(function (r) { if (!r.ok) throw new Error("Fehler " + r.status); }); }
 function frameWin() { try { return $("frame").contentWindow; } catch (e) { return null; } }
@@ -527,7 +528,9 @@ function buildTiles() {
     b.onclick = function () { var i = ansicht.aus.indexOf(x[0]); if (i < 0) ansicht.aus.push(x[0]); else ansicht.aus.splice(i, 1); buildTiles(); previewApply(); };
     r.appendChild(sp); r.appendChild(b); t.appendChild(r); });
   $("bGross").textContent = ansicht.gross ? "An" : "Aus"; $("bGross").className = ansicht.gross ? "on" : "";
+  $("dRetro").className = ansicht.design !== "minimal" ? "on" : ""; $("dMinimal").className = ansicht.design === "minimal" ? "on" : "";
 }
+function setDesign(d) { ansicht.design = d; buildTiles(); previewApply(); }
 function toggleGross() { ansicht.gross = !ansicht.gross; buildTiles(); previewApply(); }
 function saveAnsicht() {
   ansicht.hinweis = $("hinweis").value.trim(); previewApply(); st("aStatus", "Wird übernommen…", true);
@@ -558,7 +561,7 @@ function openSteuer() {
     $("frame").onload = function () { previewApply(); setTimeout(function () { steuerReady = true; }, 800); };
     $("frame").src = "index.html?vorschau=1&t=" + Date.now();
     fetch(SUPA_URL + "/rest/v1/antworten?select=text&an=eq._ansicht&order=id.desc&limit=1", { headers: { apikey: SUPA_KEY } }).then(function (r) { return r.ok ? r.json() : []; })
-      .then(function (l) { if (l[0]) { try { var a = JSON.parse(l[0].text); ansicht = { aus: a.aus || [], gross: !!a.gross, hinweis: a.hinweis || "" }; } catch (e) {} }
+      .then(function (l) { if (l[0]) { try { var a = JSON.parse(l[0].text); ansicht = { aus: a.aus || [], gross: !!a.gross, hinweis: a.hinweis || "", design: a.design || "retro" }; } catch (e) {} }
         $("hinweis").value = ansicht.hinweis; buildTiles(); previewApply(); }).catch(function () { buildTiles(); });
   }
   fitFrame();

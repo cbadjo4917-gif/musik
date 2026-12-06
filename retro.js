@@ -171,6 +171,7 @@
   };
 
 
+  var RETRO = true; try { RETRO = (localStorage.getItem("design") || "retro") !== "minimal"; } catch (e) {}
   /* ---------- 70er-Look für die ganze App ---------- */
   var st = document.createElement("style");
   st.textContent = [
@@ -206,8 +207,8 @@
     "body.fsan #hilfeBtn{display:none}",
     "#home.active{padding-bottom:84px}"
   ].join("");
-  document.head.appendChild(st);
-  var fnt = document.createElement("link"); fnt.rel = "stylesheet"; fnt.href = "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,700..900,0..100,0..1&display=swap"; document.head.appendChild(fnt);
+  if (RETRO) document.head.appendChild(st);
+  var fnt = document.createElement("link"); fnt.rel = "stylesheet"; fnt.href = "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,700..900,0..100,0..1&display=swap"; if (RETRO) document.head.appendChild(fnt);
 
   /* Plakette: Strahlenkranz, heller Kreis, Rasterpunkte, Bodenschatten */
   var nr = 0;
@@ -260,6 +261,7 @@
     entemoji(root);
   }
   window.retroBilder = bilder;
+  if (!RETRO) return;   // minimalistisches Design: Linien-Symbole und bisheriges Aussehen bleiben
 
   // iconize() der App ersetzt die Emojis vorher durch Linien-Symbole: Emoji merken, damit wir das passende Bild finden
   if (typeof iconize === "function") {

@@ -400,6 +400,11 @@
   var ORTE = { home: "Startbildschirm", post: "Post", chat: "Unterhaltung mit der Familie", musik: "Musik", results: "Musik-Suchergebnisse", watch: "Video", tv: "Fernsehen", tvwatch: "Fernsehen läuft", tvguide: "Fernsehprogramm",
     hoeren: "Gedichte und Geschichten", gedicht: "ein Gedicht", wslist: "Gedichte-Liste", lvlist: "Hörbücher", lvplay: "Hörbuch", spiele: "Spiele", game: "ein Spiel", lex: "Lexikon", lexlist: "Lexikon-Suche", lexart: "Lexikon-Artikel",
     anrufen: "Anrufen", advent: "Adventskalender", geld: "Konto", kbs: "Tastatur", reply: "Antwort schreiben", confirm: "Nachricht prüfen", erinn: "Erinnerungen" };
+  var hbc = document.createElement("style");
+  hbc.textContent = "#hilfeBtn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:22;display:flex;align-items:center;gap:8px;background:#fff;color:#b2462a;border:3px solid #17201d;border-radius:99px;" +
+    "box-shadow:0 5px 0 #17201d,0 8px 18px rgba(0,0,0,.25);padding:6px 18px 6px 6px;font-weight:900;font-size:24px}#hilfeBtn .rbild{width:46px;height:46px;display:block}#hilfeBtn:active{transform:translate(-50%,3px)}" +
+    "body.fsan #hilfeBtn{display:none}#home.active{padding-bottom:84px}";
+  document.head.appendChild(hbc);
   var hb = document.createElement("div"); hb.id = "hilfeBtn"; hb.setAttribute("data-act", "hilfe"); hb.setAttribute("role", "button");
   hb.innerHTML = '<span class="rbild">' + (window.retroBild ? "" : "") + "</span>Hilfe"; document.body.appendChild(hb);
   setInterval(function () { hb.style.display = cur === "ki" || cur === "kbs" || cur === "setup" || cur === "hilfe" || VORSCHAU_AN && false ? "none" : "";
