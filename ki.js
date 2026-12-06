@@ -40,19 +40,45 @@
   // Einrichtung: Schlüssel und Stimme, nur auf diesem Gerät
   var setup = document.getElementById("setup"), back = setup.querySelector(".back"), box = document.createElement("div");
   box.innerHTML = '<h2 style="margin-top:26px">Unterhalten (Gemini)</h2><div class="hint">Gemini-API-Schlüssel aus Google AI Studio. Bleibt nur auf diesem Gerät.</div>' +
-    '<input id="kiKey" type="password" placeholder="AIza…" autocomplete="off" style="width:100%;font-size:18px;padding:14px;border:3px solid #999;border-radius:12px">' +
+    '<input id="kiKey" type="text" placeholder="AIza… hier einfügen" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="width:100%;font-size:18px;padding:14px;border:3px solid #999;border-radius:12px">' +
     '<div class="hint" style="margin-top:10px">Stimme</div><select id="kiVoice" style="width:100%;font-size:20px;padding:12px;border:3px solid #999;border-radius:12px">' +
     ["Aoede", "Kore", "Leda", "Zephyr", "Charon", "Orus", "Puck", "Fenrir"].map(function (v) { return "<option>" + v + "</option>"; }).join("") + "</select>" +
     '<div class="hint" style="margin-top:10px">Anrede (leer = „Sie“, sonst z. B. „Mutti“)</div><input id="kiAnrede" type="text" style="width:100%;font-size:18px;padding:14px;border:3px solid #999;border-radius:12px">' +
     '<div class="hint" style="margin-top:10px">Modell (nur ändern, wenn Google es umbenennt)</div><input id="kiModel" type="text" style="width:100%;font-size:18px;padding:14px;border:3px solid #999;border-radius:12px">' +
-    '<div class="big green" data-act="kiSave" style="margin-top:12px">Unterhalten speichern</div><div class="msg" id="kiMsg" style="font-size:20px"></div>';
+    '<div class="big green" data-act="kiSave" style="margin-top:12px">Prüfen und speichern</div><div class="msg" id="kiMsg" style="font-size:20px"></div>';
   setup.insertBefore(box, back);
   function setupFuellen() { $("kiVoice").value = ls("kiVoice", "Aoede"); $("kiAnrede").value = ls("kiAnrede", ""); $("kiModel").value = ls("kiModel", "gemini-3.8-live");
     $("kiMsg").textContent = ls("kiKey", "") ? "Schlüssel ist eingerichtet ✓" : ""; }
   setupFuellen();
-  ACT.kiSave = function () { var k = $("kiKey").value.trim(); if (k) lsSet("kiKey", k); $("kiKey").value = "";
-    lsSet("kiVoice", $("kiVoice").value); lsSet("kiAnrede", $("kiAnrede").value.trim()); lsSet("kiModel", $("kiModel").value.trim() || "gemini-3.8-live");
-    $("kiMsg").textContent = ls("kiKey", "") ? "Gespeichert ✓ Jetzt auf dem Startbildschirm „Unterhalten“ ausprobieren." : "Bitte zuerst einen Schlüssel eintragen."; };
+  // Schlüssel prüfen: fragt bei Google, welche Sprachmodelle dieser Schlüssel nutzen darf, und stellt das passende ein
+  function kiPruefen(k) {
+    $("kiMsg").textContent = "Prüfe den Schlüssel bei Google …";
+    return fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000&key=" + encodeURIComponent(k))
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (x) {
+        if (!x.ok) { var m = (x.d && x.d.error && (x.d.error.message || x.d.error.status)) || "unbekannter Fehler";
+          throw new Error(/API key not valid|API_KEY_INVALID/i.test(m) ? "Google kennt diesen Schlüssel nicht. Bitte noch einmal ganz kopieren (beginnt mit AIza, ca. 39 Zeichen, ohne Leerzeichen)." :
+            /location|region|country/i.test(m) ? "Google erlaubt die Schnittstelle für dieses Konto oder Land nicht: " + m :
+            /disabled|not been used|SERVICE_DISABLED/i.test(m) ? "Die Gemini-Schnittstelle ist im Projekt noch nicht eingeschaltet: " + m : m); }
+        var live = (x.d.models || []).filter(function (mo) { return (mo.supportedGenerationMethods || []).indexOf("bidiGenerateContent") > -1; })
+          .map(function (mo) { return mo.name.replace(/^models\//, ""); });
+        if (!live.length) throw new Error("Der Schlüssel geht, aber dieses Konto darf kein Sprachmodell (Live) nutzen. Vielleicht muss in AI Studio erst die Abrechnung eingerichtet werden.");
+        var jetzt = ls("kiModel", "gemini-3.8-live");
+        if (live.indexOf(jetzt) < 0) {
+          live.sort(function (a, b) { var s = function (n) { return (/preview|exp/i.test(n) ? 10 : 0) + (/native-audio|live/i.test(n) ? 0 : 5) + (/translate/i.test(n) ? 50 : 0); }; return s(a) - s(b); });
+          jetzt = live[0]; lsSet("kiModel", jetzt); $("kiModel").value = jetzt;
+        }
+        $("kiMsg").textContent = "✓ Schlüssel funktioniert. Sprachmodell: " + jetzt + ". Jetzt auf dem Startbildschirm „Unterhalten“ ausprobieren.";
+        return true;
+      }).catch(function (e) { $("kiMsg").textContent = "✗ " + (e && e.message || "Keine Verbindung zu Google."); return false; });
+  }
+  ACT.kiSave = function () {
+    var k = $("kiKey").value.replace(/\s+/g, "").replace(/^["'„“]|["'„“]$/g, "");
+    lsSet("kiVoice", $("kiVoice").value); lsSet("kiAnrede", $("kiAnrede").value.trim()); if ($("kiModel").value.trim()) lsSet("kiModel", $("kiModel").value.trim());
+    if (!k) k = ls("kiKey", "");
+    if (!k) { $("kiMsg").textContent = "Bitte zuerst den Schlüssel einfügen."; return; }
+    kiPruefen(k).then(function (ok) { if (ok) { lsSet("kiKey", k); $("kiKey").value = ""; } });
+  };
 
   function status(t, art) { $("kiStat").textContent = t; $("kiOrb").className = "kiorb " + (art || ""); $("kiStopBtn").style.display = lauf ? "" : "none"; }
   function zeig(id, t) { var el = $(id); if (!t) { el.style.display = "none"; return; } el.style.display = ""; el.querySelector("span").textContent = t; }
