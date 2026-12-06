@@ -167,22 +167,26 @@
   .gtop { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
   .gname { flex: 1; font-size: 25px; font-weight: 800; }
   .gnew { background: #0f766e; color: #fff; font-size: 19px; font-weight: 800; padding: 14px 12px; border-radius: 14px; box-shadow: 0 3px 0 #0a4f4a; }
-  .gcard { background: #fff; border: 4px solid #a16207; border-radius: 22px; padding: 22px 18px; text-align: center; margin-bottom: 16px; }
-  .gcard .lbl { font-size: 22px; color: #555; font-weight: 700; }
-  .gcard .amt { font-size: 46px; font-weight: 900; margin: 8px 0; color: #14532d; }
-  .gcard .sub { font-size: 20px; color: #666; }
-  .gcard .mon { font-size: 32px; font-weight: 800; margin: 6px 0; }
-  .glist { text-align: left; }
-  .glist .lbl { text-align: center; margin-bottom: 8px; }
-  .grow { display: flex; justify-content: space-between; gap: 10px; font-size: 22px; padding: 10px 2px; border-top: 1px solid #eee; }
-  .gn { font-weight: 600; }
-  .gv { font-weight: 900; white-space: nowrap; } .gv.in { color: #15803d; } .gv.out { color: #b91c1c; }
-  .crow { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 10px 0 2px; }
-  .cbtn { width: 64px; height: 64px; border-radius: 50%; background: #a16207; color: #fff; font-size: 40px; font-weight: 900;
-    display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 0 #713f12; }
-  .cval { font-size: 34px; font-weight: 900; min-width: 150px; }
-  .cres { font-size: 23px; font-weight: 700; margin-top: 12px; line-height: 1.4; white-space: pre-wrap; color: #14532d; }
-  .greass { background: #ecfdf5; border: 3px solid #15803d; border-radius: 18px; padding: 18px; font-size: 25px; font-weight: 700; text-align: center; line-height: 1.4; }
+  #geld.active { background: #eef1f5; margin: -10px -14px; padding: calc(env(safe-area-inset-top) + 10px) 14px 30px; min-height: 100vh; }
+  .bank { background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,.12); margin-bottom: 14px; }
+  .bhead { background: #1e3a5f; color: #fff; font-size: 22px; font-weight: 700; padding: 14px 16px; letter-spacing: .3px; }
+  .bacc { padding: 16px 16px 14px; border-bottom: 1px solid #e5e7eb; }
+  .btype { font-size: 18px; color: #6b7280; font-weight: 600; }
+  .blbl { font-size: 20px; color: #374151; margin-top: 8px; }
+  .bbal { font-size: 42px; font-weight: 800; color: #111827; letter-spacing: -.5px; }
+  .bstand { font-size: 17px; color: #6b7280; }
+  .bsec { background: #f3f4f6; color: #374151; font-size: 17px; font-weight: 700; padding: 10px 16px; text-transform: uppercase; letter-spacing: .4px; margin-top: 0; }
+  .brow { display: flex; justify-content: space-between; gap: 10px; padding: 13px 16px; border-bottom: 1px solid #f0f0f0; font-size: 20px; }
+  .bn { color: #1f2937; } .bv { font-weight: 800; white-space: nowrap; } .bv.in { color: #15803d; } .bv.out { color: #b91c1c; }
+  .cbox { padding: 14px 16px 18px; text-align: center; }
+  .clbl { font-size: 18px; color: #6b7280; }
+  .crow { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 8px 0; }
+  .cbtn { width: 58px; height: 58px; border-radius: 12px; background: #1e3a5f; color: #fff; font-size: 34px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center; }
+  .cval { font-size: 30px; font-weight: 800; min-width: 140px; color: #111827; }
+  .cres { font-size: 20px; line-height: 1.45; color: #1f2937; white-space: pre-wrap; margin-top: 6px; }
+  .bok { background: #fff; border-left: 6px solid #15803d; border-radius: 10px; padding: 14px 16px; font-size: 22px; font-weight: 700; color: #15803d;
+    box-shadow: 0 2px 8px rgba(0,0,0,.08); }
   .feed .mine { background: #eef6f0; border-color: #1f7a3a; }
   .confirm { background: #fff; border: 4px solid #c2410c; border-radius: 18px; padding: 18px; font-size: 26px; font-weight: 700;
     white-space: pre-wrap; margin: 10px 0 16px; }
@@ -258,7 +262,7 @@
 <!-- ========== MEIN GELD ========== -->
 <section id="geld" class="screen">
   <div class="big back" data-act="go" data-a="home">⬅ Zurück zum Start</div>
-  <h1>💶 Mein Konto</h1>
+  
   <div id="geldBox"><div class="msg">⏳ Einen Moment…</div></div>
 </section>
 
@@ -413,7 +417,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "21";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "22";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -1250,46 +1254,47 @@ function calcShow() {
   $("cVal").textContent = euro(calcAmt);
   var bal = Number(geldData.kontostand) || 0, months = calcAmt > 0 ? Math.floor(bal / calcAmt) : 0;
   var y = Math.floor(months / 12), m = months % 12;
-  var txt = "Mit " + euro(bal) + " auf dem Konto reicht das für " + months + " Monate – das sind " +
-    (y ? y + (y === 1 ? " Jahr" : " Jahre") : "") + (y && m ? " und " : "") + (m ? m + (m === 1 ? " Monat" : " Monate") : "") + ".";
+  var txt = "Bei " + euro(calcAmt) + " im Monat reicht der Kontostand für " + months + " Monate (" +
+    (y ? y + (y === 1 ? " Jahr" : " Jahre") : "") + (y && m ? " und " : "") + (m ? m + (m === 1 ? " Monat" : " Monate") : "") + ").";
   var inc = (geldData.eingaenge || []).reduce(function (s, x) { return s + (Number(x.betrag) || 0); }, 0);
-  if (inc > calcAmt) txt += "\n\nUnd weil jeden Monat mehr reinkommt als rausgeht, bleibt sogar etwas übrig.";
+  if (inc > calcAmt) txt += "\n\nDie monatlichen Eingänge sind höher als die Ausgaben.";
   $("cRes").textContent = txt;
 }
 ACT.calc = function (d) { calcAmt = Math.max(5, calcAmt + Number(d)); calcShow(); };
 function loadGeld() {
   var box = $("geldBox");
-  // erst aus der Mutti-Post (musik-post), sonst die Datei hier im App-Repo
   raw("geld.json").catch(function () { return fetch("geld.json?t=" + Date.now()).then(function (r) { if (!r.ok) throw new Error(r.status); return r; }); })
   .then(function (r) { return r.json(); }).then(function (g) {
-    var d = new Date(g.stand), ds = isNaN(d) ? "" : d.getDate() + ". " + MONTHS[d.getMonth()] + " " + d.getFullYear();
-    var h = '<div class="gcard"><div class="lbl">Auf deinem Konto</div><div class="amt" id="gAmt"></div><div class="sub" id="gStand"></div></div>';
-    function list(title, arr, cls) {
-      if (!arr || !arr.length) return "";
-      var x = '<div class="gcard glist"><div class="lbl">' + title + "</div>";
-      arr.forEach(function (it, i) { x += '<div class="grow"><span class="gn" data-i="' + i + '"></span><span class="gv ' + cls + '"></span></div>'; });
-      return x + "</div>";
+    var d = new Date(g.stand), p2 = function (n) { return ("0" + n).slice(-2); };
+    var ds = isNaN(d) ? "" : p2(d.getDate()) + "." + p2(d.getMonth() + 1) + "." + d.getFullYear();
+    function rows(arr, cls, sign) {
+      return (arr || []).map(function (it, i) { return '<div class="brow"><span class="bn"></span><span class="bv ' + cls + '"></span></div>'; }).join("");
     }
-    h += list("Jeden Monat kommt rein", g.eingaenge, "in") + list("Jeden Monat geht raus", g.ausgaben, "out");
-    h += '<div class="gcard calc"><div class="lbl">🧮 Wie lange reicht das?</div>' +
+    var h = '<div class="bank">' +
+      '<div class="bhead">Kontoübersicht</div>' +
+      '<div class="bacc"><div class="btype">Girokonto</div><div class="blbl">Kontostand</div><div class="bbal" id="gAmt"></div>' +
+      '<div class="bstand" id="gStand"></div></div>';
+    if (g.eingaenge && g.eingaenge.length) h += '<div class="bsec">Regelmäßige Eingänge (monatlich)</div><div class="blist" id="bIn">' + rows(g.eingaenge, "in") + "</div>";
+    if (g.ausgaben && g.ausgaben.length) h += '<div class="bsec">Regelmäßige Ausgaben (monatlich)</div><div class="blist" id="bOut">' + rows(g.ausgaben, "out") + "</div>";
+    h += "</div>";
+    h += '<div class="bank calc"><div class="bsec" style="margin-top:0">Reichweite</div><div class="cbox">' +
+      '<div class="clbl">Monatliche Zahlung</div>' +
       '<div class="crow"><div class="cbtn" data-act="calc" data-a="-5">−</div><div class="cval" id="cVal"></div><div class="cbtn" data-act="calc" data-a="5">+</div></div>' +
-      '<div class="sub">im Monat</div><div class="cres" id="cRes"></div></div>';
-    h += '<div class="greass" id="gHint"></div>';
+      '<div class="cres" id="cRes"></div></div></div>';
+    h += '<div class="bok" id="gHint"></div>';
     box.innerHTML = h;
     $("gAmt").textContent = euro(g.kontostand);
     $("gStand").textContent = ds ? "Stand: " + ds : "";
-    var lists = box.querySelectorAll(".glist"), k = 0;
-    [[g.eingaenge, "+ "], [g.ausgaben, "− "]].forEach(function (pair) {
-      if (!pair[0] || !pair[0].length) return;
-      var rows = lists[k++].querySelectorAll(".grow");
-      pair[0].forEach(function (it, i) { rows[i].querySelector(".gn").textContent = it.name; rows[i].querySelector(".gv").textContent = pair[1] + euro(it.betrag); });
+    [["bIn", g.eingaenge, "+ "], ["bOut", g.ausgaben, "− "]].forEach(function (x) {
+      if (!$(x[0])) return; var r = $(x[0]).querySelectorAll(".brow");
+      x[1].forEach(function (it, i) { r[i].querySelector(".bn").textContent = it.name; r[i].querySelector(".bv").textContent = x[2] + euro(it.betrag); });
     });
-    $("gHint").textContent = g.hinweis || "Alles in Ordnung.";
+    $("gHint").textContent = "✓ " + (g.hinweis || "Alles in Ordnung.");
     geldData = g;
     var out = (g.ausgaben || []).reduce(function (s, x) { return s + (Number(x.betrag) || 0); }, 0);
     calcAmt = out > 0 ? out : 105; calcShow();
   }).catch(function () {
-    box.innerHTML = '<div class="greass">Alles in Ordnung.</div>';
+    box.innerHTML = '<div class="bok">✓ Alles in Ordnung.</div>';
   });
 }
 
