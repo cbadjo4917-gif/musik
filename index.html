@@ -442,7 +442,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "25";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "26";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -543,6 +543,9 @@ $("ver").textContent = "Version " + VERSION;
 /* ---------- Tippen: idiotensicher (kurz, lang, doppelt) ---------- */
 var ACT = {
   go: function (a) {
+    if (a === "home" && cur !== "home") {   // zurück zum Start: Seite frisch laden (holt auch neue Versionen)
+      location.replace(location.pathname + "?r=" + Date.now()); return;
+    }
     if (a === "prev") a = prevList;
     if (a === "watchBack") a = watchBack;
     show(a);
