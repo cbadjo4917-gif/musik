@@ -167,6 +167,12 @@
   .gtop { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
   .gname { flex: 1; font-size: 25px; font-weight: 800; }
   .gnew { background: #0f766e; color: #fff; font-size: 19px; font-weight: 800; padding: 14px 12px; border-radius: 14px; box-shadow: 0 3px 0 #0a4f4a; }
+  .gcard { background: #fff; border: 4px solid #a16207; border-radius: 22px; padding: 22px 18px; text-align: center; margin-bottom: 16px; }
+  .gcard .lbl { font-size: 22px; color: #555; font-weight: 700; }
+  .gcard .amt { font-size: 46px; font-weight: 900; margin: 8px 0; color: #14532d; }
+  .gcard .sub { font-size: 20px; color: #666; }
+  .gcard .mon { font-size: 32px; font-weight: 800; margin: 6px 0; }
+  .greass { background: #ecfdf5; border: 3px solid #15803d; border-radius: 18px; padding: 18px; font-size: 25px; font-weight: 700; text-align: center; line-height: 1.4; }
   .feed .mine { background: #eef6f0; border-color: #1f7a3a; }
   .confirm { background: #fff; border: 4px solid #c2410c; border-radius: 18px; padding: 18px; font-size: 26px; font-weight: 700;
     white-space: pre-wrap; margin: 10px 0 16px; }
@@ -186,8 +192,8 @@
   .ht span { font-size: 40px; line-height: 1; margin-bottom: 6px; }
   .ht.wide { grid-column: span 2; flex-direction: row; gap: 12px; font-size: 25px; white-space: nowrap; }
   .ht.wide span { margin: 0; font-size: 34px; }
-  .c1 { background: #b22222; } .c2 { background: #1d4f91; } .c3 { background: #6b3fa0; } .c4 { background: #1f7a3a; }
-  .c5 { background: #c2410c; } .c6 { background: #0f766e; } .c7 { background: #166534; }
+  .c1 { background: #b22222; } .c2 { background: #1d4f91; } .c3 { background: #6b3fa0; } .c9 { background: #1f7a3a; }
+  .c5 { background: #c2410c; } .c8 { background: #a16207; } .c6 { background: #0f766e; } .c7 { background: #166534; }
   .ht .badge { top: -8px; right: -4px; font-size: 16px; padding: 3px 8px; }
   .hvol { flex: none; text-align: center; font-size: 17px; color: #555; margin-top: 8px; }
   .ver { text-align: center; color: #aaa; font-size: 13px; margin-top: 4px; flex: none; }
@@ -212,7 +218,8 @@
     <div class="ht c3" data-act="go" data-a="hoeren"><span>📖</span>Gedichte &amp; Geschichten</div>
     <div class="ht c6" data-act="go" data-a="spiele"><span>🧩</span>Spiele</div>
     <div class="ht c7" data-act="go" data-a="advent"><span>🎄</span>Advents&shy;kalender</div>
-    <div class="ht c4 wide" data-act="openKb" data-a="search"><span>🔍</span>Selbst suchen</div>
+    <div class="ht c8" data-act="go" data-a="geld"><span>💶</span>Mein Geld</div>
+    <div class="ht c9" data-act="openKb" data-a="search"><span>🔍</span>Selbst suchen</div>
   </div>
   <div class="hvol">🔊 Lauter / leiser: Tasten links am Handy</div>
   <div class="ver" id="ver" data-act="verTap"></div>
@@ -236,6 +243,13 @@
   <div class="hint center"><b>👇 Etwas antippen</b></div>
   <div id="hoerenTiles"></div>
   <div class="big back" data-act="go" data-a="home" style="margin-top:20px">⬅ Zurück zum Start</div>
+</section>
+
+<!-- ========== MEIN GELD ========== -->
+<section id="geld" class="screen">
+  <div class="big back" data-act="go" data-a="home">⬅ Zurück zum Start</div>
+  <h1>💶 Mein Geld</h1>
+  <div id="geldBox"><div class="msg">⏳ Einen Moment…</div></div>
 </section>
 
 <!-- ========== ADVENTSKALENDER ========== -->
@@ -389,7 +403,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "16";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "17";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -552,6 +566,7 @@ function show(id) {
   window.scrollTo(0, 0);
   if (id === "post") loadPost(true);
   if (id === "advent") buildAdvent();
+  if (id === "geld") loadGeld();
   if (id === "chat" && chatWith) loadPostData().then(renderChat);
 }
 
@@ -1216,6 +1231,24 @@ ACT.saveSetup = function () {
 
 loadPost(false);
 document.addEventListener("visibilitychange", function () { if (!document.hidden) { postCache = null; loadPost(cur === "post"); } });
+
+/* ---------- Mein Geld (Jo trägt den echten Stand in der Mutti-Post ein) ---------- */
+function euro(v) { var n = Number(v) || 0; try { return n.toLocaleString("de-DE", { style: "currency", currency: "EUR" }); } catch (e) { return n.toFixed(2).replace(".", ",") + " €"; } }
+function loadGeld() {
+  var box = $("geldBox");
+  raw("geld.json").then(function (r) { return r.json(); }).then(function (g) {
+    var d = new Date(g.stand), ds = isNaN(d) ? "" : d.getDate() + ". " + MONTHS[d.getMonth()] + " " + d.getFullYear();
+    box.innerHTML = '<div class="gcard"><div class="lbl">Auf deinem Konto</div><div class="amt"></div><div class="sub"></div></div>' +
+      (g.abbuchung ? '<div class="gcard"><div class="lbl">Jeden Monat abgebucht</div><div class="mon"></div><div class="sub"></div></div>' : "") +
+      '<div class="greass"></div>';
+    box.querySelector(".amt").textContent = euro(g.kontostand);
+    box.querySelectorAll(".sub")[0].textContent = "Stand: " + ds + (g.von ? " · eingetragen von " + g.von : "");
+    if (g.abbuchung) { box.querySelector(".mon").textContent = euro(g.abbuchung); box.querySelectorAll(".sub")[1].textContent = g.text || ""; }
+    box.querySelector(".greass").textContent = g.hinweis || "Alles ist in Ordnung. Jo kümmert sich um alles.";
+  }).catch(function () {
+    box.innerHTML = '<div class="greass">Dein Geld ist gut aufgehoben.<br>Jo kümmert sich um alles. 💛</div>';
+  });
+}
 
 /* ---------- Adventskalender ---------- */
 // [Musik: Titel, Suchbegriff] / [Gedicht: Titel, Dichter, Suchbegriff]

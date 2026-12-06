@@ -143,6 +143,16 @@
     <button class="sec" onclick="location.href = APP_URL + '#k=' + encodeURIComponent(token)">Muttis App öffnen</button>
   </div>
   <div class="card">
+    <h2>💶 Muttis Geld-Anzeige</h2>
+    <p class="muted">Den aktuellen Stand hier eintragen, Mutti sieht ihn unter „Mein Geld“ mit Datum und deinem Namen. Achtung: Das Repo ist öffentlich, die Angaben sind also für jeden lesbar, der es findet.</p>
+    <input type="text" id="gBal" inputmode="decimal" placeholder="Kontostand in €, z. B. 58000">
+    <input type="text" id="gMon" inputmode="decimal" placeholder="Monatliche Abbuchung in € (optional)">
+    <input type="text" id="gMonText" placeholder="Wofür? z. B. Miete / Pflege (optional)">
+    <input type="text" id="gHint" placeholder="Beruhigender Satz (optional)">
+    <button onclick="saveGeld()">Speichern</button>
+    <div class="status" id="gStatus"></div>
+  </div>
+  <div class="card">
     <h2>👤 Mein Profil</h2>
     <button class="sec" onclick="editProfile()">Name / Foto ändern</button>
   </div>
@@ -362,6 +372,19 @@ function loadThread() {
   }).catch(function () { $("thread").innerHTML = '<div class="muted">Konnte den Verlauf nicht laden.</div>'; });
 }
 
+function num(s) { return parseFloat(String(s || "").replace(/\./g, "").replace(",", ".").replace(/[^\d.\-]/g, "")); }
+function saveGeld() {
+  var bal = num($("gBal").value); if (isNaN(bal)) { st("gStatus", "Bitte einen Kontostand eingeben.", false); return; }
+  var data = { kontostand: bal, stand: new Date().toISOString(), von: (contacts[me] && contacts[me].name) || "" };
+  var mon = num($("gMon").value); if (!isNaN(mon)) data.abbuchung = mon;
+  if ($("gMonText").value.trim()) data.text = $("gMonText").value.trim();
+  if ($("gHint").value.trim()) data.hinweis = $("gHint").value.trim();
+  st("gStatus", "Wird gespeichert…", true);
+  gh("geld.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (old) {
+    return put("geld.json", b64(JSON.stringify(data)), "Geld-Anzeige", old && old.sha);
+  }).then(function () { st("gStatus", "✓ Gespeichert – Mutti sieht es beim nächsten Öffnen.", true); })
+    .catch(function (e) { st("gStatus", "Fehler: " + e.message, false); });
+}
 function share(text, title) {
   if (navigator.share) navigator.share({ title: "Mutti-Post", text: title, url: text }).catch(function () {});
   else copy(text);
