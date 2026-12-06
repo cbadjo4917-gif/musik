@@ -488,8 +488,8 @@ function copy(text, btn) {
   if (navigator.clipboard) navigator.clipboard.writeText(text).then(done); else { prompt("Kopieren:", text); }
 }
 /* ---------- Muttis Gerät: mitsteuern und Ansicht ---------- */
-var GO_NAMES = { home: "Start", ki: "Künstliche Intelligenz", erinn: "Erinnerungen", erinnart: "Erinnerung", post: "Post", musik: "Musik", tv: "Fernsehen", hoeren: "Gedichte", spiele: "Spiele", lex: "Lexikon", anrufen: "Anrufen", advent: "Adventskalender", geld: "Konto", heute: "Heute" };
-var TILES = [["ki", "Künstliche Intelligenz"], ["anrufen", "Anrufen"], ["melden", "Bitte melden"], ["geld", "Konto"], ["post", "Post"], ["musik", "Musik"], ["tv", "Fernsehen & Filme"], ["hoeren", "Gedichte & Geschichten"], ["spiele", "Spiele"], ["advent", "Adventskalender"], ["lex", "Lexikon"]];
+var GO_NAMES = { home: "Start", ki: "Künstliche Intelligenz", erinn: "Erinnerungen", erinnart: "Erinnerung", post: "Post", musik: "Musik", radio: "Radio", tv: "Fernsehen", hoeren: "Gedichte", spiele: "Spiele", lex: "Lexikon", anrufen: "Anrufen", advent: "Adventskalender", geld: "Konto", heute: "Heute" };
+var TILES = [["ki", "Künstliche Intelligenz"], ["anrufen", "Anrufen"], ["melden", "Bitte melden"], ["geld", "Konto"], ["post", "Post"], ["musik", "Musik"], ["radio", "Radio"], ["tv", "Fernsehen & Filme"], ["hoeren", "Gedichte & Geschichten"], ["spiele", "Spiele"], ["advent", "Adventskalender"], ["lex", "Lexikon"]];
 var ansicht = { aus: [], gross: false, hinweis: "", design: "retro" }, mit = true, lastGo = "", steuerReady = false;
 function supaAdd(row) { return fetch(SUPA_URL + "/rest/v1/antworten", { method: "POST", headers: { apikey: SUPA_KEY, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify(row) })
   .then(function (r) { if (!r.ok) throw new Error("Fehler " + r.status); }); }
@@ -516,7 +516,7 @@ function sendBand() { var x = $("bandTxt").value.trim(); if (!x) return; st("ban
 function toggleMit() { mit = !mit; $("live").className = "live" + (mit ? " on" : "");
   $("liveTxt").textContent = mit ? "Vorschau. Tippen hier steuert Muttis Gerät mit." : "Nur ansehen. Muttis Gerät bleibt, wie es ist.";
   $("bMit").textContent = mit ? "Mitsteuern ausschalten (nur ansehen)" : "Mitsteuern einschalten"; st("goStatus", "", true); }
-var SCREENS = [["home", "Start"], ["ki", "Künstliche Intelligenz"], ["post", "Post"], ["anrufen", "Anrufen"], ["musik", "Musik"], ["tv", "Fernsehen"], ["hoeren", "Gedichte"], ["lex", "Lexikon"], ["spiele", "Spiele"]];
+var SCREENS = [["home", "Start"], ["ki", "Künstliche Intelligenz"], ["post", "Post"], ["anrufen", "Anrufen"], ["musik", "Musik"], ["radio", "Radio"], ["tv", "Fernsehen"], ["hoeren", "Gedichte"], ["lex", "Lexikon"], ["spiele", "Spiele"]];
 function buildGo() { var g = $("goBtns"); g.innerHTML = "";
   SCREENS.forEach(function (x) { var b = document.createElement("button"); b.textContent = x[1];
     b.onclick = function () { lastGo = x[0]; var w = frameWin(), m = mit; mit = false; try { if (w && w.show) w.show(x[0]); } catch (e) {} mit = m; cmd({ c: "go", a: x[0] }, x[1]); };

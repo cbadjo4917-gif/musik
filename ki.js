@@ -102,7 +102,7 @@
   var flo = document.createElement("div"); flo.id = "kiFloat"; flo.setAttribute("data-act", "kiFloat"); flo.setAttribute("aria-label", "Künstliche Intelligenz");
   flo.innerHTML = '<canvas class="kiswarm" width="272" height="272"></canvas>'; document.body.appendChild(flo);
   var zustand = "start";   // start | hoert | spricht | denkt | aus
-  function floAktual() { var zeigen = ["home", "ki", "kbs", "setup", "hilfe", "tv", "musik", "hoeren", "lex", "spiele"].indexOf(cur) < 0; flo.className = zeigen ? "on" + (lauf ? "" : " ruht") : ""; }
+  function floAktual() { var zeigen = ["home", "ki", "kbs", "setup", "hilfe", "tv", "musik", "hoeren", "lex", "spiele", "radio"].indexOf(cur) < 0; flo.className = zeigen ? "on" + (lauf ? "" : " ruht") : ""; }
   setInterval(floAktual, 400);
   /* Schwarm, freigestellt: viele Lichtpunkte bilden eine lebendige, atmende Wolke ohne Hintergrund.
      Ruhe: langsam und klein. Zuhören: atmet. Denken: kreist schneller. Sprechen: dehnt sich und pulsiert. */
@@ -207,6 +207,8 @@
     { name: "erinnerung_festhalten", description: "Speichert eine Erinnerung, die sie erzählt hat, mit Titel und dem Inhalt in ihren Worten (Ich-Form). War eine Aufnahme gestartet, wird ihre Stimme mitgespeichert. Nur auf ihren Wunsch.", parameters: { type: "OBJECT", properties: { titel: { type: S }, text: { type: S, description: "ihre Geschichte in Ich-Form, ausführlich, mit Namen, Orten und Jahreszahlen, die sie genannt hat" } }, required: ["titel", "text"] } },
     { name: "erinnerungen_zeigen", description: "Öffnet ihre festgehaltenen Erinnerungen, auf Wunsch eine bestimmte zum Anhören.", parameters: { type: "OBJECT", properties: { stichwort: { type: S } } } },
     { name: "fernsehen_einschalten", description: "Schaltet einen Fernsehsender live ein.", parameters: { type: "OBJECT", properties: { sender: { type: S, enum: ["NDR Hamburg", "Das Erste", "ZDF", "Tagesschau 24", "3sat", "arte", "Phoenix", "ARD-alpha"] } }, required: ["sender"] } },
+    { name: "radio_einschalten", description: "Schaltet einen Radiosender live ein. NDR 90,3 ist die Hamburg-Welle, NDR Schlager und WDR 4 spielen Schlager und Oldies, NDR Kultur und Klassik Radio Klassik, NDR Info und Deutschlandfunk Nachrichten.", parameters: { type: "OBJECT", properties: { sender: { type: S, enum: (window.RADIO || []).map(function (x) { return x[0]; }).concat(window.RADIO ? [] : ["NDR 90,3"]) } }, required: ["sender"] } },
+    { name: "radio_aus", description: "Schaltet das Radio aus.", parameters: { type: "OBJECT", properties: {} } },
     { name: "film_abspielen", description: "Sucht einen ganzen Film und spielt ihn ab, z. B. einen Krimi, Edgar Wallace, Heinz Rühmann, Heimatfilm, Western oder einen bestimmten Filmtitel. Für 'mach mir einen Krimi an' ohne passenden Krimi gerade im Fernsehen.", parameters: { type: "OBJECT", properties: { suche: { type: S, description: "z. B. 'Edgar Wallace' oder 'Krimi Klassiker' oder ein Filmtitel" } }, required: ["suche"] } },
     { name: "fernsehprogramm_zeigen", description: "Zeigt das Fernsehprogramm: was jetzt läuft, heute Abend, oder Krimis heute.", parameters: { type: "OBJECT", properties: { was: { type: S, enum: ["jetzt", "abend", "krimi"] } }, required: ["was"] } },
     { name: "app_oeffnen", description: "Öffnet einen Bereich der App.", parameters: { type: "OBJECT", properties: { bereich: { type: S, enum: ["start", "post", "musik", "fernsehen", "gedichte", "spiele", "lexikon", "anrufen", "adventskalender"] } }, required: ["bereich"] } }
@@ -270,6 +272,9 @@
       }
       if (f.name === "fernsehen_einschalten") { var ti = -1; TV.forEach(function (c, i) { if (c[1].toLowerCase() === (a.sender || "").toLowerCase()) ti = i; }); if (ti < 0) return { ok: false, fehler: "Den Sender gibt es hier nicht." };
         plan(function () { tvPlay(ti); }); return { ok: true }; }
+      if (f.name === "radio_einschalten") { var ri = -1; (window.RADIO || []).forEach(function (x, i) { if (x[0].toLowerCase() === (a.sender || "").toLowerCase()) ri = i; }); if (ri < 0) return { ok: false, fehler: "Den Sender gibt es hier nicht." };
+        plan(function () { show("radio"); radioAn(ri); }); return { ok: true }; }
+      if (f.name === "radio_aus") { if (window.radioAus) radioAus(); return { ok: true }; }
       if (f.name === "film_abspielen") { var fs = (a.suche || "").trim(); if (fs.length < 3) return { ok: false, fehler: "Welcher Film? Frag kurz nach." };
         plan(function () { search(fs + " ganzer Film deutsch", fs, 2400, true); }); return { ok: true, hinweis: "Film wird gesucht und startet gleich." }; }
       if (f.name === "fernsehprogramm_zeigen") { plan(function () { ACT.guide(a.was || "jetzt"); }); return { ok: true }; }
@@ -424,23 +429,23 @@
     if (n) { try { n(); } catch (e) {} } else if (cur === "ki") status("Zum Sprechen auf den Kreis tippen", "start"); }
   ACT.kiStop = beenden;
   /* ---------- KI-Hinweis oben: kleiner Schwarm mit Sprechblase ---------- */
-  var HIER = { tv: "„Mach mir einen Krimi an“", musik: "„Spiel mir Heintje“", hoeren: "„Lies mir ein Gedicht vor“", lex: "„Was ist ein Rotkehlchen?“", spiele: "„Was kann ich spielen?“" };
+  var HIER = { radio: "„Mach NDR 90,3 an“", tv: "„Mach mir einen Krimi an“", musik: "„Spiel mir Heintje“", hoeren: "„Lies mir ein Gedicht vor“", lex: "„Was ist ein Rotkehlchen?“", spiele: "„Was kann ich spielen?“" };
   var hcss = document.createElement("style");
-  hcss.textContent = ".kihier{display:flex;align-items:center;gap:6px;margin:4px 0 14px}.kihier canvas{width:100px;height:100px;flex:none;margin:-8px -4px}" +
-    ".kihier .bl{position:relative;flex:1;background:#fff;border:3px solid #4c1d95;border-radius:20px;padding:10px 14px;font-size:20px;font-weight:800;color:#2e1065;line-height:1.3;box-shadow:0 4px 0 #4c1d95}" +
-    ".kihier .bl:before{content:'';position:absolute;left:-13px;top:50%;margin-top:-9px;border:9px solid transparent;border-right:12px solid #4c1d95}" +
-    ".kihier .bl:after{content:'';position:absolute;left:-8px;top:50%;margin-top:-7px;border:7px solid transparent;border-right:9px solid #fff}.kihier .bl small{display:block;font-size:22px;color:#6d28d9;margin-top:2px}";
+  hcss.textContent = ".kihier{display:flex;align-items:center;gap:10px;margin:4px 0 16px;background:#fff;border:1.5px solid #ddd6fe;border-radius:22px;padding:6px 16px 6px 6px;box-shadow:0 2px 10px rgba(76,29,149,.10)}" +
+    ".kihier canvas{width:72px;height:72px;flex:none}.kihier .bl{flex:1;font-size:17px;font-weight:600;color:#6b6280;line-height:1.25}.kihier .bl small{display:block;font-size:22px;font-weight:800;color:#4c1d95;margin-top:2px}" +
+    ".kihier:after{content:'';flex:none;width:12px;height:12px;border-right:3px solid #7c3aed;border-top:3px solid #7c3aed;transform:rotate(45deg);margin-left:4px}" +
+    "body.retro .kihier{border:3px solid #3b2314;box-shadow:0 4px 0 #3b2314;background:#fff8e8;border-radius:18px}body.retro .kihier .bl small{font-family:Fraunces,Georgia,serif;color:#5b21b6}body.retro .kihier:after{border-color:#3b2314}";
   document.head.appendChild(hcss);
   Object.keys(HIER).forEach(function (sid) { var sc = document.getElementById(sid); if (!sc) return; var h1 = sc.querySelector("h1"); if (!h1) return;
     var d = document.createElement("div"); d.className = "kihier"; d.setAttribute("data-act", "kiHier");
-    d.innerHTML = '<canvas class="kiswarm" width="172" height="172"></canvas><div class="bl">Hier tippen und sagen:<small>' + HIER[sid] + "</small></div>";
+    d.innerHTML = '<canvas class="kiswarm" width="144" height="144"></canvas><div class="bl">Einfach fragen, zum Beispiel<small>' + HIER[sid] + "</small></div>";
     h1.parentNode.insertBefore(d, h1.nextSibling); });
   ACT.kiHier = function () { ACT.hilfe(); };
   /* ---------- Hilfe-Knopf: überall sichtbar, die KI hilft sofort ---------- */
   var hilfeVon = null;
   var ORTE = { home: "Startbildschirm", post: "Post", chat: "Unterhaltung mit der Familie", musik: "Musik", results: "Musik-Suchergebnisse", watch: "Video", tv: "Fernsehen", tvwatch: "Fernsehen läuft", tvguide: "Fernsehprogramm",
     hoeren: "Gedichte und Geschichten", gedicht: "ein Gedicht", wslist: "Gedichte-Liste", lvlist: "Hörbücher", lvplay: "Hörbuch", spiele: "Spiele", game: "ein Spiel", lex: "Lexikon", lexlist: "Lexikon-Suche", lexart: "Lexikon-Artikel",
-    anrufen: "Anrufen", advent: "Adventskalender", geld: "Konto", kbs: "Tastatur", reply: "Antwort schreiben", confirm: "Nachricht prüfen", erinn: "Erinnerungen" };
+    anrufen: "Anrufen", radio: "Radio", advent: "Adventskalender", geld: "Konto", kbs: "Tastatur", reply: "Antwort schreiben", confirm: "Nachricht prüfen", erinn: "Erinnerungen" };
   var hbc = document.createElement("style");
   hbc.textContent = "#hilfeBtn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:22;display:flex;align-items:center;gap:8px;background:#fff;color:#b2462a;border:3px solid #17201d;border-radius:99px;" +
     "box-shadow:0 5px 0 #17201d,0 8px 18px rgba(0,0,0,.25);padding:6px 18px 6px 6px;font-weight:900;font-size:24px}#hilfeBtn .rbild{width:46px;height:46px;display:block}#hilfeBtn:active{transform:translate(-50%,3px)}" +

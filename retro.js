@@ -172,6 +172,15 @@
 
 
   var RETRO = true; try { RETRO = (localStorage.getItem("design") || "retro") !== "minimal"; } catch (e) {}
+  document.body.classList.add(RETRO ? "retro" : "minimal");
+  if (!RETRO) {   // minimalistisch: ruhige, flache Zurück-Knöpfe statt dicker gelber Comic-Optik
+    var mst = document.createElement("style");
+    mst.textContent = "body.minimal .back{background:#fff;color:#17201d;border:1.5px solid #ddd8cf;box-shadow:0 2px 8px rgba(0,0,0,.08);font-weight:700}" +
+      "body.minimal .back:active{transform:translateY(1px);box-shadow:0 1px 3px rgba(0,0,0,.1)}body.minimal .back .bk{width:40px;height:40px;background:#17201d}body.minimal .back .bk svg path{stroke:#fff}" +
+      "body.minimal #fback{background:#fff;border:1.5px solid #ddd8cf;box-shadow:0 6px 18px rgba(0,0,0,.18);animation:none}body.minimal #fback .arrow path{stroke:#17201d;stroke-width:6.5}" +
+      "body.minimal #fback .ring{stroke:#1f7a3a}";
+    document.head.appendChild(mst);
+  }
   /* ---------- 70er-Look für die ganze App ---------- */
   var st = document.createElement("style");
   st.textContent = [
@@ -186,7 +195,7 @@
     "#home .ht{border:3px solid #3b2314;box-shadow:0 5px 0 #3b2314;font-family:Fraunces,Georgia,serif;font-weight:900;font-variation-settings:'SOFT' 100;text-shadow:0 2px 0 rgba(0,0,0,.25)}",
     "#home .ht .ic.rbild{width:64px;height:64px;display:block;margin:0 auto 6px;filter:drop-shadow(0 2px 0 rgba(0,0,0,.25))}#home .ht.wide .ic.rbild{margin:0}",
     "#home .ht .ic.rbild svg{width:100%;height:100%}",
-    ".c10{background:#5f7a34}.c11{background:#2f7f7a}.c8{background:#a16207}.c5{background:#b2462a}.c1{background:#9b2c22}.c2{background:#2b3a67}.c3{background:#6b3f73}.c6{background:#2f6f6a}.c7{background:#3f6b2c}.c9{background:#c0602a}",
+    ".c10{background:#5f7a34}.c11{background:#2f7f7a}.c8{background:#a16207}.c5{background:#b2462a}.c1{background:#9b2c22}.c2{background:#2b3a67}.c3{background:#6b3f73}.c6{background:#2f6f6a}.c7{background:#3f6b2c}.c9{background:#c0602a}.c12{background:#4a5a2a}",
     ".big{border:3px solid #3b2314;box-shadow:0 5px 0 #3b2314 !important;font-family:Fraunces,Georgia,serif;font-variation-settings:'SOFT' 100;font-weight:800}",
     ".big:active{transform:translateY(3px);box-shadow:0 2px 0 #3b2314 !important}",
     ".big.green{background:#5f7a34}.big.grey{background:#6b5a4a}",
@@ -231,7 +240,7 @@
     "⚓": "anchor", "📻": "radio", "📰": "news", "☀": "sun", "🏔": "mountain", "💃": "dance", "🩰": "dance", "🦢": "swan", "👼": "angel", "🎅": "gift", "🧚": "castle", "🤠": "cowboy", "🎩": "hat", "🕵": "search", "👥": "people",
     "🕯": "candle", "🔍": "search", "🎓": "cap", "🎨": "palette", "🎁": "gift", "🧩": "puzzle", "🧱": "blocks", "🔢": "grid9", "🐦": "bird", "🇬🇧": "flag", "🧮": "calc", "🃏": "cards", "🔤": "letters", "🗺": "map", "❓": "question",
     "💬": "chat", "🎲": "dice", "1⃣": "num1", "2⃣": "num2", "1": "num1", "2": "num2", "🏙": "city", "🔴": "connect", "⭕": "xo", "❌": "xo", "🔲": "slide", "🧠": "question", "🎧": "radio", "🌍": "globe", "➕": "calc" };
-  var HOME = { anrufen: "phone", melden: "bell", geld: "piggy", post: "post", musik: "musik", tv: "tv", hoeren: "book", spiele: "dice", advent: "advent", lex: "globe" };
+  var HOME = { radio: "radio", anrufen: "phone", melden: "bell", geld: "piggy", post: "post", musik: "musik", tv: "tv", hoeren: "book", spiele: "dice", advent: "advent", lex: "globe" };
   var SPIEL = { "Sudoku": "grid9", "Memory": "cards", "Vogelquiz": "bird", "Tetris": "blocks", "Englisch": "flag", "Musik-Quiz": "piano", "Sprichwörter": "chat", "Buchstabensalat": "letters", "Rechnen": "calc",
     "Schiebepuzzle": "slide", "Vier gewinnt": "connect", "Drei gewinnt": "xo", "Hauptstädte": "globe", "Kopfrechnen": "calc", "Wort raten": "question" };
   function emKey(t) { t = (t || "").replace(/[️‍]/g, "").trim(); return EM[t] || EM[t.replace(/⃣/g, "⃣")] || null; }
