@@ -175,7 +175,7 @@
   /* ---------- 70er-Look für die ganze App ---------- */
   var st = document.createElement("style");
   st.textContent = [
-    "html{background:#f6ead0}body{background:#f6ead0;background-image:radial-gradient(rgba(122,74,42,.06) 1px,transparent 1.2px);background-size:5px 5px;color:#2a1a12}",
+    "html{background:#f6ead0;background-image:radial-gradient(rgba(122,74,42,.06) 1px,transparent 1.2px);background-size:5px 5px;min-height:100%}body{background:transparent;color:#2a1a12}",
     "h1,h2,.lextitle,.gq,.gtitle,.htitle,.nowtitle,.kistat{font-family:Fraunces,Georgia,serif;font-variation-settings:'SOFT' 100,'WONK' 0;font-weight:900;letter-spacing:-.005em;color:#3b2314}",
     "h1{position:relative;padding-bottom:14px}h1::after{content:'';position:absolute;left:0;right:0;bottom:2px;height:8px;background:linear-gradient(#b2462a 0 33%,#dc6b2f 33% 66%,#e9a93b 66%);border-radius:2px}",
     "#ki h1::after,#erinn h1::after{left:20%;right:20%}",

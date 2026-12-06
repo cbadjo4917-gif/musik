@@ -10,7 +10,7 @@
   var VORSCHAU_AN = typeof VORSCHAU !== "undefined" && VORSCHAU;
 
   var ws = null, ctx = null, stream = null, src = null, proc = null, playT = 0, quellen = [], start = 0, letzteSprache = 0,
-    bereit = false, versuch = 0, endeNachAntwort = false, timer = null, ich = "", sie = "", lauf = false, nachher = null, notT = null, bleib = false, aktiv = false, verlauf = [], ichLetzt = "";
+    bereit = false, versuch = 0, endeNachAntwort = false, timer = null, ich = "", sie = "", lauf = false, nachher = null, notT = null, bleib = false, aktiv = false, verlauf = [], ichLetzt = "", sieLetzt = "";
   // App-Aktion erst ausführen, wenn die KI ausgesprochen hat (sonst redet sie über die Musik)
   function plan(fn) { endeNachAntwort = true; nachher = fn; clearTimeout(notT); notT = setTimeout(function () { if (lauf && !spieltNoch()) beenden(); }, 9000); }
 
@@ -49,7 +49,7 @@
   if (typeof GO_OK !== "undefined") GO_OK.push("erinn");
   // Kachel oben, über die ganze Breite
   var grid = home.querySelector(".hgrid"), tile = document.createElement("div");
-  tile.className = "ht wide c13"; tile.setAttribute("data-act", "go"); tile.setAttribute("data-a", "ki");
+  tile.className = "ht wide c13"; tile.setAttribute("data-act", "kiFloat");
   tile.innerHTML = '<span class="ic"><canvas class="kiswarm hell" width="150" height="150" style="width:74px;height:74px;margin:-10px 0"></canvas></span>Künstliche Intelligenz';
   grid.insertBefore(tile, grid.firstChild);
   if (typeof GO_OK !== "undefined") GO_OK.push("ki");
@@ -183,7 +183,7 @@
     { name: "musik_abspielen", description: "Spielt ein bestimmtes Lied, einen Interpreten oder eine Musikrichtung auf YouTube ab. NUR aufrufen, wenn sie selbst gesagt hat, WAS sie hören möchte. Sagt sie nur 'Musik' oder 'spiel was', erst fragen und auf ihre Antwort warten. Nie selbst etwas aussuchen.", parameters: { type: "OBJECT", properties: { suche: { type: S, description: "Suchbegriff, z. B. Interpret und Titel" } }, required: ["suche"] } },
     { name: "gedicht_oeffnen", description: "Öffnet ein Gedicht, ein Märchen oder eine Geschichte aus der freien Bibliothek (Wikisource) und liest es auf Wunsch vor.", parameters: { type: "OBJECT", properties: { titel: { type: S, description: "Titel, falls bekannt" }, autor: { type: S, description: "Dichter, falls genannt" }, vorlesen: { type: "BOOLEAN" } } } },
     { name: "lexikon_zeigen", description: "Zeigt einen Lexikon-Artikel (Wikipedia) mit Bild auf dem Bildschirm. Nur wenn sie etwas sehen oder nachlesen möchte.", parameters: { type: "OBJECT", properties: { begriff: { type: S } }, required: ["begriff"] } },
-    { name: "nachricht_vorbereiten", description: "Bereitet eine Nachricht an ein Familienmitglied vor. Sie wird NICHT sofort gesendet: Auf dem Bildschirm erscheint sie zum Prüfen, sie tippt selbst auf Senden.", parameters: { type: "OBJECT", properties: { person: { type: S, description: "Name aus der Familienliste" }, text: { type: S, description: "Nachricht in ihren Worten, kurz" } }, required: ["person", "text"] } },
+    { name: "nachricht_senden", description: "Schickt eine Nachricht an ein Familienmitglied. Vorher die Nachricht kurz vorlesen und fragen 'Soll ich das so an … schicken?'. Erst nach ihrem Ja aufrufen, dann wird sofort gesendet.", parameters: { type: "OBJECT", properties: { person: { type: S, description: "Name aus der Familienliste" }, text: { type: S, description: "Nachricht in ihren Worten, kurz, so wie vorgelesen" } }, required: ["person", "text"] } },
     { name: "anrufen", description: "Startet einen Anruf bei einem Familienmitglied. Das Gerät fragt danach noch einmal nach.", parameters: { type: "OBJECT", properties: { person: { type: S } }, required: ["person"] } },
     { name: "bitte_melden", description: "Schickt der Familie die Bitte, sich zu melden. Nutzen, wenn sie sagt, dass es ihr nicht gut geht, sie gestürzt ist, Hilfe braucht oder jemanden sprechen möchte.", parameters: { type: "OBJECT", properties: { grund: { type: S } } } },
     { name: "merken", description: "Merkt sich dauerhaft etwas Persönliches über sie, z. B. Lieblingslied, Herkunft, Namen von Freundinnen, Vorlieben. Nur aufrufen, wenn sie es möchte oder auf deine Frage 'Darf ich mir das merken?' ja gesagt hat.", parameters: { type: "OBJECT", properties: { fakt: { type: S, description: "kurzer Satz, z. B. 'Ist in Altona aufgewachsen'" } }, required: ["fakt"] } },
@@ -229,10 +229,15 @@
           var l = d.query && d.query.search; if (!l || !l.length) return { ok: false, fehler: "Nichts gefunden." };
           plan(function () { lexFrom = "lex"; lexOpen(l[0].title, false); }); return { ok: true, artikel: l[0].title }; });
       }
-      if (f.name === "nachricht_vorbereiten") {
+      if (f.name === "nachricht_senden") {
         var id = finde(a.person); if (!id) return { ok: false, fehler: "Diese Person ist nicht in der Familienliste. Familie: " + familieText() };
-        plan(function () { out.to = id; out.re = ""; out.type = "text"; askSend(a.text); });
-        return { ok: true, an: cname(id), hinweis: "Die Nachricht steht jetzt auf dem Bildschirm. Sie muss selbst auf Senden tippen." };
+        if (!(a.text || "").trim()) return { ok: false, fehler: "Kein Text." };
+        var gefragt = /\?/.test(sieLetzt) && /schick|send|abschick|so an/i.test(sieLetzt), jaa = /\b(ja|jawohl|genau|gerne?|ok|okay|richtig|passt|mach das|schick)/i.test(ich || "");
+        if (!(gefragt && jaa))
+          return { ok: false, fehler: "Noch nicht bestätigt. Lies ihr die Nachricht vor und frag, ob du sie so an " + cname(id) + " schicken sollst. Bei Ja erneut aufrufen." };
+        return fetch(SUPA_URL + "/rest/v1/antworten", { method: "POST", headers: { apikey: SUPA_KEY, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify({ an: id, text: a.text.trim() }) })
+          .then(function (r) { if (!r.ok) throw 0; try { postCache = null; } catch (e) {} zeig("kiSie", "✓ Nachricht an " + cname(id) + " gesendet: „" + a.text.trim() + "“"); return { ok: true, gesendet_an: cname(id) }; })
+          .catch(function () { return { ok: false, fehler: "Senden ging gerade nicht. Sag ihr, sie soll es später noch einmal versuchen." }; });
       }
       if (f.name === "anrufen") {
         var id2 = finde(a.person); if (!id2) return { ok: false, fehler: "Diese Person ist nicht in der Familienliste. Familie: " + familieText() };
@@ -284,7 +289,7 @@
       "Du kannst Dinge in der App tun (Musik, Gedichte, Lexikon, Nachricht vorbereiten, Anrufen, Bereiche öffnen). Wenn sie so etwas möchte, rufe die passende Funktion auf und sage in einem kurzen Satz, was jetzt passiert. " +
       "Regeln: Gib dich nie als Mensch aus; wenn sie fragt, sag ehrlich, dass du ein Computerprogramm bist. Keine medizinischen Ratschläge: bei Schmerzen, Sturz, Atemnot oder wenn es ihr schlecht geht, rufe bitte_melden auf und rate bei Gefahr, 112 anzurufen. " +
       "Keine Geldgeschäfte. Wenn jemand am Telefon oder an der Tür Geld oder Daten will (Enkeltrick, falsche Polizei), warne sie deutlich und rate, die Familie zu fragen. " +
-      "Nachrichten nie ohne ihren Wunsch vorbereiten. Keine Politik-Meinungen. " +
+      "Nachrichten nur auf ihren Wunsch: erst vorlesen und fragen, ob du sie abschicken sollst, nach ihrem Ja sofort mit nachricht_senden abschicken und kurz bestätigen.  Keine Politik-Meinungen. " +
       "Interessiere dich behutsam für ihr Leben: frag ab und zu nach Kindheit, Hamburg früher, Beruf, Familie, Festen, Lieblingsdingen, aber nicht in jedem Satz und nie bohrend. " +
       "Wenn sie etwas Persönliches erzählt, frag: 'Darf ich mir das merken?' und rufe merken nur nach ihrem Ja auf. " +
       "Erzählt sie eine schöne Geschichte von früher, frag, ob ihr sie als Erinnerung festhalten wollt und ob du dabei ihre Stimme aufnehmen darfst. Bei Ja: aufnahme_starten, sie erzählen lassen, nur kurz ermutigen, danach erinnerung_festhalten mit der Geschichte in ihren Worten. " +
@@ -346,7 +351,7 @@
   function nachricht(m) {
     if (m.setupComplete) { bereit = true; status("Ich höre zu …", "hoert");
       var hv = hilfeVon; hilfeVon = null;
-      ws.send(JSON.stringify({ realtimeInput: { text: hv ? "(Sie hat auf den Knopf HILFE getippt. Vorher war sie im Bereich „" + (ORTE[hv] || hv) + "“. Frag kurz und freundlich, wobei du helfen kannst. Wenn sie sagt, was sie möchte, erledige es sofort mit deinen Funktionen, ohne weitere Rückfragen; nur Nachrichten und Anrufe bestätigt sie selbst. Erkläre in einfachen Worten, falls sie etwas nicht versteht.)" : verlauf.length ? "(Sie ist zurück im KI-Fenster. Sag kurz etwas Passendes, ohne neue Begrüßung, und frag, ob du noch etwas tun kannst.)" : "(Sie hat gerade auf Künstliche Intelligenz getippt. Begrüße sie kurz und frag, was sie möchte.)" } })); return; }
+      ws.send(JSON.stringify({ realtimeInput: { text: hv ? "(Sie hat auf den Knopf HILFE getippt. Vorher war sie im Bereich „" + (ORTE[hv] || hv) + "“. Frag kurz und freundlich, wobei du helfen kannst. Wenn sie sagt, was sie möchte, erledige es sofort mit deinen Funktionen, ohne weitere Rückfragen; nur Nachrichten und Anrufe bestätigt sie selbst. Erkläre in einfachen Worten, falls sie etwas nicht versteht.)" : verlauf.length ? "(Sie ist zurück im KI-Fenster. Sag kurz etwas Passendes, ohne neue Begrüßung, und frag, ob du noch etwas tun kannst.)" : "(Sie hat gerade auf Künstliche Intelligenz getippt. Sag genau: „Hallo, ich bin da. Was kann ich für " + (ls("kiAnrede", "") ? "dich" : "Sie") + " tun?“ und dann nichts weiter.)" } })); return; }
     if (m.toolCall) {
       status("Einen Moment …", "denkt");
       Promise.all((m.toolCall.functionCalls || []).map(function (f) { return Promise.resolve(ausfuehren(f)).then(function (r) { return { id: f.id, name: f.name, response: { result: r } }; }); }))
@@ -355,7 +360,7 @@
     }
     var sc = m.serverContent; if (!sc) { if (m.goAway) beenden(); return; }
     if (sc.interrupted) stumm();
-    if (sc.inputTranscription && sc.inputTranscription.text) { if (sie) { ich = ""; sie = ""; zeig("kiSie", ""); } ich += sc.inputTranscription.text; zeig("kiDu", ich); letzteSprache = Date.now(); }
+    if (sc.inputTranscription && sc.inputTranscription.text) { if (sie) { sieLetzt = sie; ich = ""; sie = ""; zeig("kiSie", ""); } ich += sc.inputTranscription.text; zeig("kiDu", ich); letzteSprache = Date.now(); }
     if (sc.outputTranscription && sc.outputTranscription.text) { sie += sc.outputTranscription.text; zeig("kiSie", sie); }
     if (sc.modelTurn && sc.modelTurn.parts) sc.modelTurn.parts.forEach(function (p) {
       if (p.inlineData && p.inlineData.data && /audio/.test(p.inlineData.mimeType || "audio")) { var r = /rate=(\d+)/.exec(p.inlineData.mimeType || ""); status("Ich spreche …", "spricht"); abspielen(p.inlineData.data, r ? +r[1] : 24000); }
