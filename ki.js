@@ -1,4 +1,4 @@
-/* ---------- Unterhalten: Sprach-KI (Gemini Live) ----------
+/* ---------- Künstliche Intelligenz: Sprach-KI (Gemini Live) ----------
    Der Schlüssel steht nur auf Muttis Gerät (Einrichtung: 5x auf "Version" tippen), nie im Code.
    Ablauf: Mikrofon -> 16 kHz PCM -> WebSocket -> Gemini antwortet mit Stimme (24 kHz PCM)
    und ruft bei Bedarf Funktionen der App auf (Musik, Gedicht, Lexikon, Nachricht, Anrufen). */
@@ -10,36 +10,40 @@
   var VORSCHAU_AN = typeof VORSCHAU !== "undefined" && VORSCHAU;
 
   var ws = null, ctx = null, stream = null, src = null, proc = null, playT = 0, quellen = [], start = 0, letzteSprache = 0,
-    bereit = false, versuch = 0, endeNachAntwort = false, timer = null, ich = "", sie = "", lauf = false, nachher = null, notT = null, bleib = false;
+    bereit = false, versuch = 0, endeNachAntwort = false, timer = null, ich = "", sie = "", lauf = false, nachher = null, notT = null, bleib = false, aktiv = false, verlauf = [], ichLetzt = "";
   // App-Aktion erst ausführen, wenn die KI ausgesprochen hat (sonst redet sie über die Musik)
   function plan(fn) { endeNachAntwort = true; nachher = fn; clearTimeout(notT); notT = setTimeout(function () { if (lauf && !spieltNoch()) beenden(); }, 9000); }
 
   /* ---------- Oberfläche ---------- */
   var css = document.createElement("style");
-  css.textContent = ".kiorb{width:220px;height:220px;border-radius:50%;margin:18px auto;display:flex;align-items:center;justify-content:center;background:#7c3aed;border:6px solid #17201d;box-shadow:0 10px 30px rgba(124,58,237,.35);transition:transform .2s}" +
-    ".kiorb svg{width:96px;height:96px}.kiorb.hoert{animation:kih 1.6s ease-in-out infinite}.kiorb.spricht{background:#16a34a;animation:kis .5s ease-in-out infinite alternate}.kiorb.denkt{background:#a16207}.kiorb.aus{background:#9aa5a0;animation:none}.kiorb.start{animation:kih 2.4s ease-in-out infinite}" +
-    "@keyframes kih{0%,100%{box-shadow:0 0 0 0 rgba(124,58,237,.55)}50%{box-shadow:0 0 0 26px rgba(124,58,237,0)}}@keyframes kis{to{transform:scale(1.06)}}" +
+  css.textContent = ".kiorb{width:240px;height:240px;border-radius:50%;margin:12px auto;position:relative;background:radial-gradient(circle at 50% 45%,#2e1065 0%,#1e1b4b 60%,#0b0a1f 100%);box-shadow:0 12px 40px rgba(124,58,237,.45)}" +
+    ".kiorb canvas{position:absolute;left:0;top:0;width:100%;height:100%;border-radius:50%}.kiorb.aus{filter:grayscale(1);opacity:.6}" +
+    "#home .ht.c13{background:linear-gradient(135deg,#2e1065,#5b21b6 55%,#7c3aed)}" +
+    "#kiFloat{position:fixed;right:calc(env(safe-area-inset-right) + 14px);bottom:calc(env(safe-area-inset-bottom) + 14px);width:96px;height:96px;border-radius:50%;z-index:21;display:none;" +
+    "background:radial-gradient(circle at 50% 45%,#2e1065 0%,#1e1b4b 65%,#0b0a1f 100%);box-shadow:0 8px 24px rgba(91,33,182,.55);transition:opacity .6s}" +
+    "#kiFloat canvas{position:absolute;left:0;top:0;width:100%;height:100%;border-radius:50%}#kiFloat b{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;color:#fff;font-size:24px;font-weight:900;letter-spacing:.04em;text-shadow:0 1px 6px #000}" +
+    "#kiFloat.ruht{opacity:.55}#kiFloat.on{display:block}" +
     ".kistat{text-align:center;font-size:30px;font-weight:900;margin:4px 0 12px}.kitxt{background:#fff;border:3px solid #d9c9a8;border-radius:18px;padding:14px 16px;font-size:24px;line-height:1.45;margin-bottom:12px;min-height:60px}" +
     ".kitxt b{display:block;font-size:17px;color:#7c3aed;margin-bottom:2px}.kitxt.du b{color:#555}.c13{background:#7c3aed}";
   document.head.appendChild(css);
   var MIC = '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="17" y="6" width="14" height="24" rx="7" fill="#fff" fill-opacity=".25" stroke="#fff" stroke-width="3"/><path d="M11 23a13 13 0 0 0 26 0M24 36v6M17 42h14" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>';
   var sec = document.createElement("section"); sec.id = "ki"; sec.className = "screen";
-  sec.innerHTML = '<div class="big back" data-act="kiZurueck">← Zurück zum Start</div><h1 style="text-align:center">Unterhalten</h1>' +
-    '<div id="kiOrb" data-act="kiStart" class="kiorb start">' + MIC + '</div><div class="kistat" id="kiStat">Zum Sprechen auf den Kreis tippen</div>' +
+  sec.innerHTML = '<div class="big back" data-act="kiZurueck">← Zurück zum Start</div><h1 style="text-align:center">Künstliche Intelligenz</h1>' +
+    '<div id="kiOrb" data-act="kiStart" class="kiorb start"><canvas class="kiswarm" width="440" height="440"></canvas></div><div class="kistat" id="kiStat">Zum Sprechen auf den Kreis tippen</div>' +
     '<div class="kitxt du" id="kiDu" style="display:none"><b>Sie</b><span></span></div><div class="kitxt" id="kiSie" style="display:none"><b>Antwort</b><span></span></div>' +
-    '<div class="big" data-act="kiStop" id="kiStopBtn" style="background:#b22222;display:none">Gespräch beenden</div>' +
+    '<div class="big" data-act="kiAus" id="kiStopBtn" style="background:#b22222;display:none">Künstliche Intelligenz ausschalten</div>' +
     '<div class="hint" style="font-size:19px">Sie können einfach fragen, zum Beispiel:<br>„Spiel mir Heintje.“ · „Lies mir ein Gedicht von Rilke vor.“ · „Schreib Jo, dass ich mich gefreut habe.“ · „Ruf Jo an.“</div>';
   var home = document.getElementById("home"); home.parentNode.insertBefore(sec, home.nextSibling);
   // Kachel oben, über die ganze Breite
   var grid = home.querySelector(".hgrid"), tile = document.createElement("div");
   tile.className = "ht wide c13"; tile.setAttribute("data-act", "go"); tile.setAttribute("data-a", "ki");
-  tile.innerHTML = '<span class="ic">' + MIC + "</span>Unterhalten";
+  tile.innerHTML = '<span class="ic"><canvas class="kiswarm" width="128" height="128" style="width:58px;height:58px;border-radius:50%;background:radial-gradient(circle,#2e1065,#0b0a1f);box-shadow:0 0 0 2px rgba(255,255,255,.35)"></canvas></span>Künstliche Intelligenz';
   grid.insertBefore(tile, grid.firstChild);
   if (typeof GO_OK !== "undefined") GO_OK.push("ki");
 
   // Einrichtung: Schlüssel und Stimme, nur auf diesem Gerät
   var setup = document.getElementById("setup"), back = setup.querySelector(".back"), box = document.createElement("div");
-  box.innerHTML = '<h2 style="margin-top:26px">Unterhalten (Gemini)</h2><div class="hint">Gemini-API-Schlüssel aus Google AI Studio. Bleibt nur auf diesem Gerät.</div>' +
+  box.innerHTML = '<h2 style="margin-top:26px">Künstliche Intelligenz (Gemini)</h2><div class="hint">Gemini-API-Schlüssel aus Google AI Studio. Bleibt nur auf diesem Gerät.</div>' +
     '<input id="kiKey" type="text" placeholder="AIza… hier einfügen" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="width:100%;font-size:18px;padding:14px;border:3px solid #999;border-radius:12px">' +
     '<div class="hint" style="margin-top:10px">Stimme</div><select id="kiVoice" style="width:100%;font-size:20px;padding:12px;border:3px solid #999;border-radius:12px">' +
     ["Aoede", "Kore", "Leda", "Zephyr", "Charon", "Orus", "Puck", "Fenrir"].map(function (v) { return "<option>" + v + "</option>"; }).join("") + "</select>" +
@@ -70,7 +74,7 @@
           live.sort(function (a, b) { var s = function (n) { return (/preview|exp/i.test(n) ? 10 : 0) + (/native-audio|live/i.test(n) ? 0 : 5) + (/translate/i.test(n) ? 50 : 0); }; return s(a) - s(b); });
           jetzt = live[0]; lsSet("kiModel", jetzt); $("kiModel").value = jetzt;
         }
-        $("kiMsg").textContent = "✓ Schlüssel funktioniert. Sprachmodell: " + jetzt + ". Jetzt auf dem Startbildschirm „Unterhalten“ ausprobieren.";
+        $("kiMsg").textContent = "✓ Schlüssel funktioniert. Sprachmodell: " + jetzt + ". Jetzt auf dem Startbildschirm „Künstliche Intelligenz“ ausprobieren.";
         return true;
       }).catch(function (e) { $("kiMsg").textContent = "✗ " + (e && e.message || "Keine Verbindung zu Google."); return false; });
   }
@@ -82,17 +86,38 @@
     kiPruefen(k).then(function (ok) { if (ok) { lsSet("kiKey", k); $("kiKey").value = ""; } });
   };
 
-  var pill = document.createElement("div"); pill.id = "kiPill"; pill.setAttribute("data-act", "kiStop");
-  pill.style.cssText = "position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:10px;z-index:30;background:#7c3aed;color:#fff;font-size:20px;font-weight:900;border-radius:99px;padding:10px 16px;box-shadow:0 6px 16px rgba(0,0,0,.3);display:none";
-  pill.textContent = "● Gespräch beenden"; document.body.appendChild(pill);
-  setInterval(function () { pill.style.display = lauf && cur !== "ki" ? "" : "none"; }, 500);
-  function status(t, art) { $("kiStat").textContent = t; $("kiOrb").className = "kiorb " + (art || ""); $("kiStopBtn").style.display = lauf ? "" : "none"; }
+  var flo = document.createElement("div"); flo.id = "kiFloat"; flo.setAttribute("data-act", "kiFloat"); flo.setAttribute("aria-label", "Künstliche Intelligenz");
+  flo.innerHTML = '<canvas class="kiswarm" width="192" height="192"></canvas><b>KI</b>'; document.body.appendChild(flo);
+  var zustand = "start";   // start | hoert | spricht | denkt | aus
+  function floAktual() { var zeigen = aktiv && cur !== "ki" && cur !== "setup"; flo.className = zeigen ? "on" + (lauf ? "" : " ruht") : ""; }
+  setInterval(floAktual, 400);
+  /* Schwarm: viele leuchtende Punkte, die um die Mitte kreisen und je nach Zustand ruhig oder lebhaft pulsieren */
+  var TEILE = []; for (var ti = 0; ti < 110; ti++) TEILE.push({ a: Math.random() * 6.283, r: .25 + Math.random() * .55, v: (.15 + Math.random() * .5) * (Math.random() < .5 ? -1 : 1), p: Math.random() * 6.283, f: .6 + Math.random() * 1.6, s: .8 + Math.random() * 1.8, h: [265, 285, 300, 220, 190][ti % 5] });
+  var pegel = .3;
+  function schwarm(t) {
+    var ziel = zustand === "spricht" ? 1 : zustand === "hoert" ? .55 : zustand === "denkt" ? .75 : zustand === "aus" ? .12 : .35;
+    if (!lauf && aktiv && cur !== "ki") ziel = .25;
+    pegel += (ziel - pegel) * .06;
+    var cs = document.querySelectorAll("canvas.kiswarm");
+    for (var c = 0; c < cs.length; c++) { var cv = cs[c]; if (!cv.offsetParent && cv.parentNode !== flo) continue; if (cv.parentNode === flo && !/on/.test(flo.className)) continue;
+      var g = cv.getContext("2d"), W = cv.width, R = W / 2; g.clearRect(0, 0, W, W); g.globalCompositeOperation = "lighter";
+      var kern = g.createRadialGradient(R, R, 0, R, R, R * (.35 + .25 * pegel + .05 * Math.sin(t / 300)));
+      kern.addColorStop(0, "rgba(196,181,253," + (.35 + .4 * pegel) + ")"); kern.addColorStop(1, "rgba(124,58,237,0)"); g.fillStyle = kern; g.beginPath(); g.arc(R, R, R, 0, 6.283); g.fill();
+      for (var i = 0; i < TEILE.length; i++) { var q = TEILE[i], ang = q.a + t / 1000 * q.v * (1 + 2 * pegel), rr = R * (q.r + .12 * pegel * Math.sin(t / 1000 * q.f * (1 + pegel) + q.p));
+        var x = R + Math.cos(ang) * rr, y = R + Math.sin(ang * (1 + .08 * Math.sin(q.p))) * rr, sz = q.s * (W / 300) * (1 + .6 * pegel);
+        var gl = g.createRadialGradient(x, y, 0, x, y, sz * 3); gl.addColorStop(0, "hsla(" + q.h + ",95%,78%," + (.55 + .4 * pegel) + ")"); gl.addColorStop(1, "hsla(" + q.h + ",95%,60%,0)");
+        g.fillStyle = gl; g.beginPath(); g.arc(x, y, sz * 3, 0, 6.283); g.fill(); }
+      g.globalCompositeOperation = "source-over"; }
+    requestAnimationFrame(schwarm);
+  }
+  requestAnimationFrame(schwarm);
+  function status(t, art) { zustand = art || "start"; $("kiStat").textContent = t; $("kiOrb").className = "kiorb " + zustand; $("kiStopBtn").style.display = aktiv ? "" : "none"; floAktual(); }
   function zeig(id, t) { var el = $(id); if (!t) { el.style.display = "none"; return; } el.style.display = ""; el.querySelector("span").textContent = t; }
 
   /* ---------- Was die KI in der App tun darf ---------- */
   var S = "STRING";
   var FUNKTIONEN = [
-    { name: "musik_abspielen", description: "Spielt Musik oder ein Lied auf YouTube ab. Für Wünsche wie 'Spiel mir ...'.", parameters: { type: "OBJECT", properties: { suche: { type: S, description: "Suchbegriff, z. B. Interpret und Titel" } }, required: ["suche"] } },
+    { name: "musik_abspielen", description: "Spielt ein bestimmtes Lied, einen Interpreten oder eine Musikrichtung auf YouTube ab. NUR aufrufen, wenn sie selbst gesagt hat, WAS sie hören möchte. Sagt sie nur 'Musik' oder 'spiel was', erst fragen und auf ihre Antwort warten. Nie selbst etwas aussuchen.", parameters: { type: "OBJECT", properties: { suche: { type: S, description: "Suchbegriff, z. B. Interpret und Titel" } }, required: ["suche"] } },
     { name: "gedicht_oeffnen", description: "Öffnet ein Gedicht, ein Märchen oder eine Geschichte aus der freien Bibliothek (Wikisource) und liest es auf Wunsch vor.", parameters: { type: "OBJECT", properties: { titel: { type: S, description: "Titel, falls bekannt" }, autor: { type: S, description: "Dichter, falls genannt" }, vorlesen: { type: "BOOLEAN" } } } },
     { name: "lexikon_zeigen", description: "Zeigt einen Lexikon-Artikel (Wikipedia) mit Bild auf dem Bildschirm. Nur wenn sie etwas sehen oder nachlesen möchte.", parameters: { type: "OBJECT", properties: { begriff: { type: S } }, required: ["begriff"] } },
     { name: "nachricht_vorbereiten", description: "Bereitet eine Nachricht an ein Familienmitglied vor. Sie wird NICHT sofort gesendet: Auf dem Bildschirm erscheint sie zum Prüfen, sie tippt selbst auf Senden.", parameters: { type: "OBJECT", properties: { person: { type: S, description: "Name aus der Familienliste" }, text: { type: S, description: "Nachricht in ihren Worten, kurz" } }, required: ["person", "text"] } },
@@ -105,12 +130,19 @@
     ids.forEach(function (id) { var c = cname(id).toLowerCase(); if (!best && (c === n || id === n || c.split(" ")[0] === n.split(" ")[0] || c.indexOf(n) > -1 || n.indexOf(c) > -1)) best = id; });
     return best;
   }
+  // hat sie etwas Bestimmtes genannt? (nicht nur "spiel mal Musik")
+  var FUELL = /\b(bitte|musik|spiel|spiele|spielen|abspielen|mal|mir|mich|uns|was|etwas|irgendwas|ich|möchte|möchten|will|würde|gern|gerne|hören|anhören|kannst|könntest|du|sie|mach|mache|an|eine|einen|ein|schöne|schönes|lied|lieder|songs?|jetzt|doch|noch|und|oder|vielleicht|so|na|ja|oh|hallo|danke)\b/g;
+  function wunschDa(t) { return /[a-zäöüß]{3,}/.test((t || "").toLowerCase().replace(FUELL, " ")); }
   function familieText() { return family().map(function (id) { return cname(id); }).join(", ") || "(noch niemand eingetragen)"; }
   var BEREICH = { start: "home", post: "post", musik: "musik", fernsehen: "tv", gedichte: "hoeren", spiele: "spiele", lexikon: "lex", anrufen: "anrufen", adventskalender: "advent" };
   function ausfuehren(f) {
     var a = f.args || {};
     try {
-      if (f.name === "musik_abspielen") { plan(function () { search(a.suche, a.suche, 90, true); }); return { ok: true, hinweis: "Musik wird gesucht und startet gleich." }; }
+      if (f.name === "musik_abspielen") {
+        var w = (a.suche || "").toLowerCase().trim();
+        if (w.length < 3 || /^(musik|lieder?|songs?|hits|irgendwas|etwas|was|schöne musik)$/.test(w) || !wunschDa(ich || ichLetzt))
+          return { ok: false, fehler: "Sie hat noch nicht gesagt, was sie hören möchte. Frag sie danach und warte auf ihre Antwort. Nichts selbst aussuchen." };
+ plan(function () { search(a.suche, a.suche, 90, true); }); return { ok: true, hinweis: "Musik wird gesucht und startet gleich." }; }
       if (f.name === "gedicht_oeffnen") {
         var q = 'incategory:"Gedicht" ' + [a.titel, a.autor].filter(Boolean).join(" ");
         if (!a.titel && !a.autor) q = 'incategory:"Gedicht"';
@@ -160,7 +192,9 @@
       "Du kannst Dinge in der App tun (Musik, Gedichte, Lexikon, Nachricht vorbereiten, Anrufen, Bereiche öffnen). Wenn sie so etwas möchte, rufe die passende Funktion auf und sage in einem kurzen Satz, was jetzt passiert. " +
       "Regeln: Gib dich nie als Mensch aus; wenn sie fragt, sag ehrlich, dass du ein Computerprogramm bist. Keine medizinischen Ratschläge: bei Schmerzen, Sturz, Atemnot oder wenn es ihr schlecht geht, rufe bitte_melden auf und rate bei Gefahr, 112 anzurufen. " +
       "Keine Geldgeschäfte. Wenn jemand am Telefon oder an der Tür Geld oder Daten will (Enkeltrick, falsche Polizei), warne sie deutlich und rate, die Familie zu fragen. " +
-      "Nachrichten nie ohne ihren Wunsch vorbereiten. Keine Politik-Meinungen.";
+      "Nachrichten nie ohne ihren Wunsch vorbereiten. Keine Politik-Meinungen. " +
+      "Funktionen nur aufrufen, wenn sie es selbst gewünscht hat. Wenn du eine Rückfrage stellst, warte auf ihre Antwort, bevor du etwas tust. " +
+      (verlauf.length ? "Ihr habt eben schon gesprochen, danach war etwas anderes in der App offen. Bisher: " + verlauf.join(" | ") + " . Mach dort weiter, ohne neue Begrüßung." : "");
   }
 
   /* ---------- Audio ---------- */
@@ -191,6 +225,7 @@
   }
 
   /* ---------- Gespräch ---------- */
+  var zuletztAktiv = 0; setInterval(function () { if (lauf) zuletztAktiv = Date.now(); else if (verlauf.length && Date.now() - zuletztAktiv > 20 * 60000) verlauf = []; }, 5000);
   function heuteMin() { var d = new Date().toDateString(); if (ls("kiTag", "") !== d) { lsSet("kiTag", d); lsSet("kiMin", "0"); } return +ls("kiMin", "0") || 0; }
   function verbinden(einfach) {
     var key = ls("kiKey", ""), setup = { model: "models/" + ls("kiModel", "gemini-3.8-live"), generationConfig: { responseModalities: ["AUDIO"] },
@@ -212,7 +247,7 @@
   }
   function nachricht(m) {
     if (m.setupComplete) { bereit = true; status("Ich höre zu …", "hoert");
-      ws.send(JSON.stringify({ realtimeInput: { text: "(Sie hat gerade auf Unterhalten getippt. Begrüße sie kurz und frag, was sie möchte.)" } })); return; }
+      ws.send(JSON.stringify({ realtimeInput: { text: verlauf.length ? "(Sie ist zurück im KI-Fenster. Sag kurz etwas Passendes, ohne neue Begrüßung, und frag, ob du noch etwas tun kannst.)" : "(Sie hat gerade auf Künstliche Intelligenz getippt. Begrüße sie kurz und frag, was sie möchte.)" } })); return; }
     if (m.toolCall) {
       status("Einen Moment …", "denkt");
       Promise.all((m.toolCall.functionCalls || []).map(function (f) { return Promise.resolve(ausfuehren(f)).then(function (r) { return { id: f.id, name: f.name, response: { result: r } }; }); }))
@@ -226,15 +261,16 @@
     if (sc.modelTurn && sc.modelTurn.parts) sc.modelTurn.parts.forEach(function (p) {
       if (p.inlineData && p.inlineData.data && /audio/.test(p.inlineData.mimeType || "audio")) { var r = /rate=(\d+)/.exec(p.inlineData.mimeType || ""); status("Ich spreche …", "spricht"); abspielen(p.inlineData.data, r ? +r[1] : 24000); }
     });
-    if (sc.turnComplete) { ich = ""; if (endeNachAntwort && !spieltNoch()) setTimeout(beenden, 600); }
+    if (sc.turnComplete) { if (ich || sie) { verlauf.push((ich ? "Sie: " + ich.trim() + " " : "") + (sie ? "Du: " + sie.trim() : "")); if (verlauf.length > 8) verlauf.shift(); }
+      ichLetzt = ich || ichLetzt; ich = ""; if (endeNachAntwort && !spieltNoch()) setTimeout(beenden, 600); }
   }
   ACT.kiStart = function () {
     if (VORSCHAU_AN) { status("In der Vorschau aus. Nur auf Muttis Gerät.", "aus"); return; }
     if (lauf) return;
-    if (!ls("kiKey", "")) { status("Noch nicht eingerichtet.", "aus"); zeig("kiSie", "Jo muss das Unterhalten erst einrichten."); return; }
+    if (!ls("kiKey", "")) { status("Noch nicht eingerichtet.", "aus"); zeig("kiSie", "Jo muss die Künstliche Intelligenz erst einrichten."); return; }
     if (heuteMin() >= MAX_MIN_TAG) { status("Für heute genug geplaudert.", "aus"); zeig("kiSie", "Morgen geht es wieder. Bei Fragen gern die Familie anrufen."); return; }
     if (!window.WebSocket || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { status("Geht auf diesem Gerät leider nicht.", "aus"); return; }
-    lauf = true; versuch = 0; endeNachAntwort = false; nachher = null; bleib = false; ich = ""; sie = ""; zeig("kiDu", ""); zeig("kiSie", "");
+    lauf = true; aktiv = true; versuch = 0; endeNachAntwort = false; nachher = null; bleib = false; ich = ""; sie = ""; zeig("kiDu", ""); zeig("kiSie", "");
     try { speechSynthesis.cancel(); } catch (e) {}
     status("Einen Moment …", "denkt");
     try { ctx = new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); } catch (e) {}
@@ -259,10 +295,15 @@
     var n = nachher; nachher = null; endeNachAntwort = false;
     if (n) { try { n(); } catch (e) {} } else if (cur === "ki") status("Zum Sprechen auf den Kreis tippen", "start"); }
   ACT.kiStop = beenden;
-  ACT.kiZurueck = function () { beenden(); show("home"); };
+  // ganz ausschalten: dann verschwindet auch die schwebende KI
+  ACT.kiAus = function () { aktiv = false; verlauf = []; beenden(); status("Ausgeschaltet. Zum Einschalten auf den Kreis tippen.", "start"); zeig("kiDu", ""); zeig("kiSie", ""); };
+  ACT.kiZurueck = function () { show("home"); };
+  // schwebende KI antippen: zurück ins KI-Fenster und gleich weiterhören
+  ACT.kiFloat = function () { show("ki"); if (!lauf) ACT.kiStart(); };
   // Gespräch endet, sobald ein anderer Bildschirm kommt (z. B. Musik startet) oder die App in den Hintergrund geht
   var _show = show; show = function (id) { vorleseStop(); if (id !== "ki" && lauf && !(bleib && (id === "gedicht" || id === "lexart"))) { nachher = null; beenden(); } if (id === "setup") setupFuellen(); _show(id); if (id === "ki" && !lauf) status("Zum Sprechen auf den Kreis tippen", "start"); };
   document.addEventListener("visibilitychange", function () { if (document.hidden) beenden(); });
+  setTimeout(function () { verlauf = []; }, 0);
   /* ---------- Vorlesen mit Gemini-Stimme (statt Computerstimme), wenn ein Schlüssel da ist ---------- */
   var vCtx = null, vQ = [], vAn = false, vToken = 0;
   function ttsModell(k) {
@@ -312,5 +353,5 @@
     if (kiVorlesen($("lexTitle").textContent + "\n\n" + $("lexText").textContent.slice(0, 3000))) return;
     _lex();
   };
-  if (typeof FERN_NO !== "undefined") { FERN_NO.kiStart = 1; FERN_NO.kiSave = 1; }
+  if (typeof FERN_NO !== "undefined") { FERN_NO.kiStart = 1; FERN_NO.kiSave = 1; FERN_NO.kiFloat = 1; FERN_NO.kiAus = 1; }
 })();
