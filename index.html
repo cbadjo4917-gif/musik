@@ -595,7 +595,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "49";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "50";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -2017,7 +2017,7 @@ var GO_OK = ["home", "wslist", "lvlist", "post", "musik", "tv", "hoeren", "spiel
 function tileEl(k) { return document.querySelector('#home .ht[data-a="' + k + '"]') || (k === "melden" ? document.querySelector('#home .ht[data-act="melden"]') : null); }
 function applyAnsicht(a) {
   a = a || {}; var aus = a.aus || [];
-  ["anrufen", "melden", "geld", "post", "musik", "tv", "hoeren", "spiele", "advent", "lex"].forEach(function (k) { var el = tileEl(k); if (el) el.style.display = aus.indexOf(k) > -1 ? "none" : ""; });
+  ["ki", "anrufen", "melden", "geld", "post", "musik", "tv", "hoeren", "spiele", "advent", "lex"].forEach(function (k) { var el = tileEl(k); if (el) el.style.display = aus.indexOf(k) > -1 ? "none" : ""; });
   document.documentElement.style.fontSize = a.gross ? "112%" : "";
   var h = $("hinweis"); if (h) { h.textContent = a.hinweis || ""; h.style.display = a.hinweis ? "" : "none"; }
 }
@@ -2106,5 +2106,6 @@ document.addEventListener("visibilitychange", function () { if (!document.hidden
 setInterval(checkUpdate, 30 * 60000);
 </script>
 <script src="spiele.js?v=46"></script>
+<script src="ki.js?v=50"></script>
 </body>
 </html>
