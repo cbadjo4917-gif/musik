@@ -1,0 +1,378 @@
+/* Spiele für Muttis App – große Felder, einfache Regeln, unbegrenzt neue Runden */
+(function () {
+  var css = document.createElement("style");
+  css.textContent = [
+    ".gmsg{font-size:24px;font-weight:800;text-align:center;margin:10px 0;min-height:32px}",
+    ".gwin{background:#fff3b0;border:3px solid #e0c200;border-radius:16px;padding:14px;font-size:26px;font-weight:800;text-align:center;margin:10px 0}",
+    ".gq{font-size:30px;font-weight:800;text-align:center;margin:16px 0;line-height:1.3}",
+    ".gopts{display:grid;gap:12px}",
+    ".gopt{background:#fff;border:3px solid #0f766e;border-radius:16px;padding:18px;font-size:25px;font-weight:800;text-align:center;box-shadow:0 3px 0 #0f766e}",
+    ".gopt.right{background:#bbf7d0;border-color:#15803d}.gopt.wrong{background:#fecaca;border-color:#b91c1c}",
+    ".sud{display:grid;grid-template-columns:repeat(9,1fr);border:3px solid #000;background:#000;gap:1px;margin:0 auto 10px;max-width:420px}",
+    ".sud div{background:#fff;aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;color:#1d4f91}",
+    ".sud div.fix{color:#111;font-weight:900;background:#f3f0ea}.sud div.sel{background:#fde68a!important}.sud div.bad{color:#b91c1c;background:#fee2e2}",
+    ".sud div.same{background:#e0f2fe}",
+    ".sud div.br{border-right:2px solid #000}.sud div.bb{border-bottom:2px solid #000}",
+    ".pad{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;max-width:420px;margin:0 auto}",
+    ".pad div{background:#fff;border:2px solid #999;border-radius:12px;font-size:28px;font-weight:800;text-align:center;padding:12px 0;box-shadow:0 2px 0 #999}",
+    ".mem{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}",
+    ".mem div{aspect-ratio:1;border-radius:16px;background:#0f766e;display:flex;align-items:center;justify-content:center;font-size:48px;box-shadow:0 3px 0 #0a4f4a}",
+    ".mem div.up{background:#fff;border:3px solid #0f766e}.mem div.done{background:#d1fae5;border:3px solid #15803d;opacity:.8}",
+    ".tiles2{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0}",
+    ".tiles2 div{min-width:52px;padding:12px 10px;background:#fff;border:3px solid #0f766e;border-radius:12px;font-size:28px;font-weight:900;text-align:center;box-shadow:0 3px 0 #0f766e}",
+    ".tiles2 div.used{opacity:.25}",
+    ".built{min-height:64px;background:#fff;border:4px solid #1f7a3a;border-radius:14px;font-size:32px;font-weight:900;letter-spacing:4px;text-align:center;padding:10px}",
+    ".slide{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:360px;margin:10px auto}",
+    ".slide div{aspect-ratio:1;background:#1d4f91;color:#fff;border-radius:14px;font-size:44px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 0 #123366}",
+    ".slide div.empty{background:transparent;box-shadow:none}",
+    ".c4{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;background:#1d4f91;padding:6px;border-radius:14px}",
+    ".c4 div{aspect-ratio:1;border-radius:50%;background:#fff}.c4 div.p1{background:#dc2626}.c4 div.p2{background:#facc15}",
+    ".ttt{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:360px;margin:10px auto}",
+    ".ttt div{aspect-ratio:1;background:#fff;border:3px solid #0f766e;border-radius:14px;font-size:60px;font-weight:900;display:flex;align-items:center;justify-content:center}",
+    ".ghint{font-size:20px;color:#555;text-align:center;margin:6px 0}",
+    ".lvl{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px}",
+    ".lvl div{background:#e5e7eb;border-radius:12px;padding:12px 4px;font-size:19px;font-weight:800;text-align:center}.lvl div.on{background:#0f766e;color:#fff}",
+    ".hang{font-size:40px;font-weight:900;letter-spacing:8px;text-align:center;margin:14px 0}",
+    ".kb6{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}.kb6 div{background:#fff;border:2px solid #999;border-radius:10px;font-size:24px;font-weight:800;text-align:center;padding:10px 0}",
+    ".kb6 div.used{opacity:.2}"
+  ].join("");
+  document.head.appendChild(css);
+
+  function $(id) { return document.getElementById(id); }
+  function rnd(n) { return Math.floor(Math.random() * n); }
+  function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = rnd(i + 1), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function area() { return $("gameArea"); }
+  function g(a, b, label, cls) { return '<div class="' + (cls || "") + '" data-act="g" data-a="' + a + '"' + (b !== undefined ? ' data-b="' + b + '"' : "") + ">" + label + "</div>"; }
+  var score = 0;
+
+  /* ---------- 1. Sudoku ---------- */
+  var sud = { level: 0 };
+  function sudSolve(b, count) {
+    for (var i = 0; i < 81; i++) if (!b[i]) {
+      var r = Math.floor(i / 9), c = i % 9, nums = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]), found = 0;
+      for (var k = 0; k < 9; k++) { var n = nums[k]; if (sudOk(b, r, c, n)) { b[i] = n; var res = sudSolve(b, count); if (count) { found += res; if (found > 1) { b[i] = 0; return found; } } else if (res) return 1; b[i] = 0; } }
+      return found;
+    }
+    return 1;
+  }
+  function sudOk(b, r, c, n) {
+    for (var x = 0; x < 9; x++) if (b[r * 9 + x] === n || b[x * 9 + c] === n) return false;
+    var br = r - r % 3, bc = c - c % 3;
+    for (var y = 0; y < 3; y++) for (var z = 0; z < 3; z++) if (b[(br + y) * 9 + bc + z] === n) return false;
+    return true;
+  }
+  var SUDOKU = {
+    name: "Sudoku", icon: "🔢",
+    start: function () {
+      var full = []; for (var i = 0; i < 81; i++) full.push(0); sudSolve(full, false);
+      var puzzle = full.slice(), holes = [36, 46, 52][sud.level], order = shuffle(Array.from({ length: 81 }, function (_, i) { return i; })), removed = 0;
+      for (var k = 0; k < 81 && removed < holes; k++) {
+        var p = order[k], keep = puzzle[p]; puzzle[p] = 0;
+        var test = puzzle.slice(); if (sudSolve(test, true) !== 1) puzzle[p] = keep; else removed++;
+      }
+      sud.sol = full; sud.cur = puzzle.slice(); sud.fix = puzzle.map(function (v) { return v > 0; }); sud.sel = -1;
+      this.draw();
+    },
+    draw: function () {
+      var h = '<div class="lvl">' + ["Leicht", "Mittel", "Schwer"].map(function (l, i) { return g("lvl", i, l, i === sud.level ? "on" : ""); }).join("") + "</div>";
+      var selVal = sud.sel >= 0 ? sud.cur[sud.sel] : 0;
+      h += '<div class="sud">';
+      for (var i = 0; i < 81; i++) {
+        var r = Math.floor(i / 9), c = i % 9, v = sud.cur[i], cls = [];
+        if (sud.fix[i]) cls.push("fix"); if (i === sud.sel) cls.push("sel");
+        else if (selVal && v === selVal) cls.push("same");
+        if (v && !sud.fix[i] && v !== sud.sol[i]) cls.push("bad");
+        if (c === 2 || c === 5) cls.push("br"); if (r === 2 || r === 5) cls.push("bb");
+        h += g("cell", i, v || "", cls.join(" "));
+      }
+      h += "</div>";
+      var done = sud.cur.every(function (v, i) { return v === sud.sol[i]; });
+      if (done) h += '<div class="gwin">🎉 Geschafft! Wunderbar!</div>';
+      else {
+        h += '<div class="ghint">Erst ein Feld antippen, dann die Zahl</div><div class="pad">';
+        for (var n = 1; n <= 9; n++) h += g("num", n, n);
+        h += g("num", 0, "⌫") + "</div>";
+      }
+      area().innerHTML = h;
+    },
+    tap: function (a, b) {
+      b = +b;
+      if (a === "lvl") { sud.level = b; this.start(); return; }
+      if (a === "cell") { if (!sud.fix[b]) sud.sel = b; this.draw(); return; }
+      if (a === "num" && sud.sel >= 0) { sud.cur[sud.sel] = b; this.draw(); }
+    }
+  };
+
+  /* ---------- 2. Memory ---------- */
+  var EMO = ["🌹", "🍎", "🐱", "🐶", "⭐", "🎄", "🌻", "🦋", "🍒", "⚓", "🎈", "🐟", "🍰", "☕", "🌙", "🎵", "🐦", "🍋"];
+  var mem = {};
+  var MEMORY = {
+    name: "Memory", icon: "🃏",
+    start: function () {
+      var pick = shuffle(EMO.slice()).slice(0, 6);
+      mem.cards = shuffle(pick.concat(pick)); mem.up = []; mem.done = []; mem.moves = 0; mem.lock = false; this.draw();
+    },
+    draw: function () {
+      var h = '<div class="gmsg">' + (mem.done.length === 12 ? "" : "Zwei gleiche Bilder finden") + "</div><div class=\"mem\">";
+      mem.cards.forEach(function (e, i) {
+        var show = mem.up.indexOf(i) > -1 || mem.done.indexOf(i) > -1;
+        h += g("c", i, show ? e : "", show ? (mem.done.indexOf(i) > -1 ? "done" : "up") : "");
+      });
+      h += "</div>";
+      if (mem.done.length === 12) h += '<div class="gwin">🎉 Alle gefunden! In ' + mem.moves + " Zügen.</div>";
+      area().innerHTML = h;
+    },
+    tap: function (a, b) {
+      b = +b; if (mem.lock || mem.up.indexOf(b) > -1 || mem.done.indexOf(b) > -1) return;
+      mem.up.push(b); this.draw();
+      if (mem.up.length === 2) {
+        mem.moves++; var self = this, x = mem.up[0], y = mem.up[1];
+        if (mem.cards[x] === mem.cards[y]) { mem.done.push(x, y); mem.up = []; setTimeout(function () { self.draw(); }, 300); }
+        else { mem.lock = true; setTimeout(function () { mem.up = []; mem.lock = false; self.draw(); }, 1300); }
+      }
+    }
+  };
+
+  /* ---------- Quiz-Baukasten (Sprichwörter, Rechnen, Hauptstädte) ---------- */
+  function quizGame(name, icon, makeQ) {
+    var q = null, answered = false, right = 0, total = 0;
+    return {
+      name: name, icon: icon,
+      start: function () { right = 0; total = 0; this.next(); },
+      next: function () { q = makeQ(); answered = false; this.draw(); },
+      draw: function (picked) {
+        var h = '<div class="ghint">Richtig: ' + right + " von " + total + '</div><div class="gq">' + esc(q.q) + '</div><div class="gopts">';
+        q.opts.forEach(function (o, i) {
+          var cls = "gopt";
+          if (answered) { if (o === q.a) cls += " right"; else if (i === picked) cls += " wrong"; }
+          h += g("o", i, esc(o), cls);
+        });
+        h += "</div>";
+        if (answered) h += '<div class="gmsg">' + (q.opts[picked] === q.a ? "✅ Richtig!" : "Die richtige Antwort ist grün.") + "</div>" + g("next", 0, "➡ Weiter", "gopt");
+        area().innerHTML = h;
+      },
+      tap: function (a, b) {
+        if (a === "next") { this.next(); return; }
+        if (answered) return;
+        answered = true; total++; if (q.opts[+b] === q.a) right++;
+        this.draw(+b);
+      }
+    };
+  }
+  function opts(right, wrongs) { return shuffle([right].concat(shuffle(wrongs.filter(function (w) { return w !== right; })).slice(0, 2))); }
+
+  var PROV = [
+    ["Morgenstund hat …", "Gold im Mund"], ["Wer zuletzt lacht, …", "lacht am besten"], ["Übung macht …", "den Meister"],
+    ["Was du heute kannst besorgen, …", "das verschiebe nicht auf morgen"], ["Ende gut, …", "alles gut"], ["Der Apfel fällt nicht weit …", "vom Stamm"],
+    ["Wer A sagt, …", "muss auch B sagen"], ["Reden ist Silber, …", "Schweigen ist Gold"], ["Lügen haben …", "kurze Beine"],
+    ["Wer anderen eine Grube gräbt, …", "fällt selbst hinein"], ["Aller Anfang …", "ist schwer"], ["Kleider machen …", "Leute"],
+    ["Ohne Fleiß …", "kein Preis"], ["Wo ein Wille ist, …", "ist auch ein Weg"], ["Eile mit …", "Weile"],
+    ["Hunde, die bellen, …", "beißen nicht"], ["Viele Köche …", "verderben den Brei"], ["Die Katze lässt das Mausen …", "nicht"],
+    ["Wer nicht wagt, …", "der nicht gewinnt"], ["In der Kürze …", "liegt die Würze"], ["Ein Unglück kommt …", "selten allein"],
+    ["Steter Tropfen …", "höhlt den Stein"], ["Wer im Glashaus sitzt, …", "sollte nicht mit Steinen werfen"], ["Not macht …", "erfinderisch"],
+    ["Hochmut kommt …", "vor dem Fall"], ["Gut Ding will …", "Weile haben"], ["Was Hänschen nicht lernt, …", "lernt Hans nimmermehr"],
+    ["Wie man in den Wald hineinruft, …", "so schallt es heraus"], ["Der frühe Vogel …", "fängt den Wurm"], ["Geteiltes Leid …", "ist halbes Leid"],
+    ["Wer rastet, …", "der rostet"], ["Andere Länder, …", "andere Sitten"], ["Besser spät …", "als nie"], ["Einem geschenkten Gaul …", "schaut man nicht ins Maul"],
+    ["Wer den Pfennig nicht ehrt, …", "ist des Talers nicht wert"], ["Keine Rose …", "ohne Dornen"], ["Der Ton macht …", "die Musik"],
+    ["Liebe geht …", "durch den Magen"], ["Scherben bringen …", "Glück"], ["Wenn zwei sich streiten, …", "freut sich der Dritte"],
+    ["Stille Wasser …", "sind tief"], ["Zeit ist …", "Geld"], ["Ordnung ist …", "das halbe Leben"], ["Doppelt genäht …", "hält besser"],
+    ["Wer schön sein will, …", "muss leiden"], ["Mit vollem Mund …", "spricht man nicht"], ["Auf Regen folgt …", "Sonnenschein"],
+    ["Man soll den Tag nicht …", "vor dem Abend loben"], ["Wer sucht, …", "der findet"], ["Probieren geht über …", "Studieren"]
+  ];
+  var ENDS = PROV.map(function (p) { return p[1]; });
+  var SPRICH = quizGame("Sprichwörter", "💬", function () { var p = PROV[rnd(PROV.length)]; return { q: p[0], a: p[1], opts: opts(p[1], ENDS) }; });
+
+  var RECHNEN = quizGame("Kopfrechnen", "➕", function () {
+    var t = rnd(4), a, b, r, s;
+    if (t === 0) { a = rnd(50) + 5; b = rnd(50) + 5; r = a + b; s = a + " + " + b; }
+    else if (t === 1) { a = rnd(60) + 20; b = rnd(a - 5) + 3; r = a - b; s = a + " − " + b; }
+    else if (t === 2) { a = rnd(9) + 2; b = rnd(9) + 2; r = a * b; s = a + " × " + b; }
+    else { b = rnd(8) + 2; r = rnd(9) + 2; a = b * r; s = a + " : " + b; }
+    var w = [r + 1, r - 1, r + 10, r - 10, r + 2, r + 5].filter(function (x) { return x > 0; });
+    return { q: s + " = ?", a: String(r), opts: opts(String(r), w.map(String)) };
+  });
+
+  var CAPS = [["Frankreich", "Paris"], ["Italien", "Rom"], ["Spanien", "Madrid"], ["Österreich", "Wien"], ["Schweiz", "Bern"], ["Dänemark", "Kopenhagen"],
+    ["Schweden", "Stockholm"], ["Norwegen", "Oslo"], ["Finnland", "Helsinki"], ["Polen", "Warschau"], ["Tschechien", "Prag"], ["Ungarn", "Budapest"],
+    ["Griechenland", "Athen"], ["Portugal", "Lissabon"], ["Niederlande", "Amsterdam"], ["Belgien", "Brüssel"], ["England", "London"], ["Irland", "Dublin"],
+    ["Russland", "Moskau"], ["Türkei", "Ankara"], ["Ägypten", "Kairo"], ["Japan", "Tokio"], ["China", "Peking"], ["USA", "Washington"],
+    ["Kanada", "Ottawa"], ["Australien", "Canberra"], ["Brasilien", "Brasília"], ["Argentinien", "Buenos Aires"], ["Indien", "Neu-Delhi"], ["Mexiko", "Mexiko-Stadt"],
+    ["Rumänien", "Bukarest"], ["Bulgarien", "Sofia"], ["Kroatien", "Zagreb"], ["Island", "Reykjavík"], ["Luxemburg", "Luxemburg"], ["Estland", "Tallinn"]];
+  var CAPN = CAPS.map(function (c) { return c[1]; });
+  var STAEDTE = quizGame("Hauptstädte", "🌍", function () { var c = CAPS[rnd(CAPS.length)]; return { q: "Hauptstadt von " + c[0] + "?", a: c[1], opts: opts(c[1], CAPN) }; });
+
+  /* ---------- Wörter für Buchstabensalat und Wort raten ---------- */
+  var WORDS = ("APFEL BIRNE BLUME GARTEN SONNE MOND STERN WOLKE REGEN SCHNEE WINTER SOMMER HERBST FRUEHLING KUCHEN KAFFEE TASSE TELLER LOEFFEL GABEL " +
+    "MESSER FENSTER TUERE STUHL TISCH SOFA LAMPE BUCH ZEITUNG BRIEF KERZE ENGEL KRIPPE GESCHENK TANNE PLAETZCHEN NUSS ZIMT GLOCKE SCHLITTEN " +
+    "HAFEN SCHIFF ANKER ELBE MOEWE STRAND DÜNE WELLE INSEL LEUCHTTURM KIRCHE ORGEL GEIGE KLAVIER FLOETE TROMPETE CHOR KONZERT OPER WALZER " +
+    "ROSE TULPE NELKE VEILCHEN LILIE GERANIE HUND KATZE VOGEL PFERD SCHAF ZIEGE HUHN ENTE FUCHS IGEL EICHHORN HASE REH BIENE " +
+    "BROT BUTTER HONIG MARMELADE KAESE MILCH SUPPE KARTOFFEL GURKE TOMATE ERDBEERE KIRSCHE PFLAUME TRAUBE ZITRONE ORANGE BANANE " +
+    "FAMILIE ENKEL TOCHTER SOHN BRUDER SCHWESTER FREUND NACHBAR HOCHZEIT GEBURTSTAG URLAUB REISE KOFFER BAHNHOF ZUGFAHRT POSTKARTE " +
+    "STRICKEN HAEKELN NADEL FADEN WOLLE KNOPF SCHERE SPIEGEL KAMM BRILLE UHRZEIT WECKER KALENDER SONNTAG MONTAG FREITAG").split(" ")
+    .map(function (w) { return w.replace(/AE/g, "Ä").replace(/OE/g, "Ö").replace(/UE/g, "Ü"); })
+    .filter(function (w) { return w.length >= 4 && w.length <= 9; });
+
+  var sal = {};
+  var SALAT = {
+    name: "Buchstabensalat", icon: "🔤",
+    start: function () {
+      sal.word = WORDS[rnd(WORDS.length)];
+      do { sal.mix = shuffle(sal.word.split("")); } while (sal.mix.join("") === sal.word);
+      sal.used = []; sal.built = ""; sal.hint = false; this.draw();
+    },
+    draw: function () {
+      var won = sal.built === sal.word;
+      var h = '<div class="gmsg">' + (won ? "" : "Welches Wort ist das? Buchstaben der Reihe nach antippen") + "</div>";
+      h += '<div class="built">' + (sal.built || "&nbsp;") + "</div><div class=\"tiles2\">";
+      sal.mix.forEach(function (l, i) { h += g("l", i, l, sal.used.indexOf(i) > -1 ? "used" : ""); });
+      h += "</div>";
+      if (won) h += '<div class="gwin">🎉 Richtig: ' + sal.word + "</div>" + g("again", 0, "➡ Nächstes Wort", "gopt");
+      else {
+        if (sal.built.length === sal.word.length) h += '<div class="gmsg">Noch nicht ganz – mit ⌫ korrigieren</div>';
+        h += '<div class="gopts" style="grid-template-columns:1fr 1fr">' + g("del", 0, "⌫ Zurück", "gopt") + g("hint", 0, "💡 Tipp", "gopt") + "</div>";
+        if (sal.hint) h += '<div class="ghint">Das Wort fängt mit <b>' + sal.word.charAt(0) + "</b> an und endet mit <b>" + sal.word.slice(-1) + "</b>.</div>";
+      }
+      area().innerHTML = h;
+    },
+    tap: function (a, b) {
+      b = +b;
+      if (a === "again") { this.start(); return; }
+      if (a === "hint") { sal.hint = true; }
+      else if (a === "del") { if (sal.used.length) { sal.used.pop(); sal.built = sal.built.slice(0, -1); } }
+      else if (a === "l" && sal.used.indexOf(b) < 0 && sal.built.length < sal.word.length) { sal.used.push(b); sal.built += sal.mix[b]; }
+      this.draw();
+    }
+  };
+
+  var hg = {};
+  var RATEN = {
+    name: "Wort raten", icon: "❓",
+    start: function () { hg.word = WORDS[rnd(WORDS.length)]; hg.tried = []; hg.left = 8; this.draw(); },
+    draw: function () {
+      var shown = hg.word.split("").map(function (c) { return hg.tried.indexOf(c) > -1 ? c : "_"; }).join("");
+      var won = shown === hg.word, lost = hg.left <= 0;
+      var h = '<div class="ghint">Noch ' + hg.left + " Fehlversuche erlaubt</div><div class=\"hang\">" + (lost ? hg.word : shown) + "</div>";
+      if (won) h += '<div class="gwin">🎉 Erraten!</div>' + g("again", 0, "➡ Nächstes Wort", "gopt");
+      else if (lost) h += '<div class="gwin">Schade! Das Wort war ' + hg.word + "</div>" + g("again", 0, "➡ Nächstes Wort", "gopt");
+      else {
+        h += '<div class="kb6">';
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜ".split("").forEach(function (c) { h += g("k", c, c, hg.tried.indexOf(c) > -1 ? "used" : ""); });
+        h += "</div>";
+      }
+      area().innerHTML = h;
+    },
+    tap: function (a, b) {
+      if (a === "again") { this.start(); return; }
+      if (a === "k" && hg.tried.indexOf(b) < 0 && hg.left > 0) { hg.tried.push(b); if (hg.word.indexOf(b) < 0) hg.left--; this.draw(); }
+    }
+  };
+
+  /* ---------- Schiebepuzzle ---------- */
+  var sp = {};
+  function spNb(i) { var r = Math.floor(i / 3), c = i % 3, n = []; if (r > 0) n.push(i - 3); if (r < 2) n.push(i + 3); if (c > 0) n.push(i - 1); if (c < 2) n.push(i + 1); return n; }
+  var SCHIEBE = {
+    name: "Schiebepuzzle", icon: "🧱",
+    start: function () {
+      sp.b = [1, 2, 3, 4, 5, 6, 7, 8, 0]; var e = 8, last = -1;
+      for (var k = 0; k < 150; k++) { var n = spNb(e).filter(function (x) { return x !== last; }), m = n[rnd(n.length)]; sp.b[e] = sp.b[m]; sp.b[m] = 0; last = e; e = m; }
+      sp.moves = 0; this.draw();
+    },
+    draw: function () {
+      var won = sp.b.join() === "1,2,3,4,5,6,7,8,0";
+      var h = '<div class="gmsg">' + (won ? "" : "Zahlen 1–8 der Reihe nach ordnen. Zahl neben dem Loch antippen.") + '</div><div class="slide">';
+      sp.b.forEach(function (v, i) { h += g("s", i, v || "", v ? "" : "empty"); });
+      h += "</div>" + (won ? '<div class="gwin">🎉 Geschafft in ' + sp.moves + " Zügen!</div>" : "");
+      area().innerHTML = h;
+    },
+    tap: function (a, b) {
+      b = +b; var e = sp.b.indexOf(0);
+      if (spNb(e).indexOf(b) > -1) { sp.b[e] = sp.b[b]; sp.b[b] = 0; sp.moves++; this.draw(); }
+    }
+  };
+
+  /* ---------- Vier gewinnt ---------- */
+  var c4 = {};
+  function c4Win(b, p) {
+    var d = [[0, 1], [1, 0], [1, 1], [1, -1]];
+    for (var r = 0; r < 6; r++) for (var c = 0; c < 7; c++) for (var k = 0; k < 4; k++) {
+      var ok = true; for (var s = 0; s < 4; s++) { var rr = r + d[k][0] * s, cc = c + d[k][1] * s;
+        if (rr < 0 || rr > 5 || cc < 0 || cc > 6 || b[rr][cc] !== p) { ok = false; break; } }
+      if (ok) return true;
+    }
+    return false;
+  }
+  function c4Drop(b, c, p) { for (var r = 5; r >= 0; r--) if (!b[r][c]) { b[r][c] = p; return r; } return -1; }
+  function c4Copy(b) { return b.map(function (r) { return r.slice(); }); }
+  var VIER = {
+    name: "Vier gewinnt", icon: "🔴",
+    start: function () { c4.b = []; for (var r = 0; r < 6; r++) c4.b.push([0, 0, 0, 0, 0, 0, 0]); c4.over = ""; c4.busy = false; this.draw(); },
+    draw: function () {
+      var h = '<div class="gmsg">' + (c4.over || "Sie sind 🔴 – Spalte antippen") + '</div><div class="c4">';
+      for (var r = 0; r < 6; r++) for (var c = 0; c < 7; c++) h += g("c", c, "", c4.b[r][c] === 1 ? "p1" : c4.b[r][c] === 2 ? "p2" : "");
+      h += "</div>";
+      if (c4.over) h += g("again", 0, "➡ Nochmal spielen", "gopt");
+      area().innerHTML = h;
+    },
+    tap: function (a, b) {
+      if (a === "again") { this.start(); return; }
+      if (c4.over || c4.busy) return;
+      if (c4Drop(c4.b, +b, 1) < 0) return;
+      if (c4Win(c4.b, 1)) { c4.over = "🎉 Sie haben gewonnen!"; this.draw(); return; }
+      c4.busy = true; this.draw(); var self = this;
+      setTimeout(function () {
+        var free = [0, 1, 2, 3, 4, 5, 6].filter(function (c) { return !c4.b[0][c]; });
+        if (!free.length) { c4.over = "Unentschieden!"; c4.busy = false; self.draw(); return; }
+        var pick = -1;
+        free.forEach(function (c) { if (pick < 0) { var t = c4Copy(c4.b); c4Drop(t, c, 2); if (c4Win(t, 2)) pick = c; } });
+        free.forEach(function (c) { if (pick < 0) { var t = c4Copy(c4.b); c4Drop(t, c, 1); if (c4Win(t, 1)) pick = c; } });
+        if (pick < 0) { var safe = free.filter(function (c) { var t = c4Copy(c4.b); c4Drop(t, c, 2); return !free.some(function (c2) { var t2 = c4Copy(t); return c4Drop(t2, c2, 1) >= 0 && c4Win(t2, 1); }); });
+          var pool = safe.length ? safe : free; pool.sort(function (x, y) { return Math.abs(3 - x) - Math.abs(3 - y) + (Math.random() - .5) * 2.5; }); pick = pool[0]; }
+        c4Drop(c4.b, pick, 2);
+        if (c4Win(c4.b, 2)) c4.over = "Der Computer hat gewonnen.";
+        else if (c4.b[0].every(function (x) { return x; })) c4.over = "Unentschieden!";
+        c4.busy = false; self.draw();
+      }, 500);
+    }
+  };
+
+  /* ---------- Tic-Tac-Toe ---------- */
+  var tt = {};
+  var LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+  function ttWin(b, p) { return LINES.some(function (l) { return b[l[0]] === p && b[l[1]] === p && b[l[2]] === p; }); }
+  var TTT = {
+    name: "Drei gewinnt", icon: "⭕",
+    start: function () { tt.b = ["", "", "", "", "", "", "", "", ""]; tt.over = ""; this.draw(); },
+    draw: function () {
+      var h = '<div class="gmsg">' + (tt.over || "Sie sind ❌ – ein Feld antippen") + '</div><div class="ttt">';
+      tt.b.forEach(function (v, i) { h += g("t", i, v === "X" ? "❌" : v === "O" ? "⭕" : ""); });
+      h += "</div>" + (tt.over ? g("again", 0, "➡ Nochmal spielen", "gopt") : "");
+      area().innerHTML = h;
+    },
+    tap: function (a, b) {
+      if (a === "again") { this.start(); return; }
+      b = +b; if (tt.over || tt.b[b]) return;
+      tt.b[b] = "X";
+      if (ttWin(tt.b, "X")) { tt.over = "🎉 Sie haben gewonnen!"; this.draw(); return; }
+      var free = tt.b.map(function (v, i) { return v ? -1 : i; }).filter(function (i) { return i >= 0; });
+      if (!free.length) { tt.over = "Unentschieden!"; this.draw(); return; }
+      var pick = -1;
+      ["O", "X"].forEach(function (p) { if (pick < 0) free.forEach(function (i) { if (pick < 0) { var t = tt.b.slice(); t[i] = p; if (ttWin(t, p)) pick = i; } }); });
+      if (pick < 0 && Math.random() < .7 && !tt.b[4]) pick = 4;
+      if (pick < 0) pick = free[rnd(free.length)];
+      tt.b[pick] = "O";
+      if (ttWin(tt.b, "O")) tt.over = "Der Computer hat gewonnen.";
+      else if (tt.b.every(function (v) { return v; })) tt.over = "Unentschieden!";
+      this.draw();
+    }
+  };
+
+  /* ---------- Einbindung ---------- */
+  var GAMES = [SUDOKU, MEMORY, SPRICH, SALAT, RECHNEN, SCHIEBE, VIER, TTT, STAEDTE, RATEN];
+  var cur = null;
+  var tiles = ""; GAMES.forEach(function (gm, i) { tiles += '<div class="tile" data-act="openGame" data-a="' + i + '"><span>' + gm.icon + "</span>" + gm.name + "</div>"; });
+  $("gameTiles").innerHTML = tiles;
+  ACT.openGame = function (i) { cur = GAMES[+i]; $("gameName").textContent = cur.icon + " " + cur.name; show("game"); cur.start(); };
+  ACT.gNew = function () { if (cur) cur.start(); };
+  ACT.g = function (a, b) { if (cur) cur.tap(a, b); };
+})();

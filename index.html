@@ -151,6 +151,22 @@
   .cb.answer { background: #c2410c; box-shadow: 0 3px 0 #7a2a08; flex: 1.4; }
   .cb.foto { background: #1d4f91; box-shadow: 0 3px 0 #123366; }
   .cb.call { background: #1f7a3a; box-shadow: 0 3px 0 #11502a; }
+  .adv { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .door { aspect-ratio: 1; border-radius: 14px; background: #166534; color: #fff; font-size: 30px; font-weight: 900;
+    display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 0 #0b3d1f; border: 3px dashed #d4af37; position: relative; }
+  .door.locked { background: #9ca3af; border-color: #d1d5db; box-shadow: 0 3px 0 #6b7280; color: #f3f4f6; }
+  .door.today { background: #b22222; border: 4px solid #ffd400; animation: pulse 1.5s infinite; }
+  .door.opened::after { content: "✓"; position: absolute; top: 2px; right: 6px; font-size: 18px; color: #ffd400; }
+  .dcard { background: #fff; border: 4px solid #166534; border-radius: 20px; padding: 18px; margin-bottom: 16px; box-shadow: 0 4px 0 #166534; }
+  .dcard.poem { border-color: #6b3fa0; box-shadow: 0 4px 0 #6b3fa0; }
+  .dcard .k { font-size: 20px; color: #555; font-weight: 700; }
+  .dcard .t { font-size: 27px; font-weight: 800; margin: 6px 0; line-height: 1.25; }
+  .dcard .a { font-size: 21px; color: #444; }
+  .dcard .go { margin-top: 12px; background: #166534; color: #fff; text-align: center; font-size: 23px; font-weight: 800; padding: 14px; border-radius: 14px; }
+  .dcard.poem .go { background: #6b3fa0; }
+  .gtop { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .gname { flex: 1; font-size: 25px; font-weight: 800; }
+  .gnew { background: #0f766e; color: #fff; font-size: 19px; font-weight: 800; padding: 14px 12px; border-radius: 14px; box-shadow: 0 3px 0 #0a4f4a; }
   .feed .mine { background: #eef6f0; border-color: #1f7a3a; }
   .confirm { background: #fff; border: 4px solid #c2410c; border-radius: 18px; padding: 18px; font-size: 26px; font-weight: 700;
     white-space: pre-wrap; margin: 10px 0 16px; }
@@ -161,7 +177,20 @@
   .feed .msgtext { font-size: 27px; line-height: 1.45; padding: 8px 16px 18px; white-space: pre-wrap; }
   .feed .new { background: #ffd400; font-weight: 900; padding: 4px 10px; border-radius: 10px; margin-left: 8px; color: #000; }
   #bigphoto img { width: 100%; height: auto; border-radius: 12px; }
-  .ver { text-align: center; color: #aaa; font-size: 14px; margin-top: 20px; }
+  #home.active { display: flex; flex-direction: column; height: calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 34px); }
+  .htitle { font-size: 26px; font-weight: 800; text-align: center; margin: 2px 0 8px; flex: none; }
+  .htitle span { display: block; font-size: 17px; font-weight: 600; color: #8a6d00; }
+  .hgrid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 10px; }
+  .ht { position: relative; border-radius: 20px; color: #fff; font-size: 21px; font-weight: 800; text-align: center; line-height: 1.15;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px; box-shadow: 0 4px 0 rgba(0,0,0,.3); }
+  .ht span { font-size: 40px; line-height: 1; margin-bottom: 6px; }
+  .ht.wide { grid-column: span 2; flex-direction: row; gap: 12px; font-size: 25px; white-space: nowrap; }
+  .ht.wide span { margin: 0; font-size: 34px; }
+  .c1 { background: #b22222; } .c2 { background: #1d4f91; } .c3 { background: #6b3fa0; } .c4 { background: #1f7a3a; }
+  .c5 { background: #c2410c; } .c6 { background: #0f766e; } .c7 { background: #166534; }
+  .ht .badge { top: -8px; right: -4px; font-size: 16px; padding: 3px 8px; }
+  .hvol { flex: none; text-align: center; font-size: 17px; color: #555; margin-top: 8px; }
+  .ver { text-align: center; color: #aaa; font-size: 13px; margin-top: 4px; flex: none; }
 
   #listen { position: fixed; inset: 0; background: rgba(0,0,0,.88); color: #fff; display: none;
     flex-direction: column; align-items: center; justify-content: center; text-align: center; z-index: 10; padding: 30px; }
@@ -175,14 +204,17 @@
 
 <!-- ========== START ========== -->
 <section id="home" class="screen active">
-  <h1>Guten Tag! 👋</h1>
-  <div class="hint center"><b>👇 Bitte etwas antippen</b></div>
-  <div class="menu m5" data-act="go" data-a="post"><span class="ic">💌</span><div>Post<small>Nachrichten und Fotos von der Familie</small></div><span class="badge" id="badge">NEU!</span></div>
-  <div class="menu m1" data-act="go" data-a="musik"><span class="ic">🎵</span><div>Musik<small>Klassik, Lieder, Weihnachten</small></div></div>
-  <div class="menu m2" data-act="go" data-a="tv"><span class="ic">📺</span><div>Fernsehen<small>NDR, Das Erste, ZDF …</small></div></div>
-  <div class="menu m3" data-act="go" data-a="hoeren"><span class="ic">📖</span><div>Gedichte &amp; Geschichten<small>Zum Zuhören</small></div></div>
-  <div class="menu m4" data-act="openKb" data-a="search"><span class="ic">🔍</span><div>Selbst suchen<small>Sprechen oder tippen</small></div></div>
-  <div class="hint">🔊 <b>Lauter / leiser:</b> die Tasten links am Handy drücken.</div>
+  <div class="htitle">Guten Tag! 👋 <span>Bitte antippen</span></div>
+  <div class="hgrid">
+    <div class="ht c5" data-act="go" data-a="post"><span>💌</span>Post<b class="badge" id="badge">NEU!</b></div>
+    <div class="ht c1" data-act="go" data-a="musik"><span>🎵</span>Musik</div>
+    <div class="ht c2" data-act="go" data-a="tv"><span>📺</span>Fernsehen &amp; Filme</div>
+    <div class="ht c3" data-act="go" data-a="hoeren"><span>📖</span>Gedichte &amp; Geschichten</div>
+    <div class="ht c6" data-act="go" data-a="spiele"><span>🧩</span>Spiele</div>
+    <div class="ht c7" data-act="go" data-a="advent"><span>🎄</span>Advents&shy;kalender</div>
+    <div class="ht c4 wide" data-act="openKb" data-a="search"><span>🔍</span>Selbst suchen</div>
+  </div>
+  <div class="hvol">🔊 Lauter / leiser: Tasten links am Handy</div>
   <div class="ver" id="ver" data-act="verTap"></div>
 </section>
 
@@ -206,12 +238,43 @@
   <div class="big back" data-act="go" data-a="home" style="margin-top:20px">⬅ Zurück zum Start</div>
 </section>
 
+<!-- ========== ADVENTSKALENDER ========== -->
+<section id="advent" class="screen">
+  <div class="big back" data-act="go" data-a="home">⬅ Zurück zum Start</div>
+  <h1>🎄 Adventskalender</h1>
+  <div class="hint center" id="advHint"></div>
+  <div class="adv" id="advGrid"></div>
+</section>
+<section id="door" class="screen">
+  <div class="big back" data-act="go" data-a="advent">⬅ Zurück zum Kalender</div>
+  <h1 id="doorHead"></h1>
+  <div class="hint center"><b>👇 Antippen zum Anhören</b></div>
+  <div class="dcard" data-act="advPlay" data-a="m" id="doorMusic"></div>
+  <div class="dcard poem" data-act="advPlay" data-a="p" id="doorPoem"></div>
+</section>
+
+<!-- ========== SPIELE ========== -->
+<section id="spiele" class="screen">
+  <div class="big back" data-act="go" data-a="home">⬅ Zurück zum Start</div>
+  <h1>🧩 Spiele</h1>
+  <div class="hint center"><b>👇 Ein Spiel antippen</b></div>
+  <div class="tiles" id="gameTiles"></div>
+</section>
+<section id="game" class="screen">
+  <div class="gtop"><div class="cback" data-act="go" data-a="spiele">⬅</div><div class="gname" id="gameName"></div>
+    <div class="gnew" data-act="gNew">🔄 Neu</div></div>
+  <div id="gameArea"></div>
+</section>
+
 <!-- ========== FERNSEHEN ========== -->
 <section id="tv" class="screen">
   <div class="big back" data-act="go" data-a="home">⬅ Zurück zum Start</div>
   <h1>📺 Fernsehen</h1>
   <div class="hint center"><b>👇 Einen Sender antippen</b></div>
   <div class="tiles" id="tvTiles"></div>
+  <h1 style="margin-top:26px">🎞 Alte Filme</h1>
+  <div class="hint center"><b>Ganze Filme zum Anschauen – antippen</b></div>
+  <div id="filmTiles"></div>
   <div class="big back" data-act="go" data-a="home" style="margin-top:20px">⬅ Zurück zum Start</div>
 </section>
 
@@ -326,7 +389,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "13";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "14";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -390,6 +453,23 @@ var HOEREN = [
     ["😂", "Loriot",                "Loriot Sketche"]]]
 ];
 
+// Alte Filme (ganze Filme auf YouTube) – 4. Wert: Mindestlänge in Sekunden
+var FILME = [
+  ["🎞 Filme", [
+    ["🎩", "Heinz Rühmann",       "Heinz Rühmann ganzer Film", 2700],
+    ["🏔", "Heimat&shy;filme",     "Heimatfilm ganzer Film deutsch", 2700],
+    ["🕵️", "Edgar Wallace",       "Edgar Wallace ganzer Film deutsch", 2700],
+    ["😂", "Dick und Doof",       "Dick und Doof ganzer Film deutsch", 1200],
+    ["🎬", "Charlie Chaplin",     "Charlie Chaplin ganzer Film", 1200],
+    ["🤠", "Western",             "Western Klassiker ganzer Film deutsch", 2700],
+    ["🎄", "Weihnachts&shy;filme", "alter Weihnachtsfilm ganzer Film deutsch", 2700],
+    ["🔍", "Krimi-Klassiker",     "Krimi Klassiker ganzer Film deutsch", 2700],
+    ["🎭", "Komödien",            "deutsche Komödie ganzer Film 50er 60er", 2700],
+    ["💃", "Musik&shy;filme",      "Musikfilm Schlagerfilm ganzer Film deutsch", 2700],
+    ["🎥", "Stumm&shy;filme",      "Stummfilm Klassiker ganzer Film", 1800],
+    ["⚓", "Hans Albers",         "Hans Albers ganzer Film", 2700]]]
+];
+
 // Fernsehen (Live-Streams von ARD/ZDF, nur in Deutschland)
 var TV = [
   ["⚓", "NDR Hamburg",   "https://mcdn.ndr.de/ndr/hls/ndr_fs/ndr_hh/master.m3u8"],
@@ -414,8 +494,9 @@ var ACT = {
     if (a === "watchBack") a = watchBack;
     show(a);
   },
-  quick: function (a, b) { var src = a < 100 ? MUSIK : HOEREN; var g = a < 100 ? a : a - 100;
-    var it = src[g][1][b]; prevList = a < 100 ? "musik" : "hoeren"; search(it[2], it[1]); },
+  quick: function (a, b) { a = +a;
+    var src = a < 100 ? MUSIK : a < 200 ? HOEREN : FILME, g = a % 100;
+    var it = src[g][1][b]; prevList = a < 100 ? "musik" : a < 200 ? "hoeren" : "tv"; search(it[2], it[1], it[3]); },
   play: function (a) { watchBack = "results"; play(+a); },
   tv: function (a) { tvPlay(+a); },
   typed: function () { typedSearch(); },
@@ -429,7 +510,7 @@ var lastFire = 0, lastTouch = 0, tEl = null, tX = 0, tY = 0, moved = false;
 var lastEl = null, lastShow = 0;
 function fire(el) {
   var now = Date.now();
-  var fa = el.getAttribute("data-act"), fast = fa === "key" || fa === "verTap" || fa === "sugg";
+  var fa = el.getAttribute("data-act"), fast = fa === "key" || fa === "verTap" || fa === "sugg" || fa === "g";
   if (now - lastShow < 600) return;                                  // Tipp, der noch zum vorigen Bildschirm gehörte
   if (el === lastEl && now - lastFire < (fast ? 150 : 700)) return;  // Doppeltippen auf dasselbe Feld
   lastFire = now; lastEl = el;
@@ -470,6 +551,7 @@ function show(id) {
   cur = id;
   window.scrollTo(0, 0);
   if (id === "post") loadPost(true);
+  if (id === "advent") buildAdvent();
 }
 
 /* ---------- Kacheln bauen ---------- */
@@ -487,6 +569,7 @@ function buildGroups(target, groups, offset) {
 }
 buildGroups("musikTiles", MUSIK, 0);
 buildGroups("hoerenTiles", HOEREN, 100);
+buildGroups("filmTiles", FILME, 200);
 (function () {
   var html = "";
   for (var i = 0; i < TV.length; i++)
@@ -614,12 +697,13 @@ updateKb();
 function decode(s) { var t = document.createElement("textarea"); t.innerHTML = s; return t.value; }
 function label(s) { var t = document.createElement("div"); t.innerHTML = s; return t.textContent; }
 
-function search(q, title) {
-  lastQuery = q;
+var MINSEC = 90, autoPlayFirst = false, lastMin = 90;
+function search(q, title, minSec, autoPlay) {
+  lastQuery = q; MINSEC = lastMin = minSec || 90; autoPlayFirst = !!autoPlay;
   $("resTitle").textContent = label(title);
   show("results");
   $("resList").innerHTML = '<div class="msg">⏳ Einen Moment…</div>';
-  var key = "yt3_" + q, cached = null;
+  var key = "yt3_" + MINSEC + "_" + q, cached = null;
   try { cached = JSON.parse(localStorage.getItem(key)); } catch (e) {}
   if (cached && Date.now() - cached.t < CACHE_HOURS * 3600000) { render(cached.items); return; }
   var done = function (list) {
@@ -634,7 +718,7 @@ function failed() {
   $("resList").innerHTML = '<div class="msg">😕 Das hat gerade nicht geklappt.</div>' +
     '<div class="big green" data-act="retry">🔄 Nochmal versuchen</div>';
 }
-ACT.retry = function () { search(lastQuery, $("resTitle").textContent); };
+ACT.retry = function () { search(lastQuery, $("resTitle").textContent, lastMin); };
 
 function apiSearch(q) {
   var base = "https://www.googleapis.com/youtube/v3/";
@@ -647,7 +731,7 @@ function apiSearch(q) {
     if (!d.items) throw new Error("leer");
     var out = [];
     d.items.forEach(function (it) {
-      var sec = seconds(it.contentDetails.duration); if (sec < 90) return;
+      var sec = seconds(it.contentDetails.duration); if (sec < MINSEC) return;
       out.push(mkItem(it.id, decode(it.snippet.title), it.snippet.channelTitle, sec, it.snippet.description));
     });
     if (!out.length) throw new Error("leer");
@@ -673,18 +757,18 @@ function fromPiped(h, q) {
     (d.items || []).forEach(function (it) {
       if (it.type && it.type !== "stream") return;
       var m = /v=([\w-]{11})/.exec(it.url || ""); if (!m) return;
-      if (it.duration > 0 && it.duration < 90) return;
+      if (it.duration > 0 && it.duration < MINSEC) return;
       out.push(mkItem(m[1], it.title, it.uploaderName, it.duration, it.shortDescription));
     });
     if (!out.length) throw new Error("leer"); return out;
   });
 }
 function fromInvidious(h, q) {
-  return getJSON(h + "/api/v1/search?type=video&region=DE&q=" + encodeURIComponent(q)).then(function (d) {
+  return getJSON(h + "/api/v1/search?type=video&region=DE" + (MINSEC >= 1200 ? "&duration=long" : "") + "&q=" + encodeURIComponent(q)).then(function (d) {
     var out = [];
     (d || []).forEach(function (it) {
       if (it.type !== "video" || !it.videoId) return;
-      if (it.lengthSeconds > 0 && it.lengthSeconds < 90) return;
+      if (it.lengthSeconds > 0 && it.lengthSeconds < MINSEC) return;
       out.push(mkItem(it.videoId, it.title, it.author, it.lengthSeconds, it.description));
     });
     if (!out.length) throw new Error("leer"); return out;
@@ -754,6 +838,7 @@ function durText(s) { var min = Math.round(s / 60); if (min < 60) return min + "
 
 function render(list) {
   items = list;
+  if (autoPlayFirst && list.length) { autoPlayFirst = false; setTimeout(function () { watchBack = "results"; play(0); }, 10); }
   if (!list.length) { $("resList").innerHTML = '<div class="msg">Nichts gefunden.</div>'; return; }
   var box = $("resList"); box.innerHTML = "";
   list.forEach(function (it, i) {
@@ -1106,6 +1191,66 @@ ACT.saveSetup = function () {
 loadPost(false);
 document.addEventListener("visibilitychange", function () { if (!document.hidden) { postCache = null; loadPost(cur === "post"); } });
 
+/* ---------- Adventskalender ---------- */
+// [Musik: Titel, Suchbegriff] / [Gedicht: Titel, Dichter, Suchbegriff]
+var ADVENT = [
+  [["Corelli – Weihnachtskonzert", "Corelli Weihnachtskonzert op 6 Nr 8"], ["Advent", "Rainer Maria Rilke", "Rilke Advent Es treibt der Wind im Winterwalde gelesen"]],
+  [["Bach – Weihnachtsoratorium: Jauchzet, frohlocket", "Bach Weihnachtsoratorium Jauchzet frohlocket"], ["Weihnachten", "Joseph von Eichendorff", "Eichendorff Weihnachten Markt und Straßen stehn verlassen gelesen"]],
+  [["Tschaikowsky – Nussknacker: Blumenwalzer", "Tschaikowsky Nussknacker Blumenwalzer"], ["Knecht Ruprecht", "Theodor Storm", "Theodor Storm Knecht Ruprecht Gedicht gelesen"]],
+  [["Vivaldi – Der Winter", "Vivaldi Vier Jahreszeiten Winter"], ["Vom Christkind", "Anna Ritter", "Anna Ritter Vom Christkind Denkt euch ich habe das Christkind gesehen"]],
+  [["Praetorius – Es ist ein Ros entsprungen", "Es ist ein Ros entsprungen Praetorius Chor"], ["Die heil'gen drei Könige", "Heinrich Heine", "Heine Die heilgen drei Könige aus Morgenland Gedicht"]],
+  [["Leopold Mozart – Die Schlittenfahrt", "Leopold Mozart Schlittenfahrt"], ["Nikolaus-Gedicht: Lieber, guter Nikolaus", "Volksgut", "Lieber guter Nikolaus Gedicht"]],
+  [["Händel – Messias: Halleluja", "Händel Messias Halleluja"], ["Christbescherung", "Johann Wolfgang von Goethe", "Goethe Weihnachten Bäume leuchtend Bäume blendend Gedicht"]],
+  [["Manfredini – Weihnachtskonzert", "Manfredini Weihnachtskonzert"], ["Weihnachtslied", "Theodor Storm", "Theodor Storm Weihnachtslied Vom Himmel in die tiefsten Klüfte"]],
+  [["Tschaikowsky – Tanz der Zuckerfee", "Tschaikowsky Nussknacker Tanz der Zuckerfee"], ["Es gibt so wunderweiße Nächte", "Rainer Maria Rilke", "Rilke Es gibt so wunderweiße Nächte"]],
+  [["Humperdinck – Abendsegen (Hänsel und Gretel)", "Humperdinck Abendsegen Abends will ich schlafen gehn"], ["Der Traum", "Hoffmann von Fallersleben", "Hoffmann von Fallersleben Der Traum Ich lag und schlief da träumte mir"]],
+  [["Bach – Wachet auf, ruft uns die Stimme", "Bach Wachet auf ruft uns die Stimme BWV 140"], ["Die Weihnachtsmaus", "James Krüss (Kindergedicht)", "Die Weihnachtsmaus Gedicht"]],
+  [["Torelli – Weihnachtskonzert", "Torelli Weihnachtskonzert op 8 Nr 6"], ["Weihnachtsabend", "Theodor Storm", "Theodor Storm Weihnachtabend Gedicht"]],
+  [["Mozart – Die Schlittenfahrt (KV 605)", "Mozart Deutsche Tänze KV 605 Schlittenfahrt"], ["Der Bratapfel", "Volksgut", "Kinder kommt und ratet was im Ofen brutzelt Bratapfel Gedicht"]],
+  [["Charpentier – Weihnachtsmesse", "Charpentier Messe de minuit pour Noël"], ["Christkindchen", "Wilhelm Busch", "Wilhelm Busch Weihnachten Gedicht gelesen"]],
+  [["Saint-Saëns – Weihnachtsoratorium", "Saint-Saëns Oratorio de Noël"], ["Morgen, Kinder, wird's was geben", "Karl Friedrich Splittegarb", "Morgen Kinder wirds was geben Chor"]],
+  [["Bach – Weihnachtsoratorium: Ehre sei Gott", "Bach Weihnachtsoratorium Ehre sei Gott in der Höhe"], ["Die Könige", "Peter Cornelius", "Peter Cornelius Die Könige Drei Kön'ge wandern aus Morgenland"]],
+  [["Berlioz – Der Abschied der Hirten", "Berlioz L'enfance du Christ L'adieu des bergers"], ["Weihnachten", "Hermann Hesse", "Hermann Hesse Weihnachten Gedicht gelesen"]],
+  [["Prokofjew – Troika", "Prokofiev Troika Leutnant Kije"], ["Vorfreude", "Volksgut", "Weihnachtsgedicht Vorfreude vorgelesen"]],
+  [["Mendelssohn – Weihnachtslied", "Mendelssohn Hark the herald angels sing"], ["Weihnachten", "Christian Morgenstern", "Christian Morgenstern Weihnachten Gedicht vorgelesen"]],
+  [["Händel – Messias: Uns ist ein Kind geboren", "Händel Messias For unto us a child is born"], ["Markt und Straßen", "Joseph von Eichendorff", "Eichendorff Weihnachten vorgelesen"]],
+  [["Adam – O heilige Nacht", "Adolphe Adam O holy night Minuit chrétiens"], ["Heilige Nacht", "Ludwig Thoma", "Ludwig Thoma Heilige Nacht gelesen"]],
+  [["Corelli – Pastorale", "Corelli Pastorale Weihnachtskonzert"], ["Weihnachtsglocken", "Volksgut", "Weihnachtsgedicht Glocken vorgelesen"]],
+  [["Bach – Weihnachtsoratorium: Wie soll ich dich empfangen", "Bach Weihnachtsoratorium Wie soll ich dich empfangen"], ["Von drauß' vom Walde komm ich her", "Theodor Storm", "Von drauß vom Walde komm ich her Storm"]],
+  [["Gruber – Stille Nacht, heilige Nacht", "Stille Nacht heilige Nacht Chor"], ["Die Weihnachtsgeschichte", "nach Lukas", "Weihnachtsgeschichte Lukas 2 gelesen"]]
+];
+function advToday() { var d = new Date(); return d.getMonth() === 11 ? Math.min(d.getDate(), 31) : (d.getMonth() === 0 ? 31 : 0); }
+function advOpened() { try { return JSON.parse(localStorage.getItem("advOpened") || "[]"); } catch (e) { return []; } }
+function buildAdvent() {
+  var today = advToday(), op = advOpened(), h = "";
+  for (var i = 1; i <= 24; i++) {
+    var cls = "door" + (i > today ? " locked" : "") + (i === today ? " today" : "") + (op.indexOf(i) > -1 ? " opened" : "");
+    h += '<div class="' + cls + '" data-act="openDoor" data-a="' + i + '">' + (i > today ? "🔒" : i) + "</div>";
+  }
+  $("advGrid").innerHTML = h;
+  $("advHint").innerHTML = today >= 1 && today <= 24 ? "<b>👇 Heute ist Türchen " + today + " dran – das rote!</b>" :
+    today > 24 ? "<b>Alle Türchen sind offen – antippen!</b>" : "<b>Ab dem 1. Dezember geht es los!</b>";
+}
+var curDoor = 1;
+ACT.openDoor = function (n) {
+  n = +n;
+  if (n > advToday()) { $("advHint").innerHTML = "<b>🔒 Türchen " + n + " darf erst am " + n + ". Dezember geöffnet werden.</b>"; return; }
+  curDoor = n;
+  var op = advOpened(); if (op.indexOf(n) < 0) { op.push(n); try { localStorage.setItem("advOpened", JSON.stringify(op)); } catch (e) {} }
+  var d = ADVENT[n - 1];
+  $("doorHead").textContent = "🎄 Türchen " + n;
+  $("doorMusic").innerHTML = '<div class="k">🎵 Musik</div><div class="t"></div><div class="go">▶ Hier tippen zum Anhören</div>';
+  $("doorMusic").querySelector(".t").textContent = d[0][0];
+  $("doorPoem").innerHTML = '<div class="k">📜 Gedicht zum Zuhören</div><div class="t"></div><div class="a"></div><div class="go">▶ Hier tippen zum Anhören</div>';
+  $("doorPoem").querySelector(".t").textContent = "„" + d[1][0] + "“"; $("doorPoem").querySelector(".a").textContent = d[1][1];
+  show("door");
+};
+ACT.advPlay = function (which) {
+  var d = ADVENT[curDoor - 1]; prevList = "door";
+  if (which === "m") search(d[0][1], d[0][0], 90, true);
+  else search(d[1][2], d[1][0] + " – " + d[1][1], 30, true);
+};
+
 /* ---------- Automatisch aktualisieren ---------- */
 function checkUpdate() {
   if (cur === "watch" || cur === "tvwatch") return;   // nicht mitten im Video
@@ -1120,5 +1265,6 @@ checkUpdate();
 document.addEventListener("visibilitychange", function () { if (!document.hidden) checkUpdate(); });
 setInterval(checkUpdate, 30 * 60000);
 </script>
+<script src="spiele.js?v=15"></script>
 </body>
 </html>
