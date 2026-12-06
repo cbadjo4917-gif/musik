@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mutti-Post">
+<meta name="robots" content="noindex">
+<title>Mutti-Post</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #f6f3ee; color: #1a1a1a; font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 17px; }
+  body { padding: calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 20px); }
+  .hidden { display: none !important; }
+  h1 { font-size: 24px; margin: 4px 0 12px; }
+  h2 { font-size: 19px; margin: 0 0 10px; }
+  .card { background: #fff; border-radius: 16px; padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  input[type=text], input[type=password], input[type=url], textarea { width: 100%; font: inherit; font-size: 17px; padding: 12px;
+    border: 2px solid #ccc; border-radius: 12px; margin-bottom: 10px; background: #fff; }
+  textarea { min-height: 110px; resize: vertical; }
+  button, .btn { display: block; width: 100%; font: inherit; font-size: 17px; font-weight: 700; padding: 13px; border: none;
+    border-radius: 12px; background: #c2410c; color: #fff; text-align: center; cursor: pointer; margin-bottom: 8px; }
+  button.sec, .btn.sec { background: #e8e4dd; color: #222; }
+  button:disabled { opacity: .5; }
+  .status { font-weight: 600; margin-top: 6px; } .ok { color: #1f7a3a; } .err { color: #b22222; }
+  .top { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .top .who { flex: 1; font-weight: 700; font-size: 19px; }
+  .top button { width: auto; margin: 0; padding: 9px 13px; background: #e8e4dd; color: #222; }
+  .av { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; background: #ddd; display: inline-flex; align-items: center;
+    justify-content: center; font-weight: 800; color: #fff; flex: none; }
+  .actions { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .actions button { margin: 0; padding: 14px 4px; font-size: 15px; }
+  .actions button span { display: block; font-size: 26px; }
+  .thread { display: flex; flex-direction: column; gap: 10px; }
+  .b { max-width: 85%; border-radius: 16px; padding: 10px 12px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .b.me { align-self: flex-end; background: #fde3d3; }
+  .b.her { align-self: flex-start; background: #fff; }
+  .b small { display: block; color: #777; font-size: 13px; margin-bottom: 4px; }
+  .b img { width: 100%; border-radius: 10px; display: block; margin: 4px 0; min-height: 60px; background: #eee; }
+  .b .txt { white-space: pre-wrap; font-size: 17px; }
+  .b .del { color: #b22222; font-size: 13px; margin-top: 6px; text-align: right; cursor: pointer; }
+  .b.new { outline: 3px solid #ffd400; }
+  .preview { width: 100%; border-radius: 12px; margin-bottom: 10px; }
+  .pic { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; display: block; margin: 0 auto 10px; background: #ddd; }
+  .contacts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .contacts button { background: #fff; color: #222; border: 2px solid #ddd; display: flex; align-items: center; gap: 8px; }
+  .muted { color: #666; font-size: 15px; line-height: 1.45; }
+  .linkbox { word-break: break-all; background: #f3f0ea; border-radius: 10px; padding: 10px; font-size: 13px; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+
+<!-- Kein Zugang -->
+<div id="vNoAccess" class="hidden">
+  <h1>💌 Mutti-Post</h1>
+  <div class="card">
+    <p>Bitte öffne den <b>Einladungslink</b>, den du von Jo bekommen hast.</p>
+    <details><summary class="muted">Nur für Jo: Token einfügen</summary>
+      <p class="muted">Fine-grained Token, Repository <b>musik-post</b>, Contents: Read and write.</p>
+      <input type="password" id="tokenIn" placeholder="github_pat_…">
+      <button onclick="saveToken($('tokenIn').value)">Speichern</button>
+    </details>
+    <div class="status" id="naStatus"></div>
+  </div>
+</div>
+
+<!-- Profil anlegen -->
+<div id="vProfile" class="hidden">
+  <h1>👋 Willkommen!</h1>
+  <div class="card">
+    <h2>So sieht Mutti dich</h2>
+    <img id="pPic" class="pic" alt="">
+    <label class="btn sec" for="pFile">📷 Foto von dir wählen</label>
+    <input type="file" id="pFile" accept="image/*" class="hidden" onchange="pickProfilePic()">
+    <input type="text" id="pName" placeholder="Dein Name für Mutti, z. B. Jo, Mama, Onkel Peter" maxlength="30">
+    <button id="pSave" onclick="saveProfile()">Fertig</button>
+    <div class="status" id="pStatus"></div>
+  </div>
+  <div class="card" id="pExisting">
+    <h2>Schon eingerichtet?</h2>
+    <p class="muted">Dann tippe auf deinen Namen:</p>
+    <div class="contacts" id="pList"></div>
+  </div>
+</div>
+
+<!-- Hauptansicht -->
+<div id="vMain" class="hidden">
+  <div class="top"><span id="meAv"></span><div class="who">💌 An Mutti</div><button onclick="show('vMenu')">⚙️</button></div>
+  <div class="actions">
+    <button onclick="openPanel('pText')"><span>✉️</span>Nachricht</button>
+    <button onclick="openPanel('pFoto')"><span>📷</span>Foto</button>
+    <button onclick="openPanel('pVideo')"><span>🎵</span>Video/Musik</button>
+  </div>
+
+  <div id="pText" class="card panel hidden">
+    <h2>Nachricht an Mutti</h2>
+    <textarea id="tText" placeholder="Liebe Mutti, …"></textarea>
+    <button onclick="sendText()">Abschicken</button>
+    <div class="status" id="tStatus"></div>
+  </div>
+
+  <div id="pFoto" class="card panel hidden">
+    <h2>Foto an Mutti</h2>
+    <label class="btn sec" for="fFile">📷 Foto auswählen</label>
+    <input type="file" id="fFile" accept="image/*" class="hidden" onchange="pickFoto()">
+    <img id="fPrev" class="preview hidden" alt="">
+    <input type="text" id="fCap" placeholder="Was ist auf dem Foto? (optional)">
+    <button id="fSend" onclick="sendFoto()" disabled>Foto abschicken</button>
+    <div class="status" id="fStatus"></div>
+  </div>
+
+  <div id="pVideo" class="card panel hidden">
+    <h2>Video oder Musik teilen</h2>
+    <p class="muted">In YouTube beim Video auf <b>Teilen → Link kopieren</b> tippen und hier einfügen.</p>
+    <input type="url" id="vLink" placeholder="https://youtu.be/…" oninput="checkVideo()">
+    <div id="vPrev"></div>
+    <input type="text" id="vNote" placeholder="Ein paar Worte dazu (optional)">
+    <button id="vSend" onclick="sendVideo()" disabled>Teilen</button>
+    <div class="status" id="vStatus"></div>
+  </div>
+
+  <h2 style="margin-top:16px">Verlauf mit Mutti</h2>
+  <div class="thread" id="thread"><div class="muted">Lädt…</div></div>
+</div>
+
+<!-- Menü -->
+<div id="vMenu" class="hidden">
+  <div class="top"><div class="who">⚙️ Einstellungen</div><button onclick="show('vMain')">Fertig</button></div>
+  <div class="card">
+    <h2>👪 Familie einladen</h2>
+    <p class="muted">Diesen Link an Familienmitglieder schicken. Wer ihn öffnet, kann sich mit Name und Foto anlegen und Mutti schreiben. Nur an Familie weitergeben!</p>
+    <div class="linkbox" id="inviteLink"></div>
+    <button onclick="share($('inviteLink').textContent, 'Schreib Mutti über die Mutti-Post:')">Link teilen</button>
+  </div>
+  <div class="card">
+    <h2>📱 Muttis Handy einrichten</h2>
+    <p class="muted">Auf Muttis iPhone in ihrer App <b>5× schnell auf „Version“</b> (ganz unten auf dem Startbildschirm) tippen und diesen Zugangscode einfügen:</p>
+    <button class="sec" onclick="copy(token, this)">Zugangscode kopieren</button>
+  </div>
+  <div class="card">
+    <h2>👤 Mein Profil</h2>
+    <button class="sec" onclick="editProfile()">Name / Foto ändern</button>
+  </div>
+  <button class="sec" onclick="logout()">Auf diesem Handy abmelden</button>
+</div>
+
+<script>
+var DATA_REPO = "cbadjo4917-gif/musik-post";
+var API = "https://api.github.com/repos/" + DATA_REPO + "/contents/";
+var APP_URL = location.origin + location.pathname.replace(/[^\/]*$/, "");
+function $(id) { return document.getElementById(id); }
+function st(id, text, ok) { $(id).textContent = text; $(id).className = "status " + (ok ? "ok" : "err"); }
+
+// Einladungslink: familie.html#k=TOKEN
+var token = "", me = "";
+try { token = localStorage.getItem("famToken") || ""; me = localStorage.getItem("famMe") || ""; } catch (e) {}
+var hk = /[#&]k=([^&]+)/.exec(location.hash);
+if (hk) { token = decodeURIComponent(hk[1]); localStorage.setItem("famToken", token); history.replaceState(null, "", location.pathname); }
+
+/* ---------- GitHub-Hilfen ---------- */
+function enc(p) { return p.split("/").map(encodeURIComponent).join("/"); }
+function gh(path, opt) {
+  opt = opt || {}; opt.headers = opt.headers || {}; opt.headers.Authorization = "Bearer " + token;
+  return fetch(API + enc(path) + (opt.method ? "" : (path.indexOf("?") > -1 ? "&" : "?") + "t=" + Date.now()), opt);
+}
+function listDir(d) { return gh(d).then(function (r) { if (r.status === 404) return []; if (!r.ok) throw new Error(r.status); return r.json(); }); }
+function rawText(p) { return gh(p, { headers: { Accept: "application/vnd.github.raw" } }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }); }
+var blobs = {};
+function rawImg(p) {
+  if (blobs[p]) return Promise.resolve(blobs[p]);
+  return gh(p, { headers: { Accept: "application/vnd.github.raw" } }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.blob(); })
+    .then(function (b) { return (blobs[p] = URL.createObjectURL(b)); });
+}
+function put(path, b64, msg, sha) {
+  var body = { message: msg, content: b64 }; if (sha) body.sha = sha;
+  return gh(path, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+    .then(function (r) { if (!r.ok) return r.json().then(function (e) { throw new Error(e.message || r.status); }); return r.json(); });
+}
+function b64(s) { return btoa(unescape(encodeURIComponent(s))); }
+function stamp() { var d = new Date(), p = function (n) { return ("0" + n).slice(-2); };
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + "-" + p(d.getMinutes()) + "-" + p(d.getSeconds()); }
+function rnd() { return Math.random().toString(36).slice(2, 6); }
+function resize(file, max) {
+  return new Promise(function (res, rej) {
+    var img = new Image();
+    img.onload = function () {
+      var s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      var c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      var url = c.toDataURL("image/jpeg", 0.85); URL.revokeObjectURL(img.src); res(url);
+    };
+    img.onerror = function () { rej(new Error("Bild kann nicht geöffnet werden")); };
+    img.src = URL.createObjectURL(file);
+  });
+}
+function avatar(c, size) {
+  var el;
+  if (c && c.fotoUrl) { el = document.createElement("img"); el.src = c.fotoUrl; }
+  else { el = document.createElement("span"); el.textContent = ((c && c.name) || "?").charAt(0).toUpperCase(); el.style.background = "#c2410c"; }
+  el.className = "av"; if (size) { el.style.width = el.style.height = size + "px"; }
+  return el;
+}
+
+/* ---------- Ansichten ---------- */
+function show(v) { ["vNoAccess", "vProfile", "vMain", "vMenu"].forEach(function (k) { $(k).classList.toggle("hidden", k !== v); }); window.scrollTo(0, 0);
+  if (v === "vMenu") $("inviteLink").textContent = APP_URL + "familie.html#k=" + encodeURIComponent(token); }
+function openPanel(id) { var p = document.querySelectorAll(".panel"); for (var i = 0; i < p.length; i++) p[i].classList.toggle("hidden", p[i].id !== id || !p[i].classList.contains("hidden")); }
+
+function start() {
+  if (!token) { show("vNoAccess"); return; }
+  loadContacts().then(function () {
+    if (!me || !contacts[me]) { showProfile(); return; }
+    show("vMain"); $("meAv").innerHTML = ""; $("meAv").appendChild(avatar(contacts[me])); loadThread();
+  }).catch(function (e) {
+    show("vNoAccess"); st("naStatus", e.message === "401" || e.message === "403" || e.message === "404" ? "Der Zugang funktioniert nicht (mehr). Bitte Jo nach einem neuen Link fragen." : "Keine Verbindung. Bitte später nochmal.", false);
+  });
+}
+function saveToken(t) {
+  t = (t || "").trim(); if (!t) return;
+  fetch("https://api.github.com/repos/" + DATA_REPO, { headers: { Authorization: "Bearer " + t } }).then(function (r) { if (!r.ok) throw 0; return r.json(); })
+    .then(function (d) { if (!d.permissions || !d.permissions.push) throw 0; token = t; localStorage.setItem("famToken", t); start(); })
+    .catch(function () { st("naStatus", "Token geht nicht (kein Schreibrecht auf musik-post).", false); });
+}
+function logout() { if (!confirm("Auf diesem Handy abmelden?")) return; localStorage.removeItem("famToken"); localStorage.removeItem("famMe"); token = me = ""; start(); }
+
+/* ---------- Kontakte ---------- */
+var contacts = {};
+function loadContacts() {
+  return listDir("kontakte").then(function (files) {
+    var jobs = [];
+    files.forEach(function (f) {
+      if (!/\.json$/.test(f.name)) return;
+      var id = f.name.replace(/\.json$/, "");
+      jobs.push(rawText(f.path).then(function (s) { var c = JSON.parse(s); c.id = id; c.sha = f.sha; contacts[id] = c;
+        if (c.foto) return rawImg(c.foto).then(function (u) { c.fotoUrl = u; }).catch(function () {}); }).catch(function () {}));
+    });
+    return Promise.all(jobs);
+  });
+}
+var profilePic = null, editing = false;
+function showProfile() {
+  show("vProfile");
+  var list = $("pList"); list.innerHTML = ""; var n = 0;
+  Object.keys(contacts).forEach(function (id) { if (id === "mutti") return; n++;
+    var b = document.createElement("button"); b.appendChild(avatar(contacts[id], 32)); b.appendChild(document.createTextNode(contacts[id].name));
+    b.onclick = function () { me = id; localStorage.setItem("famMe", id); start(); }; list.appendChild(b); });
+  $("pExisting").classList.toggle("hidden", !n || editing);
+}
+function editProfile() { editing = true; var c = contacts[me]; $("pName").value = c.name; if (c.fotoUrl) $("pPic").src = c.fotoUrl; showProfile(); }
+function pickProfilePic() { var f = $("pFile").files[0]; if (!f) return;
+  resize(f, 400).then(function (u) { profilePic = u; $("pPic").src = u; }).catch(function (e) { st("pStatus", e.message, false); }); }
+function saveProfile() {
+  var name = $("pName").value.trim(); if (!name) { st("pStatus", "Bitte einen Namen eingeben.", false); return; }
+  $("pSave").disabled = true; st("pStatus", "Wird gespeichert…", true);
+  var id = editing ? me : (name.toLowerCase().replace(/[^a-z0-9äöüß]+/g, "-").replace(/^-|-$/g, "") || "person") + "-" + rnd();
+  var old = editing ? contacts[me] : null, data = { name: name };
+  var step = Promise.resolve();
+  if (profilePic) { data.foto = "kontakte/" + id + "-" + rnd() + ".jpg"; step = put(data.foto, profilePic.split(",")[1], "Profilfoto " + name); }
+  else if (old && old.foto) data.foto = old.foto;
+  step.then(function () { return put("kontakte/" + id + ".json", b64(JSON.stringify(data)), "Kontakt " + name, old && old.sha); })
+    .then(function () { me = id; localStorage.setItem("famMe", id); editing = false; profilePic = null; contacts = {}; $("pSave").disabled = false; start(); })
+    .catch(function (e) { st("pStatus", "Fehler: " + e.message, false); $("pSave").disabled = false; });
+}
+
+/* ---------- Senden ---------- */
+function post(obj, label) {
+  obj.from = me; obj.to = "mutti";
+  var name = stamp() + " " + me + "-" + rnd() + ".json";
+  return put("post/" + name, b64(JSON.stringify(obj)), label).then(function () { loadThread(); });
+}
+function sendText() {
+  var t = $("tText").value.trim(); if (!t) { st("tStatus", "Bitte etwas schreiben.", false); return; }
+  st("tStatus", "Wird gesendet…", true);
+  post({ type: "text", text: t }, "Nachricht").then(function () { $("tText").value = ""; st("tStatus", "✓ Gesendet!", true); })
+    .catch(function (e) { st("tStatus", "Fehler: " + e.message, false); });
+}
+var fotoUrl = null;
+function pickFoto() { var f = $("fFile").files[0]; if (!f) return; st("fStatus", "Wird vorbereitet…", true);
+  resize(f, 1600).then(function (u) { fotoUrl = u; $("fPrev").src = u; $("fPrev").classList.remove("hidden"); $("fSend").disabled = false; st("fStatus", "", true); })
+    .catch(function (e) { st("fStatus", e.message, false); }); }
+function sendFoto() {
+  if (!fotoUrl) return; $("fSend").disabled = true; st("fStatus", "Wird hochgeladen…", true);
+  var path = "bilder/" + stamp() + " " + me + "-" + rnd() + ".jpg";
+  put(path, fotoUrl.split(",")[1], "Foto").then(function () { return post({ type: "foto", foto: path, text: $("fCap").value.trim() }, "Foto"); })
+    .then(function () { fotoUrl = null; $("fPrev").classList.add("hidden"); $("fCap").value = ""; $("fFile").value = ""; st("fStatus", "✓ Gesendet!", true); })
+    .catch(function (e) { st("fStatus", "Fehler: " + e.message, false); $("fSend").disabled = false; });
+}
+var vid = null, vtitle = "";
+function ytId(s) { var m = /(?:youtu\.be\/|v=|shorts\/|embed\/|live\/)([\w-]{11})/.exec(s || ""); return m ? m[1] : null; }
+function checkVideo() {
+  vid = ytId($("vLink").value); vtitle = ""; $("vSend").disabled = !vid; $("vPrev").innerHTML = "";
+  if (!vid) return;
+  var img = document.createElement("img"); img.className = "preview"; img.src = "https://i.ytimg.com/vi/" + vid + "/hqdefault.jpg"; $("vPrev").appendChild(img);
+  var t = document.createElement("div"); t.style.fontWeight = "700"; t.style.marginBottom = "10px"; $("vPrev").appendChild(t);
+  var cur = vid;
+  fetch("https://noembed.com/embed?url=" + encodeURIComponent("https://www.youtube.com/watch?v=" + vid)).then(function (r) { return r.json(); })
+    .then(function (d) { if (cur === vid && d.title) { vtitle = d.title; t.textContent = d.title; } }).catch(function () {});
+}
+function sendVideo() {
+  if (!vid) return; $("vSend").disabled = true; st("vStatus", "Wird geteilt…", true);
+  post({ type: "video", video: vid, vtitle: vtitle, text: $("vNote").value.trim() }, "Video").then(function () {
+    $("vLink").value = ""; $("vNote").value = ""; $("vPrev").innerHTML = ""; vid = null; st("vStatus", "✓ Geteilt!", true);
+  }).catch(function (e) { st("vStatus", "Fehler: " + e.message, false); $("vSend").disabled = false; });
+}
+
+/* ---------- Verlauf ---------- */
+function jsonCached(f) {
+  var k = "pj_" + f.name, c = null; try { c = localStorage.getItem(k); } catch (e) {}
+  if (c) return Promise.resolve(JSON.parse(c));
+  return rawText(f.path).then(function (s) { try { localStorage.setItem(k, s); } catch (e) {} return JSON.parse(s); });
+}
+function loadThread() {
+  return listDir("post").then(function (files) {
+    files = files.filter(function (f) { return /\.json$/.test(f.name); }).sort(function (a, b) { return a.name < b.name ? -1 : 1; });
+    return Promise.all(files.map(function (f) { return jsonCached(f).then(function (j) { j.file = f; return j; }).catch(function () { return null; }); }));
+  }).then(function (list) {
+    list = list.filter(function (j) { return j && ((j.from === me && j.to === "mutti") || (j.from === "mutti" && j.to === me)); });
+    var seen = localStorage.getItem("famSeen") || "", box = $("thread"); box.innerHTML = "";
+    if (!list.length) { box.innerHTML = '<div class="muted">Noch keine Nachrichten. Schreib Mutti etwas! 💌</div>'; return; }
+    list.forEach(function (j) {
+      var mine = j.from === me, b = document.createElement("div");
+      b.className = "b " + (mine ? "me" : "her") + (!mine && j.file.name > seen ? " new" : "");
+      var m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2})-(\d{2})/.exec(j.file.name);
+      var sm = document.createElement("small"); sm.textContent = (mine ? "Du" : "Mutti") + " · " + (m ? (+m[3]) + "." + (+m[2]) + ". " + m[4] + ":" + m[5] : "");
+      b.appendChild(sm);
+      if (j.re) { var r = document.createElement("small"); r.textContent = "↩ auf „" + j.re + "“"; b.appendChild(r); }
+      if (j.type === "foto") { var im = document.createElement("img"); rawImg(j.foto).then(function (u) { im.src = u; }); b.appendChild(im); }
+      if (j.type === "video") { var vi = document.createElement("img"); vi.src = "https://i.ytimg.com/vi/" + j.video + "/hqdefault.jpg"; b.appendChild(vi);
+        var vt = document.createElement("div"); vt.className = "txt"; vt.style.fontWeight = "700"; vt.textContent = "🎵 " + (j.vtitle || "Video"); b.appendChild(vt); }
+      if (j.text) { var tx = document.createElement("div"); tx.className = "txt"; tx.textContent = j.text; b.appendChild(tx); }
+      if (mine) { var d = document.createElement("div"); d.className = "del"; d.textContent = "löschen";
+        d.onclick = function () { if (!confirm("Wirklich löschen?")) return;
+          gh(j.file.path, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: "Löschen", sha: j.file.sha }) })
+            .then(function () { loadThread(); }); };
+        b.appendChild(d); }
+      box.appendChild(b);
+    });
+    var last = list[list.length - 1].file.name; localStorage.setItem("famSeen", last > seen ? last : seen);
+  }).catch(function () { $("thread").innerHTML = '<div class="muted">Konnte den Verlauf nicht laden.</div>'; });
+}
+
+function share(text, title) {
+  if (navigator.share) navigator.share({ title: "Mutti-Post", text: title, url: text }).catch(function () {});
+  else copy(text);
+}
+function copy(text, btn) {
+  var done = function () { if (btn) { var o = btn.textContent; btn.textContent = "✓ Kopiert"; setTimeout(function () { btn.textContent = o; }, 1500); } };
+  if (navigator.clipboard) navigator.clipboard.writeText(text).then(done); else { prompt("Kopieren:", text); }
+}
+document.addEventListener("visibilitychange", function () { if (!document.hidden && token && me && !$("vMain").classList.contains("hidden")) loadThread(); });
+setInterval(function () { if (!document.hidden && token && me && !$("vMain").classList.contains("hidden")) loadThread(); }, 60000);
+start();
+</script>
+</body>
+</html>

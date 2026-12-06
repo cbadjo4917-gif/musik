@@ -109,6 +109,18 @@
   .qr div { background: #fff; border: 3px solid #c2410c; border-radius: 16px; padding: 14px 8px; font-size: 21px; font-weight: 700;
     text-align: center; box-shadow: 0 3px 0 #c2410c; min-height: 84px; display: flex; align-items: center; justify-content: center; }
   .replybtn { background: #c2410c; color: #fff; font-size: 23px; font-weight: 800; text-align: center; padding: 16px; }
+  .phead { display: flex; align-items: center; gap: 12px; padding: 12px 14px 4px; }
+  h1.phead, h2.phead { padding: 0; margin: 10px 0; }
+  .pav { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; background: #c2410c; color: #fff; font-weight: 800;
+    font-size: 28px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+  .pwho { font-size: 24px; font-weight: 800; }
+  .pdate { color: #777; font-size: 18px; }
+  .pre { color: #777; font-size: 19px; font-style: italic; padding: 4px 14px; }
+  .feed .card img { margin-top: 8px; }
+  .feed .tap { padding: 16px; background: #1f7a3a; color: #fff; font-weight: 800; font-size: 23px; text-align: center; }
+  .toList { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .toTile { background: #fff; border: 3px solid #c2410c; border-radius: 18px; padding: 16px 8px; text-align: center; font-size: 24px;
+    font-weight: 800; box-shadow: 0 4px 0 #c2410c; display: flex; flex-direction: column; align-items: center; gap: 8px; }
   .feed .mine { background: #eef6f0; border-color: #1f7a3a; }
   .confirm { background: #fff; border: 4px solid #c2410c; border-radius: 18px; padding: 18px; font-size: 26px; font-weight: 700;
     white-space: pre-wrap; margin: 10px 0 16px; }
@@ -135,7 +147,7 @@
 <section id="home" class="screen active">
   <h1>Guten Tag! 👋</h1>
   <div class="hint center"><b>👇 Bitte etwas antippen</b></div>
-  <div class="menu m5" data-act="go" data-a="post"><span class="ic">💌</span><div>Von Jo<small>Fotos und Nachrichten</small></div><span class="badge" id="badge">NEU!</span></div>
+  <div class="menu m5" data-act="go" data-a="post"><span class="ic">💌</span><div>Post<small>Nachrichten und Fotos von der Familie</small></div><span class="badge" id="badge">NEU!</span></div>
   <div class="menu m1" data-act="go" data-a="musik"><span class="ic">🎵</span><div>Musik<small>Klassik, Lieder, Weihnachten</small></div></div>
   <div class="menu m2" data-act="go" data-a="tv"><span class="ic">📺</span><div>Fernsehen<small>NDR, Das Erste, ZDF …</small></div></div>
   <div class="menu m3" data-act="go" data-a="hoeren"><span class="ic">📖</span><div>Gedichte &amp; Geschichten<small>Zum Zuhören</small></div></div>
@@ -202,7 +214,7 @@
     <div class="big green" data-act="ytPlay" id="btnPlay">⏸ Pause</div>
     <div class="big" data-act="ytMute" id="btnMute">🔇 Ton aus</div>
     <div class="big" data-act="ytNext">⏭ Nächstes</div>
-    <div class="big back" data-act="go" data-a="results">⬅ Zurück</div>
+    <div class="big back" data-act="go" data-a="watchBack">⬅ Zurück</div>
   </div>
   <div class="hint">🔊 <b>Lauter / leiser:</b> die Tasten links am Handy drücken.</div>
 </section>
@@ -223,32 +235,43 @@
 <!-- ========== VON JO ========== -->
 <section id="post" class="screen">
   <div class="big back" data-act="go" data-a="home">⬅ Zurück zum Start</div>
-  <h1>💌 Von Jo</h1>
-  <div class="big replybtn" data-act="reply" data-a="-1">✏️ Jo schreiben</div>
+  <h1>💌 Post</h1>
+  <div id="postBtns" class="controls" style="margin:0 0 14px">
+    <div class="big replybtn" data-act="write" style="margin:0">✏️ Schreiben</div>
+    <label class="big green" for="mfile" style="margin:0">📷 Foto schicken</label>
+  </div>
+  <input type="file" id="mfile" accept="image/*" style="display:none">
   <div class="feed" id="feed"><div class="msg">⏳ Einen Moment…</div></div>
   <div class="big back" data-act="go" data-a="home">⬅ Zurück zum Start</div>
 </section>
+<section id="to" class="screen">
+  <div class="big back" data-act="go" data-a="post">⬅ Zurück</div>
+  <h1>An wen?</h1>
+  <div class="hint center"><b>👇 Eine Person antippen</b></div>
+  <div class="toList" id="toList"></div>
+</section>
 <section id="reply" class="screen">
   <div class="big back" data-act="go" data-a="post">⬅ Zurück</div>
-  <h1 id="replyHead">✏️ An Jo schreiben</h1>
+  <h1 id="replyHead" class="phead" style="justify-content:center"></h1>
   <div class="hint center"><b>👇 Eine Antwort antippen</b></div>
   <div class="qr" id="qr"></div>
   <div class="big green" data-act="openKb" data-a="reply" style="margin-top:16px">⌨️ Selbst schreiben</div>
 </section>
 <section id="confirm" class="screen">
   <h1>Abschicken?</h1>
+  <h2 id="confirmTo" class="phead"></h2>
   <div class="confirm" id="confirmText"></div>
-  <div class="big green" data-act="sendReply">✅ Ja, an Jo schicken</div>
-  <div class="big back" data-act="go" data-a="reply">❌ Nein, zurück</div>
+  <div class="big green" data-act="sendReply">✅ Ja, abschicken</div>
+  <div class="big back" data-act="go" data-a="reply" id="confirmBack">❌ Nein, zurück</div>
 </section>
 <section id="sent" class="screen">
   <h1 id="sentHead">✅ Gesendet!</h1>
-  <div class="msg" id="sentMsg">Jo bekommt die Nachricht.</div>
+  <div class="msg" id="sentMsg"></div>
   <div class="big back" data-act="go" data-a="post">⬅ Zurück</div>
 </section>
 <section id="setup" class="screen">
   <h1>⚙️ Einrichtung (für Jo)</h1>
-  <div class="hint">Token für das private Repo <b>musik-post</b> einfügen (Contents: Read and write).</div>
+  <div class="hint">Zugangscode einfügen (aus der Mutti-Post: ⚙️ → „Zugangscode kopieren“).</div>
   <input id="setupToken" type="password" placeholder="github_pat_…" autocomplete="off" style="width:100%;font-size:18px;padding:14px;border:3px solid #999;border-radius:12px">
   <div class="big green" data-act="saveSetup" style="margin-top:12px">Speichern</div>
   <div class="msg" id="setupMsg" style="font-size:20px"></div>
@@ -268,7 +291,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "10";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "11";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -346,18 +369,19 @@ var TV = [
 /* ================================================= */
 
 function $(id) { return document.getElementById(id); }
-var cur = "home", prevList = "home", items = [], current = -1, player = null, apiReady = false, pendingId = null, lastQuery = "";
+var watchBack = "results", cur = "home", prevList = "home", items = [], current = -1, player = null, apiReady = false, pendingId = null, lastQuery = "";
 $("ver").textContent = "Version " + VERSION;
 
 /* ---------- Tippen: idiotensicher (kurz, lang, doppelt) ---------- */
 var ACT = {
   go: function (a) {
     if (a === "prev") a = prevList;
+    if (a === "watchBack") a = watchBack;
     show(a);
   },
   quick: function (a, b) { var src = a < 100 ? MUSIK : HOEREN; var g = a < 100 ? a : a - 100;
     var it = src[g][1][b]; prevList = a < 100 ? "musik" : "hoeren"; search(it[2], it[1]); },
-  play: function (a) { play(+a); },
+  play: function (a) { watchBack = "results"; play(+a); },
   tv: function (a) { tvPlay(+a); },
   typed: function () { typedSearch(); },
   voice: function () { voiceSearch(); },
@@ -733,7 +757,7 @@ function togglePlay() { if (!player || !player.getPlayerState) return;
   if (player.getPlayerState() === 1) { player.pauseVideo(); setPlayLabel(false); } else { player.playVideo(); setPlayLabel(true); } }
 function toggleMute() { if (!player || !player.isMuted) return;
   if (player.isMuted()) { player.unMute(); $("btnMute").innerHTML = "🔇 Ton aus"; } else { player.mute(); $("btnMute").innerHTML = "🔊 Ton an"; } }
-function playNext() { if (!items.length) return; play((current + 1) % items.length); }
+function playNext() { if (items.length < 2) return; play((current + 1) % items.length); }
 
 /* ---------- Sprechen ---------- */
 // Als Homescreen-App blockiert iOS die Spracherkennung -> dann in Safari öffnen, dort klappt sie.
@@ -764,10 +788,12 @@ function dictation() {
 }
 if (/[?&]sprechen=1/.test(location.search)) { ACT.openKb("search"); $("kbMic").innerHTML = "🎤 Hier tippen &amp; sprechen"; $("kbMic").style.width = "auto"; $("kbMic").style.flex = "1.4"; }
 
-/* ---------- Fotos & Nachrichten (privates Repo, Zugriff nur mit Token auf diesem Handy) ---------- */
+/* ---------- Familien-Post (privates Repo, Zugriff nur mit Zugangscode auf diesem Handy) ---------- */
 var DATA_REPO = "cbadjo4917-gif/musik-post";
 var DAPI = "https://api.github.com/repos/" + DATA_REPO + "/contents/";
 var postToken = ""; try { postToken = localStorage.getItem("postToken") || ""; } catch (e) {}
+(function () { var hk = /[#&]k=([^&]+)/.exec(location.hash);
+  if (hk) { postToken = decodeURIComponent(hk[1]); try { localStorage.setItem("postToken", postToken); } catch (e) {} history.replaceState(null, "", location.pathname + location.search); } })();
 function ghPath(p) { return p.split("/").map(encodeURIComponent).join("/"); }
 function gh(path, opt) {
   opt = opt || {}; opt.headers = opt.headers || {};
@@ -776,72 +802,105 @@ function gh(path, opt) {
 }
 function listDir(dir) { return gh(dir).then(function (r) { if (r.status === 404) return []; if (!r.ok) throw new Error(r.status); return r.json(); }); }
 function raw(path) { return gh(path, { headers: { Accept: "application/vnd.github.raw" } }).then(function (r) { if (!r.ok) throw new Error(r.status); return r; }); }
+function putFile(path, b64, msg) {
+  return gh(path, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: msg, content: b64 }) })
+    .then(function (r) { if (!r.ok) throw new Error(r.status); return r; });
+}
+function b64(s) { return btoa(unescape(encodeURIComponent(s))); }
 var blobCache = {};
 function imgUrl(path) {
   if (blobCache[path]) return Promise.resolve(blobCache[path]);
   return raw(path).then(function (r) { return r.blob(); }).then(function (b) { return (blobCache[path] = URL.createObjectURL(b)); });
 }
 var MONTHS = ["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
-function parseName(name) {
-  var base = name.replace(/\.[^.]+$/, "");
-  var m = /^(\d{4})-(\d{2})-(\d{2})(?: (\d{1,2})-(\d{2})(?:-\d{2})?)?[ _-]*(.*)$/.exec(base);
-  return { sort: m ? m[1] + m[2] + m[3] + " " + base : "0 " + base,
-    date: m ? (+m[3]) + ". " + MONTHS[+m[2] - 1] + " " + m[1] + (m[4] ? ", " + m[4] + ":" + m[5] + " Uhr" : "") : "",
-    text: (m ? m[6] : base).replace(/_/g, " ").trim() };
+function niceDate(name) {
+  var m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2})-(\d{2})/.exec(name);
+  return m ? (+m[3]) + ". " + MONTHS[+m[2] - 1] + ", " + m[4] + ":" + m[5] + " Uhr" : "";
 }
+
+/* Kontakte (Familie legt sich selbst an: kontakte/<id>.json) */
+var contacts = {}, contactsLoaded = 0;
+function loadContacts() {
+  if (Date.now() - contactsLoaded < 300000) return Promise.resolve();
+  return listDir("kontakte").then(function (files) {
+    return Promise.all(files.filter(function (f) { return /\.json$/.test(f.name); }).map(function (f) {
+      var id = f.name.replace(/\.json$/, "");
+      return raw(f.path).then(function (r) { return r.json(); }).then(function (c) { c.id = id; contacts[id] = c;
+        if (c.foto) return imgUrl(c.foto).then(function (u) { c.fotoUrl = u; }).catch(function () {}); }).catch(function () {});
+    }));
+  }).then(function () { contactsLoaded = Date.now(); });
+}
+function cname(id) { return (contacts[id] && contacts[id].name) || id; }
+function avatarEl(id, size) {
+  var c = contacts[id], el;
+  if (c && c.fotoUrl) { el = document.createElement("img"); el.src = c.fotoUrl; }
+  else { el = document.createElement("span"); el.textContent = cname(id).charAt(0).toUpperCase(); }
+  el.className = "pav"; if (size) { el.style.width = el.style.height = size + "px"; el.style.fontSize = (size / 2) + "px"; }
+  return el;
+}
+function family() { return Object.keys(contacts).filter(function (id) { return id !== "mutti"; }); }
+
+/* Nachrichten laden (post/*.json, Inhalt wird gemerkt) */
 var postCache = null;
+function jsonCached(f) {
+  var k = "pj_" + f.name, c = null; try { c = localStorage.getItem(k); } catch (e) {}
+  if (c) return Promise.resolve(JSON.parse(c));
+  return raw(f.path).then(function (r) { return r.text(); }).then(function (s) { try { localStorage.setItem(k, s); } catch (e) {} return JSON.parse(s); });
+}
 function loadPostData() {
   if (postCache && Date.now() - postCache.t < 60000) return Promise.resolve(postCache.list);
-  return Promise.all([listDir("fotos"), listDir("nachrichten"), listDir("antworten")]).then(function (r) {
-    var list = [], texts = [];
-    (r[0] || []).forEach(function (f) { if (f.type === "file" && /\.(jpe?g|png|gif|webp)$/i.test(f.name)) {
-      var p = parseName(f.name); p.kind = "foto"; p.path = f.path; list.push(p); } });
-    [[r[1], "text"], [r[2], "mine"]].forEach(function (pair) {
-      (pair[0] || []).forEach(function (f) { if (f.type === "file" && /\.(txt|md)$/i.test(f.name)) {
-        var p = parseName(f.name); p.kind = pair[1]; p.path = f.path; list.push(p);
-        texts.push(raw(f.path).then(function (x) { return x.text(); }).then(function (s) { p.body = s; }).catch(function () {})); } });
-    });
-    return Promise.all(texts).then(function () {
-      list.sort(function (a, b) { return a.sort < b.sort ? 1 : -1; });
-      postCache = { t: Date.now(), list: list };
-      return list;
-    });
+  return Promise.all([loadContacts(), listDir("post")]).then(function (r) {
+    var files = r[1].filter(function (f) { return /\.json$/.test(f.name); });
+    return Promise.all(files.map(function (f) { return jsonCached(f).then(function (j) { j.name = f.name; return j; }).catch(function () { return null; }); }));
+  }).then(function (list) {
+    list = list.filter(function (j) { return j && (j.to === "mutti" || j.from === "mutti"); });
+    list.sort(function (a, b) { return a.name < b.name ? 1 : -1; });
+    postCache = { t: Date.now(), list: list };
+    return list;
   });
 }
-function newestFromJo(list) { for (var i = 0; i < list.length; i++) if (list[i].kind !== "mine") return list[i].sort; return ""; }
+function newestIn(list) { for (var i = 0; i < list.length; i++) if (list[i].from !== "mutti") return list[i].name; return ""; }
 function loadPost(render) {
   if (!postToken) {
-    if (render) $("feed").innerHTML = '<div class="msg">🔧 Noch nicht eingerichtet.<br>Bitte Jo Bescheid sagen.</div>';
+    if (render) $("feed").innerHTML = '<div class="msg">🔧 Die Post ist noch nicht eingerichtet.<br>Jo macht das bald.</div>';
+    $("postBtns").style.display = "none";
     return Promise.resolve();
   }
+  $("postBtns").style.display = "";
   return loadPostData().then(function (list) {
     var seen = ""; try { seen = localStorage.getItem("postSeen") || ""; } catch (e) {}
-    var newest = newestFromJo(list);
+    var newest = newestIn(list);
     $("badge").style.display = newest && newest > seen ? "block" : "none";
     if (!render) return;
     var feed = $("feed");
-    if (!list.length) { feed.innerHTML = '<div class="msg">Noch nichts da.<br>Bald kommt etwas von Jo! 💌</div>'; return; }
+    if (!list.length) { feed.innerHTML = '<div class="msg">Noch nichts da.<br>Bald kommt Post! 💌</div>'; return; }
     feed.innerHTML = "";
-    list.forEach(function (it, i) {
-      var c = document.createElement("div"); c.className = "card" + (it.kind === "mine" ? " mine" : "");
-      var d = document.createElement("div"); d.className = "date";
-      d.textContent = (it.kind === "mine" ? "✉️ Geantwortet · " : "") + it.date;
-      if (it.kind !== "mine" && it.sort > seen) { var n = document.createElement("span"); n.className = "new"; n.textContent = "NEU"; d.appendChild(n); }
-      if (it.kind === "foto") {
+    list.forEach(function (j, i) {
+      var mine = j.from === "mutti";
+      var c = document.createElement("div"); c.className = "card" + (mine ? " mine" : "");
+      var head = document.createElement("div"); head.className = "phead";
+      head.appendChild(avatarEl(mine ? j.to : j.from, 56));
+      var hw = document.createElement("div");
+      var who = document.createElement("div"); who.className = "pwho"; who.textContent = mine ? "Du an " + cname(j.to) : cname(j.from);
+      var dt = document.createElement("div"); dt.className = "pdate"; dt.textContent = niceDate(j.name);
+      if (!mine && j.name > seen) { var n = document.createElement("span"); n.className = "new"; n.textContent = "NEU"; dt.appendChild(n); }
+      hw.appendChild(who); hw.appendChild(dt); head.appendChild(hw); c.appendChild(head);
+      if (j.re) { var re = document.createElement("div"); re.className = "pre"; re.textContent = "↩ auf: " + j.re; c.appendChild(re); }
+      if (j.type === "foto") {
         var img = document.createElement("img"); img.alt = ""; img.style.minHeight = "160px"; img.style.background = "#eee";
-        imgUrl(it.path).then(function (u) { img.src = u; img.style.minHeight = ""; img.style.background = ""; });
-        var wrap = document.createElement("div"); wrap.setAttribute("data-act", "photo"); wrap.setAttribute("data-a", i);
-        wrap.appendChild(img); c.appendChild(wrap); c.appendChild(d);
-        if (it.text) { var cap = document.createElement("div"); cap.className = "cap"; cap.textContent = it.text; c.appendChild(cap); }
-      } else {
-        c.appendChild(d);
-        if (it.kind === "text") { var tt = document.createElement("div"); tt.className = "cap"; tt.textContent = it.text; c.appendChild(tt); }
-        var b = document.createElement("div"); b.className = "msgtext"; b.textContent = (it.body || "").replace(/^Antwort auf:.*\n+/, "").trim(); c.appendChild(b);
+        imgUrl(j.foto).then(function (u) { img.src = u; img.style.minHeight = ""; img.style.background = ""; });
+        var wrap = document.createElement("div"); wrap.setAttribute("data-act", "photo"); wrap.setAttribute("data-a", i); wrap.appendChild(img); c.appendChild(wrap);
       }
-      if (it.kind !== "mine") {
-        var rb = document.createElement("div"); rb.className = "replybtn"; rb.textContent = "↩ Antworten";
-        rb.setAttribute("data-act", "reply"); rb.setAttribute("data-a", i); c.appendChild(rb);
+      if (j.type === "video") {
+        var v = document.createElement("div"); v.setAttribute("data-act", "playShared"); v.setAttribute("data-a", i);
+        var vi = document.createElement("img"); vi.src = "https://i.ytimg.com/vi/" + j.video + "/hqdefault.jpg"; v.appendChild(vi);
+        var vt = document.createElement("div"); vt.className = "cap"; vt.textContent = "🎵 " + (j.vtitle || "Video"); v.appendChild(vt);
+        var vp = document.createElement("div"); vp.className = "tap"; vp.textContent = "👆 Hier tippen zum Abspielen"; v.appendChild(vp);
+        c.appendChild(v);
       }
+      if (j.text) { var b = document.createElement("div"); b.className = "msgtext"; b.textContent = j.text; c.appendChild(b); }
+      if (!mine) { var rb = document.createElement("div"); rb.className = "replybtn"; rb.textContent = "↩ " + cname(j.from) + " antworten";
+        rb.setAttribute("data-act", "reply"); rb.setAttribute("data-a", i); c.appendChild(rb); }
       feed.appendChild(c);
     });
     try { localStorage.setItem("postSeen", newest); } catch (e) {}
@@ -852,44 +911,90 @@ function loadPost(render) {
   });
 }
 ACT.photo = function (i) {
-  var it = postCache.list[+i];
+  var j = postCache.list[+i];
   $("bigphoto").innerHTML = "";
   var img = document.createElement("img"); $("bigphoto").appendChild(img);
-  imgUrl(it.path).then(function (u) { img.src = u; });
-  if (it.text) { var c = document.createElement("div"); c.className = "nowtitle"; c.style.fontSize = "26px"; c.textContent = it.text; $("bigphoto").appendChild(c); }
+  imgUrl(j.foto).then(function (u) { img.src = u; });
+  if (j.text) { var c = document.createElement("div"); c.className = "nowtitle"; c.style.fontSize = "26px"; c.textContent = j.text; $("bigphoto").appendChild(c); }
   show("photo");
 };
+ACT.playShared = function (i) {
+  var j = postCache.list[+i];
+  items = [{ id: j.video, title: j.vtitle || "Video" }]; watchBack = "post";
+  play(0);
+};
 
-/* Antworten an Jo */
+/* Mutti schreibt / schickt Foto */
 var QUICK_REPLIES = ["❤️ Danke, mein Schatz!", "😊 Wie schön!", "📞 Ruf mich bitte an", "👍 Mir geht es gut",
   "😘 Ich denk an dich", "🎄 Frohe Weihnachten!", "📷 Schönes Foto!", "🙏 Danke für die Nachricht"];
 (function () {
   var h = ""; QUICK_REPLIES.forEach(function (q, i) { h += '<div data-act="quickReply" data-a="' + i + '">' + q + "</div>"; });
   $("qr").innerHTML = h;
 })();
-var replyTo = "", pendingReply = "";
+var out = { to: "", re: "", type: "text", text: "", foto: "" }, afterTo = "reply";
+function chooseTo(next) {
+  afterTo = next;
+  var fam = family();
+  if (fam.length === 1) { out.to = fam[0]; goNext(); return; }
+  var box = $("toList"); box.innerHTML = "";
+  if (!fam.length) { box.innerHTML = '<div class="msg">Noch niemand da.</div>'; }
+  fam.forEach(function (id) {
+    var d = document.createElement("div"); d.className = "toTile"; d.setAttribute("data-act", "pickTo"); d.setAttribute("data-a", id);
+    d.appendChild(avatarEl(id, 84)); var n = document.createElement("div"); n.textContent = cname(id); d.appendChild(n); box.appendChild(d);
+  });
+  show("to");
+}
+function goNext() { if (afterTo === "reply") openReply(); else askSend(); }
+ACT.pickTo = function (id) { out.to = id; goNext(); };
+ACT.write = function () { out.re = ""; out.type = "text"; loadContacts().then(function () { chooseTo("reply"); }); };
 ACT.reply = function (i) {
-  i = +i;
-  if (i >= 0 && postCache) { var it = postCache.list[i]; replyTo = it.text || (it.kind === "foto" ? "Foto" : "Nachricht"); }
-  else replyTo = "";
-  $("replyHead").textContent = replyTo ? "↩ Antwort auf „" + replyTo + "“" : "✏️ An Jo schreiben";
-  show("reply");
+  var j = postCache.list[+i]; out.to = j.from; out.type = "text";
+  out.re = j.text ? j.text.slice(0, 40) : (j.type === "foto" ? "Foto" : j.type === "video" ? (j.vtitle || "Video") : "Nachricht");
+  openReply();
 };
-ACT.quickReply = function (i) { askSend(QUICK_REPLIES[+i]); };
-function askSend(text) { pendingReply = text; $("confirmText").textContent = text; show("confirm"); }
+function openReply() {
+  $("replyHead").innerHTML = ""; $("replyHead").appendChild(avatarEl(out.to, 48));
+  $("replyHead").appendChild(document.createTextNode(" An " + cname(out.to)));
+  show("reply");
+}
+ACT.quickReply = function (i) { out.type = "text"; out.text = QUICK_REPLIES[+i]; askSend(); };
+function askSend(text) {
+  if (text) { out.type = "text"; out.text = text; }
+  $("confirmTo").innerHTML = ""; $("confirmTo").appendChild(avatarEl(out.to, 56));
+  $("confirmTo").appendChild(document.createTextNode(" An " + cname(out.to)));
+  var ct = $("confirmText"); ct.innerHTML = "";
+  if (out.type === "foto") { var im = document.createElement("img"); im.src = out.foto; im.style.width = "100%"; im.style.borderRadius = "12px"; ct.appendChild(im); }
+  else ct.textContent = out.text;
+  $("confirmBack").setAttribute("data-a", out.type === "foto" ? "post" : "reply");
+  show("confirm");
+}
+// Foto auswählen (natives Auswahlfenster über <label>)
+$("mfile").addEventListener("change", function () {
+  var f = $("mfile").files[0]; if (!f) return;
+  var img = new Image();
+  img.onload = function () {
+    var s = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+    var c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    out.type = "foto"; out.foto = c.toDataURL("image/jpeg", 0.85); out.re = ""; $("mfile").value = "";
+    loadContacts().then(function () { chooseTo("confirm"); });
+  };
+  img.src = URL.createObjectURL(f);
+});
 ACT.sendReply = function () {
-  if (!pendingReply) return;
+  if (out.type === "text" && !out.text) return;
   $("sentHead").textContent = "⏳ Wird gesendet…"; $("sentMsg").textContent = ""; show("sent");
   var d = new Date(), pad = function (n) { return ("0" + n).slice(-2); };
-  var name = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + " " + pad(d.getHours()) + "-" + pad(d.getMinutes()) + "-" + pad(d.getSeconds()) + ".txt";
-  var body = (replyTo ? "Antwort auf: " + replyTo + "\n\n" : "") + pendingReply + "\n";
-  gh("antworten/" + name, { method: "PUT", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ message: "Antwort von Mutti", content: btoa(unescape(encodeURIComponent(body))) }) })
-  .then(function (r) {
-    if (!r.ok) throw new Error(r.status);
-    $("sentHead").textContent = "✅ Gesendet!"; $("sentMsg").textContent = "Jo bekommt die Nachricht.";
-    if (replyText.trim() === pendingReply.trim()) { replyText = ""; updateKb(); }
-    pendingReply = ""; postCache = null;
+  var base = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + " " + pad(d.getHours()) + "-" + pad(d.getMinutes()) + "-" + pad(d.getSeconds()) + " mutti-" + Math.random().toString(36).slice(2, 6);
+  var msg = { from: "mutti", to: out.to, type: out.type };
+  if (out.re) msg.re = out.re;
+  var step = Promise.resolve();
+  if (out.type === "foto") { msg.foto = "bilder/" + base + ".jpg"; step = putFile(msg.foto, out.foto.split(",")[1], "Foto von Mutti"); }
+  else msg.text = out.text;
+  step.then(function () { return putFile("post/" + base + ".json", b64(JSON.stringify(msg)), "Post von Mutti"); }).then(function () {
+    $("sentHead").textContent = "✅ Gesendet!"; $("sentMsg").textContent = cname(out.to) + " bekommt es.";
+    if (out.type === "text" && replyText.trim() === out.text.trim()) { replyText = ""; updateKb(); }
+    out.text = ""; out.foto = ""; postCache = null;
   }).catch(function () {
     $("sentHead").textContent = "😕 Hat nicht geklappt"; $("sentMsg").textContent = "Bitte später nochmal versuchen.";
   });
@@ -909,8 +1014,8 @@ ACT.saveSetup = function () {
     .then(function (d) {
       if (!d.permissions || !d.permissions.push) throw new Error();
       postToken = tk; localStorage.setItem("postToken", tk); $("setupToken").value = "";
-      $("setupMsg").textContent = "✓ Eingerichtet!"; postCache = null; loadPost(false);
-    }).catch(function () { $("setupMsg").textContent = "✗ Token geht nicht (kein Schreibrecht auf musik-post?)"; });
+      $("setupMsg").textContent = "✓ Eingerichtet!"; postCache = null; contactsLoaded = 0; loadPost(false);
+    }).catch(function () { $("setupMsg").textContent = "✗ Code geht nicht (kein Schreibrecht auf musik-post?)"; });
 };
 
 loadPost(false);
