@@ -229,6 +229,10 @@
   .lexchips { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 16px; }
   .lexchips div { padding: 10px 14px; border-radius: 99px; border: 3px solid #1f7a3a; font-size: 19px; font-weight: 800; background: #fff; color: #1f7a3a; }
   .lexchips div.on { background: #1f7a3a; color: #fff; }
+  .leximg { display: block; width: 100%; max-height: 52vh; object-fit: contain; background: #fff; border: 3px solid #d9c9a8; border-radius: 18px; margin: 0 0 12px; }
+  .lexbereich { display: inline-block; margin: 10px 0 0; padding: 6px 12px; border-radius: 99px; background: #1f7a3a; color: #fff; font-size: 17px; font-weight: 800; }
+  .lexbereich:empty { display: none; }
+  .lexhit.img { display: flex; gap: 12px; align-items: center; } .lexhit.img img { width: 84px; height: 84px; object-fit: cover; border-radius: 12px; flex: none; background: #eee; } .lexhit.img > div { flex: 1; min-width: 0; }
   .lextitle { font-size: 30px; font-weight: 900; line-height: 1.15; margin: 14px 0 8px; }
   .lextext { font-size: 25px; line-height: 1.5; white-space: pre-wrap; background: #fff; border: 3px solid #d9c9a8; border-radius: 18px; padding: 16px; margin-bottom: 14px; }
   .lexsrc { text-align: center; color: #777; font-size: 15px; margin: 4px 0 14px; }
@@ -486,9 +490,9 @@
 <section id="lex" class="screen">
   <div class="big back" data-act="go" data-a="home">← Zurück zum Start</div>
   <h1>Lexikon</h1>
-  <div class="hint center"><b>Welches Thema?</b></div>
+  <div class="hint center"><b>Zufälliger Fakt – aus welchem Bereich?</b></div>
   <div class="lexchips" id="lexChips"></div>
-  <div class="big green" data-act="lexFact">Ein zufälliger Fakt</div>
+  <div class="big green" data-act="lexFact" id="lexFactBtn">Zufälliger Fakt</div>
   <div class="big" data-act="lexAsk" style="background:#1d4f91;color:#fff">Etwas nachschlagen</div>
 </section>
 <section id="lexlist" class="screen">
@@ -498,9 +502,12 @@
 </section>
 <section id="lexart" class="screen">
   <div class="big back" data-act="lexBack">← Zurück</div>
+  <div class="lexbereich" id="lexBereich"></div>
   <div class="lextitle" id="lexTitle"></div>
+  <img class="leximg" id="lexImg" alt="" style="display:none">
   <div class="lextext" id="lexText"></div>
   <div class="big green" data-act="lexNext" id="lexNext">Noch ein Fakt</div>
+  <div id="lexArtTopics"><div class="hint center" style="margin-top:4px"><b>Bereich wechseln</b></div><div class="lexchips" id="lexChips2"></div></div>
   <div class="big" data-act="lexMore" id="lexMore" style="background:#1d4f91;color:#fff">Mehr dazu lesen</div>
   <div class="big" data-act="lexSay" style="background:#6b3fa0;color:#fff">Vorlesen</div>
   <div class="lexsrc">Text aus Wikipedia (CC BY-SA)</div>
@@ -584,7 +591,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "46";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "47";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -760,7 +767,7 @@ function show(id) {
   if (id !== "gedicht" && id !== "lexart") { try { speechSynthesis.cancel(); } catch (e) {} }
   if (id !== "lvplay" && id !== "lvlist" && typeof lvStop === "function") lvStop();
   if (id === "anrufen") buildCallList();
-  if (id === "lex") buildLexChips();
+  if (id === "lex" || id === "lexart") buildLexChips();
   if (id !== "lexart") { try { speechSynthesis.cancel(); } catch (e) {} }
   if (id === "heute") renderHeute();
   if (id === "setup") buildTelSetup();
@@ -1761,45 +1768,80 @@ ACT.saveTels = function () {
 
 /* ---------- Lexikon (Wikipedia, nur Text, ohne Weiterleitung) ---------- */
 var WIKI = "https://de.wikipedia.org/w/api.php?format=json&origin=*&";
-var LEX_T = [["Alles", ""], ["Tiere & Natur", "biology"], ["Länder & Orte", "geographical"], ["Geschichte", "history"], ["Menschen", "biography"],
-  ["Musik", "music"], ["Essen & Trinken", "food-and-drink"], ["Sport", "sports"], ["Weltall", "space"], ["Technik", "technology"], ["Kunst", "visual-arts"], ["Bücher", "literature"]];
-var lexTopic = "", lexCur = { title: "", full: false, fact: false }, lexFrom = "lex";
-function buildLexChips() { var h = ""; LEX_T.forEach(function (t, i) { h += '<div data-act="lexTopic" data-a="' + i + '"' + (t[1] === lexTopic ? ' class="on"' : "") + ">" + t[0] + "</div>"; }); $("lexChips").innerHTML = h; }
-ACT.lexTopic = function (i) { lexTopic = LEX_T[+i][1]; buildLexChips(); };
+var LEX_T = [["Alles", "", []],
+  ["Tiere & Natur", "biology", ["hastemplate:Taxobox", "Tierart", "Pflanzenart"]],
+  ["Länder & Orte", "geographical", ['hastemplate:"Infobox Staat"', 'hastemplate:"Infobox Gemeinde in Deutschland"', "Hauptstadt Einwohner"]],
+  ["Geschichte", "history", ["Schlacht", "Kaiserreich", "Dynastie", "Mittelalter"]],
+  ["Menschen", "biography", ["hastemplate:Personendaten"]],
+  ["Musik", "music", ["Komponist", "Oper", "Musikinstrument"]],
+  ["Essen & Trinken", "food-and-drink", ["Gericht Küche", "Lebensmittel", "Getränk"]],
+  ["Sport", "sports", ["Sportart", "Olympische Spiele"]],
+  ["Weltall", "space", ["Planet", "Astronomie Stern", "Raumfahrt"]],
+  ["Technik", "technology", ["Erfindung", "Maschine", "Lokomotive"]],
+  ["Kunst", "visual-arts", ["Maler Gemälde", "Bildhauer", "Kathedrale"]],
+  ["Bücher", "literature", ["Roman Schriftsteller", "Dichter"]]];
+var lexTopic = ""; try { lexTopic = localStorage.getItem("lexTopic") || ""; } catch (e) {}
+var lexCur = { title: "", full: false, fact: false }, lexFrom = "lex", lexSeen = [];
+function lexTopicName() { for (var i = 0; i < LEX_T.length; i++) if (LEX_T[i][1] === lexTopic) return LEX_T[i][0]; return "Alles"; }
+function buildLexChips() { var h = ""; LEX_T.forEach(function (t, i) { h += '<div data-act="lexTopic" data-a="' + i + '"' + (t[1] === lexTopic ? ' class="on"' : "") + ">" + t[0] + "</div>"; });
+  $("lexChips").innerHTML = h; $("lexChips2").innerHTML = h;
+  var n = lexTopicName(); $("lexFactBtn").textContent = n === "Alles" ? "Zufälliger Fakt" : "Zufälliger Fakt: " + n;
+  $("lexNext").textContent = n === "Alles" ? "Noch ein Fakt" : "Noch ein Fakt: " + n; }
+ACT.lexTopic = function (i) { lexTopic = LEX_T[+i][1]; try { localStorage.setItem("lexTopic", lexTopic); } catch (e) {} buildLexChips();
+  if (cur === "lexart" && lexCur.fact) ACT.lexFact(); };   // im Artikel: gleich einen Fakt aus dem neuen Bereich zeigen
 ACT.lexAsk = function () { searchText = ""; ACT.openKb("search"); };
 function wiki(q) { return fetch(WIKI + q).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
-function lexShowMsg(title, text) { $("lexTitle").textContent = title; $("lexText").textContent = text; $("lexMore").style.display = "none"; $("lexNext").style.display = lexCur.fact ? "" : "none"; show("lexart"); }
+function lexBild(src) { var im = $("lexImg"); if (src) { im.src = src; im.style.display = ""; } else { im.removeAttribute("src"); im.style.display = "none"; } }
+function lexShowMsg(title, text) { $("lexTitle").textContent = title; $("lexText").textContent = text; lexBild(""); $("lexMore").style.display = "none";
+  $("lexNext").style.display = lexCur.fact ? "" : "none"; $("lexArtTopics").style.display = lexCur.fact ? "" : "none";
+  $("lexBereich").textContent = lexCur.fact && lexTopic ? lexTopicName() : ""; show("lexart"); }
 function lexExtract(title, full) {
-  return wiki("action=query&prop=extracts&explaintext=1&exsectionformat=plain&redirects=1" + (full ? "" : "&exintro=1") + "&titles=" + encodeURIComponent(title))
-    .then(function (d) { var pg = d.query && d.query.pages, k = pg && Object.keys(pg)[0], x = k && pg[k]; return { title: (x && x.title) || title, text: ((x && x.extract) || "").replace(/\n{3,}/g, "\n\n").trim() }; });
+  return wiki("action=query&prop=extracts|pageimages&piprop=thumbnail&pithumbsize=900&explaintext=1&exsectionformat=plain&redirects=1" + (full ? "" : "&exintro=1") + "&titles=" + encodeURIComponent(title))
+    .then(function (d) { var pg = d.query && d.query.pages, k = pg && Object.keys(pg)[0], x = k && pg[k];
+      return { title: (x && x.title) || title, text: ((x && x.extract) || "").replace(/\n{3,}/g, "\n\n").trim(), bild: x && x.thumbnail ? x.thumbnail.source : "" }; });
 }
-function lexOpen(title, fact, tries) {
+function lexKurz(t) { var m = t.match(/^[\s\S]{200,520}?[.!?](?=\s|$)/) || t.match(/^[\s\S]{60,520}[.!?](?=\s|$)/); return m ? m[0] : t; }
+function lexZeige(a, fact) {
+  lexCur.title = a.title; $("lexTitle").textContent = a.title; lexBild(a.bild);
+  $("lexText").textContent = (fact ? lexKurz(a.text) : a.text) || "Dazu steht leider nichts im Lexikon.";
+  $("lexMore").style.display = a.text ? "" : "none"; $("lexMore").textContent = fact ? "Mehr dazu lesen" : "Den ganzen Artikel lesen";
+  window.scrollTo(0, 0);
+}
+function lexOpen(title, fact) {
   lexCur = { title: title, full: false, fact: !!fact };
   lexShowMsg(title, "Einen Moment…");
-  lexExtract(title, false).then(function (a) {
-    if (fact && a.text.length < 120 && (tries || 0) < 4) return ACT.lexFact(null, (tries || 0) + 1);
-    var t = a.text;
-    if (fact) { var m = t.match(/^[\s\S]{200,520}?[.!?](?=\s|$)/) || t.match(/^[\s\S]{60,520}[.!?](?=\s|$)/); if (m) t = m[0]; }
-    lexCur.title = a.title; $("lexTitle").textContent = a.title; $("lexText").textContent = t || "Dazu steht leider nichts im Lexikon.";
-    $("lexMore").style.display = a.text ? "" : "none"; $("lexMore").textContent = fact ? "Mehr dazu lesen" : "Den ganzen Artikel lesen";
-    window.scrollTo(0, 0);
-  }).catch(function () { lexShowMsg(title, "Das Lexikon ist gerade nicht erreichbar. Bitte später noch einmal versuchen."); });
+  lexExtract(title, false).then(function (a) { lexZeige(a, fact); })
+    .catch(function () { lexShowMsg(title, "Das Lexikon ist gerade nicht erreichbar. Bitte später noch einmal versuchen."); });
 }
-ACT.lexFact = function (x, tries) {
+// Zufälliger Fakt: immer aus dem gewählten Bereich, immer mit Bild. Erst ausgezeichnete Artikel, dann alle Artikel des Bereichs.
+ACT.lexFact = function () {
   lexFrom = "lex"; lexCur = { title: "", full: false, fact: true }; lexShowMsg("Zufälliger Fakt", "Einen Moment…");
-  // nur ausgezeichnete Artikel ("lesenswert" / "exzellent"), damit keine Dorf- und Fußballer-Stummel kommen
-  var tp = lexTopic ? " articletopic:" + lexTopic : "";
-  var qs = ['incategory:"Wikipedia:Lesenswert|Wikipedia:Exzellent"' + tp, "hastemplate:Lesenswert" + tp, "hastemplate:Exzellent" + tp,
-    'incategory:"Wikipedia:Lesenswert|Wikipedia:Exzellent"'];
-  if (tp) qs.push(tp.trim());
+  var GUT = 'incategory:"Wikipedia:Lesenswert|Wikipedia:Exzellent"', t = null;
+  for (var j = 0; j < LEX_T.length; j++) if (LEX_T[j][1] === lexTopic) t = LEX_T[j];
+  var qs = [];
+  if (!t || !t[1]) qs = [GUT, "hastemplate:Lesenswert", "hastemplate:Exzellent"];
+  else {
+    var alt = t[2].slice().sort(function () { return Math.random() - .5; });
+    qs.push(GUT + " articletopic:" + t[1]); alt.forEach(function (q) { qs.push(GUT + " " + q); });
+    qs.push("articletopic:" + t[1]); alt.forEach(function (q) { qs.push(q); });
+  }
   var i = 0;
   var next = function () {
-    if (i >= qs.length) return wiki("action=query&list=random&rnnamespace=0&rnlimit=1").then(function (d) { return d.query.random; });
-    return wiki("action=query&list=search&srnamespace=0&srlimit=1&srsort=random&srsearch=" + encodeURIComponent(qs[i++]))
-      .then(function (d) { var l = d.query && d.query.search; return l && l.length ? l : next(); }, function () { return next(); });
+    if (i >= qs.length) return Promise.resolve(null);
+    var q = qs[i++];
+    return wiki("action=query&generator=search&gsrnamespace=0&gsrlimit=15&gsrsort=random&gsrsearch=" + encodeURIComponent(q) +
+        "&prop=extracts|pageimages&exintro=1&explaintext=1&exlimit=15&piprop=thumbnail&pithumbsize=900&redirects=1")
+      .then(function (d) { var pg = (d.query && d.query.pages) || {}, best = null;
+        Object.keys(pg).forEach(function (k) { var x = pg[k], tx = (x.extract || "").trim();
+          if (best || !x.thumbnail || tx.length < 150 || lexSeen.indexOf(x.title) > -1) return;
+          best = { title: x.title, text: tx.replace(/\n{3,}/g, "\n\n"), bild: x.thumbnail.source }; });
+        return best || next(); }, function () { return next(); });
   };
-  next().then(function (l) { if (!l || !l.length) throw new Error("leer"); lexOpen(l[0].title, true, tries); })
-    .catch(function () { lexShowMsg("Zufälliger Fakt", "Das Lexikon ist gerade nicht erreichbar. Bitte später noch einmal versuchen."); });
+  next().then(function (a) {
+    if (!a) { lexShowMsg("Zufälliger Fakt", "Gerade wurde nichts Passendes gefunden. Bitte noch einmal tippen."); return; }
+    lexSeen.push(a.title); if (lexSeen.length > 60) lexSeen.shift();
+    lexCur.title = a.title; lexZeige(a, true);
+  }).catch(function () { lexShowMsg("Zufälliger Fakt", "Das Lexikon ist gerade nicht erreichbar. Bitte später noch einmal versuchen."); });
 };
 ACT.lexNext = function () { ACT.lexFact(); };
 ACT.lexMore = function () {
@@ -1812,12 +1854,16 @@ ACT.lexSay = function () { try { if (speechSynthesis.speaking) { speechSynthesis
 ACT.lexBack = function () { show(lexFrom); };
 function lexSearch(s) {
   $("lexListHead").textContent = "Gefunden zu „" + s + "“"; $("lexHits").innerHTML = '<div class="msg">Einen Moment…</div>'; show("lexlist");
-  var run = function (extra) { return wiki("action=query&list=search&srnamespace=0&srlimit=6&srsearch=" + encodeURIComponent(s + extra)).then(function (d) { return (d.query && d.query.search) || []; }); };
+  var run = function (extra) { return wiki("action=query&generator=search&gsrnamespace=0&gsrlimit=6&gsrsearch=" + encodeURIComponent(s + extra) +
+      "&prop=pageimages|extracts&exintro=1&explaintext=1&exchars=140&exlimit=6&piprop=thumbnail&pithumbsize=200")
+    .then(function (d) { var pg = (d.query && d.query.pages) || {}; return Object.keys(pg).map(function (k) { return pg[k]; }).sort(function (a, b) { return (a.index || 0) - (b.index || 0); }); }); };
   run(lexTopic ? " articletopic:" + lexTopic : "").then(function (l) { return l.length || !lexTopic ? l : run(""); }).then(function (l) {
     var box = $("lexHits"); box.innerHTML = "";
     if (!l.length) { box.innerHTML = '<div class="msg">Dazu wurde nichts gefunden. Bitte ein anderes Wort versuchen.</div>'; return; }
-    l.forEach(function (h) { var d = document.createElement("div"); d.className = "lexhit"; d.setAttribute("data-act", "lexPick"); d.setAttribute("data-a", h.title);
-      d.textContent = h.title; var sm = document.createElement("small"); sm.textContent = (h.snippet || "").replace(/<[^>]+>/g, "").replace(/&quot;/g, "„").replace(/&amp;/g, "&").slice(0, 110) + "…"; d.appendChild(sm); box.appendChild(d); });
+    l.forEach(function (h) { var d = document.createElement("div"); d.className = "lexhit img"; d.setAttribute("data-act", "lexPick"); d.setAttribute("data-a", h.title);
+      var im = document.createElement("img"); im.alt = ""; if (h.thumbnail) im.src = h.thumbnail.source; else im.style.visibility = "hidden"; d.appendChild(im);
+      var tx = document.createElement("div"); tx.textContent = h.title; var sm = document.createElement("small"); sm.textContent = (h.extract || "").replace(/\s+/g, " ").slice(0, 110); tx.appendChild(sm); d.appendChild(tx);
+      box.appendChild(d); });
   }).catch(function () { $("lexHits").innerHTML = '<div class="msg">Das Lexikon ist gerade nicht erreichbar.</div>'; });
 }
 ACT.lexPick = function (t) { lexFrom = "lexlist"; lexOpen(t, false); };
