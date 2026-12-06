@@ -345,7 +345,8 @@
   }
   function nachricht(m) {
     if (m.setupComplete) { bereit = true; status("Ich höre zu …", "hoert");
-      ws.send(JSON.stringify({ realtimeInput: { text: verlauf.length ? "(Sie ist zurück im KI-Fenster. Sag kurz etwas Passendes, ohne neue Begrüßung, und frag, ob du noch etwas tun kannst.)" : "(Sie hat gerade auf Künstliche Intelligenz getippt. Begrüße sie kurz und frag, was sie möchte.)" } })); return; }
+      var hv = hilfeVon; hilfeVon = null;
+      ws.send(JSON.stringify({ realtimeInput: { text: hv ? "(Sie hat auf den Knopf HILFE getippt. Vorher war sie im Bereich „" + (ORTE[hv] || hv) + "“. Frag kurz und freundlich, wobei du helfen kannst. Wenn sie sagt, was sie möchte, erledige es sofort mit deinen Funktionen, ohne weitere Rückfragen; nur Nachrichten und Anrufe bestätigt sie selbst. Erkläre in einfachen Worten, falls sie etwas nicht versteht.)" : verlauf.length ? "(Sie ist zurück im KI-Fenster. Sag kurz etwas Passendes, ohne neue Begrüßung, und frag, ob du noch etwas tun kannst.)" : "(Sie hat gerade auf Künstliche Intelligenz getippt. Begrüße sie kurz und frag, was sie möchte.)" } })); return; }
     if (m.toolCall) {
       status("Einen Moment …", "denkt");
       Promise.all((m.toolCall.functionCalls || []).map(function (f) { return Promise.resolve(ausfuehren(f)).then(function (r) { return { id: f.id, name: f.name, response: { result: r } }; }); }))
@@ -394,6 +395,27 @@
     var n = nachher; nachher = null; endeNachAntwort = false;
     if (n) { try { n(); } catch (e) {} } else if (cur === "ki") status("Zum Sprechen auf den Kreis tippen", "start"); }
   ACT.kiStop = beenden;
+  /* ---------- Hilfe-Knopf: überall sichtbar, die KI hilft sofort ---------- */
+  var hilfeVon = null;
+  var ORTE = { home: "Startbildschirm", post: "Post", chat: "Unterhaltung mit der Familie", musik: "Musik", results: "Musik-Suchergebnisse", watch: "Video", tv: "Fernsehen", tvwatch: "Fernsehen läuft", tvguide: "Fernsehprogramm",
+    hoeren: "Gedichte und Geschichten", gedicht: "ein Gedicht", wslist: "Gedichte-Liste", lvlist: "Hörbücher", lvplay: "Hörbuch", spiele: "Spiele", game: "ein Spiel", lex: "Lexikon", lexlist: "Lexikon-Suche", lexart: "Lexikon-Artikel",
+    anrufen: "Anrufen", advent: "Adventskalender", geld: "Konto", kbs: "Tastatur", reply: "Antwort schreiben", confirm: "Nachricht prüfen", erinn: "Erinnerungen" };
+  var hb = document.createElement("div"); hb.id = "hilfeBtn"; hb.setAttribute("data-act", "hilfe"); hb.setAttribute("role", "button");
+  hb.innerHTML = '<span class="rbild">' + (window.retroBild ? "" : "") + "</span>Hilfe"; document.body.appendChild(hb);
+  setInterval(function () { hb.style.display = cur === "ki" || cur === "kbs" || cur === "setup" || cur === "hilfe" || VORSCHAU_AN && false ? "none" : "";
+    var ic = hb.querySelector(".rbild"); if (!ic.firstChild && window.retroBild) ic.innerHTML = retroBild("hilfe"); }, 400);
+  var hs = document.createElement("section"); hs.id = "hilfe"; hs.className = "screen";
+  hs.innerHTML = '<div class="big back" data-act="go" data-a="home">← Zurück zum Start</div><h1>Hilfe</h1><div class="hint" style="font-size:22px">Was möchten Sie tun?</div>' +
+    '<div class="big green" data-act="go" data-a="home">Zum Startbildschirm</div><div class="big" data-act="go" data-a="anrufen" style="background:#2f7f7a">Jemanden anrufen</div>' +
+    '<div class="big" data-act="melden">Familie bitten, sich zu melden</div>';
+  home.parentNode.insertBefore(hs, sec.nextSibling);
+  ACT.hilfe = function () {
+    if (cur === "ki") return;
+    if (VORSCHAU_AN || !ls("kiKey", "") || heuteMin() >= MAX_MIN_TAG) { show("hilfe"); return; }
+    hilfeVon = cur; verlauf = [];
+    if (lauf) beenden();
+    show("ki"); ACT.kiStart();
+  };
   // ganz ausschalten: dann verschwindet auch die schwebende KI
   ACT.kiAus = function () { aktiv = false; verlauf = []; aufn = null; $("kiRec").style.display = "none"; beenden(); status("Ausgeschaltet. Zum Einschalten auf den Kreis tippen.", "start"); zeig("kiDu", ""); zeig("kiSie", ""); };
   ACT.kiZurueck = function () { show("home"); };
@@ -483,5 +505,6 @@
   ACT.fktWeg = function (id) { mem.fakten = mem.fakten.filter(function (x) { return x.id !== id; }); dbDo("fakten", "readwrite", function (st) { st["delete"](id); }).then(erinnListe, erinnListe); };
   var _show2 = show; show = function (id) { if (id !== "erinnart") erAudioStop(); _show2(id); if (id === "erinn") erinnListe(); };
   if (typeof FERN_NO !== "undefined") { FERN_NO.erLoeschen = 1; FERN_NO.fktWeg = 1; FERN_NO.erPlay = 1; }
-  if (typeof FERN_NO !== "undefined") { FERN_NO.kiStart = 1; FERN_NO.kiSave = 1; FERN_NO.kiFloat = 1; FERN_NO.kiAus = 1; }
+  if (typeof GO_OK !== "undefined") GO_OK.push("hilfe");
+  if (typeof FERN_NO !== "undefined") { FERN_NO.hilfe = 1; FERN_NO.kiStart = 1; FERN_NO.kiSave = 1; FERN_NO.kiFloat = 1; FERN_NO.kiAus = 1; }
 })();
