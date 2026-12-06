@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Oma-Post">
+<meta name="apple-mobile-web-app-title" content="Mutti-Post">
 <meta name="robots" content="noindex">
-<title>Oma-Post</title>
+<title>Mutti-Post</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; padding: calc(env(safe-area-inset-top) + 12px) 14px 40px; background: #f6f3ee; color: #1a1a1a;
@@ -40,7 +40,7 @@
 </style>
 </head>
 <body>
-<h1>💌 Oma-Post</h1>
+<h1>💌 Mutti-Post</h1>
 
 <!-- Einrichtung -->
 <div id="setup" class="card hidden">
@@ -48,7 +48,7 @@
   <div class="help">
     <ol>
       <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank">GitHub → Neuer Token</a> öffnen (fine-grained).</li>
-      <li>Name z. B. „Oma-Post“, Ablauf z. B. 1 Jahr.</li>
+      <li>Name z. B. „Mutti-Post“, Ablauf z. B. 1 Jahr.</li>
       <li><b>Repository access:</b> „Only select repositories“ → <b>musik</b>.</li>
       <li><b>Permissions → Repository → Contents:</b> „Read and write“.</li>
       <li>„Generate token“, Token kopieren und hier einfügen.</li>
@@ -68,15 +68,15 @@
   </div>
 
   <div id="msg" class="card">
-    <h2>Nachricht an Oma</h2>
+    <h2>Nachricht an Mutti</h2>
     <input type="text" id="msgTitle" placeholder="Überschrift, z. B. Frohe Weihnachten">
-    <textarea id="msgText" placeholder="Liebe Oma, …"></textarea>
+    <textarea id="msgText" placeholder="Liebe Mutti, …"></textarea>
     <button id="btnMsg" onclick="sendMsg()">Abschicken</button>
     <div class="status" id="msgStatus"></div>
   </div>
 
   <div id="foto" class="card hidden">
-    <h2>Foto an Oma</h2>
+    <h2>Foto an Mutti</h2>
     <label class="filebtn" for="file">📷 Foto auswählen</label>
     <input type="file" id="file" accept="image/*" class="hidden" onchange="pickFile()">
     <img id="preview" alt="">
@@ -147,7 +147,7 @@ function sendMsg() {
   if (!text) { status("msgStatus", "Bitte einen Text schreiben.", false); return; }
   $("btnMsg").disabled = true; status("msgStatus", "Wird gesendet…", true);
   put("nachrichten", today() + " " + title + ".txt", b64utf8(text + "\n"), "Nachricht: " + title).then(function () {
-    status("msgStatus", "✓ Gesendet! Oma sieht es beim nächsten Öffnen.", true);
+    status("msgStatus", "✓ Gesendet! Mutti sieht es beim nächsten Öffnen.", true);
     $("msgTitle").value = ""; $("msgText").value = "";
   }).catch(function (e) { status("msgStatus", "Fehler: " + e.message, false); })
     .then(function () { $("btnMsg").disabled = false; });
@@ -176,7 +176,7 @@ function sendFoto() {
   var cap = clean($("fotoCap").value);
   $("btnFoto").disabled = true; status("fotoStatus", "Wird hochgeladen…", true);
   put("fotos", today() + (cap ? " " + cap : "") + ".jpg", fotoB64, "Foto: " + (cap || "ohne Text")).then(function () {
-    status("fotoStatus", "✓ Gesendet! Oma sieht es beim nächsten Öffnen.", true);
+    status("fotoStatus", "✓ Gesendet! Mutti sieht es beim nächsten Öffnen.", true);
     fotoB64 = null; $("preview").style.display = "none"; $("fotoCap").value = ""; $("file").value = "";
   }).catch(function (e) { status("fotoStatus", "Fehler: " + e.message, false); $("btnFoto").disabled = false; });
 }
