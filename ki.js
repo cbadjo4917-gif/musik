@@ -16,12 +16,12 @@
 
   /* ---------- Oberfläche ---------- */
   var css = document.createElement("style");
-  css.textContent = ".kiorb{width:240px;height:240px;border-radius:50%;margin:12px auto;position:relative;background:radial-gradient(circle at 50% 45%,#2e1065 0%,#1e1b4b 60%,#0b0a1f 100%);box-shadow:0 12px 40px rgba(124,58,237,.45)}" +
-    ".kiorb canvas{position:absolute;left:0;top:0;width:100%;height:100%;border-radius:50%}.kiorb.aus{filter:grayscale(1);opacity:.6}" +
+  css.textContent = ".kiorb{width:300px;height:300px;max-width:84vw;max-height:84vw;margin:0 auto;position:relative}" +
+    ".kiorb canvas{position:absolute;left:0;top:0;width:100%;height:100%}.kiorb.aus{filter:grayscale(1);opacity:.5}" +
     "#home .ht.c13{background:linear-gradient(135deg,#2e1065,#5b21b6 55%,#7c3aed)}" +
-    "#kiFloat{position:fixed;right:calc(env(safe-area-inset-right) + 14px);bottom:calc(env(safe-area-inset-bottom) + 14px);width:96px;height:96px;border-radius:50%;z-index:21;display:none;" +
-    "background:radial-gradient(circle at 50% 45%,#2e1065 0%,#1e1b4b 65%,#0b0a1f 100%);box-shadow:0 8px 24px rgba(91,33,182,.55);transition:opacity .6s}" +
-    "#kiFloat canvas{position:absolute;left:0;top:0;width:100%;height:100%;border-radius:50%}#kiFloat b{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;color:#fff;font-size:24px;font-weight:900;letter-spacing:.04em;text-shadow:0 1px 6px #000}" +
+    "#kiFloat{position:fixed;right:calc(env(safe-area-inset-right) + 4px);bottom:calc(env(safe-area-inset-bottom) + 4px);width:120px;height:120px;z-index:21;display:none;transition:opacity .6s}" +
+    "#kiFloat canvas{position:absolute;left:0;top:0;width:100%;height:100%}#kiFloat b{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;color:#4c1d95;font-size:26px;font-weight:900;letter-spacing:.04em;" +
+    "text-shadow:0 0 6px #fff,0 0 12px #fff,0 0 2px #fff}" +
     "#kiFloat.ruht{opacity:.55}#kiFloat.on{display:block}" +
     ".kistat{text-align:center;font-size:30px;font-weight:900;margin:4px 0 12px}.kitxt{background:#fff;border:3px solid #d9c9a8;border-radius:18px;padding:14px 16px;font-size:24px;line-height:1.45;margin-bottom:12px;min-height:60px}" +
     ".kitxt b{display:block;font-size:17px;color:#7c3aed;margin-bottom:2px}.kitxt.du b{color:#555}.c13{background:#7c3aed}";
@@ -29,7 +29,7 @@
   var MIC = '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="17" y="6" width="14" height="24" rx="7" fill="#fff" fill-opacity=".25" stroke="#fff" stroke-width="3"/><path d="M11 23a13 13 0 0 0 26 0M24 36v6M17 42h14" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>';
   var sec = document.createElement("section"); sec.id = "ki"; sec.className = "screen";
   sec.innerHTML = '<div class="big back" data-act="kiZurueck">← Zurück zum Start</div><h1 style="text-align:center">Künstliche Intelligenz</h1>' +
-    '<div id="kiOrb" data-act="kiStart" class="kiorb start"><canvas class="kiswarm" width="440" height="440"></canvas></div><div class="kistat" id="kiStat">Zum Sprechen auf den Kreis tippen</div>' +
+    '<div id="kiOrb" data-act="kiStart" class="kiorb start"><canvas class="kiswarm" width="600" height="600"></canvas></div><div class="kistat" id="kiStat">Zum Sprechen auf den Kreis tippen</div>' +
     '<div class="kitxt du" id="kiDu" style="display:none"><b>Sie</b><span></span></div><div class="kitxt" id="kiSie" style="display:none"><b>Antwort</b><span></span></div>' +
     '<div class="big" data-act="kiAus" id="kiStopBtn" style="background:#b22222;display:none">Künstliche Intelligenz ausschalten</div>' +
     '<div class="hint" style="font-size:19px">Sie können einfach fragen, zum Beispiel:<br>„Spiel mir Heintje.“ · „Lies mir ein Gedicht von Rilke vor.“ · „Schreib Jo, dass ich mich gefreut habe.“ · „Ruf Jo an.“</div>';
@@ -37,7 +37,7 @@
   // Kachel oben, über die ganze Breite
   var grid = home.querySelector(".hgrid"), tile = document.createElement("div");
   tile.className = "ht wide c13"; tile.setAttribute("data-act", "go"); tile.setAttribute("data-a", "ki");
-  tile.innerHTML = '<span class="ic"><canvas class="kiswarm" width="128" height="128" style="width:58px;height:58px;border-radius:50%;background:radial-gradient(circle,#2e1065,#0b0a1f);box-shadow:0 0 0 2px rgba(255,255,255,.35)"></canvas></span>Künstliche Intelligenz';
+  tile.innerHTML = '<span class="ic"><canvas class="kiswarm hell" width="150" height="150" style="width:74px;height:74px;margin:-10px 0"></canvas></span>Künstliche Intelligenz';
   grid.insertBefore(tile, grid.firstChild);
   if (typeof GO_OK !== "undefined") GO_OK.push("ki");
 
@@ -87,30 +87,52 @@
   };
 
   var flo = document.createElement("div"); flo.id = "kiFloat"; flo.setAttribute("data-act", "kiFloat"); flo.setAttribute("aria-label", "Künstliche Intelligenz");
-  flo.innerHTML = '<canvas class="kiswarm" width="192" height="192"></canvas><b>KI</b>'; document.body.appendChild(flo);
+  flo.innerHTML = '<canvas class="kiswarm" width="240" height="240"></canvas><b>KI</b>'; document.body.appendChild(flo);
   var zustand = "start";   // start | hoert | spricht | denkt | aus
   function floAktual() { var zeigen = aktiv && cur !== "ki" && cur !== "setup"; flo.className = zeigen ? "on" + (lauf ? "" : " ruht") : ""; }
   setInterval(floAktual, 400);
-  /* Schwarm: viele leuchtende Punkte, die um die Mitte kreisen und je nach Zustand ruhig oder lebhaft pulsieren */
-  var TEILE = []; for (var ti = 0; ti < 110; ti++) TEILE.push({ a: Math.random() * 6.283, r: .25 + Math.random() * .55, v: (.15 + Math.random() * .5) * (Math.random() < .5 ? -1 : 1), p: Math.random() * 6.283, f: .6 + Math.random() * 1.6, s: .8 + Math.random() * 1.8, h: [265, 285, 300, 220, 190][ti % 5] });
-  var pegel = .3;
+  /* Schwarm, freigestellt: viele Lichtpunkte bilden eine lebendige, atmende Wolke ohne Hintergrund.
+     Ruhe: langsam und klein. Zuhören: atmet. Denken: kreist schneller. Sprechen: dehnt sich und pulsiert. */
+  var N = 260, TEILE = [];
+  for (var ti = 0; ti < N; ti++) { var u = Math.random();
+    TEILE.push({ th: Math.random() * 6.283, rf: Math.pow(Math.random(), .7) * .95, v: (.12 + Math.random() * .55) * (Math.random() < .5 ? -1 : 1),
+      ph: Math.random() * 6.283, fr: .5 + Math.random() * 1.8, s: u < .1 ? 1.5 + Math.random() * .6 : .45 + Math.random() * .9, c: ti % 6, tw: Math.random() * 6.283 }); }
+  var FARBEN = [[124, 58, 237], [168, 85, 247], [217, 70, 239], [79, 70, 229], [56, 189, 248], [236, 72, 153]];
+  var HELL = [[255, 255, 255], [233, 213, 255], [251, 207, 232], [196, 181, 253], [186, 230, 253], [255, 255, 255]];
+  var sprites = {};
+  function sprite(rgb, key) { if (sprites[key]) return sprites[key]; var c = document.createElement("canvas"); c.width = c.height = 64; var g = c.getContext("2d"), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, "rgba(" + rgb + ",1)"); gr.addColorStop(.25, "rgba(" + rgb + ",.85)"); gr.addColorStop(.6, "rgba(" + rgb + ",.22)"); gr.addColorStop(1, "rgba(" + rgb + ",0)"); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return (sprites[key] = c); }
+  var pegel = .3, tempo = 1, zeit = 0, alt = 0;
   function schwarm(t) {
-    var ziel = zustand === "spricht" ? 1 : zustand === "hoert" ? .55 : zustand === "denkt" ? .75 : zustand === "aus" ? .12 : .35;
-    if (!lauf && aktiv && cur !== "ki") ziel = .25;
-    pegel += (ziel - pegel) * .06;
+    var dt = Math.min(50, t - (alt || t)); alt = t;
+    var ziel = zustand === "spricht" ? 1 : zustand === "denkt" ? .7 : zustand === "hoert" ? .5 : zustand === "aus" ? .1 : .3;
+    if (!lauf && aktiv && cur !== "ki") ziel = .22;
+    if (zustand === "spricht") ziel = .8 + .2 * Math.sin(t / 140) * Math.sin(t / 97);   // wirkt wie Sprechen
+    pegel += (ziel - pegel) * .07; tempo += ((zustand === "denkt" ? 2.6 : 1 + pegel) - tempo) * .05; zeit += dt / 1000 * tempo;
     var cs = document.querySelectorAll("canvas.kiswarm");
-    for (var c = 0; c < cs.length; c++) { var cv = cs[c]; if (!cv.offsetParent && cv.parentNode !== flo) continue; if (cv.parentNode === flo && !/on/.test(flo.className)) continue;
-      var g = cv.getContext("2d"), W = cv.width, R = W / 2; g.clearRect(0, 0, W, W); g.globalCompositeOperation = "lighter";
-      var kern = g.createRadialGradient(R, R, 0, R, R, R * (.35 + .25 * pegel + .05 * Math.sin(t / 300)));
-      kern.addColorStop(0, "rgba(196,181,253," + (.35 + .4 * pegel) + ")"); kern.addColorStop(1, "rgba(124,58,237,0)"); g.fillStyle = kern; g.beginPath(); g.arc(R, R, R, 0, 6.283); g.fill();
-      for (var i = 0; i < TEILE.length; i++) { var q = TEILE[i], ang = q.a + t / 1000 * q.v * (1 + 2 * pegel), rr = R * (q.r + .12 * pegel * Math.sin(t / 1000 * q.f * (1 + pegel) + q.p));
-        var x = R + Math.cos(ang) * rr, y = R + Math.sin(ang * (1 + .08 * Math.sin(q.p))) * rr, sz = q.s * (W / 300) * (1 + .6 * pegel);
-        var gl = g.createRadialGradient(x, y, 0, x, y, sz * 3); gl.addColorStop(0, "hsla(" + q.h + ",95%,78%," + (.55 + .4 * pegel) + ")"); gl.addColorStop(1, "hsla(" + q.h + ",95%,60%,0)");
-        g.fillStyle = gl; g.beginPath(); g.arc(x, y, sz * 3, 0, 6.283); g.fill(); }
-      g.globalCompositeOperation = "source-over"; }
+    for (var c = 0; c < cs.length; c++) { var cv = cs[c];
+      if (cv.parentNode === flo ? !/on/.test(flo.className) : !cv.offsetParent) continue;
+      var g = cv.getContext("2d"), W = cv.width, M = W / 2, hell = /hell/.test(cv.className), PAL = hell ? HELL : FARBEN;
+      g.clearRect(0, 0, W, W);
+      var R = M * (.5 + .22 * pegel), atmen = 1 + .05 * Math.sin(zeit * 1.3);
+      // weicher Kern
+      var kern = g.createRadialGradient(M, M, 0, M, M, R * 1.05);
+      kern.addColorStop(0, hell ? "rgba(255,255,255," + (.25 + .3 * pegel) + ")" : "rgba(167,139,250," + (.28 + .3 * pegel) + ")"); kern.addColorStop(.55, hell ? "rgba(233,213,255,.12)" : "rgba(139,92,246,.10)"); kern.addColorStop(1, "rgba(139,92,246,0)");
+      g.fillStyle = kern; g.beginPath(); g.arc(M, M, R * 1.05, 0, 6.283); g.fill();
+      g.globalCompositeOperation = hell ? "lighter" : "source-over";
+      for (var i = 0; i < N; i++) { var q = TEILE[i], th = q.th + zeit * q.v;
+        // Form der Wolke: weiche, wandernde Ausbuchtungen
+        var form = 1 + (.10 + .12 * pegel) * Math.sin(3 * th + zeit * 1.1) + (.06 + .08 * pegel) * Math.sin(5 * th - zeit * 1.7) + .05 * Math.sin(2 * th + zeit * .6);
+        var rr = R * atmen * form * (q.rf + .07 * Math.sin(zeit * q.fr + q.ph));
+        var x = M + Math.cos(th) * rr, y = M + Math.sin(th) * rr * (.92 + .08 * Math.sin(zeit * .7));
+        var blink = .55 + .45 * Math.sin(zeit * 2.2 * q.fr + q.tw), a = (hell ? .65 : .55) + .4 * pegel * blink;
+        var sz = q.s * W / 150 * (.85 + .35 * pegel) * (.75 + .35 * blink);
+        g.globalAlpha = Math.min(1, a); var sp = sprite(PAL[q.c], (hell ? "h" : "d") + q.c); g.drawImage(sp, x - sz * 2, y - sz * 2, sz * 4, sz * 4); }
+      g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; }
     requestAnimationFrame(schwarm);
   }
   requestAnimationFrame(schwarm);
+  window.kiZeige = function (z) { zustand = z; };   // nur zum Ansehen der Zustände
   function status(t, art) { zustand = art || "start"; $("kiStat").textContent = t; $("kiOrb").className = "kiorb " + zustand; $("kiStopBtn").style.display = aktiv ? "" : "none"; floAktual(); }
   function zeig(id, t) { var el = $(id); if (!t) { el.style.display = "none"; return; } el.style.display = ""; el.querySelector("span").textContent = t; }
 
