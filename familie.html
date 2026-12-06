@@ -45,6 +45,10 @@
   .contacts button { background: #fff; color: var(--ink); border-color: var(--line); display: flex; align-items: center; gap: 8px; }
   .muted { color: var(--mut); font-size: 14px; line-height: 1.45; }
   .linkbox { word-break: break-all; background: var(--bg); border-radius: 10px; padding: 10px; font-size: 13px; margin-bottom: 8px; }
+  .thread { max-height: 52vh; overflow: auto; padding: 2px 2px 8px; }
+  .send { display: flex; gap: 8px; margin-top: 10px; align-items: stretch; } .send textarea { flex: 1; min-height: 46px; height: 46px; margin: 0; } .send button { width: auto; margin: 0; padding: 0 16px; }
+  .more2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; } .more2 button { margin: 0; font-size: 14px; padding: 10px 6px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; } .grid button { margin: 0; background: #fff; color: var(--ink); border-color: var(--line); padding: 10px 6px; }
   nav { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--line); display: flex; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); z-index: 6; }
   nav button { flex: 1; width: auto; margin: 0; border: none; background: none; color: var(--mut); padding: 8px 4px; border-radius: 10px; font-size: 13px; display: flex; flex-direction: column; align-items: center; gap: 3px; }
   nav button.on { color: var(--acc); background: var(--acc2); } nav svg { width: 22px; height: 22px; }
@@ -96,17 +100,12 @@
 <!-- Hauptansicht -->
 <div id="vMain" class="hidden">
   <div class="top"><span id="meAv"></span><div class="who">Post an Mutti</div></div>
-  <div class="actions">
-    <button onclick="openPanel('pText')"><span>✉️</span>Nachricht</button>
-    <button onclick="openPanel('pFoto')"><span>📷</span>Foto</button>
-    <button onclick="openPanel('pVideo')"><span>🎵</span>Video/Musik</button>
-  </div>
-
-  <div id="pText" class="card panel hidden">
-    <h2>Nachricht an Mutti</h2>
-    <textarea id="tText" placeholder="Liebe Mutti, …"></textarea>
-    <button onclick="sendText()">Abschicken</button>
+  <div class="card">
+    <h2>Unterhaltung mit Mutti</h2>
+    <div class="thread" id="thread"><div class="muted">Lädt…</div></div>
+    <div class="send"><textarea id="tText" placeholder="Nachricht schreiben…"></textarea><button onclick="sendText()">Senden</button></div>
     <div class="status" id="tStatus"></div>
+    <div class="more2"><button class="sec" onclick="openPanel('pFoto')">Foto schicken</button><button class="sec" onclick="openPanel('pVideo')">Video oder Musik teilen</button></div>
   </div>
 
   <div id="pFoto" class="card panel hidden">
@@ -129,8 +128,6 @@
     <div class="status" id="vStatus"></div>
   </div>
 
-  <h2 style="margin-top:16px">Verlauf mit Mutti</h2>
-  <div class="thread" id="thread"><div class="muted">Lädt…</div></div>
 </div>
 
 <!-- Steuern -->
@@ -139,20 +136,20 @@
   <div class="two">
     <div>
       <div class="phone" id="phone"><iframe id="frame" title="Muttis App"></iframe></div>
-      <div class="live on" id="live"><i></i><span id="liveTxt">Tippe hier wie auf Muttis Handy. Ihr Gerät macht mit.</span></div>
+      <div class="live on" id="live"><i></i><span id="liveTxt">Vorschau. Tippen hier steuert Muttis Gerät mit.</span></div>
       <div class="status" id="goStatus" style="text-align:center"></div>
       <button class="sec" id="bMit" onclick="toggleMit()" style="max-width:300px;margin:6px auto 0">Mitsteuern ausschalten (nur ansehen)</button>
     </div>
     <div>
-      <div class="card"><h2>So funktioniert es</h2>
-        <p class="muted" style="margin:0">Links siehst du Muttis App. Tippst du dort auf „Post“, „Musik“ oder „Zurück zum Start“, öffnet sich dasselbe wenige Sekunden später auf ihrem Gerät, sofern ihre App offen ist. Anrufen und Abschicken sind hier gesperrt.</p></div>
-      <details class="card"><summary>Ansicht anpassen</summary>
-        <div id="tiles" style="margin-top:10px"></div>
+      <div class="card"><h2>Auf Muttis Gerät öffnen</h2><div class="grid" id="goBtns"></div>
+        <p class="muted" style="margin:10px 0 0">Kommt nach wenigen Sekunden an, wenn die App bei Mutti offen ist. Du kannst auch direkt in der Vorschau tippen.</p></div>
+      <div class="card"><h2>Ansicht anpassen</h2>
+        <div id="tiles"></div>
         <div class="row"><span>Größere Schrift</span><button id="bGross" onclick="toggleGross()">Aus</button></div>
         <input type="text" id="hinweis" maxlength="80" placeholder="Hinweis oben auf dem Start, z. B. „Jo kommt um 16 Uhr“" style="margin-top:10px">
         <button onclick="saveAnsicht()">Auf Muttis Gerät übernehmen</button>
         <div class="status" id="aStatus"></div>
-      </details>
+      </div>
       <button class="sec" onclick="cmd({c:'neu'},'Neu laden')">Muttis App neu laden lassen</button>
     </div>
   </div>
@@ -473,8 +470,13 @@ window.vorschauShow = function (id) {
   lastGo = id; cmd({ c: "go", a: id }, GO_NAMES[id]);
 };
 function toggleMit() { mit = !mit; $("live").className = "live" + (mit ? " on" : "");
-  $("liveTxt").textContent = mit ? "Tippe hier wie auf Muttis Handy. Ihr Gerät macht mit." : "Nur ansehen. Muttis Gerät bleibt, wie es ist.";
+  $("liveTxt").textContent = mit ? "Vorschau. Tippen hier steuert Muttis Gerät mit." : "Nur ansehen. Muttis Gerät bleibt, wie es ist.";
   $("bMit").textContent = mit ? "Mitsteuern ausschalten (nur ansehen)" : "Mitsteuern einschalten"; st("goStatus", "", true); }
+var SCREENS = [["home", "Start"], ["post", "Post"], ["anrufen", "Anrufen"], ["musik", "Musik"], ["tv", "Fernsehen"], ["hoeren", "Gedichte"], ["lex", "Lexikon"], ["spiele", "Spiele"]];
+function buildGo() { var g = $("goBtns"); g.innerHTML = "";
+  SCREENS.forEach(function (x) { var b = document.createElement("button"); b.textContent = x[1];
+    b.onclick = function () { lastGo = x[0]; var w = frameWin(), m = mit; mit = false; try { if (w && w.show) w.show(x[0]); } catch (e) {} mit = m; cmd({ c: "go", a: x[0] }, x[1]); };
+    g.appendChild(b); }); }
 function buildTiles() {
   var t = $("tiles"); t.innerHTML = "";
   TILES.forEach(function (x) { var r = document.createElement("div"); r.className = "row"; var sp = document.createElement("span"); sp.textContent = x[1];
@@ -490,6 +492,7 @@ function saveAnsicht() {
 }
 function openSteuer() {
   if (!$("frame").getAttribute("src")) {
+    buildGo();
     $("frame").onload = function () { previewApply(); setTimeout(function () { steuerReady = true; }, 800); };
     $("frame").src = "index.html?vorschau=1&t=" + Date.now();
     fetch(SUPA_URL + "/rest/v1/antworten?select=text&an=eq._ansicht&order=id.desc&limit=1", { headers: { apikey: SUPA_KEY } }).then(function (r) { return r.ok ? r.json() : []; })
