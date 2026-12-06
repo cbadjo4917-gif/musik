@@ -14,6 +14,26 @@
     ["Radio Hamburg", "Hamburgs Privatsender", ""]
   ];
   window.RADIO = SENDER;
+  /* Original-Logos der Sender: das Logo-Bild aus dem Wikipedia-Artikel des Senders, sonst das Senderbild aus dem Radio-Verzeichnis */
+  var WIKI_RADIO = ["NDR 90,3", "NDR Schlager", "WDR 4", "NDR Kultur", "Klassik Radio", "NDR Info", "Deutschlandfunk", "Deutschlandfunk Kultur", "NDR 2", "Radio Hamburg"];
+  var WIKI_TV = { "NDR Hamburg": "NDR Fernsehen", "Das Erste": "Das Erste", "ZDF": "ZDF", "Tagesschau 24": "Tagesschau24", "3sat": "3sat", "arte": "Arte", "Phoenix": "Phoenix (Fernsehsender)", "ARD-alpha": "ARD alpha" };
+  function logoUrl(titel, radioName) {
+    var k = "logo2_" + titel, c = null; try { c = localStorage.getItem(k); } catch (e) {}
+    if (c) return Promise.resolve(c === "-" ? "" : c);
+    return fetch("https://de.wikipedia.org/w/api.php?format=json&origin=*&action=query&prop=pageimages&piprop=thumbnail|name&pithumbsize=240&redirects=1&titles=" + encodeURIComponent(titel))
+      .then(function (r) { return r.json(); }).then(function (d) { var p = d.query.pages, x = p[Object.keys(p)[0]];
+        var u = x && x.thumbnail && /logo|\.svg/i.test((x.pageimage || "") + x.thumbnail.source) ? x.thumbnail.source : "";
+        if (u || !radioName) return u;
+        return fetch("https://de1.api.radio-browser.info/json/stations/byname/" + encodeURIComponent(radioName) + "?limit=5&order=clickcount&reverse=true").then(function (r) { return r.json(); })
+          .then(function (l) { var f = (l || []).filter(function (s) { return /^https:/.test(s.favicon || ""); })[0]; return f ? f.favicon : ""; }); })
+      .then(function (u) { try { localStorage.setItem(k, u || "-"); } catch (e) {} return u; }, function () { return ""; });
+  }
+  function logoSetzen(tile, url, name) { var sp = tile.querySelector("span"); if (!sp || !url) return;
+    sp.className = "rbild senderlogo"; sp.innerHTML = ""; var im = document.createElement("img"); im.alt = name; im.src = url; im.onerror = function () { try { localStorage.removeItem("logo2_" + name); } catch (e) {} }; sp.appendChild(im); }
+  window.senderLogos = function () {
+    var rt = document.querySelectorAll("#radioTiles .tile"); WIKI_RADIO.forEach(function (t, i) { if (rt[i] && !rt[i].querySelector(".senderlogo")) logoUrl(t, SENDER[i][0]).then(function (u) { logoSetzen(rt[i], u, t); }); });
+    var tt = document.querySelectorAll("#tvTiles .tile"); if (typeof TV !== "undefined") TV.forEach(function (ch, i) { var w = WIKI_TV[ch[1]]; if (w && tt[i] && !tt[i].querySelector(".senderlogo")) logoUrl(w).then(function (u) { logoSetzen(tt[i], u, w); }); });
+  };
   var au = new Audio(), aktuell = -1, freigegeben = false, versuch = 0;
   au.preload = "none";
   // iPhone: Ton darf nur nach einem Tipp starten. Beim ersten Tipp einmal kurz freischalten, dann darf auch die KI später einschalten.
@@ -30,7 +50,10 @@
   var h = ""; SENDER.forEach(function (s, i) { h += '<div class="tile" data-act="radioAn" data-a="' + i + '"><span>📻</span>' + s[0] + "<small>" + s[1] + "</small></div>"; });
   document.getElementById("radioTiles").innerHTML = h;
   var css = document.createElement("style");
-  css.textContent = "#radioTiles .tile small{display:block;font-size:16px;font-weight:600;color:#6b5a4a;margin-top:4px;font-family:Figtree,sans-serif}#radioTiles .tile.laeuft{outline:5px solid #16a34a;outline-offset:-2px}" +
+  css.textContent = ".senderlogo{display:flex!important;align-items:center;justify-content:center;background:#fff;border-radius:14px;border:2px solid #e5e0d6;padding:6px;box-sizing:border-box}.senderlogo img{max-width:100%;max-height:100%;object-fit:contain}" +
+    "#radioTiles .tile > span.senderlogo{width:120px;height:66px;margin:0 auto 8px}#tvTiles .tile > span.senderlogo{width:64px;height:48px;margin:0}" +
+    "body.retro .senderlogo{border:3px solid #3b2314}" +
+    "#radioTiles .tile small{display:block;font-size:16px;font-weight:600;color:#6b5a4a;margin-top:4px;font-family:Figtree,sans-serif}#radioTiles .tile.laeuft{outline:5px solid #16a34a;outline-offset:-2px}" +
     ".radiojetzt{background:#fff;border:3px solid #16a34a;border-radius:20px;padding:14px;margin:0 0 16px;text-align:center}.rjname{font-size:30px;font-weight:900}.rjinfo{font-size:19px;color:#555;margin:4px 0 10px}" +
     ".rjknoepfe{display:grid;grid-template-columns:1fr 1fr;gap:10px}.rjknoepfe .big{margin:0}" +
     "#radioLeiste{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 6px);z-index:23;display:none;align-items:center;gap:10px;background:#16a34a;color:#fff;border-radius:99px;padding:8px 8px 8px 16px;font-size:19px;font-weight:800;box-shadow:0 6px 16px rgba(0,0,0,.3);max-width:94vw;white-space:nowrap}" +
@@ -81,6 +104,7 @@
   ACT.radioAus = function () { radioAus(); };
   ACT.radioPause = function () { if (au.paused) { var p = au.play(); if (p && p.catch) p.catch(function () {}); } else au.pause(); anzeigen(); };
   // Radio aus, sobald Video, Fernsehen, Hörbuch oder die KI spricht
-  var _s = show; show = function (id) { if (["watch", "tvwatch", "lvplay", "ki"].indexOf(id) > -1 && aktuell > -1) radioAus(); _s(id); anzeigen(); };
+  setTimeout(senderLogos, 1500);
+  var _s = show; show = function (id) { if (id === "radio" || id === "tv") setTimeout(senderLogos, 300); if (["watch", "tvwatch", "lvplay", "ki"].indexOf(id) > -1 && aktuell > -1) radioAus(); _s(id); anzeigen(); };
   if (typeof FERN_NO !== "undefined") { FERN_NO.radioAn = 0; }
 })();

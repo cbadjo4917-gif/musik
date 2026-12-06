@@ -270,6 +270,11 @@
   .tvprev i { position: absolute; right: 4px; top: 4px; z-index: 2; background: #c8402f; color: #fff; font-style: normal; font-size: 10px; font-weight: 900; padding: 1px 5px; border-radius: 4px; opacity: 0; }
   .tvprev.on i { opacity: 1; } .tile .tvprev { margin: 8px auto 0; } #tvTiles .tile .tvprev { margin: 8px auto 0; }
   #tvTiles .tile { position: relative; }
+  .weiter { display: flex; align-items: center; gap: 12px; background: #17201d; color: #fff; border-radius: 20px; padding: 14px 14px 14px 18px; margin: 0 0 16px; box-shadow: 0 4px 0 #000; }
+  .weiter .wtxt { flex: 1; min-width: 0; } .weiter span { display: block; font-size: 17px; font-weight: 700; color: #fcd34d; text-transform: uppercase; letter-spacing: .06em; }
+  .weiter b { display: block; font-size: 23px; line-height: 1.2; margin: 3px 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .weiter small { display: block; font-size: 17px; color: #d6d3cc; } .weiter .wplay { flex: none; width: 60px; height: 60px; border-radius: 50%; background: #fcd34d; color: #17201d; font-size: 28px; display: flex; align-items: center; justify-content: center; }
+  .weiter .wbar { height: 6px; background: rgba(255,255,255,.2); border-radius: 9px; margin-top: 8px; overflow: hidden; } .weiter .wbar i { display: block; height: 100%; background: #fcd34d; }
   .fsBtn { background: #17201d; box-shadow: 0 4px 0 #000; margin-top: 12px; font-size: 28px; font-weight: 800; }
   .fsExit { display: none; position: absolute; left: calc(env(safe-area-inset-left) + 12px); top: calc(env(safe-area-inset-top) + 12px); z-index: 3; background: #ffd400; color: #17201d;
     border: 4px solid #17201d; border-radius: 16px; font-size: 24px; font-weight: 900; padding: 12px 18px; box-shadow: 0 4px 14px rgba(0,0,0,.5); }
@@ -392,6 +397,7 @@
 <section id="tv" class="screen">
   <div class="big back" data-act="go" data-a="home">← Zurück zum Start</div>
   <h1>📺 Fernsehen</h1>
+  <div class="weiter" id="weiterCard" data-act="weiterSchauen" style="display:none"><div class="wtxt"><span>Weiterschauen</span><b id="weiterTitel"></b><small id="weiterInfo"></small></div><div class="wplay">▶</div></div>
   <div class="big" style="background:#1d4f91;box-shadow:0 4px 0 #123366" data-act="guide" data-a="jetzt">📋 Fernsehprogramm<small>Was läuft jetzt? Was kommt heute Abend?</small></div>
   <div class="big" style="background:#7f1d1d;box-shadow:0 4px 0 #4c0f0f" data-act="guide" data-a="krimi">🔍 Krimis heute</div>
   <div class="hint center"><b>👇 Einen Sender antippen zum Einschalten</b></div>
@@ -608,7 +614,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "63";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "64";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -780,6 +786,8 @@ ACT.vollbildAus = vollbildAus;
   if (!document.fullscreenElement && !document.webkitFullscreenElement) { var b = document.querySelector(".playerbox.fs"); if (b) { b.classList.remove("fs"); document.body.classList.remove("fsan"); } } }); });
 function show(id) {
   vollbildAus();
+  if (cur === "watch" && id !== "watch") posSave();
+  if (id === "tv") setTimeout(weiterZeigen, 0);
   if (cur === "watch" && player && player.pauseVideo) { try { player.pauseVideo(); } catch (e) {} }
   if (cur === "tvwatch" && id !== "tvwatch") { var v = $("tvvideo"); v.pause(); v.removeAttribute("src"); v.load(); }
   var s = document.querySelectorAll(".screen");
@@ -1226,13 +1234,42 @@ function render(list) {
 
 /* ---------- YouTube-Player ---------- */
 (function () { var s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(s); })();
-function onYouTubeIframeAPIReady() { apiReady = true; if (pendingId) { var id = pendingId; pendingId = null; load(id); } }
-function play(i) { current = i; $("nowTitle").textContent = items[i].title; setPlayLabel(true); show("watch"); load(items[i].id); }
-function load(id) {
-  if (!apiReady) { pendingId = id; return; }
-  if (player && player.loadVideoById) { player.loadVideoById(id); return; }
+function onYouTubeIframeAPIReady() { apiReady = true; if (pendingId) { var id = pendingId; pendingId = null; load(id, pendingStart); } }
+/* Stelle merken: Filme und lange Videos laufen beim nächsten Öffnen dort weiter */
+function posGet(id) { try { return JSON.parse(localStorage.getItem("pos_" + id) || "null"); } catch (e) { return null; } }
+function posSave() {
+  try { if (!player || !player.getCurrentTime || current < 0 || !items[current]) return; var t = player.getCurrentTime(), d = player.getDuration ? player.getDuration() : 0, it = items[current];
+    if (!d || t < 20) return; var fertig = t > d - 90;
+    localStorage.setItem("pos_" + it.id, JSON.stringify({ t: fertig ? 0 : Math.floor(t), d: Math.floor(d) }));
+    if (d > 900) { if (fertig) { var z = JSON.parse(localStorage.getItem("zuletzt") || "null"); if (z && z.id === it.id) localStorage.removeItem("zuletzt"); }
+      else localStorage.setItem("zuletzt", JSON.stringify({ id: it.id, title: it.title, t: Math.floor(t), d: Math.floor(d), w: Date.now() })); }
+  } catch (e) {}
+}
+setInterval(function () { if (cur === "watch") posSave(); }, 15000);
+document.addEventListener("visibilitychange", function () { if (document.hidden && cur === "watch") posSave(); });
+function minTxt(s) { var m = Math.round(s / 60); return m < 60 ? m + " Min." : Math.floor(m / 60) + " Std. " + (m % 60) + " Min."; }
+function weiterZeigen() {
+  var z = null; try { z = JSON.parse(localStorage.getItem("zuletzt") || "null"); } catch (e) {}
+  var c = $("weiterCard"); if (!c) return;
+  if (!z || Date.now() - z.w > 21 * 86400000) { c.style.display = "none"; return; }
+  c.style.display = ""; $("weiterTitel").textContent = z.title; $("weiterInfo").innerHTML = "";
+  $("weiterInfo").appendChild(document.createTextNode("Angehalten bei " + minTxt(z.t) + " von " + minTxt(z.d)));
+  var bar = document.createElement("div"); bar.className = "wbar"; bar.innerHTML = '<i style="width:' + Math.round(z.t / z.d * 100) + '%"></i>'; $("weiterInfo").appendChild(bar);
+}
+ACT.weiterSchauen = function () { var z = null; try { z = JSON.parse(localStorage.getItem("zuletzt") || "null"); } catch (e) {} if (!z) return;
+  if (!posGet(z.id)) try { localStorage.setItem("pos_" + z.id, JSON.stringify({ t: z.t, d: z.d })); } catch (e) {}
+  items = [{ id: z.id, title: z.title }]; watchBack = "tv"; play(0); };
+function play(i) { current = i; $("nowTitle").textContent = items[i].title; setPlayLabel(true); show("watch");
+  var p = posGet(items[i].id), ab = p && p.t > 30 && (!p.d || p.t < p.d - 60) ? p.t : 0;
+  if (ab) $("nowTitle").textContent = items[i].title + " – geht weiter bei " + minTxt(ab);
+  load(items[i].id, ab); }
+var pendingStart = 0;
+function load(id, ab) {
+  ab = ab || 0;
+  if (!apiReady) { pendingId = id; pendingStart = ab; return; }
+  if (player && player.loadVideoById) { player.loadVideoById({ videoId: id, startSeconds: ab }); return; }
   player = new YT.Player("player", { videoId: id,
-    playerVars: { playsinline: 1, autoplay: 1, rel: 0, modestbranding: 1, fs: 0, hl: "de", controls: 0, disablekb: 1, iv_load_policy: 3 },
+    playerVars: { start: ab, playsinline: 1, autoplay: 1, rel: 0, modestbranding: 1, fs: 0, hl: "de", controls: 0, disablekb: 1, iv_load_policy: 3 },
     events: {
       onReady: function (e) { e.target.playVideo(); },
       onStateChange: function (e) { if (e.data === 1) setPlayLabel(true); if (e.data === 2) setPlayLabel(false); if (e.data === 0) playNext(); },
@@ -2154,8 +2191,8 @@ document.addEventListener("visibilitychange", function () { if (!document.hidden
 setInterval(checkUpdate, 30 * 60000);
 </script>
 <script src="spiele.js?v=51"></script>
-<script src="radio.js?v=63"></script>
-<script src="ki.js?v=63"></script>
-<script src="retro.js?v=63"></script>
+<script src="radio.js?v=64"></script>
+<script src="ki.js?v=64"></script>
+<script src="retro.js?v=64"></script>
 </body>
 </html>
