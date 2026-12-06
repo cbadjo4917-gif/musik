@@ -197,10 +197,11 @@
     "#tv{background:#fff8e8;border:3px solid #3b2314;border-radius:6px;box-shadow:6px 6px 0 #3b2314;padding:14px 14px 20px;margin:8px 4px 20px}",
     "#tv h1{font-size:40px;text-transform:none;text-align:center;margin:6px 0 14px;padding-bottom:18px}#tv h1::after{height:12px;left:-14px;right:-14px}",
     "#tvTiles{grid-template-columns:1fr;gap:0;border-top:3px solid #3b2314}",
-    "#tvTiles .tile{display:grid;grid-template-columns:70px 1fr;align-items:center;gap:12px;text-align:left;border:none;border-bottom:2px dashed #b48a5a;border-radius:0;box-shadow:none;background:transparent;padding:12px 4px;font-size:26px}",
+    "#tvTiles .tile{display:grid;grid-template-columns:64px 1fr 112px;align-items:center;gap:12px;text-align:left;border:none;border-bottom:2px dashed #b48a5a;border-radius:0;box-shadow:none;background:transparent;padding:12px 4px;font-size:26px}",
     "#tvTiles .tile .rbild{width:64px;height:64px;margin:0;grid-row:1/3}",
     "#tvTiles .tile .tvnow,#tvTiles .tile small{grid-column:2;font-family:Figtree,sans-serif;font-weight:600;font-size:17px;color:#7a4a2a}",
     "#filmTiles .tile{background:#fff8e8}",
+    "#tvTiles .tile .tvprev{margin:0;grid-column:3;grid-row:1/3;border:3px solid #3b2314;border-radius:8px;box-shadow:3px 3px 0 #3b2314}",
     "#hilfeBtn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:22;display:flex;align-items:center;gap:8px;background:#fff8e8;color:#b2462a;border:3px solid #3b2314;border-radius:99px;" +
       "box-shadow:0 5px 0 #3b2314,0 8px 18px rgba(0,0,0,.25);padding:6px 18px 6px 6px;font-family:Fraunces,Georgia,serif;font-weight:900;font-size:24px}",
     "#hilfeBtn .rbild{width:46px;height:46px}#hilfeBtn:active{transform:translate(-50%,3px)}",

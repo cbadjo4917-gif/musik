@@ -102,7 +102,7 @@
   var flo = document.createElement("div"); flo.id = "kiFloat"; flo.setAttribute("data-act", "kiFloat"); flo.setAttribute("aria-label", "Künstliche Intelligenz");
   flo.innerHTML = '<canvas class="kiswarm" width="272" height="272"></canvas>'; document.body.appendChild(flo);
   var zustand = "start";   // start | hoert | spricht | denkt | aus
-  function floAktual() { var zeigen = ["home", "ki", "kbs", "setup", "hilfe"].indexOf(cur) < 0; flo.className = zeigen ? "on" + (lauf ? "" : " ruht") : ""; }
+  function floAktual() { var zeigen = ["home", "ki", "kbs", "setup", "hilfe", "tv", "musik", "hoeren", "lex", "spiele"].indexOf(cur) < 0; flo.className = zeigen ? "on" + (lauf ? "" : " ruht") : ""; }
   setInterval(floAktual, 400);
   /* Schwarm, freigestellt: viele Lichtpunkte bilden eine lebendige, atmende Wolke ohne Hintergrund.
      Ruhe: langsam und klein. Zuhören: atmet. Denken: kreist schneller. Sprechen: dehnt sich und pulsiert. */
@@ -180,6 +180,11 @@
     w(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); w(8, "WAVE"); w(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
     v.setUint32(24, 16000, true); v.setUint32(28, 32000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, n * 2, true);
     var o = 44; teile.forEach(function (t) { for (var i = 0; i < t.length; i++, o += 2) v.setInt16(o, t[i], true); }); return b; }
+  var tvJetzt = "";
+  function tvAktual() { try { loadTvData().then(function (d) { var now = Date.now() / 1000, l = [];
+    TV.forEach(function (ch) { var x = null; (d.channels[ch[1]] || []).forEach(function (p) { if (p.s <= now && p.e > now) x = p; }); if (x) l.push(ch[1] + ": " + x.t + (x.c ? " (" + x.c + ")" : "") + " bis " + new Date(x.e * 1000).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })); });
+    tvJetzt = l.join("; "); }).catch(function () {}); } catch (e) {} }
+  tvAktual(); setInterval(tvAktual, 5 * 60000);
   function gedaechtnisText() {
     var t = "";
     if (mem.fakten.length) t += "Was du dir über sie gemerkt hast (sie hat zugestimmt): " + mem.fakten.slice(-50).map(function (f) { return f.t; }).join("; ") + ". ";
@@ -201,6 +206,9 @@
     { name: "aufnahme_starten", description: "Startet die Aufnahme ihrer Stimme für eine Erinnerung. Nur nach ihrem Ja auf die Frage, ob du ihre Erzählung aufnehmen darfst.", parameters: { type: "OBJECT", properties: {} } },
     { name: "erinnerung_festhalten", description: "Speichert eine Erinnerung, die sie erzählt hat, mit Titel und dem Inhalt in ihren Worten (Ich-Form). War eine Aufnahme gestartet, wird ihre Stimme mitgespeichert. Nur auf ihren Wunsch.", parameters: { type: "OBJECT", properties: { titel: { type: S }, text: { type: S, description: "ihre Geschichte in Ich-Form, ausführlich, mit Namen, Orten und Jahreszahlen, die sie genannt hat" } }, required: ["titel", "text"] } },
     { name: "erinnerungen_zeigen", description: "Öffnet ihre festgehaltenen Erinnerungen, auf Wunsch eine bestimmte zum Anhören.", parameters: { type: "OBJECT", properties: { stichwort: { type: S } } } },
+    { name: "fernsehen_einschalten", description: "Schaltet einen Fernsehsender live ein.", parameters: { type: "OBJECT", properties: { sender: { type: S, enum: ["NDR Hamburg", "Das Erste", "ZDF", "Tagesschau 24", "3sat", "arte", "Phoenix", "ARD-alpha"] } }, required: ["sender"] } },
+    { name: "film_abspielen", description: "Sucht einen ganzen Film und spielt ihn ab, z. B. einen Krimi, Edgar Wallace, Heinz Rühmann, Heimatfilm, Western oder einen bestimmten Filmtitel. Für 'mach mir einen Krimi an' ohne passenden Krimi gerade im Fernsehen.", parameters: { type: "OBJECT", properties: { suche: { type: S, description: "z. B. 'Edgar Wallace' oder 'Krimi Klassiker' oder ein Filmtitel" } }, required: ["suche"] } },
+    { name: "fernsehprogramm_zeigen", description: "Zeigt das Fernsehprogramm: was jetzt läuft, heute Abend, oder Krimis heute.", parameters: { type: "OBJECT", properties: { was: { type: S, enum: ["jetzt", "abend", "krimi"] } }, required: ["was"] } },
     { name: "app_oeffnen", description: "Öffnet einen Bereich der App.", parameters: { type: "OBJECT", properties: { bereich: { type: S, enum: ["start", "post", "musik", "fernsehen", "gedichte", "spiele", "lexikon", "anrufen", "adventskalender"] } }, required: ["bereich"] } }
   ];
   function finde(name) {
@@ -260,6 +268,11 @@
         return Promise.all(ids.map(function (i) { return fetch(SUPA_URL + "/rest/v1/antworten", { method: "POST", headers: { apikey: SUPA_KEY, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify({ an: i, text: txt }) }); }))
           .then(function () { return { ok: true, hinweis: "Die Familie hat Bescheid bekommen." }; }, function () { return { ok: false, fehler: "Senden ging nicht." }; });
       }
+      if (f.name === "fernsehen_einschalten") { var ti = -1; TV.forEach(function (c, i) { if (c[1].toLowerCase() === (a.sender || "").toLowerCase()) ti = i; }); if (ti < 0) return { ok: false, fehler: "Den Sender gibt es hier nicht." };
+        plan(function () { tvPlay(ti); }); return { ok: true }; }
+      if (f.name === "film_abspielen") { var fs = (a.suche || "").trim(); if (fs.length < 3) return { ok: false, fehler: "Welcher Film? Frag kurz nach." };
+        plan(function () { search(fs + " ganzer Film deutsch", fs, 2400, true); }); return { ok: true, hinweis: "Film wird gesucht und startet gleich." }; }
+      if (f.name === "fernsehprogramm_zeigen") { plan(function () { ACT.guide(a.was || "jetzt"); }); return { ok: true }; }
       if (f.name === "merken") {
         var ft = (a.fakt || "").trim(); if (!ft) return { ok: false };
         var doppelt = mem.fakten.some(function (x) { return x.t.toLowerCase() === ft.toLowerCase(); }); if (doppelt) return { ok: true, hinweis: "Wusste ich schon." };
@@ -304,7 +317,7 @@
       "Wenn sie etwas Persönliches erzählt, frag: 'Darf ich mir das merken?' und rufe merken nur nach ihrem Ja auf. " +
       "Erzählt sie eine schöne Geschichte von früher, frag, ob ihr sie als Erinnerung festhalten wollt und ob du dabei ihre Stimme aufnehmen darfst. Bei Ja: aufnahme_starten, sie erzählen lassen, nur kurz ermutigen, danach erinnerung_festhalten mit der Geschichte in ihren Worten. " +
       "Schwere Themen wie Krieg, Flucht, Verluste nie von dir aus ansprechen; erzählt sie selbst davon, hör einfühlsam zu. " +
-      gedaechtnisText() +
+      gedaechtnisText() + (tvJetzt ? "Gerade im Fernsehen: " + tvJetzt + ". Wünscht sie einen Krimi und läuft gerade einer, schalte den Sender ein; sonst film_abspielen. " : "") +
       "Funktionen nur aufrufen, wenn sie es selbst gewünscht hat. Wenn du eine Rückfrage stellst, warte auf ihre Antwort, bevor du etwas tust. " +
       (verlauf.length ? "Ihr habt eben schon gesprochen, danach war etwas anderes in der App offen. Bisher: " + verlauf.join(" | ") + " . Mach dort weiter, ohne neue Begrüßung." : "");
   }
@@ -410,6 +423,19 @@
     var n = nachher; nachher = null; endeNachAntwort = false;
     if (n) { try { n(); } catch (e) {} } else if (cur === "ki") status("Zum Sprechen auf den Kreis tippen", "start"); }
   ACT.kiStop = beenden;
+  /* ---------- KI-Hinweis oben: kleiner Schwarm mit Sprechblase ---------- */
+  var HIER = { tv: "„Mach mir einen Krimi an“", musik: "„Spiel mir Heintje“", hoeren: "„Lies mir ein Gedicht vor“", lex: "„Was ist ein Rotkehlchen?“", spiele: "„Was kann ich spielen?“" };
+  var hcss = document.createElement("style");
+  hcss.textContent = ".kihier{display:flex;align-items:center;gap:6px;margin:4px 0 14px}.kihier canvas{width:100px;height:100px;flex:none;margin:-8px -4px}" +
+    ".kihier .bl{position:relative;flex:1;background:#fff;border:3px solid #4c1d95;border-radius:20px;padding:10px 14px;font-size:20px;font-weight:800;color:#2e1065;line-height:1.3;box-shadow:0 4px 0 #4c1d95}" +
+    ".kihier .bl:before{content:'';position:absolute;left:-13px;top:50%;margin-top:-9px;border:9px solid transparent;border-right:12px solid #4c1d95}" +
+    ".kihier .bl:after{content:'';position:absolute;left:-8px;top:50%;margin-top:-7px;border:7px solid transparent;border-right:9px solid #fff}.kihier .bl small{display:block;font-size:22px;color:#6d28d9;margin-top:2px}";
+  document.head.appendChild(hcss);
+  Object.keys(HIER).forEach(function (sid) { var sc = document.getElementById(sid); if (!sc) return; var h1 = sc.querySelector("h1"); if (!h1) return;
+    var d = document.createElement("div"); d.className = "kihier"; d.setAttribute("data-act", "kiHier");
+    d.innerHTML = '<canvas class="kiswarm" width="172" height="172"></canvas><div class="bl">Hier tippen und sagen:<small>' + HIER[sid] + "</small></div>";
+    h1.parentNode.insertBefore(d, h1.nextSibling); });
+  ACT.kiHier = function () { ACT.hilfe(); };
   /* ---------- Hilfe-Knopf: überall sichtbar, die KI hilft sofort ---------- */
   var hilfeVon = null;
   var ORTE = { home: "Startbildschirm", post: "Post", chat: "Unterhaltung mit der Familie", musik: "Musik", results: "Musik-Suchergebnisse", watch: "Video", tv: "Fernsehen", tvwatch: "Fernsehen läuft", tvguide: "Fernsehprogramm",
@@ -523,5 +549,5 @@
   var _show2 = show; show = function (id) { if (id !== "erinnart") erAudioStop(); _show2(id); if (id === "erinn") erinnListe(); };
   if (typeof FERN_NO !== "undefined") { FERN_NO.erLoeschen = 1; FERN_NO.fktWeg = 1; FERN_NO.erPlay = 1; }
   if (typeof GO_OK !== "undefined") GO_OK.push("hilfe");
-  if (typeof FERN_NO !== "undefined") { FERN_NO.hilfe = 1; FERN_NO.kiStart = 1; FERN_NO.kiSave = 1; FERN_NO.kiFloat = 1; FERN_NO.kiAus = 1; }
+  if (typeof FERN_NO !== "undefined") { FERN_NO.hilfe = 1; FERN_NO.kiHier = 1; FERN_NO.kiStart = 1; FERN_NO.kiSave = 1; FERN_NO.kiFloat = 1; FERN_NO.kiAus = 1; }
 })();
