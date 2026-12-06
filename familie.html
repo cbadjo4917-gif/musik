@@ -138,6 +138,7 @@
       <div class="phone" id="phone"><iframe id="frame" title="Muttis App"></iframe></div>
       <div class="live on" id="live"><i></i><span id="liveTxt">Vorschau. Tippen hier steuert Muttis Gerät mit.</span></div>
       <div class="status" id="goStatus" style="text-align:center"></div>
+      <div class="card" id="geraeteCard" style="margin-top:12px"><h2>Was Mutti gerade offen hat</h2><div id="geraete" class="muted">Wird geladen …</div></div>
       <button class="sec" id="bMit" onclick="toggleMit()" style="max-width:300px;margin:6px auto 0">Mitsteuern ausschalten (nur ansehen)</button>
     </div>
     <div>
@@ -532,7 +533,26 @@ function saveAnsicht() {
   ansicht.hinweis = $("hinweis").value.trim(); previewApply(); st("aStatus", "Wird übernommen…", true);
   supaAdd({ an: "_ansicht", text: JSON.stringify(ansicht) }).then(function () { st("aStatus", "Übernommen ✓ Kommt in wenigen Sekunden an.", true); }).catch(function (e) { st("aStatus", e.message, false); });
 }
+/* Rückmeldung von Muttis Geräten */
+var STATUS_NAMEN = { home: "Startseite", post: "Post", chat: "Unterhaltung", musik: "Musik", watch: "Video", tv: "Fernsehen", tvwatch: "Fernsehen (läuft)", hoeren: "Gedichte", gedicht: "Gedicht", wslist: "Gedichte-Liste", lvlist: "Hörbücher", lvplay: "Hörbuch (läuft)", spiele: "Spiele", lex: "Lexikon", lexlist: "Lexikon", lexart: "Lexikon-Artikel", anrufen: "Anrufen", advent: "Adventskalender", geld: "Konto", heute: "Heute", kbs: "Tastatur", results: "Suchergebnisse", setup: "Einrichtung" };
+function vorWann(ms) { var m = Math.round(ms / 60000); return m < 1 ? "gerade eben" : m < 60 ? "vor " + m + " Min." : m < 1440 ? "vor " + Math.round(m / 60) + " Std." : "vor " + Math.round(m / 1440) + " Tagen"; }
+function ladeGeraete() {
+  fetch(SUPA_URL + "/rest/v1/antworten?select=text,created_at&an=eq._status&order=id.desc&limit=40", { headers: { apikey: SUPA_KEY } })
+    .then(function (r) { return r.ok ? r.json() : []; }).then(function (l) {
+      var seen = {}, out = [];
+      l.forEach(function (x) { var m = {}; try { m = JSON.parse(x.text); } catch (e) { return; } if (!m.g || seen[m.g]) return; seen[m.g] = 1; m.t = new Date(x.created_at).getTime(); out.push(m); });
+      var el = $("geraete"); if (!out.length) { el.textContent = "Noch keine Rückmeldung. Sobald die App bei Mutti offen ist, steht hier, was sie gerade sieht."; return; }
+      el.innerHTML = "";
+      out.forEach(function (m) { var alt = Date.now() - m.t, d = document.createElement("div"); d.style.cssText = "display:flex;gap:10px;align-items:center;padding:6px 0";
+        var dot = document.createElement("i"); dot.style.cssText = "width:10px;height:10px;border-radius:50%;flex:none;background:" + (alt < 6 * 60000 ? "#16a34a" : "#9aa5a0");
+        var t = document.createElement("span"); t.style.color = "var(--ink, #17201d)";
+        t.textContent = (m.n || "Gerät") + ": " + (alt < 6 * 60000 ? (STATUS_NAMEN[m.s] || m.s) : "zuletzt " + (STATUS_NAMEN[m.s] || m.s)) + " · " + vorWann(alt) + " · Version " + (m.v || "?") + " · " + (m.xp || 0) + " Spielpunkte";
+        d.appendChild(dot); d.appendChild(t); el.appendChild(d); });
+    }).catch(function () { $("geraete").textContent = "Konnte nicht geladen werden."; });
+}
+setInterval(function () { if (!$("vSteuer").classList.contains("hidden") && !document.hidden) ladeGeraete(); }, 5000);
 function openSteuer() {
+  ladeGeraete();
   if (!$("frame").getAttribute("src")) {
     buildGo();
     $("frame").onload = function () { previewApply(); setTimeout(function () { steuerReady = true; }, 800); };

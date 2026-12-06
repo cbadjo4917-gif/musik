@@ -584,7 +584,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "45";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "46";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -2004,6 +2004,32 @@ function fernPoll() {
 }
 if (VORSCHAU) ["sendReply", "callGo", "callPick", "saveTels", "saveSetup", "melden"].forEach(function (k) { ACT[k] = function () {}; });   // in der Vorschau nichts abschicken, nicht anrufen
 fernPoll(); setInterval(fernPoll, 1500);
+/* ---------- Rückmeldung ans Cockpit: was ist gerade offen, Punkte abgleichen ---------- */
+var geraetId = ""; try { geraetId = localStorage.getItem("geraetId") || ""; if (!geraetId) { geraetId = Math.random().toString(36).slice(2, 8); localStorage.setItem("geraetId", geraetId); } } catch (e) {}
+var geraetName = /iPad/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) ? "iPad" : /iPhone/.test(navigator.userAgent) ? "iPhone" : /Android/.test(navigator.userAgent) ? "Android" : "Computer";
+var statusZuletzt = 0, statusZiel = "", statusTimer = null;
+function xpLokal() { try { return +localStorage.getItem("spielXP") || 0; } catch (e) { return 0; } }
+function statusSenden() {
+  if (VORSCHAU || document.hidden) return;
+  statusZuletzt = Date.now(); statusZiel = cur;
+  fetch(SUPA_URL + "/rest/v1/antworten", { method: "POST", headers: { apikey: SUPA_KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
+    body: JSON.stringify({ an: "_status", text: JSON.stringify({ g: geraetId, n: geraetName, s: cur, v: VERSION, xp: xpLokal() }) }) }).catch(function () {});
+}
+function statusBald() { if (VORSCHAU) return; clearTimeout(statusTimer); statusTimer = setTimeout(function () { if (cur !== statusZiel) statusSenden(); }, 2500); }
+function xpAbgleich() {   // höchster Punktestand aller Geräte gilt, damit iPad und iPhone gleich zählen
+  if (VORSCHAU) return;
+  fetch(SUPA_URL + "/rest/v1/antworten?select=text&an=eq._status&order=id.desc&limit=30", { headers: { apikey: SUPA_KEY } })
+    .then(function (r) { return r.ok ? r.json() : []; }).then(function (l) { var max = xpLokal();
+      l.forEach(function (x) { try { var m = JSON.parse(x.text); if (+m.xp > max) max = +m.xp; } catch (e) {} });
+      if (max > xpLokal()) { try { localStorage.setItem("spielXP", max); } catch (e) {} if (window.xpNeuZeigen) window.xpNeuZeigen(); }
+    }).catch(function () {});
+}
+var _showAlt = show; show = function (id) { _showAlt(id); statusBald(); };
+xpAbgleich(); setTimeout(statusSenden, 3000);
+setInterval(function () { if (Date.now() - statusZuletzt > 5 * 60000) statusSenden(); }, 60000);
+setInterval(xpAbgleich, 5 * 60000);
+document.addEventListener("visibilitychange", function () { if (!document.hidden) { xpAbgleich(); statusSenden(); } });
+
 document.addEventListener("visibilitychange", function () { if (!document.hidden) fernPoll(); });
 
 /* ---------- Automatisch aktualisieren ---------- */
@@ -2020,6 +2046,6 @@ checkUpdate();
 document.addEventListener("visibilitychange", function () { if (!document.hidden) checkUpdate(); });
 setInterval(checkUpdate, 30 * 60000);
 </script>
-<script src="spiele.js?v=44"></script>
+<script src="spiele.js?v=46"></script>
 </body>
 </html>

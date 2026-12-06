@@ -416,7 +416,7 @@
       try { if (window.gong) window.gong(); if (window.sag) setTimeout(function () { window.sag("Glückwunsch! Sie haben Stufe " + stufeVon(xp) + " erreicht."); }, 1200); } catch (e) {} }
     xpShow();
   }
-  window.spielXP = xpAdd;
+  window.spielXP = xpAdd; window.xpNeuZeigen = xpShow;
   css.textContent += ".xpbar{background:#fff;border:3px solid #0f766e;border-radius:16px;padding:10px 14px;margin:0 0 14px}.xpst{font-size:24px;font-weight:900;color:#0f766e}" +
     ".xpline{height:14px;background:#e5e7eb;border-radius:99px;overflow:hidden;margin:6px 0}.xpline i{display:block;height:100%;background:linear-gradient(90deg,#0f766e,#22c55e);border-radius:99px;transition:width .6s}" +
     ".xpnum{font-size:17px;color:#555;font-weight:600}.xptoast{position:fixed;right:20px;top:90px;background:#16a34a;color:#fff;font-size:30px;font-weight:900;border-radius:16px;padding:8px 16px;z-index:40;animation:xpt 1.3s ease-out forwards}" +
