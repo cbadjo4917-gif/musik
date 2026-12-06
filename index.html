@@ -523,7 +523,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "38";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "39";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -653,6 +653,8 @@ function fire(el) {
   lastFire = now; lastEl = el;
   var f = ACT[fa];
   if (f) f(el.getAttribute("data-a"), el.getAttribute("data-b"));
+  // Vorschau im Cockpit: jeden Tipp an das Cockpit melden, damit Muttis Gerät denselben Schritt macht
+  try { if (f && typeof VORSCHAU !== "undefined" && VORSCHAU && window.parent !== window && window.parent.vorschauAct) window.parent.vorschauAct(fa, el.getAttribute("data-a"), el.getAttribute("data-b")); } catch (e) {}
 }
 function findAct(t) { while (t && t !== document) { if (t.getAttribute && t.getAttribute("data-act")) return t; t = t.parentNode; } return null; }
 document.addEventListener("touchstart", function (e) {
@@ -686,7 +688,6 @@ function show(id) {
   $(id).classList.add("active");
   if (cur !== id) lastShow = Date.now();
   cur = id;
-  try { if (typeof VORSCHAU !== "undefined" && VORSCHAU && window.parent !== window && window.parent.vorschauShow) window.parent.vorschauShow(id); } catch (e) {}
   window.scrollTo(0, 0);
   if (id === "post") loadPost(true);
   if (id === "advent") buildAdvent();
@@ -1724,22 +1725,37 @@ function applyAnsicht(a) {
 try { applyAnsicht(JSON.parse(localStorage.getItem("ansicht") || "{}")); } catch (e) {}
 function supaLast(an) { return fetch(SUPA_URL + "/rest/v1/antworten?select=id,text,created_at&an=eq." + an + "&order=id.desc&limit=1", { headers: { apikey: SUPA_KEY } })
   .then(function (r) { return r.ok ? r.json() : []; }).then(function (l) { return l[0] || null; }); }
-function fernPoll() {
-  if (VORSCHAU || document.hidden) return;
-  supaLast("_ansicht").then(function (x) { if (!x) return; try { var a = JSON.parse(x.text); localStorage.setItem("ansicht", x.text); applyAnsicht(a); } catch (e) {} }).catch(function () {});
-  supaLast("_steuerung").then(function (x) {
-    var last = null; try { last = localStorage.getItem("fernId"); } catch (e) {}
-    var first = last === null; last = +last || 0;
-    if (!x) { if (first) { try { localStorage.setItem("fernId", "0"); } catch (e) {} } return; }
-    if (x.id <= last && !first) return; try { localStorage.setItem("fernId", x.id); } catch (e) {}
-    if (first || Date.now() - new Date(x.created_at).getTime() > 180000) return;   // erster Start oder alter Befehl: nur merken
-    var c = {}; try { c = JSON.parse(x.text); } catch (e) { return; }
+var FERN_NO = { sendReply: 1, callGo: 1, callPick: 1, saveTels: 1, saveSetup: 1, verTap: 1, melden: 1, quickReply: 1, pickTo: 1, key: 1, sugg: 1, kbDo: 1, voice: 1, stopListen: 1, g: 1, gNew: 1, calc: 1, sayToday: 1, lexSay: 1 };
+function fernRun(c) {
+  try {
     if (c.c === "go" && GO_OK.indexOf(c.a) > -1) show(c.a);
+    else if (c.c === "act" && ACT[c.n] && !FERN_NO[c.n]) ACT[c.n](c.a === undefined ? null : c.a, c.b === undefined ? null : c.b);
     else if (c.c === "neu") location.reload();
-  }).catch(function () {});
+  } catch (e) {}
 }
-if (VORSCHAU) ["sendReply", "callGo", "callPick", "saveTels", "saveSetup"].forEach(function (k) { ACT[k] = function () {}; });   // in der Vorschau nichts abschicken, nicht anrufen
-fernPoll(); setInterval(fernPoll, 6000);
+var fernBusy = false, fernTick = 0;
+function fernPoll() {
+  if (VORSCHAU || document.hidden || fernBusy) return;
+  fernTick++;
+  if (fernTick % 6 === 1) supaLast("_ansicht").then(function (x) { if (!x) return; try { var a = JSON.parse(x.text); localStorage.setItem("ansicht", x.text); applyAnsicht(a); } catch (e) {} }).catch(function () {});
+  var last = null; try { last = localStorage.getItem("fernId"); } catch (e) {}
+  fernBusy = true;
+  if (last === null) {   // erster Start: nur den Stand merken, nichts Altes ausführen
+    supaLast("_steuerung").then(function (x) { try { localStorage.setItem("fernId", x ? x.id : 0); } catch (e) {} }).catch(function () {}).then(function () { fernBusy = false; });
+    return;
+  }
+  fetch(SUPA_URL + "/rest/v1/antworten?select=id,text,created_at&an=eq._steuerung&id=gt." + (+last || 0) + "&order=id.asc&limit=20", { headers: { apikey: SUPA_KEY } })
+    .then(function (r) { return r.ok ? r.json() : []; }).then(function (l) {
+      if (!l.length) return;
+      try { localStorage.setItem("fernId", l[l.length - 1].id); } catch (e) {}
+      var i = 0, step = function () { if (i >= l.length) return; var x = l[i++];
+        if (Date.now() - new Date(x.created_at).getTime() < 120000) { var c = null; try { c = JSON.parse(x.text); } catch (e) {} if (c) fernRun(c); }
+        if (i < l.length) setTimeout(step, 350); };
+      step();
+    }).catch(function () {}).then(function () { fernBusy = false; });
+}
+if (VORSCHAU) ["sendReply", "callGo", "callPick", "saveTels", "saveSetup", "melden"].forEach(function (k) { ACT[k] = function () {}; });   // in der Vorschau nichts abschicken, nicht anrufen
+fernPoll(); setInterval(fernPoll, 1500);
 document.addEventListener("visibilitychange", function () { if (!document.hidden) fernPoll(); });
 
 /* ---------- Automatisch aktualisieren ---------- */

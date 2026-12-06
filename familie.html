@@ -459,15 +459,19 @@ function supaAdd(row) { return fetch(SUPA_URL + "/rest/v1/antworten", { method: 
 function frameWin() { try { return $("frame").contentWindow; } catch (e) { return null; } }
 function fitFrame() { var w = $("phone").clientWidth; if (w) $("frame").style.transform = "scale(" + (w / 375) + ")"; }
 function previewApply() { var w = frameWin(); try { if (w && w.applyAnsicht) w.applyAnsicht(ansicht); } catch (e) {} }
-function cmd(c, label) {
-  st("goStatus", "Sende …", true);
-  return supaAdd({ an: "_steuerung", text: JSON.stringify(c) }).then(function () { st("goStatus", "Bei Mutti geöffnet: " + label + " ✓", true); })
-    .catch(function (e) { st("goStatus", e.message, false); });
-}
-// wird von Muttis App in der Vorschau aufgerufen, sobald dort ein Bereich geöffnet wird
-window.vorschauShow = function (id) {
-  if (!steuerReady || !mit || !GO_NAMES[id] || id === lastGo) { if (!GO_NAMES[id]) st("goStatus", "Dieser Schritt wird nur hier gezeigt.", true); return; }
-  lastGo = id; cmd({ c: "go", a: id }, GO_NAMES[id]);
+// wird von Muttis App in der Vorschau bei jedem Tipp aufgerufen: denselben Schritt an Muttis Gerät schicken
+var NO_MIRROR = { sendReply: 1, callGo: 1, callPick: 1, saveTels: 1, saveSetup: 1, verTap: 1, melden: 1, quickReply: 1, pickTo: 1, key: 1, sugg: 1, kbDo: 1, voice: 1, stopListen: 1, g: 1, gNew: 1, calc: 1, sayToday: 1, lexSay: 1 };
+var sendQ = Promise.resolve();
+function sendCmd(c, okText) { st("goStatus", "Sende …", true);
+  sendQ = sendQ.then(function () { return supaAdd({ an: "_steuerung", text: JSON.stringify(c) }); })   // der Reihe nach, damit die Schritte in derselben Folge ankommen
+    .then(function () { st("goStatus", okText, true); }).catch(function (e) { st("goStatus", e.message, false); });
+  return sendQ; }
+function cmd(c, label) { return sendCmd(c, "Bei Mutti geöffnet: " + label + " ✓"); }
+window.vorschauAct = function (n, a, b) {
+  if (!steuerReady || !mit) return;
+  if (NO_MIRROR[n]) { st("goStatus", "Dieser Schritt wird nur hier gezeigt.", true); return; }
+  var c = n === "go" ? { c: "go", a: a } : { c: "act", n: n }; if (n !== "go") { if (a !== null) c.a = a; if (b !== null) c.b = b; }
+  sendCmd(c, "An Mutti gesendet ✓");
 };
 function toggleMit() { mit = !mit; $("live").className = "live" + (mit ? " on" : "");
   $("liveTxt").textContent = mit ? "Vorschau. Tippen hier steuert Muttis Gerät mit." : "Nur ansehen. Muttis Gerät bleibt, wie es ist.";
