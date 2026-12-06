@@ -389,7 +389,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "14";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "15";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -552,6 +552,7 @@ function show(id) {
   window.scrollTo(0, 0);
   if (id === "post") loadPost(true);
   if (id === "advent") buildAdvent();
+  if (id === "chat" && chatWith) loadPostData().then(renderChat);
 }
 
 /* ---------- Kacheln bauen ---------- */
@@ -914,6 +915,20 @@ var DAPI = "https://api.github.com/repos/" + DATA_REPO + "/contents/";
 var postToken = ""; try { postToken = localStorage.getItem("postToken") || ""; } catch (e) {}
 (function () { var hk = /[#&]k=([^&]+)/.exec(location.hash);
   if (hk) { postToken = decodeURIComponent(hk[1]); try { localStorage.setItem("postToken", postToken); } catch (e) {} history.replaceState(null, "", location.pathname + location.search); } })();
+// Supabase: hier schreibt Mutti ihre Antworten und Fotos hin (der "publishable" Schlüssel ist für öffentlichen Code gedacht;
+// die Datenbank-Regeln erlauben nur Lesen und Hinzufügen, kein Ändern oder Löschen)
+var SUPA_URL = "https://hvksearynieycgjjehmo.supabase.co";
+var SUPA_KEY = "sb_publishable_TReqxd18ab7ZNjVqeA-oLg_iY41ILre";
+function supaStamp(iso) { var d = new Date(iso), p = function (n) { return ("0" + n).slice(-2); };
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + "-" + p(d.getMinutes()) + "-" + p(d.getSeconds()); }
+function supaRows(filter) {
+  return fetch(SUPA_URL + "/rest/v1/antworten?select=*&order=created_at.asc" + (filter || ""), { headers: { apikey: SUPA_KEY } })
+    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function (rows) { return rows.map(function (x) {
+      return { from: "mutti", to: x.an, type: x.foto ? "foto" : "text", text: x.text || "", foto: x.foto || "", re: x.re || "",
+        name: supaStamp(x.created_at) + " supa-" + x.id, file: { name: supaStamp(x.created_at) + " supa-" + x.id } }; }); })
+    .catch(function () { return []; });
+}
 function ghPath(p) { return p.split("/").map(encodeURIComponent).join("/"); }
 function gh(path, opt) {
   opt = opt || {}; opt.headers = opt.headers || {};
@@ -934,6 +949,7 @@ function putFile(path, b64, msg) {
 function b64(s) { return btoa(unescape(encodeURIComponent(s))); }
 var blobCache = {};
 function imgUrl(path) {
+  if (/^https?:/.test(path)) return Promise.resolve(path);
   if (blobCache[path]) return Promise.resolve(blobCache[path]);
   return raw(path).then(function (r) { return r.blob(); }).then(function (b) { return (blobCache[path] = URL.createObjectURL(b)); });
 }
@@ -974,10 +990,11 @@ function jsonCached(f) {
 }
 function loadPostData() {
   if (postCache && Date.now() - postCache.t < 60000) return Promise.resolve(postCache.list);
+  var supa = supaRows();
   return Promise.all([loadContacts(), listDir("post")]).then(function (r) {
     var files = r[1].filter(function (f) { return /\.json$/.test(f.name); });
     return Promise.all(files.map(function (f) { return jsonCached(f).then(function (j) { j.name = f.name; return j; }).catch(function () { return null; }); }));
-  }).then(function (list) {
+  }).then(function (list) { return supa.then(function (rows) { return list.concat(rows); }); }).then(function (list) {
     list = list.filter(function (j) { return j && (j.to === "mutti" || j.from === "mutti"); });
     list.sort(function (a, b) { return a.name < b.name ? 1 : -1; });
     postCache = { t: Date.now(), list: list };
@@ -1037,8 +1054,8 @@ ACT.openChat = function (id) {
   var s = document.createElement("span"); s.textContent = cname(id); $("chatName").appendChild(s);
   var tel = contacts[id] && contacts[id].tel;
   $("btnCall").style.display = tel ? "" : "none";
-  $("btnAnswer").style.display = postToken ? "" : "none";
-  $("btnFoto").style.display = postToken ? "" : "none";
+  $("btnAnswer").style.display = "";
+  $("btnFoto").style.display = "";
   $("chatList").innerHTML = '<div class="msg">⏳ Einen Moment…</div>';
   show("chat");
   loadPostData().then(renderChat);
@@ -1152,16 +1169,23 @@ $("mfile").addEventListener("change", function () {
 });
 ACT.sendReply = function () {
   if (out.type === "text" && !out.text) return;
-  if (!postToken) return;
+  if (out.type === "foto" && !out.foto) return;
   $("sentHead").textContent = "⏳ Wird gesendet…"; $("sentMsg").textContent = ""; show("sent");
-  var d = new Date(), pad = function (n) { return ("0" + n).slice(-2); };
-  var base = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + " " + pad(d.getHours()) + "-" + pad(d.getMinutes()) + "-" + pad(d.getSeconds()) + " mutti-" + Math.random().toString(36).slice(2, 6);
-  var msg = { from: "mutti", to: out.to, type: out.type };
-  if (out.re) msg.re = out.re;
+  var row = { an: out.to }; if (out.re) row.re = out.re;
   var step = Promise.resolve();
-  if (out.type === "foto") { msg.foto = "bilder/" + base + ".jpg"; step = putFile(msg.foto, out.foto.split(",")[1], "Foto von Mutti"); }
-  else msg.text = out.text;
-  step.then(function () { return putFile("post/" + base + ".json", b64(JSON.stringify(msg)), "Post von Mutti"); }).then(function () {
+  if (out.type === "foto") {
+    var name = Date.now() + "-" + Math.random().toString(36).slice(2, 8) + ".jpg";
+    var bin = atob(out.foto.split(",")[1]), arr = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    step = fetch(SUPA_URL + "/storage/v1/object/mutti-fotos/" + name, { method: "POST",
+      headers: { apikey: SUPA_KEY, "Content-Type": "image/jpeg" }, body: new Blob([arr], { type: "image/jpeg" }) })
+      .then(function (r) { if (!r.ok) throw new Error("foto " + r.status); row.foto = SUPA_URL + "/storage/v1/object/public/mutti-fotos/" + name; });
+  } else row.text = out.text;
+  step.then(function () {
+    return fetch(SUPA_URL + "/rest/v1/antworten", { method: "POST",
+      headers: { apikey: SUPA_KEY, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify(row) });
+  }).then(function (r) {
+    if (!r.ok) throw new Error(r.status);
     $("sentHead").textContent = "✅ Gesendet!"; $("sentMsg").textContent = cname(out.to) + " bekommt es.";
     if (out.type === "text" && replyText.trim() === out.text.trim()) { replyText = ""; updateKb(); }
     out.text = ""; out.foto = ""; postCache = null;

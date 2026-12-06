@@ -163,6 +163,20 @@ var hk = /[#&]k=([^&]+)/.exec(location.hash);
 if (hk) { token = decodeURIComponent(hk[1]); localStorage.setItem("famToken", token); history.replaceState(null, "", location.pathname); }
 
 /* ---------- GitHub-Hilfen ---------- */
+// Supabase: hier schreibt Mutti ihre Antworten und Fotos hin (der "publishable" Schlüssel ist für öffentlichen Code gedacht;
+// die Datenbank-Regeln erlauben nur Lesen und Hinzufügen, kein Ändern oder Löschen)
+var SUPA_URL = "https://hvksearynieycgjjehmo.supabase.co";
+var SUPA_KEY = "sb_publishable_TReqxd18ab7ZNjVqeA-oLg_iY41ILre";
+function supaStamp(iso) { var d = new Date(iso), p = function (n) { return ("0" + n).slice(-2); };
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + "-" + p(d.getMinutes()) + "-" + p(d.getSeconds()); }
+function supaRows(filter) {
+  return fetch(SUPA_URL + "/rest/v1/antworten?select=*&order=created_at.asc" + (filter || ""), { headers: { apikey: SUPA_KEY } })
+    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function (rows) { return rows.map(function (x) {
+      return { from: "mutti", to: x.an, type: x.foto ? "foto" : "text", text: x.text || "", foto: x.foto || "", re: x.re || "",
+        name: supaStamp(x.created_at) + " supa-" + x.id, file: { name: supaStamp(x.created_at) + " supa-" + x.id } }; }); })
+    .catch(function () { return []; });
+}
 function enc(p) { return p.split("/").map(encodeURIComponent).join("/"); }
 function gh(path, opt) {
   opt = opt || {}; opt.headers = opt.headers || {}; opt.headers.Authorization = "Bearer " + token;
@@ -172,6 +186,7 @@ function listDir(d) { return gh(d).then(function (r) { if (r.status === 404) ret
 function rawText(p) { return gh(p, { headers: { Accept: "application/vnd.github.raw" } }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }); }
 var blobs = {};
 function rawImg(p) {
+  if (/^https?:/.test(p)) return Promise.resolve(p);
   if (blobs[p]) return Promise.resolve(blobs[p]);
   return gh(p, { headers: { Accept: "application/vnd.github.raw" } }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.blob(); })
     .then(function (b) { return (blobs[p] = URL.createObjectURL(b)); });
@@ -318,6 +333,9 @@ function loadThread() {
   return listDir("post").then(function (files) {
     files = files.filter(function (f) { return /\.json$/.test(f.name); }).sort(function (a, b) { return a.name < b.name ? -1 : 1; });
     return Promise.all(files.map(function (f) { return jsonCached(f).then(function (j) { j.file = f; return j; }).catch(function () { return null; }); }));
+  }).then(function (list) {
+    return supaRows("&an=eq." + encodeURIComponent(me)).then(function (rows) {
+      return list.filter(Boolean).concat(rows).sort(function (a, b) { return a.file.name < b.file.name ? -1 : 1; }); });
   }).then(function (list) {
     list = list.filter(function (j) { return j && ((j.from === me && j.to === "mutti") || (j.from === "mutti" && j.to === me)); });
     var seen = localStorage.getItem("famSeen") || "", box = $("thread"); box.innerHTML = "";
