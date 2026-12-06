@@ -367,8 +367,78 @@
     }
   };
 
+
+  /* ---------- Vogelquiz ---------- */
+  var BIRDS_PIC = [["🦉", "Eule"], ["🦢", "Schwan"], ["🦆", "Ente"], ["🐧", "Pinguin"], ["🦜", "Papagei"], ["🦅", "Adler"],
+    ["🦩", "Flamingo"], ["🕊️", "Taube"], ["🦚", "Pfau"], ["🐓", "Hahn"], ["🦃", "Truthahn"]];
+  var BIRDS_FACT = [
+    ["Welcher Vogel hat eine rote Brust und singt auch im Winter?", "Rotkehlchen"],
+    ["Welcher Vogel klopft Löcher in Baumstämme?", "Specht"],
+    ["Welcher Vogel legt seine Eier in fremde Nester?", "Kuckuck"],
+    ["Welcher Vogel soll glänzende Dinge stehlen?", "Elster"],
+    ["Welcher Vogel bringt der Sage nach die Babys?", "Storch"],
+    ["Welcher Vogel singt besonders schön in der Nacht?", "Nachtigall"],
+    ["Schwarzer Vogel mit gelbem Schnabel, singt abends vom Dach – wer ist das?", "Amsel"],
+    ["Welcher Vogel kreischt am Hafen und am Strand?", "Möwe"],
+    ["Welcher kleine braune Vogel tschilpt in der Stadt?", "Spatz"],
+    ["Welcher blau-orange Vogel taucht nach kleinen Fischen?", "Eisvogel"],
+    ["Welcher große graue Vogel zieht im Herbst trompetend in Keilform nach Süden?", "Kranich"],
+    ["Welcher winzige Vogel trägt sein Schwänzchen immer aufgestellt?", "Zaunkönig"],
+    ["Welcher Vogel mit blauer Kappe hängt gern am Meisenknödel?", "Blaumeise"],
+    ["Welcher Vogel ist ein Zeichen des Friedens?", "Taube"],
+    ["Welcher Vogel schlägt ein Rad mit bunten Federn?", "Pfau"],
+    ["Welcher Vogel kräht morgens auf dem Bauernhof?", "Hahn"],
+    ["Welcher Vogel kann rückwärts fliegen?", "Kolibri"],
+    ["Welcher ist der größte Vogel der Welt?", "Strauß"],
+    ["Welcher Vogel kann nicht fliegen, aber toll schwimmen und lebt im Eis?", "Pinguin"],
+    ["Welcher bunte Vogel kann Wörter nachsprechen?", "Papagei"],
+    ["Welcher Vogel wird „König der Lüfte“ genannt?", "Adler"],
+    ["Welcher weiße Wasservogel hat einen langen, gebogenen Hals?", "Schwan"],
+    ["Welcher Vogel jagt nachts und kann den Kopf weit herumdrehen?", "Eule"],
+    ["Welcher Vogel steht oft auf einem Bein und ist rosa?", "Flamingo"]];
+  var BIRDN = BIRDS_FACT.map(function (b) { return b[1]; }).concat(BIRDS_PIC.map(function (b) { return b[1]; }))
+    .filter(function (v, i, a) { return a.indexOf(v) === i; });
+  var VOGEL = quizGame("Vogelquiz", "🐦", function () {
+    if (Math.random() < .35) { var p = BIRDS_PIC[rnd(BIRDS_PIC.length)]; return { q: "Welcher Vogel ist das?  " + p[0], a: p[1], opts: opts(p[1], BIRDN) }; }
+    var f = BIRDS_FACT[rnd(BIRDS_FACT.length)]; return { q: f[0], a: f[1], opts: opts(f[1], BIRDN) };
+  });
+
+  /* ---------- Englische Vokabeln ---------- */
+  var VOK = ("Apfel=apple|Haus=house|Hund=dog|Katze=cat|Baum=tree|Blume=flower|Sonne=sun|Mond=moon|Stern=star|Wasser=water|" +
+    "Brot=bread|Milch=milk|Käse=cheese|Butter=butter|Ei=egg|Kaffee=coffee|Tee=tea|Zucker=sugar|Salz=salt|Fisch=fish|" +
+    "Tisch=table|Stuhl=chair|Bett=bed|Fenster=window|Tür=door|Garten=garden|Küche=kitchen|Buch=book|Zeitung=newspaper|Brief=letter|" +
+    "Mutter=mother|Vater=father|Bruder=brother|Schwester=sister|Tochter=daughter|Sohn=son|Großmutter=grandmother|Enkel=grandson|Freund=friend|Kind=child|" +
+    "rot=red|blau=blue|grün=green|gelb=yellow|schwarz=black|weiß=white|groß=big|klein=small|alt=old|neu=new|" +
+    "warm=warm|kalt=cold|schön=beautiful|glücklich=happy|müde=tired|schnell=fast|langsam=slow|gut=good|schlecht=bad|teuer=expensive|" +
+    "Montag=Monday|Dienstag=Tuesday|Mittwoch=Wednesday|Donnerstag=Thursday|Freitag=Friday|Samstag=Saturday|Sonntag=Sunday|" +
+    "Januar=January|März=March|Mai=May|Juni=June|Dezember=December|Winter=winter|Sommer=summer|Frühling=spring|Herbst=autumn|" +
+    "eins=one|zwei=two|drei=three|vier=four|fünf=five|sechs=six|sieben=seven|acht=eight|neun=nine|zehn=ten|" +
+    "Schiff=ship|Auto=car|Zug=train|Flugzeug=airplane|Straße=street|Stadt=city|Meer=sea|Strand=beach|Berg=mountain|Fluss=river|" +
+    "Kirche=church|Schule=school|Arzt=doctor|Geld=money|Uhr=clock|Schlüssel=key|Hut=hat|Schuh=shoe|Kleid=dress|Regenschirm=umbrella|" +
+    "Hallo=hello|Danke=thank you|Bitte=please|Ja=yes|Nein=no|Guten Morgen=good morning|Gute Nacht=good night|Auf Wiedersehen=goodbye|" +
+    "Weihnachten=Christmas|Geschenk=present|Kerze=candle|Schnee=snow|Kuchen=cake|Vogel=bird|Pferd=horse|Kuh=cow|Schaf=sheep|Maus=mouse").split("|")
+    .map(function (x) { return x.split("="); });
+  var ENGLISCH = quizGame("Englisch", "🇬🇧", function () {
+    var v = VOK[rnd(VOK.length)];
+    if (Math.random() < .5) return { q: "Was heißt „" + v[0] + "“ auf Englisch?", a: v[1], opts: opts(v[1], VOK.map(function (x) { return x[1]; })) };
+    return { q: "Was heißt „" + v[1] + "“ auf Deutsch?", a: v[0], opts: opts(v[0], VOK.map(function (x) { return x[0]; })) };
+  });
+
+  /* ---------- Musik-Quiz ---------- */
+  var MQ = [["Die Vier Jahreszeiten", "Vivaldi"], ["Eine kleine Nachtmusik", "Mozart"], ["Für Elise", "Beethoven"], ["Den Nussknacker", "Tschaikowsky"],
+    ["An der schönen blauen Donau", "Johann Strauss (Sohn)"], ["Die Zauberflöte", "Mozart"], ["Das Weihnachtsoratorium", "Bach"], ["Den Messias", "Händel"],
+    ["Die Ode an die Freude (9. Sinfonie)", "Beethoven"], ["Schwanensee", "Tschaikowsky"], ["Die Ungarischen Tänze", "Brahms"],
+    ["„Guten Abend, gut' Nacht“ (Wiegenlied)", "Brahms"], ["Das Forellenquintett", "Schubert"], ["Den Hochzeitsmarsch aus dem Sommernachtstraum", "Mendelssohn"],
+    ["Die Oper Carmen", "Bizet"], ["Die Oper Aida", "Verdi"], ["Den Boléro", "Ravel"], ["Peer Gynt mit der „Morgenstimmung“", "Grieg"],
+    ["Die Wassermusik", "Händel"], ["Die Moldau", "Smetana"], ["Die Toccata und Fuge d-Moll", "Bach"], ["Die Operette Die Fledermaus", "Johann Strauss (Sohn)"],
+    ["Die Mondscheinsonate", "Beethoven"], ["Die „Unvollendete“ Sinfonie", "Schubert"], ["Den Radetzky-Marsch", "Johann Strauss (Vater)"],
+    ["Den Barbier von Sevilla", "Rossini"], ["Lohengrin", "Wagner"], ["Die Oper La Traviata", "Verdi"], ["Die Oper La Bohème", "Puccini"],
+    ["Die Brandenburgischen Konzerte", "Bach"], ["Die Hochzeit des Figaro", "Mozart"], ["Die Operette Die lustige Witwe", "Lehár"]];
+  var MQN = MQ.map(function (m) { return m[1]; }).filter(function (v, i, a) { return a.indexOf(v) === i; });
+  var MUSIKQ = quizGame("Musik-Quiz", "🎼", function () { var m = MQ[rnd(MQ.length)]; return { q: "Wer komponierte " + m[0].replace(/^(Die|Den|Das|Eine) /, function (s) { return s.toLowerCase(); }) + "?", a: m[1], opts: opts(m[1], MQN) }; });
+
   /* ---------- Einbindung ---------- */
-  var GAMES = [SUDOKU, MEMORY, SPRICH, SALAT, RECHNEN, SCHIEBE, VIER, TTT, STAEDTE, RATEN];
+  var GAMES = [SUDOKU, MEMORY, VOGEL, ENGLISCH, MUSIKQ, SPRICH, SALAT, RECHNEN, SCHIEBE, VIER, TTT, STAEDTE, RATEN];
   var cur = null;
   var tiles = ""; GAMES.forEach(function (gm, i) { tiles += '<div class="tile" data-act="openGame" data-a="' + i + '"><span>' + gm.icon + "</span>" + gm.name + "</div>"; });
   $("gameTiles").innerHTML = tiles;
