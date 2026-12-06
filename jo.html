@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Oma-Post">
+<meta name="robots" content="noindex">
+<title>Oma-Post</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: calc(env(safe-area-inset-top) + 12px) 14px 40px; background: #f6f3ee; color: #1a1a1a;
+    font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 17px; }
+  h1 { font-size: 26px; margin: 4px 0 14px; }
+  h2 { font-size: 19px; margin: 0 0 10px; }
+  .card { background: #fff; border-radius: 16px; padding: 16px; margin-bottom: 14px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  input[type=text], input[type=password], textarea { width: 100%; font: inherit; font-size: 17px; padding: 12px; border: 2px solid #ccc;
+    border-radius: 12px; margin-bottom: 10px; background: #fff; }
+  textarea { min-height: 150px; resize: vertical; }
+  button, .filebtn { display: block; width: 100%; font: inherit; font-size: 18px; font-weight: 700; padding: 14px; border: none;
+    border-radius: 12px; background: #c2410c; color: #fff; text-align: center; cursor: pointer; }
+  button.sec { background: #e5e5e5; color: #222; }
+  button:disabled { opacity: .5; }
+  .row { display: flex; gap: 8px; }
+  .row > * { flex: 1; }
+  #preview { width: 100%; border-radius: 12px; margin: 10px 0; display: none; }
+  .status { margin-top: 10px; font-weight: 600; }
+  .ok { color: #1f7a3a; } .err { color: #b22222; }
+  .item { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid #eee; }
+  .item img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; }
+  .item .txt { flex: 1; min-width: 0; }
+  .item .txt small { color: #777; display: block; }
+  .item button { width: auto; padding: 8px 12px; font-size: 15px; background: #eee; color: #b22222; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+  .tabs button { background: #e5e5e5; color: #222; }
+  .tabs button.on { background: #c2410c; color: #fff; }
+  .hidden { display: none; }
+  .help { font-size: 15px; color: #555; line-height: 1.45; }
+  .help ol { padding-left: 20px; }
+</style>
+</head>
+<body>
+<h1>💌 Oma-Post</h1>
+
+<!-- Einrichtung -->
+<div id="setup" class="card hidden">
+  <h2>Einmalig einrichten</h2>
+  <div class="help">
+    <ol>
+      <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank">GitHub → Neuer Token</a> öffnen (fine-grained).</li>
+      <li>Name z. B. „Oma-Post“, Ablauf z. B. 1 Jahr.</li>
+      <li><b>Repository access:</b> „Only select repositories“ → <b>musik</b>.</li>
+      <li><b>Permissions → Repository → Contents:</b> „Read and write“.</li>
+      <li>„Generate token“, Token kopieren und hier einfügen.</li>
+    </ol>
+    Der Token bleibt nur in diesem Browser gespeichert.
+  </div>
+  <input type="password" id="token" placeholder="github_pat_…" autocomplete="off">
+  <button onclick="saveToken()">Speichern</button>
+  <div class="status" id="setupStatus"></div>
+</div>
+
+<div id="app" class="hidden">
+  <div class="tabs">
+    <button id="tabMsg" class="on" onclick="tab('msg')">✉️ Nachricht</button>
+    <button id="tabFoto" onclick="tab('foto')">📷 Foto</button>
+    <button id="tabList" onclick="tab('list')">📋 Gesendet</button>
+  </div>
+
+  <div id="msg" class="card">
+    <h2>Nachricht an Oma</h2>
+    <input type="text" id="msgTitle" placeholder="Überschrift, z. B. Frohe Weihnachten">
+    <textarea id="msgText" placeholder="Liebe Oma, …"></textarea>
+    <button id="btnMsg" onclick="sendMsg()">Abschicken</button>
+    <div class="status" id="msgStatus"></div>
+  </div>
+
+  <div id="foto" class="card hidden">
+    <h2>Foto an Oma</h2>
+    <label class="filebtn" for="file">📷 Foto auswählen</label>
+    <input type="file" id="file" accept="image/*" class="hidden" onchange="pickFile()">
+    <img id="preview" alt="">
+    <input type="text" id="fotoCap" placeholder="Bildunterschrift, z. B. Wir am Elbstrand">
+    <button id="btnFoto" onclick="sendFoto()" disabled>Foto abschicken</button>
+    <div class="status" id="fotoStatus"></div>
+  </div>
+
+  <div id="list" class="card hidden">
+    <h2>Schon gesendet</h2>
+    <div id="items">Lädt…</div>
+  </div>
+
+  <button class="sec" onclick="logout()" style="margin-top:20px">Token entfernen</button>
+</div>
+
+<script>
+var REPO = "cbadjo4917-gif/musik";
+var API = "https://api.github.com/repos/" + REPO + "/contents/";
+var token = "";
+try { token = localStorage.getItem("omaPostToken") || ""; } catch (e) {}
+function $(id) { return document.getElementById(id); }
+function status(id, text, ok) { $(id).textContent = text; $(id).className = "status " + (ok ? "ok" : "err"); }
+
+function init() {
+  $("setup").classList.toggle("hidden", !!token);
+  $("app").classList.toggle("hidden", !token);
+}
+function saveToken() {
+  var t = $("token").value.trim();
+  if (!t) return;
+  fetch("https://api.github.com/repos/" + REPO, { headers: { Authorization: "Bearer " + t } }).then(function (r) {
+    if (!r.ok) throw new Error();
+    return r.json();
+  }).then(function (d) {
+    if (!d.permissions || !d.permissions.push) throw new Error();
+    token = t; localStorage.setItem("omaPostToken", t); init();
+  }).catch(function () { status("setupStatus", "Token funktioniert nicht oder hat keine Schreibrechte für „musik“.", false); });
+}
+function logout() { if (confirm("Token wirklich entfernen?")) { localStorage.removeItem("omaPostToken"); token = ""; init(); } }
+function tab(n) {
+  ["msg", "foto", "list"].forEach(function (k) {
+    $(k).classList.toggle("hidden", k !== n);
+    $("tab" + k.charAt(0).toUpperCase() + k.slice(1)).classList.toggle("on", k === n);
+  });
+  if (n === "list") loadList();
+}
+
+function today() { var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+function clean(s) { return s.replace(/[\/\\:*?"<>|#%]/g, "").replace(/\s+/g, " ").trim().slice(0, 80); }
+function path(dir, name) { return dir + "/" + encodeURIComponent(name); }
+function b64utf8(s) { return btoa(unescape(encodeURIComponent(s))); }
+
+function put(dir, name, b64, msg) {
+  var url = API + path(dir, name);
+  // falls gleicher Name schon existiert: Uhrzeit anhängen
+  return fetch(url, { headers: { Authorization: "Bearer " + token } }).then(function (r) {
+    if (r.ok) { var d = new Date(); var ext = name.match(/\.[^.]+$/)[0];
+      name = name.replace(/\.[^.]+$/, "") + " " + d.getHours() + "-" + ("0" + d.getMinutes()).slice(-2) + ext; url = API + path(dir, name); }
+    return fetch(url, { method: "PUT", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+      body: JSON.stringify({ message: msg, content: b64 }) });
+  }).then(function (r) { if (!r.ok) return r.json().then(function (e) { throw new Error(e.message || r.status); }); return r.json(); });
+}
+
+function sendMsg() {
+  var title = clean($("msgTitle").value), text = $("msgText").value.trim();
+  if (!title) { status("msgStatus", "Bitte eine Überschrift eingeben.", false); return; }
+  if (!text) { status("msgStatus", "Bitte einen Text schreiben.", false); return; }
+  $("btnMsg").disabled = true; status("msgStatus", "Wird gesendet…", true);
+  put("nachrichten", today() + " " + title + ".txt", b64utf8(text + "\n"), "Nachricht: " + title).then(function () {
+    status("msgStatus", "✓ Gesendet! Oma sieht es beim nächsten Öffnen.", true);
+    $("msgTitle").value = ""; $("msgText").value = "";
+  }).catch(function (e) { status("msgStatus", "Fehler: " + e.message, false); })
+    .then(function () { $("btnMsg").disabled = false; });
+}
+
+var fotoB64 = null;
+function pickFile() {
+  var f = $("file").files[0]; if (!f) return;
+  status("fotoStatus", "Foto wird vorbereitet…", true);
+  var img = new Image();
+  img.onload = function () {
+    var max = 1600, w = img.naturalWidth, h = img.naturalHeight, s = Math.min(1, max / Math.max(w, h));
+    var c = document.createElement("canvas"); c.width = Math.round(w * s); c.height = Math.round(h * s);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    var url = c.toDataURL("image/jpeg", 0.85);   // wandelt auch HEIC in JPG um
+    fotoB64 = url.split(",")[1];
+    $("preview").src = url; $("preview").style.display = "block";
+    $("btnFoto").disabled = false; status("fotoStatus", "", true);
+    URL.revokeObjectURL(img.src);
+  };
+  img.onerror = function () { status("fotoStatus", "Dieses Foto kann der Browser nicht öffnen.", false); };
+  img.src = URL.createObjectURL(f);
+}
+function sendFoto() {
+  if (!fotoB64) return;
+  var cap = clean($("fotoCap").value);
+  $("btnFoto").disabled = true; status("fotoStatus", "Wird hochgeladen…", true);
+  put("fotos", today() + (cap ? " " + cap : "") + ".jpg", fotoB64, "Foto: " + (cap || "ohne Text")).then(function () {
+    status("fotoStatus", "✓ Gesendet! Oma sieht es beim nächsten Öffnen.", true);
+    fotoB64 = null; $("preview").style.display = "none"; $("fotoCap").value = ""; $("file").value = "";
+  }).catch(function (e) { status("fotoStatus", "Fehler: " + e.message, false); $("btnFoto").disabled = false; });
+}
+
+function loadList() {
+  $("items").textContent = "Lädt…";
+  var h = { headers: { Authorization: "Bearer " + token } };
+  Promise.all(["fotos", "nachrichten"].map(function (d) {
+    return fetch(API + d + "?t=" + Date.now(), h).then(function (r) { return r.ok ? r.json() : []; });
+  })).then(function (res) {
+    var all = [];
+    res[0].forEach(function (f) { if (/\.(jpe?g|png|gif|webp|heic)$/i.test(f.name)) all.push({ f: f, foto: true }); });
+    res[1].forEach(function (f) { if (/\.(txt|md)$/i.test(f.name)) all.push({ f: f, foto: false }); });
+    all.sort(function (a, b) { return a.f.name < b.f.name ? 1 : -1; });
+    var box = $("items"); box.innerHTML = "";
+    if (!all.length) { box.textContent = "Noch nichts gesendet."; return; }
+    all.forEach(function (it) {
+      var row = document.createElement("div"); row.className = "item";
+      if (it.foto) { var im = document.createElement("img"); im.src = it.f.download_url; row.appendChild(im); }
+      else { var ic = document.createElement("div"); ic.textContent = "✉️"; ic.style.fontSize = "36px"; row.appendChild(ic); }
+      var t = document.createElement("div"); t.className = "txt";
+      var name = it.f.name.replace(/\.[^.]+$/, "");
+      t.textContent = name.replace(/^\d{4}-\d{2}-\d{2}\s*/, "") || "(ohne Text)";
+      var sm = document.createElement("small"); sm.textContent = name.slice(0, 10); t.appendChild(sm);
+      row.appendChild(t);
+      var del = document.createElement("button"); del.textContent = "Löschen";
+      del.onclick = function () {
+        if (!confirm("„" + t.firstChild.textContent + "“ wirklich löschen?")) return;
+        fetch(API + it.f.path.split("/").map(encodeURIComponent).join("/"), { method: "DELETE", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+          body: JSON.stringify({ message: "Löschen: " + it.f.name, sha: it.f.sha }) })
+          .then(function (r) { if (!r.ok) throw new Error(); loadList(); })
+          .catch(function () { alert("Löschen hat nicht geklappt."); });
+      };
+      row.appendChild(del);
+      box.appendChild(row);
+    });
+  }).catch(function () { $("items").textContent = "Konnte die Liste nicht laden."; });
+}
+init();
+</script>
+</body>
+</html>
