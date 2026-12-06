@@ -155,7 +155,7 @@
       tap: function (a, b) {
         if (a === "next") { this.next(); return; }
         if (answered) return;
-        answered = true; total++; if (q.opts[+b] === q.a) right++;
+        answered = true; total++; if (q.opts[+b] === q.a) { right++; xpAdd(10); }
         this.draw(+b);
       }
     };
@@ -398,10 +398,177 @@
     ["Welcher Vogel steht oft auf einem Bein und ist rosa?", "Flamingo"]];
   var BIRDN = BIRDS_FACT.map(function (b) { return b[1]; }).concat(BIRDS_PIC.map(function (b) { return b[1]; }))
     .filter(function (v, i, a) { return a.indexOf(v) === i; });
-  var VOGEL = quizGame("Vogelquiz", "🐦", function () {
-    if (Math.random() < .35) { var p = BIRDS_PIC[rnd(BIRDS_PIC.length)]; return { q: "Welcher Vogel ist das?  " + p[0], a: p[1], opts: opts(p[1], BIRDN) }; }
-    var f = BIRDS_FACT[rnd(BIRDS_FACT.length)]; return { q: f[0], a: f[1], opts: opts(f[1], BIRDN) };
-  });
+  /* ---------- Punkte und Stufen für alle Spiele ---------- */
+  var XP_STUFEN = [0, 60, 150, 280, 450, 700, 1000, 1400, 1900, 2500, 3200, 4000, 5000, 6200, 7600, 9200, 11000];
+  function xpGet() { try { return +localStorage.getItem("spielXP") || 0; } catch (e) { return 0; } }
+  function stufeVon(xp) { var s = 1; for (var i = 1; i < XP_STUFEN.length; i++) if (xp >= XP_STUFEN[i]) s = i + 1; if (xp >= XP_STUFEN[XP_STUFEN.length - 1]) s += Math.floor((xp - XP_STUFEN[XP_STUFEN.length - 1]) / 2000); return s; }
+  function stufeGrenzen(s) { var a = s - 1 < XP_STUFEN.length ? XP_STUFEN[s - 1] : XP_STUFEN[XP_STUFEN.length - 1] + (s - XP_STUFEN.length) * 2000;
+    var b = s < XP_STUFEN.length ? XP_STUFEN[s] : XP_STUFEN[XP_STUFEN.length - 1] + (s - XP_STUFEN.length + 1) * 2000; return [a, b]; }
+  function xpBar() {
+    var xp = xpGet(), s = stufeVon(xp), gr = stufeGrenzen(s), p = Math.max(0, Math.min(100, Math.round((xp - gr[0]) / (gr[1] - gr[0]) * 100)));
+    return '<div class="xpbar"><div class="xpst">Stufe ' + s + '</div><div class="xpline"><i style="width:' + p + '%"></i></div><div class="xpnum">' + xp + " Punkte · noch " + (gr[1] - xp) + " bis Stufe " + (s + 1) + "</div></div>";
+  }
+  function xpShow() { var el = $("xpBox"); if (el) el.innerHTML = xpBar(); }
+  function xpAdd(n) {
+    var vor = stufeVon(xpGet()), xp = xpGet() + n; try { localStorage.setItem("spielXP", xp); } catch (e) {}
+    var t = document.createElement("div"); t.className = "xptoast"; t.textContent = "+" + n; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 1300);
+    if (stufeVon(xp) > vor) { var u = document.createElement("div"); u.className = "xpup"; u.innerHTML = "Neue Stufe!<b>" + stufeVon(xp) + "</b>"; document.body.appendChild(u); setTimeout(function () { u.remove(); }, 2800);
+      try { if (window.gong) window.gong(); if (window.sag) setTimeout(function () { window.sag("Glückwunsch! Sie haben Stufe " + stufeVon(xp) + " erreicht."); }, 1200); } catch (e) {} }
+    xpShow();
+  }
+  window.spielXP = xpAdd;
+  css.textContent += ".xpbar{background:#fff;border:3px solid #0f766e;border-radius:16px;padding:10px 14px;margin:0 0 14px}.xpst{font-size:24px;font-weight:900;color:#0f766e}" +
+    ".xpline{height:14px;background:#e5e7eb;border-radius:99px;overflow:hidden;margin:6px 0}.xpline i{display:block;height:100%;background:linear-gradient(90deg,#0f766e,#22c55e);border-radius:99px;transition:width .6s}" +
+    ".xpnum{font-size:17px;color:#555;font-weight:600}.xptoast{position:fixed;right:20px;top:90px;background:#16a34a;color:#fff;font-size:30px;font-weight:900;border-radius:16px;padding:8px 16px;z-index:40;animation:xpt 1.3s ease-out forwards}" +
+    "@keyframes xpt{0%{opacity:0;transform:translateY(10px)}20%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-40px)}}" +
+    ".xpup{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);background:#ffd400;border:5px solid #17201d;color:#17201d;font-size:30px;font-weight:900;border-radius:26px;padding:20px 34px;text-align:center;z-index:41;box-shadow:0 20px 60px rgba(0,0,0,.4);animation:xpu 2.8s ease forwards}" +
+    ".xpup b{display:block;font-size:76px;line-height:1}@keyframes xpu{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}20%{transform:translate(-50%,-50%) scale(1)}85%{opacity:1}100%{opacity:0}}" +
+    ".vimg{display:block;width:100%;max-height:44vh;object-fit:cover;border-radius:18px;background:#e5e7eb;min-height:200px;margin-bottom:12px}" +
+    ".tet{display:block;margin:0 auto 10px;background:#17201d;border-radius:12px;touch-action:none}.tetpad{display:grid;grid-template-columns:88px repeat(4,1fr);gap:8px}.tetpad div{background:#0f766e;color:#fff;border-radius:16px;font-size:34px;font-weight:900;text-align:center;padding:16px 0;box-shadow:0 4px 0 #0b4f4a}";
+
+  /* ---------- Vogelquiz: Rätsel, Bilder, Stimmen, Fakten ---------- */
+  var VOEGEL = [["Amsel", "Turdus merula", "Amsel"], ["Rotkehlchen", "Erithacus rubecula", "Rotkehlchen"], ["Kohlmeise", "Parus major", "Kohlmeise"],
+    ["Blaumeise", "Cyanistes caeruleus", "Blaumeise"], ["Buchfink", "Fringilla coelebs", "Buchfink"], ["Spatz", "Passer domesticus", "Haussperling"],
+    ["Star", "Sturnus vulgaris", "Star (Vogel)"], ["Kuckuck", "Cuculus canorus", "Kuckuck"], ["Zaunkönig", "Troglodytes troglodytes", "Zaunkönig"],
+    ["Elster", "Pica pica", "Elster (Vogel)"], ["Ringeltaube", "Columba palumbus", "Ringeltaube"], ["Buntspecht", "Dendrocopos major", "Buntspecht"],
+    ["Storch", "Ciconia ciconia", "Weißstorch"], ["Schwan", "Cygnus olor", "Höckerschwan"], ["Stockente", "Anas platyrhynchos", "Stockente"],
+    ["Nachtigall", "Luscinia megarhynchos", "Nachtigall"], ["Feldlerche", "Alauda arvensis", "Feldlerche"], ["Eichelhäher", "Garrulus glandarius", "Eichelhäher"],
+    ["Grünfink", "Chloris chloris", "Grünfink"], ["Stieglitz", "Carduelis carduelis", "Stieglitz"], ["Mauersegler", "Apus apus", "Mauersegler"],
+    ["Rauchschwalbe", "Hirundo rustica", "Rauchschwalbe"], ["Kranich", "Grus grus", "Kranich"], ["Waldkauz", "Strix aluco", "Waldkauz"],
+    ["Eisvogel", "Alcedo atthis", "Eisvogel"], ["Graureiher", "Ardea cinerea", "Graureiher"], ["Silbermöwe", "Larus argentatus", "Silbermöwe"],
+    ["Kolkrabe", "Corvus corax", "Kolkrabe"], ["Gimpel", "Pyrrhula pyrrhula", "Gimpel"], ["Bachstelze", "Motacilla alba", "Bachstelze"]];
+  var V_L = [["Bekannte Vögel", 15], ["Alle Vögel", VOEGEL.length]];
+  var V_M = [["Rätselfragen", "raetsel"], ["Bilder erraten", "bild"], ["Stimmen erraten", "stimme"], ["Gemischt", "mix"], ["Vogel-Fakten", "fakt"]];
+  var WAPI = "https://de.wikipedia.org/w/api.php?format=json&origin=*&", CAPI = "https://commons.wikimedia.org/w/api.php?format=json&origin=*&";
+  function jget(u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
+  function vCache(k, make) { var c = null; try { c = localStorage.getItem(k); } catch (e) {} if (c) return Promise.resolve(c);
+    return make().then(function (v) { if (v) { try { localStorage.setItem(k, v); } catch (e) {} } return v; }); }
+  function vBild(v) { return vCache("vb_" + v[1], function () { return jget(WAPI + "action=query&prop=pageimages&piprop=thumbnail&pithumbsize=800&redirects=1&titles=" + encodeURIComponent(v[2]))
+    .then(function (d) { var p = d.query.pages, k = Object.keys(p)[0]; return p[k].thumbnail ? p[k].thumbnail.source : ""; }); }); }
+  function vStimme(v) { return vCache("vs_" + v[1], function () {
+    return jget(CAPI + "action=query&list=search&srnamespace=6&srlimit=12&srsearch=" + encodeURIComponent('"' + v[1] + '" filetype:audio')).then(function (d) {
+      var hits = (d.query.search || []).map(function (h) { return h.title; }); if (!hits.length) return "";
+      return jget(CAPI + "action=query&prop=videoinfo&viprop=url|derivatives&titles=" + encodeURIComponent(hits.slice(0, 8).join("|"))).then(function (e) {
+        var p = e.query.pages, out = "";
+        Object.keys(p).forEach(function (k) { if (out) return; var vi = p[k].videoinfo && p[k].videoinfo[0]; if (!vi) return;
+          if (/\.mp3$/i.test(vi.url)) { out = vi.url; return; }
+          (vi.derivatives || []).forEach(function (dv) { if (!out && (/mpeg|mp3/i.test(dv.type || "") || /\.mp3$/i.test(dv.src || ""))) out = dv.src; }); });
+        return out; }); }); }); }
+  function vFakt(v) { return jget(WAPI + "action=query&prop=extracts&exintro=1&explaintext=1&redirects=1&titles=" + encodeURIComponent(v[2])).then(function (d) {
+    var p = d.query.pages, t = (p[Object.keys(p)[0]].extract || "").replace(/\s*\([^)]*\)/g, "").trim(); var s = (t.match(/[^.!?]+[.!?]+/g) || [t]).map(function (x) { return x.trim(); }).filter(function (x) { return x.length > 30; });
+    if (s.length < 2) return t.slice(0, 400); var i = 1 + rnd(Math.max(1, s.length - 1)); return s[0] + " " + (s[i] || ""); }); }
+  var VOGEL = (function () {
+    var lv = 0, md = 3, menu = true, q = null, answered = false, right = 0, total = 0, loading = false, audio = null;
+    try { lv = +localStorage.getItem("vgLv") || 0; md = localStorage.getItem("vgMd"); md = md === null ? 3 : +md; if (md >= V_M.length) md = 3; if (lv >= V_L.length) lv = 0; } catch (e) {}
+    function pool() { return VOEGEL.slice(0, V_L[lv][1]); }
+    function stopA() { try { if (audio) { audio.pause(); audio = null; } } catch (e) {} }
+    function raetsel() { var f = BIRDS_FACT[rnd(BIRDS_FACT.length)]; return Promise.resolve({ q: f[0], a: f[1], opts: opts(f[1], BIRDN) }); }
+    function makeQ() {
+      var m = V_M[md][1], P = pool(), v = P[rnd(P.length)], names = P.map(function (x) { return x[0]; });
+      if (m === "mix") m = ["raetsel", "bild", "stimme"][rnd(3)];
+      if (m === "raetsel") return raetsel();
+      if (m === "fakt") return vFakt(v).then(function (t) { return { fakt: t || "Dazu wurde gerade nichts gefunden.", a: v[0], v: v }; });
+      if (m === "bild") return vBild(v).then(function (u) { if (!u) throw 0; return { q: "Welcher Vogel ist das?", img: u, a: v[0], opts: opts(v[0], names) }; });
+      return vStimme(v).then(function (u) { if (!u) throw 0; return { q: "Welcher Vogel singt hier?", snd: u, a: v[0], opts: opts(v[0], names) }; });
+    }
+    return {
+      name: "Vogelquiz", icon: "🐦",
+      start: function () { stopA(); menu = true; this.draw(); },
+      draw: function (picked) {
+        var h = "";
+        if (menu) {
+          h += '<style>.gmenu .gopt{padding:11px 6px;font-size:20px}</style><div class="gmenu"><div class="gq" style="font-size:22px;margin:4px 0 8px">Welche Vögel?</div><div class="gopts" style="grid-template-columns:1fr 1fr">';
+          V_L.forEach(function (l, i) { h += g("lv", i, esc(l[0]), "gopt" + (i === lv ? " right" : "")); });
+          h += '</div><div class="gq" style="font-size:22px;margin:12px 0 8px">Welches Spiel?</div><div class="gopts" style="grid-template-columns:1fr 1fr">';
+          V_M.forEach(function (m, i) { h += g("md", i, esc(m[0]), "gopt" + (i === md ? " right" : "")); });
+          h += '</div></div><div style="margin-top:14px">' + g("go", 0, "▶ Los geht’s", "gopt") + "</div>";
+          area().innerHTML = h; return;
+        }
+        if (loading) { area().innerHTML = '<div class="gq">Einen Moment …</div>'; return; }
+        if (q.fakt) {
+          area().innerHTML = '<div class="ghint">Vogel-Fakten</div><div class="gq" style="font-size:30px">' + esc(q.a) + "</div>" + (q.img ? '<img class="vimg" alt="" src="' + q.img + '">' : "") +
+            '<div class="gopt" style="text-align:left;font-weight:600;line-height:1.45;margin-bottom:12px">' + esc(q.fakt) + "</div>" + g("next", 0, "➡ Noch ein Fakt", "gopt") +
+            '<div style="margin-top:12px">' + g("menu", 0, "Spiel wechseln", "gopt") + "</div>"; return;
+        }
+        h += '<div class="ghint">' + esc(V_L[lv][0]) + " · Richtig: " + right + " von " + total + "</div>";
+        if (q.img) h += '<img class="vimg" alt="Vogel" src="' + q.img + '">';
+        h += '<div class="gq">' + esc(q.q) + "</div>";
+        if (q.snd) h += '<div style="margin-bottom:12px">' + g("play", 0, "🔊 Stimme abspielen", "gopt") + "</div>";
+        h += '<div class="gopts">';
+        q.opts.forEach(function (o, i) { var cls = "gopt"; if (answered) { if (o === q.a) cls += " right"; else if (i === picked) cls += " wrong"; } h += g("o", i, esc(o), cls); });
+        h += "</div>";
+        if (answered) h += '<div class="gmsg">' + (q.opts[picked] === q.a ? "✅ Richtig! +10" : "Das war die " + esc(q.a) + ".") + "</div>" + g("next", 0, "➡ Weiter", "gopt") +
+          '<div style="margin-top:12px">' + g("menu", 0, "Spiel wechseln", "gopt") + "</div>";
+        area().innerHTML = h;
+      },
+      next: function (tries) {
+        var self = this; stopA(); loading = true; answered = false; this.draw();
+        makeQ().then(function (x) {
+          q = x; loading = false;
+          if (q.fakt) return vBild(q.v).then(function (u) { q.img = u; self.draw(); }, function () { self.draw(); });
+          self.draw(); if (q.snd) self.tap("play");
+        }).catch(function () { loading = false;
+          if ((tries || 0) < 3) return self.next((tries || 0) + 1);
+          raetsel().then(function (x) { q = x; q.q = "(Bilder und Stimmen sind gerade nicht erreichbar.) " + q.q; self.draw(); }); });
+      },
+      tap: function (a, b) {
+        if (a === "lv") { lv = +b; try { localStorage.setItem("vgLv", lv); } catch (e) {} this.draw(); return; }
+        if (a === "md") { md = +b; try { localStorage.setItem("vgMd", md); } catch (e) {} this.draw(); return; }
+        if (a === "go") { menu = false; right = 0; total = 0; this.next(); return; }
+        if (a === "menu") { this.start(); return; }
+        if (a === "next") { this.next(); return; }
+        if (a === "play") { if (!q || !q.snd) return; stopA(); audio = new Audio(q.snd); audio.play().catch(function () {}); return; }
+        if (answered || !q || q.fakt) return;
+        answered = true; total++; stopA(); if (q.opts[+b] === q.a) { right++; xpAdd(10); }
+        this.draw(+b);
+      }
+    };
+  })();
+
+  /* ---------- Tetris (ruhig, mit großen Tasten) ---------- */
+  var TET = (function () {
+    var W = 10, H = 18, S = 26, grid, piece, px, py, timer = null, lines = 0, pts = 0, over = false, lvl = 1;
+    var SH = [[[1, 1, 1, 1]], [[1, 1], [1, 1]], [[0, 1, 0], [1, 1, 1]], [[1, 0, 0], [1, 1, 1]], [[0, 0, 1], [1, 1, 1]], [[1, 1, 0], [0, 1, 1]], [[0, 1, 1], [1, 1, 0]]];
+    var COL = ["#38bdf8", "#facc15", "#a78bfa", "#60a5fa", "#fb923c", "#f87171", "#4ade80"];
+    function neu() { var i = rnd(SH.length); piece = { m: SH[i].map(function (r) { return r.slice(); }), c: i + 1 }; px = Math.floor((W - piece.m[0].length) / 2); py = 0; if (hit(px, py, piece.m)) { over = true; stop(); } }
+    function hit(x, y, m) { for (var r = 0; r < m.length; r++) for (var c = 0; c < m[r].length; c++) if (m[r][c]) { var gx = x + c, gy = y + r; if (gx < 0 || gx >= W || gy >= H || (gy >= 0 && grid[gy][gx])) return true; } return false; }
+    function rot(m) { return m[0].map(function (_, c) { return m.map(function (r) { return r[c]; }).reverse(); }); }
+    function fest() { piece.m.forEach(function (r, ry) { r.forEach(function (v, rx) { if (v && py + ry >= 0) grid[py + ry][px + rx] = piece.c; }); });
+      var weg = 0; for (var y = H - 1; y >= 0; y--) if (grid[y].every(Boolean)) { grid.splice(y, 1); grid.unshift(new Array(W).fill(0)); weg++; y++; }
+      if (weg) { lines += weg; var add = [0, 10, 25, 45, 70][weg]; pts += add; xpAdd(add); var nl = 1 + Math.floor(lines / 6); if (nl > lvl) { lvl = nl; restart(); } }
+      neu(); }
+    function fall() { if (!$("tetC") || cur_screen() !== "game") { stop(); return; } if (over) return; if (!hit(px, py + 1, piece.m)) py++; else fest(); draw(); }
+    function cur_screen() { var s = document.querySelector(".screen.active"); return s ? s.id : ""; }
+    function stop() { if (timer) clearInterval(timer); timer = null; }
+    function restart() { stop(); timer = setInterval(fall, Math.max(220, 1100 - (lvl - 1) * 110)); }
+    function draw() {
+      var c = $("tetC"); if (!c) return; var x = c.getContext("2d"); x.fillStyle = "#17201d"; x.fillRect(0, 0, c.width, c.height);
+      function box(gx, gy, k) { x.fillStyle = COL[k - 1]; x.fillRect(gx * S + 1, gy * S + 1, S - 2, S - 2); x.fillStyle = "rgba(255,255,255,.25)"; x.fillRect(gx * S + 1, gy * S + 1, S - 2, 5); }
+      for (var y = 0; y < H; y++) for (var xx = 0; xx < W; xx++) if (grid[y][xx]) box(xx, y, grid[y][xx]);
+      if (piece && !over) { var gy = py; while (!hit(px, gy + 1, piece.m)) gy++;
+        piece.m.forEach(function (r, ry) { r.forEach(function (v, rx) { if (v) { x.strokeStyle = "rgba(255,255,255,.35)"; x.lineWidth = 2; x.strokeRect((px + rx) * S + 3, (gy + ry) * S + 3, S - 6, S - 6); } }); });
+        piece.m.forEach(function (r, ry) { r.forEach(function (v, rx) { if (v && py + ry >= 0) box(px + rx, py + ry, piece.c); }); }); }
+      $("tetInfo").textContent = "Reihen: " + lines + " · Tempo " + lvl + (over ? " · Spiel vorbei!" : "");
+      if (over) $("tetOver").style.display = "";
+    }
+    return {
+      name: "Tetris", icon: "🧱",
+      start: function () { grid = []; for (var y = 0; y < H; y++) grid.push(new Array(W).fill(0)); lines = 0; pts = 0; over = false; lvl = 1;
+        area().innerHTML = '<div class="ghint" id="tetInfo"></div><canvas id="tetC" class="tet" width="' + W * S + '" height="' + H * S + '" style="width:min(100%,' + W * S + 'px)"></canvas>' +
+          '<div id="tetOver" style="display:none;margin-bottom:10px">' + g("again", 0, "Noch einmal spielen", "gopt") + '</div><div class="tetpad"><div style="background:none;box-shadow:none"></div>' +
+          g("l", 0, "←") + g("r", 0, "⟳") + g("d", 0, "↓") + g("rr", 0, "→") + "</div>";
+        neu(); draw(); restart(); },
+      tap: function (a) {
+        if (a === "again") { this.start(); return; }
+        if (over || !piece) return;
+        if (a === "l" && !hit(px - 1, py, piece.m)) px--;
+        else if (a === "rr" && !hit(px + 1, py, piece.m)) px++;
+        else if (a === "r") { var m = rot(piece.m); if (!hit(px, py, m)) piece.m = m; else if (!hit(px - 1, py, m)) { px--; piece.m = m; } else if (!hit(px + 1, py, m)) { px++; piece.m = m; } }
+        else if (a === "d") { while (!hit(px, py + 1, piece.m)) py++; fest(); }
+        draw();
+      }
+    };
+  })();
 
   /* ---------- Englische Vokabeln ---------- */
   var VOK = ("Apfel=apple|Haus=house|Hund=dog|Katze=cat|Baum=tree|Blume=flower|Sonne=sun|Mond=moon|Stern=star|Wasser=water|" +
@@ -492,7 +659,7 @@
         if (a === "next") { this.next(); return; }
         if (answered) return;
         answered = true; total++;
-        if (q.opts[+b] === q.a) { right++; streak++; if (streak > best) best = streak; } else streak = 0;
+        if (q.opts[+b] === q.a) { right++; streak++; if (streak > best) best = streak; xpAdd(streak >= 5 ? 15 : 10); } else streak = 0;
         this.draw(+b);
       }
     };
@@ -501,11 +668,14 @@
   var MUSIKQ = quizGame("Musik-Quiz", "🎼", function () { var m = MQ[rnd(MQ.length)]; return { q: "Wer komponierte " + m[0].replace(/^(Die|Den|Das|Eine) /, function (s) { return s.toLowerCase(); }) + "?", a: m[1], opts: opts(m[1], MQN) }; });
 
   /* ---------- Einbindung ---------- */
-  var GAMES = [SUDOKU, MEMORY, VOGEL, ENGLISCH, MUSIKQ, SPRICH, SALAT, RECHNEN, SCHIEBE, VIER, TTT, STAEDTE, RATEN];
+  var GAMES = [SUDOKU, MEMORY, VOGEL, TET, ENGLISCH, MUSIKQ, SPRICH, SALAT, RECHNEN, SCHIEBE, VIER, TTT, STAEDTE, RATEN];
   var cur = null;
   var tiles = ""; GAMES.forEach(function (gm, i) { tiles += '<div class="tile" data-act="openGame" data-a="' + i + '"><span>' + gm.icon + "</span>" + gm.name + "</div>"; });
   $("gameTiles").innerHTML = tiles;
-  ACT.openGame = function (i) { cur = GAMES[+i]; $("gameName").textContent = cur.icon + " " + cur.name; show("game"); cur.start(); };
+  var xb = document.createElement("div"); xb.id = "xpBox"; $("gameTiles").parentNode.insertBefore(xb, $("gameTiles")); xpShow();
+  // Gewinne in allen anderen Spielen: sobald eine Gewinn-Meldung erscheint, gibt es 30 Punkte
+  var winSeen = false; new MutationObserver(function () { var w = area().querySelector(".gwin"); if (w && !winSeen) { winSeen = true; if (cur !== ENGLISCH && cur !== VOGEL) xpAdd(30); } if (!w) winSeen = false; }).observe(area(), { childList: true });
+  ACT.openGame = function (i) { cur = GAMES[+i]; xpShow(); $("gameName").textContent = cur.icon + " " + cur.name; show("game"); cur.start(); };
   ACT.gNew = function () { if (cur) cur.start(); };
   ACT.g = function (a, b) { if (cur) cur.tap(a, b); };
 })();
