@@ -523,7 +523,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "37";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "38";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -1712,7 +1712,7 @@ function lexSearch(s) {
 ACT.lexPick = function (t) { lexFrom = "lexlist"; lexOpen(t, false); };
 
 /* ---------- Fernsteuerung und Ansicht aus dem Cockpit ---------- */
-var VORSCHAU = /[?&]vorschau=1/.test(location.search);
+var VORSCHAU = /[?&]vorschau=1/.test(location.search) || window.parent !== window;   // im Cockpit eingebettet = immer Vorschau
 var GO_OK = ["home", "post", "musik", "tv", "hoeren", "spiele", "lex", "anrufen", "advent", "geld", "heute"];
 function tileEl(k) { return document.querySelector('#home .ht[data-a="' + k + '"]') || (k === "melden" ? document.querySelector('#home .ht[data-act="melden"]') : null); }
 function applyAnsicht(a) {
@@ -1728,9 +1728,11 @@ function fernPoll() {
   if (VORSCHAU || document.hidden) return;
   supaLast("_ansicht").then(function (x) { if (!x) return; try { var a = JSON.parse(x.text); localStorage.setItem("ansicht", x.text); applyAnsicht(a); } catch (e) {} }).catch(function () {});
   supaLast("_steuerung").then(function (x) {
-    if (!x) return; var last = 0; try { last = +localStorage.getItem("fernId") || 0; } catch (e) {}
-    if (x.id <= last) return; try { localStorage.setItem("fernId", x.id); } catch (e) {}
-    if (!last || Date.now() - new Date(x.created_at).getTime() > 180000) return;   // erster Start oder alter Befehl: nur merken
+    var last = null; try { last = localStorage.getItem("fernId"); } catch (e) {}
+    var first = last === null; last = +last || 0;
+    if (!x) { if (first) { try { localStorage.setItem("fernId", "0"); } catch (e) {} } return; }
+    if (x.id <= last && !first) return; try { localStorage.setItem("fernId", x.id); } catch (e) {}
+    if (first || Date.now() - new Date(x.created_at).getTime() > 180000) return;   // erster Start oder alter Befehl: nur merken
     var c = {}; try { c = JSON.parse(x.text); } catch (e) { return; }
     if (c.c === "go" && GO_OK.indexOf(c.a) > -1) show(c.a);
     else if (c.c === "neu") location.reload();
@@ -1747,7 +1749,7 @@ function checkUpdate() {
     v = (v || "").trim();
     if (!v || v === VERSION) return;
     var n = 0; try { n = +sessionStorage.getItem("upd_" + v) || 0; sessionStorage.setItem("upd_" + v, n + 1); } catch (e) {}
-    if (n < 3) location.replace(location.pathname + "?v=" + v + (/sprechen=1/.test(location.search) ? "&sprechen=1" : ""));
+    if (n < 3) location.replace(location.pathname + "?v=" + v + (/sprechen=1/.test(location.search) ? "&sprechen=1" : "") + (/vorschau=1/.test(location.search) ? "&vorschau=1" : ""));
   }).catch(function () {});
 }
 checkUpdate();

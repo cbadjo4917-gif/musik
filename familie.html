@@ -491,7 +491,7 @@ function saveAnsicht() {
 function openSteuer() {
   if (!$("frame").getAttribute("src")) {
     $("frame").onload = function () { previewApply(); setTimeout(function () { steuerReady = true; }, 800); };
-    $("frame").src = "index.html?vorschau=1";
+    $("frame").src = "index.html?vorschau=1&t=" + Date.now();
     fetch(SUPA_URL + "/rest/v1/antworten?select=text&an=eq._ansicht&order=id.desc&limit=1", { headers: { apikey: SUPA_KEY } }).then(function (r) { return r.ok ? r.json() : []; })
       .then(function (l) { if (l[0]) { try { var a = JSON.parse(l[0].text); ansicht = { aus: a.aus || [], gross: !!a.gross, hinweis: a.hinweis || "" }; } catch (e) {} }
         $("hinweis").value = ansicht.hinweis; buildTiles(); previewApply(); }).catch(function () { buildTiles(); });
