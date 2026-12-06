@@ -56,14 +56,14 @@
   .center { text-align: center; }
 
   .video { background: #fff; border: 3px solid #d9c9a8; border-radius: 18px; margin-bottom: 18px; overflow: hidden; }
-  .video img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover; background: #ddd; }
+  .video img { display: block; width: 100%; height: 56vw; max-height: 300px; aspect-ratio: 16/9; object-fit: cover; background: #ddd; }
   .video .t { padding: 12px 14px 4px; font-size: 23px; font-weight: 700; line-height: 1.3; }
   .video dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 6px 14px 12px; font-size: 21px; }
   .video dt { color: #666; } .video dd { margin: 0; font-weight: 700; }
   .video .tap { padding: 18px; background: #1f7a3a; color: #fff; font-weight: 800; font-size: 25px; text-align: center; }
 
-  .playerbox { position: relative; width: 100%; aspect-ratio: 16/9; background: #000; border-radius: 12px; overflow: hidden; }
-  .playerbox iframe, #player, #tvvideo { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .playerbox { position: relative; width: 100%; height: 0; padding-top: 56.25%; background: #000; border-radius: 12px; overflow: hidden; }
+  .playerbox iframe, #player, #tvvideo { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; }
   .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
   .controls .big { margin: 0; font-size: 24px; padding: 20px 8px; }
   .nowtitle { font-size: 22px; font-weight: 700; margin: 10px 2px 0; line-height: 1.3; }
@@ -77,7 +77,7 @@
   .sbar .field.empty { color: #888; font-weight: 500; }
   .sbar .mic { background: #1f7a3a; color: #fff; border-radius: 16px; font-size: 34px; padding: 0 16px; display: flex; align-items: center; }
   /* Tastatur-Bildschirm: passt immer ohne Scrollen */
-  #kbs.active { display: flex; flex-direction: column; position: fixed; inset: 0; background: #fdf8f0; z-index: 5;
+  #kbs.active { display: flex; flex-direction: column; position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: #fdf8f0; z-index: 5;
     padding: calc(env(safe-area-inset-top) + 6px) 8px calc(env(safe-area-inset-bottom) + 6px); gap: 6px; }
   .kbtop { display: flex; gap: 8px; height: 50px; flex: none; }
   .kbtop .b { flex: 1; background: #444; color: #fff; border-radius: 14px; font-size: 21px; font-weight: 700;
@@ -152,7 +152,7 @@
   .cb.foto { background: #1d4f91; box-shadow: 0 3px 0 #123366; }
   .cb.call { background: #1f7a3a; box-shadow: 0 3px 0 #11502a; }
   .adv { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-  .door { aspect-ratio: 1; border-radius: 14px; background: #166534; color: #fff; font-size: 30px; font-weight: 900;
+  .door { aspect-ratio: 1; min-height: 76px; border-radius: 14px; background: #166534; color: #fff; font-size: 30px; font-weight: 900;
     display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 0 #0b3d1f; border: 3px dashed #d4af37; position: relative; }
   .door.locked { background: #9ca3af; border-color: #d1d5db; box-shadow: 0 3px 0 #6b7280; color: #f3f4f6; }
   .door.today { background: #b22222; border: 4px solid #ffd400; animation: pulse 1.5s infinite; }
@@ -209,10 +209,10 @@
   .feed .msgtext { font-size: 27px; line-height: 1.45; padding: 8px 16px 18px; white-space: pre-wrap; }
   .feed .new { background: #ffd400; font-weight: 900; padding: 4px 10px; border-radius: 10px; margin-left: 8px; color: #000; }
   #bigphoto img { width: 100%; height: auto; border-radius: 12px; }
-  #home.active { display: flex; flex-direction: column; height: calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 34px); }
+  #home.active { display: flex; flex-direction: column; min-height: calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 34px); }
   .htitle { font-size: 26px; font-weight: 800; text-align: center; margin: 2px 0 8px; flex: none; }
   .htitle span { display: block; font-size: 17px; font-weight: 600; color: #8a6d00; }
-  .hgrid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 10px; }
+  .hgrid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(92px, 1fr); gap: 10px; }
   .ht { position: relative; border-radius: 20px; color: #fff; font-size: 21px; font-weight: 800; text-align: center; line-height: 1.15;
     display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px; box-shadow: 0 4px 0 rgba(0,0,0,.3); }
   .ht span { font-size: 40px; line-height: 1; margin-bottom: 6px; }
@@ -224,7 +224,7 @@
   .hvol { flex: none; text-align: center; font-size: 17px; color: #555; margin-top: 8px; }
   .ver { text-align: center; color: #aaa; font-size: 13px; margin-top: 4px; flex: none; }
 
-  #listen { position: fixed; inset: 0; background: rgba(0,0,0,.88); color: #fff; display: none;
+  #listen { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: rgba(0,0,0,.88); color: #fff; display: none;
     flex-direction: column; align-items: center; justify-content: center; text-align: center; z-index: 10; padding: 30px; }
   #listen.on { display: flex; }
   #listen .mic { font-size: 120px; animation: pulse 1.2s infinite; }
@@ -442,7 +442,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "26";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "27";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -1485,6 +1485,6 @@ checkUpdate();
 document.addEventListener("visibilitychange", function () { if (!document.hidden) checkUpdate(); });
 setInterval(checkUpdate, 30 * 60000);
 </script>
-<script src="spiele.js?v=24"></script>
+<script src="spiele.js?v=27"></script>
 </body>
 </html>
