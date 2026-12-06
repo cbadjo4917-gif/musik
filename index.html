@@ -121,6 +121,36 @@
   .toList { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .toTile { background: #fff; border: 3px solid #c2410c; border-radius: 18px; padding: 16px 8px; text-align: center; font-size: 24px;
     font-weight: 800; box-shadow: 0 4px 0 #c2410c; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .person { display: flex; align-items: center; gap: 14px; background: #fff; border: 3px solid #d9c9a8; border-radius: 20px;
+    padding: 14px; margin-bottom: 14px; box-shadow: 0 4px 0 #d9c9a8; }
+  .person.hasnew { border-color: #c2410c; box-shadow: 0 4px 0 #c2410c; }
+  .pinfo { flex: 1; min-width: 0; }
+  .pname { font-size: 28px; font-weight: 800; }
+  .plast { font-size: 19px; color: #666; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pnew { background: #ffd400; border: 3px solid #000; border-radius: 16px; padding: 6px 10px; font-weight: 900; font-size: 19px; white-space: nowrap; }
+  .parrow { font-size: 44px; color: #aaa; }
+  #chat.active { padding-bottom: 110px; }
+  .chattop { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 10px; background: #fdf8f0; padding: 6px 0 10px; }
+  .cback { background: #444; color: #fff; font-size: 30px; font-weight: 800; border-radius: 16px; width: 70px; height: 60px;
+    display: flex; align-items: center; justify-content: center; flex: none; }
+  .cname { display: flex; align-items: center; gap: 10px; font-size: 28px; font-weight: 800; }
+  .day { text-align: center; margin: 18px 0 10px; font-size: 19px; color: #555; font-weight: 700; }
+  .bub { max-width: 88%; border-radius: 20px; padding: 10px 14px 14px; margin-bottom: 12px; box-shadow: 0 2px 4px rgba(0,0,0,.1); }
+  .bub.them { background: #fff; border: 3px solid #d9c9a8; margin-right: auto; border-bottom-left-radius: 6px; }
+  .bub.me { background: #dff3e5; border: 3px solid #1f7a3a; margin-left: auto; border-bottom-right-radius: 6px; }
+  .bub.fresh { border-color: #c2410c; }
+  .bwho .new { margin-left: 8px; background: #ffd400; color: #000; font-weight: 900; padding: 2px 8px; border-radius: 8px; }
+  .bwho { font-size: 17px; color: #666; margin-bottom: 4px; font-weight: 600; }
+  .btxt { font-size: 26px; line-height: 1.35; white-space: pre-wrap; word-break: break-word; }
+  .bub img { width: 100%; border-radius: 14px; display: block; margin: 4px 0 6px; }
+  .bplay { background: #1f7a3a; color: #fff; font-weight: 800; font-size: 21px; text-align: center; padding: 12px; border-radius: 12px; margin-top: 6px; }
+  .chatbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; display: flex; gap: 8px; background: #fdf8f0;
+    padding: 10px 10px calc(env(safe-area-inset-bottom) + 10px); border-top: 2px solid #e5dccb; }
+  #chat:not(.active) .chatbar { display: none; }
+  .cb { flex: 1; color: #fff; font-size: 22px; font-weight: 800; border-radius: 16px; padding: 18px 6px; text-align: center; }
+  .cb.answer { background: #c2410c; box-shadow: 0 3px 0 #7a2a08; flex: 1.4; }
+  .cb.foto { background: #1d4f91; box-shadow: 0 3px 0 #123366; }
+  .cb.call { background: #1f7a3a; box-shadow: 0 3px 0 #11502a; }
   .feed .mine { background: #eef6f0; border-color: #1f7a3a; }
   .confirm { background: #fff; border: 4px solid #c2410c; border-radius: 18px; padding: 18px; font-size: 26px; font-weight: 700;
     white-space: pre-wrap; margin: 10px 0 16px; }
@@ -236,22 +266,27 @@
 <section id="post" class="screen">
   <div class="big back" data-act="go" data-a="home">⬅ Zurück zum Start</div>
   <h1>💌 Post</h1>
-  <div id="postBtns" class="controls" style="margin:0 0 14px">
-    <div class="big replybtn" data-act="write" style="margin:0">✏️ Schreiben</div>
-    <label class="big green" for="mfile" style="margin:0">📷 Foto schicken</label>
-  </div>
+  <div class="hint center"><b>👇 Eine Person antippen</b></div>
+  <div id="people"><div class="msg">⏳ Einen Moment…</div></div>
   <input type="file" id="mfile" accept="image/*" style="display:none">
-  <div class="feed" id="feed"><div class="msg">⏳ Einen Moment…</div></div>
-  <div class="big back" data-act="go" data-a="home">⬅ Zurück zum Start</div>
+</section>
+<section id="chat" class="screen">
+  <div class="chattop"><div class="cback" data-act="go" data-a="post">⬅</div><div class="cname" id="chatName"></div></div>
+  <div id="chatList"></div>
+  <div class="chatbar">
+    <div class="cb answer" data-act="answer" id="btnAnswer">✏️ Antworten</div>
+    <label class="cb foto" for="mfile" id="btnFoto">📷 Foto</label>
+    <div class="cb call" data-act="call" id="btnCall">📞 Anrufen</div>
+  </div>
 </section>
 <section id="to" class="screen">
-  <div class="big back" data-act="go" data-a="post">⬅ Zurück</div>
+  <div class="big back" data-act="go" data-a="chat">⬅ Zurück</div>
   <h1>An wen?</h1>
   <div class="hint center"><b>👇 Eine Person antippen</b></div>
   <div class="toList" id="toList"></div>
 </section>
 <section id="reply" class="screen">
-  <div class="big back" data-act="go" data-a="post">⬅ Zurück</div>
+  <div class="big back" data-act="go" data-a="chat">⬅ Zurück</div>
   <h1 id="replyHead" class="phead" style="justify-content:center"></h1>
   <div class="hint center"><b>👇 Eine Antwort antippen</b></div>
   <div class="qr" id="qr"></div>
@@ -261,13 +296,13 @@
   <h1>Abschicken?</h1>
   <h2 id="confirmTo" class="phead"></h2>
   <div class="confirm" id="confirmText"></div>
-  <div class="big green" data-act="sendReply">✅ Ja, abschicken</div>
+  <div class="big green" data-act="sendReply" id="confirmGo">✅ Ja, abschicken</div>
   <div class="big back" data-act="go" data-a="reply" id="confirmBack">❌ Nein, zurück</div>
 </section>
 <section id="sent" class="screen">
   <h1 id="sentHead">✅ Gesendet!</h1>
   <div class="msg" id="sentMsg"></div>
-  <div class="big back" data-act="go" data-a="post">⬅ Zurück</div>
+  <div class="big back" data-act="go" data-a="chat">⬅ Zurück zur Unterhaltung</div>
 </section>
 <section id="setup" class="screen">
   <h1>⚙️ Einrichtung (für Jo)</h1>
@@ -291,7 +326,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "12";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "13";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -865,53 +900,98 @@ function loadPostData() {
   });
 }
 function newestIn(list) { for (var i = 0; i < list.length; i++) if (list[i].from !== "mutti") return list[i].name; return ""; }
+function lastSeen(id) { try { return (JSON.parse(localStorage.getItem("seenBy") || "{}"))[id] || ""; } catch (e) { return ""; } }
+function setSeen(id, name) { try { var s = JSON.parse(localStorage.getItem("seenBy") || "{}"); if (!s[id] || name > s[id]) s[id] = name; localStorage.setItem("seenBy", JSON.stringify(s)); } catch (e) {} }
+function partner(j) { return j.from === "mutti" ? j.to : j.from; }
+function preview(j) { return j.type === "foto" ? "📷 Foto" : j.type === "video" ? "🎵 " + (j.vtitle || "Video") : (j.text || ""); }
+function dayLabel(name) {
+  var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(name); if (!m) return "";
+  var d = new Date(+m[1], +m[2] - 1, +m[3]), t = new Date(); t.setHours(0, 0, 0, 0);
+  var diff = Math.round((t - d) / 86400000);
+  if (diff === 0) return "Heute"; if (diff === 1) return "Gestern";
+  return ["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"][d.getDay()] + ", " + (+m[3]) + ". " + MONTHS[+m[2] - 1];
+}
+function timeLabel(name) { var m = / (\d{2})-(\d{2})/.exec(name); return m ? m[1] + ":" + m[2] + " Uhr" : ""; }
+var chatWith = "";
 function loadPost(render) {
-  // ohne Zugangscode: nur lesen (Antworten/Fotos schicken erst nach Einrichtung)
-  $("postBtns").style.display = postToken ? "" : "none";
   return loadPostData().then(function (list) {
-    var seen = ""; try { seen = localStorage.getItem("postSeen") || ""; } catch (e) {}
-    var newest = newestIn(list);
-    $("badge").style.display = newest && newest > seen ? "block" : "none";
-    if (!render) return;
-    var feed = $("feed");
-    if (!list.length) { feed.innerHTML = '<div class="msg">Noch nichts da.<br>Bald kommt Post! 💌</div>'; return; }
-    feed.innerHTML = "";
-    list.forEach(function (j, i) {
-      var mine = j.from === "mutti";
-      var c = document.createElement("div"); c.className = "card" + (mine ? " mine" : "");
-      var head = document.createElement("div"); head.className = "phead";
-      head.appendChild(avatarEl(mine ? j.to : j.from, 56));
-      var hw = document.createElement("div");
-      var who = document.createElement("div"); who.className = "pwho"; who.textContent = mine ? "Du an " + cname(j.to) : cname(j.from);
-      var dt = document.createElement("div"); dt.className = "pdate"; dt.textContent = niceDate(j.name);
-      if (!mine && j.name > seen) { var n = document.createElement("span"); n.className = "new"; n.textContent = "NEU"; dt.appendChild(n); }
-      hw.appendChild(who); hw.appendChild(dt); head.appendChild(hw); c.appendChild(head);
-      if (j.re) { var re = document.createElement("div"); re.className = "pre"; re.textContent = "↩ auf: " + j.re; c.appendChild(re); }
-      if (j.type === "foto") {
-        var img = document.createElement("img"); img.alt = ""; img.style.minHeight = "160px"; img.style.background = "#eee";
-        imgUrl(j.foto).then(function (u) { img.src = u; img.style.minHeight = ""; img.style.background = ""; });
-        var wrap = document.createElement("div"); wrap.setAttribute("data-act", "photo"); wrap.setAttribute("data-a", i); wrap.appendChild(img); c.appendChild(wrap);
-      }
-      if (j.type === "video") {
-        var v = document.createElement("div"); v.setAttribute("data-act", "playShared"); v.setAttribute("data-a", i);
-        var vi = document.createElement("img"); vi.src = "https://i.ytimg.com/vi/" + j.video + "/hqdefault.jpg"; v.appendChild(vi);
-        var vt = document.createElement("div"); vt.className = "cap"; vt.textContent = "🎵 " + (j.vtitle || "Video"); v.appendChild(vt);
-        var vp = document.createElement("div"); vp.className = "tap"; vp.textContent = "👆 Hier tippen zum Abspielen"; v.appendChild(vp);
-        c.appendChild(v);
-      }
-      if (j.text) { var b = document.createElement("div"); b.className = "msgtext"; b.textContent = j.text; c.appendChild(b); }
-      if (!mine && postToken) { var rb = document.createElement("div"); rb.className = "replybtn"; rb.textContent = "↩ " + cname(j.from) + " antworten";
-        rb.setAttribute("data-act", "reply"); rb.setAttribute("data-a", i); c.appendChild(rb); }
-      feed.appendChild(c);
+    // Neu-Zähler pro Person
+    var people = {}, order = [];
+    list.forEach(function (j) {   // list ist neueste zuerst
+      var id = partner(j);
+      if (!people[id]) { people[id] = { id: id, last: j, n: 0 }; order.push(id); }
+      if (j.from !== "mutti" && j.name > lastSeen(id)) people[id].n++;
     });
-    try { localStorage.setItem("postSeen", newest); } catch (e) {}
-    $("badge").style.display = "none";
+    family().forEach(function (id) { if (!people[id]) { people[id] = { id: id, last: null, n: 0 }; order.push(id); } });
+    var anyNew = order.some(function (id) { return people[id].n > 0; });
+    $("badge").style.display = anyNew ? "block" : "none";
+    if (!render) return;
+    if (cur === "chat") { renderChat(list); return; }
+    var box = $("people"); box.innerHTML = "";
+    if (!order.length) { box.innerHTML = '<div class="msg">Noch keine Post.<br>Bald schreibt jemand! 💌</div>'; return; }
+    order.forEach(function (id) {
+      var p = people[id], d = document.createElement("div");
+      d.className = "person" + (p.n ? " hasnew" : ""); d.setAttribute("data-act", "openChat"); d.setAttribute("data-a", id);
+      d.appendChild(avatarEl(id, 76));
+      var w = document.createElement("div"); w.className = "pinfo";
+      var n = document.createElement("div"); n.className = "pname"; n.textContent = cname(id); w.appendChild(n);
+      var l = document.createElement("div"); l.className = "plast";
+      l.textContent = p.last ? (p.last.from === "mutti" ? "Du: " : "") + preview(p.last) : "Noch keine Nachricht";
+      w.appendChild(l); d.appendChild(w);
+      if (p.n) { var b = document.createElement("div"); b.className = "pnew"; b.textContent = p.n === 1 ? "1 neu" : p.n + " neu"; d.appendChild(b); }
+      else { var a = document.createElement("div"); a.className = "parrow"; a.textContent = "›"; d.appendChild(a); }
+      box.appendChild(d);
+    });
   }).catch(function (e) {
-    if (render) $("feed").innerHTML = '<div class="msg">😕 Gerade nicht erreichbar.<br>Bitte später nochmal.' +
-      (String(e.message) === "401" ? "<br><br>(Zugang abgelaufen – Jo Bescheid sagen)" : "") + "</div>";
-    if (!render) $("badge").style.display = "none";
+    if (render) $(cur === "chat" ? "chatList" : "people").innerHTML = '<div class="msg">😕 Gerade nicht erreichbar.<br>Bitte später nochmal.</div>';
   });
 }
+ACT.openChat = function (id) {
+  chatWith = id;
+  $("chatName").innerHTML = ""; $("chatName").appendChild(avatarEl(id, 48));
+  var s = document.createElement("span"); s.textContent = cname(id); $("chatName").appendChild(s);
+  var tel = contacts[id] && contacts[id].tel;
+  $("btnCall").style.display = tel ? "" : "none";
+  $("btnAnswer").style.display = postToken ? "" : "none";
+  $("btnFoto").style.display = postToken ? "" : "none";
+  $("chatList").innerHTML = '<div class="msg">⏳ Einen Moment…</div>';
+  show("chat");
+  loadPostData().then(renderChat);
+};
+function renderChat(list) {
+  var id = chatWith, box = $("chatList"); box.innerHTML = "";
+  var mine = list.filter(function (j) { return partner(j) === id; }).slice().reverse();   // älteste zuerst
+  if (!mine.length) { box.innerHTML = '<div class="msg">Noch keine Nachrichten.</div>'; return; }
+  var seen = lastSeen(id), lastDay = "";
+  mine.forEach(function (j) {
+    var day = dayLabel(j.name);
+    if (day !== lastDay) { var sep = document.createElement("div"); sep.className = "day"; sep.textContent = day; box.appendChild(sep); lastDay = day; }
+    var me = j.from === "mutti", idx = postCache.list.indexOf(j);
+    var b = document.createElement("div"); b.className = "bub " + (me ? "me" : "them") + (!me && j.name > seen ? " fresh" : "");
+    var who = document.createElement("div"); who.className = "bwho"; who.textContent = (me ? "Du" : cname(id)) + " · " + timeLabel(j.name);
+    if (!me && j.name > seen) { var nn = document.createElement("span"); nn.className = "new"; nn.textContent = "NEU"; who.appendChild(nn); }
+    b.appendChild(who);
+    if (j.type === "foto") {
+      var img = document.createElement("img"); img.style.minHeight = "140px"; img.style.background = "#eee";
+      imgUrl(j.foto).then(function (u) { img.src = u; img.style.minHeight = ""; img.style.background = ""; });
+      var w = document.createElement("div"); w.setAttribute("data-act", "photo"); w.setAttribute("data-a", idx); w.appendChild(img); b.appendChild(w);
+    }
+    if (j.type === "video") {
+      var v = document.createElement("div"); v.setAttribute("data-act", "playShared"); v.setAttribute("data-a", idx);
+      var vi = document.createElement("img"); vi.src = "https://i.ytimg.com/vi/" + j.video + "/hqdefault.jpg"; v.appendChild(vi);
+      var vt = document.createElement("div"); vt.className = "btxt"; vt.style.fontWeight = "800"; vt.textContent = "🎵 " + (j.vtitle || "Video"); v.appendChild(vt);
+      var vp = document.createElement("div"); vp.className = "bplay"; vp.textContent = "▶ Hier tippen zum Abspielen"; v.appendChild(vp);
+      b.appendChild(v);
+    }
+    if (j.text) { var t = document.createElement("div"); t.className = "btxt"; t.textContent = j.text; b.appendChild(t); }
+    box.appendChild(b);
+  });
+  setSeen(id, mine[mine.length - 1].name);
+  setTimeout(function () { window.scrollTo(0, document.body.scrollHeight); }, 50);
+  loadPost(false);
+}
+ACT.answer = function () { out.to = chatWith; out.re = ""; out.type = "text"; openReply(); };
+ACT.call = function () { var t = contacts[chatWith] && contacts[chatWith].tel; if (t) location.href = "tel:" + t.replace(/[^\d+]/g, ""); };
 ACT.photo = function (i) {
   var j = postCache.list[+i];
   $("bigphoto").innerHTML = "";
@@ -967,7 +1047,9 @@ function askSend(text) {
   var ct = $("confirmText"); ct.innerHTML = "";
   if (out.type === "foto") { var im = document.createElement("img"); im.src = out.foto; im.style.width = "100%"; im.style.borderRadius = "12px"; ct.appendChild(im); }
   else ct.textContent = out.text;
-  $("confirmBack").setAttribute("data-a", out.type === "foto" ? "post" : "reply");
+  $("confirmBack").setAttribute("data-a", out.type === "foto" ? "chat" : "reply");
+  var tel = contacts[out.to] && contacts[out.to].tel;
+
   show("confirm");
 }
 // Foto auswählen (natives Auswahlfenster über <label>)
@@ -979,12 +1061,13 @@ $("mfile").addEventListener("change", function () {
     var c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
     c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
     out.type = "foto"; out.foto = c.toDataURL("image/jpeg", 0.85); out.re = ""; $("mfile").value = "";
-    loadContacts().then(function () { chooseTo("confirm"); });
+    out.to = chatWith; askSend();
   };
   img.src = URL.createObjectURL(f);
 });
 ACT.sendReply = function () {
   if (out.type === "text" && !out.text) return;
+  if (!postToken) return;
   $("sentHead").textContent = "⏳ Wird gesendet…"; $("sentMsg").textContent = ""; show("sent");
   var d = new Date(), pad = function (n) { return ("0" + n).slice(-2); };
   var base = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + " " + pad(d.getHours()) + "-" + pad(d.getMinutes()) + "-" + pad(d.getSeconds()) + " mutti-" + Math.random().toString(36).slice(2, 6);
