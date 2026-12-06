@@ -31,7 +31,14 @@
   .item .txt { flex: 1; min-width: 0; }
   .item .txt small { color: #777; display: block; }
   .item button { width: auto; padding: 8px 12px; font-size: 15px; background: #eee; color: #b22222; }
-  .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+  .tabs button { padding: 12px 6px; font-size: 16px; }
+  #ansBadge:not(:empty) { background: #ffd400; color: #000; border-radius: 10px; padding: 1px 7px; margin-left: 4px; }
+  .ans { border-top: 1px solid #eee; padding: 12px 0; }
+  .ans small { color: #777; display: block; margin-bottom: 4px; }
+  .ans .re { color: #777; font-style: italic; font-size: 15px; }
+  .ans .body { font-size: 19px; white-space: pre-wrap; }
+  .ans.new .body { font-weight: 700; }
   .tabs button { background: #e5e5e5; color: #222; }
   .tabs button.on { background: #c2410c; color: #fff; }
   .hidden { display: none; }
@@ -49,7 +56,7 @@
     <ol>
       <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank">GitHub → Neuer Token</a> öffnen (fine-grained).</li>
       <li>Name z. B. „Mutti-Post“, Ablauf z. B. 1 Jahr.</li>
-      <li><b>Repository access:</b> „Only select repositories“ → <b>musik</b>.</li>
+      <li><b>Repository access:</b> „Only select repositories“ → <b>musik-post</b>.</li>
       <li><b>Permissions → Repository → Contents:</b> „Read and write“.</li>
       <li>„Generate token“, Token kopieren und hier einfügen.</li>
     </ol>
@@ -64,6 +71,7 @@
   <div class="tabs">
     <button id="tabMsg" class="on" onclick="tab('msg')">✉️ Nachricht</button>
     <button id="tabFoto" onclick="tab('foto')">📷 Foto</button>
+    <button id="tabAns" onclick="tab('ans')">💬 Antworten <span id="ansBadge"></span></button>
     <button id="tabList" onclick="tab('list')">📋 Gesendet</button>
   </div>
 
@@ -85,6 +93,11 @@
     <div class="status" id="fotoStatus"></div>
   </div>
 
+  <div id="ans" class="card hidden">
+    <h2>Antworten von Mutti</h2>
+    <div id="answers">Lädt…</div>
+  </div>
+
   <div id="list" class="card hidden">
     <h2>Schon gesendet</h2>
     <div id="items">Lädt…</div>
@@ -94,7 +107,7 @@
 </div>
 
 <script>
-var REPO = "cbadjo4917-gif/musik";
+var REPO = "cbadjo4917-gif/musik-post";   // privates Repo für Nachrichten und Fotos
 var API = "https://api.github.com/repos/" + REPO + "/contents/";
 var token = "";
 try { token = localStorage.getItem("omaPostToken") || ""; } catch (e) {}
@@ -114,15 +127,16 @@ function saveToken() {
   }).then(function (d) {
     if (!d.permissions || !d.permissions.push) throw new Error();
     token = t; localStorage.setItem("omaPostToken", t); init();
-  }).catch(function () { status("setupStatus", "Token funktioniert nicht oder hat keine Schreibrechte für „musik“.", false); });
+  }).catch(function () { status("setupStatus", "Token funktioniert nicht oder hat keine Schreibrechte für „musik-post“.", false); });
 }
 function logout() { if (confirm("Token wirklich entfernen?")) { localStorage.removeItem("omaPostToken"); token = ""; init(); } }
 function tab(n) {
-  ["msg", "foto", "list"].forEach(function (k) {
+  ["msg", "foto", "ans", "list"].forEach(function (k) {
     $(k).classList.toggle("hidden", k !== n);
     $("tab" + k.charAt(0).toUpperCase() + k.slice(1)).classList.toggle("on", k === n);
   });
   if (n === "list") loadList();
+  if (n === "ans") loadAnswers(true);
 }
 
 function today() { var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
@@ -215,7 +229,37 @@ function loadList() {
     });
   }).catch(function () { $("items").textContent = "Konnte die Liste nicht laden."; });
 }
+function loadAnswers(render) {
+  var h = { headers: { Authorization: "Bearer " + token } };
+  return fetch(API + "antworten?t=" + Date.now(), h).then(function (r) { return r.ok ? r.json() : []; }).then(function (files) {
+    files = files.filter(function (f) { return /\.txt$/.test(f.name); }).sort(function (a, b) { return a.name < b.name ? 1 : -1; });
+    var seen = localStorage.getItem("ansSeen") || "";
+    var nNew = files.filter(function (f) { return f.name > seen; }).length;
+    $("ansBadge").textContent = nNew ? nNew : "";
+    if (!render) return;
+    if (!files.length) { $("answers").textContent = "Noch keine Antworten."; return; }
+    return Promise.all(files.map(function (f) {
+      return fetch(API + f.path.split("/").map(encodeURIComponent).join("/"), { headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github.raw" } })
+        .then(function (r) { return r.text(); }).then(function (s) { f.body = s; });
+    })).then(function () {
+      var box = $("answers"); box.innerHTML = "";
+      files.forEach(function (f) {
+        var m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2})-(\d{2})/.exec(f.name);
+        var d = document.createElement("div"); d.className = "ans" + (f.name > seen ? " new" : "");
+        var sm = document.createElement("small"); sm.textContent = (m ? (+m[3]) + "." + (+m[2]) + "." + m[1] + ", " + m[4] + ":" + m[5] + " Uhr" : f.name) + (f.name > seen ? "  • NEU" : "");
+        d.appendChild(sm);
+        var body = f.body || "", re = /^Antwort auf: (.*)\n+/.exec(body);
+        if (re) { var r = document.createElement("div"); r.className = "re"; r.textContent = "↩ auf „" + re[1] + "“"; d.appendChild(r); body = body.slice(re[0].length); }
+        var b = document.createElement("div"); b.className = "body"; b.textContent = body.trim(); d.appendChild(b);
+        box.appendChild(d);
+      });
+      localStorage.setItem("ansSeen", files[0].name); $("ansBadge").textContent = "";
+    });
+  }).catch(function () { if (render) $("answers").textContent = "Konnte Antworten nicht laden."; });
+}
 init();
+if (token) loadAnswers(false);
+document.addEventListener("visibilitychange", function () { if (!document.hidden && token) loadAnswers(!$("ans").classList.contains("hidden")); });
 </script>
 </body>
 </html>
