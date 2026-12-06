@@ -70,7 +70,7 @@
     <button type="submit">Los</button>
   </form>
   <div id="dictHint" class="hint" style="display:none">
-    <b>So geht Sprechen:</b> Unten auf der Tastatur das Mikrofon 🎙 antippen, sprechen, dann <b>„Los“</b> tippen.
+    <b>So geht Sprechen:</b> Oben ins weiße Feld tippen. Dann unten auf der Tastatur das Mikrofon 🎙 antippen, sprechen, dann <b>„Los“</b> tippen.
   </div>
 
   <h2>Schnell wählen – einfach antippen:</h2>
@@ -163,7 +163,7 @@ function label(s) { var t = document.createElement("div"); t.innerHTML = s; retu
 function search(q, title) {
   lastQuery = q;
   if (!API_KEY) { // ohne Schlüssel: normales YouTube
-    location.href = "https://m.youtube.com/results?search_query=" + encodeURIComponent(q);
+    window.open("https://m.youtube.com/results?search_query=" + encodeURIComponent(q), "_blank");
     return;
   }
   $("resTitle").textContent = label(title);
@@ -278,6 +278,7 @@ function voiceSearch() {
     rec.onend = function () { $("listen").classList.remove("on"); if (!got) showDictHint(); };
     $("listen").classList.add("on");
     rec.start();
+    setTimeout(function () { if (!got) { stopListen(); showDictHint(); } }, 8000);
   } catch (e) { stopListen(); useDictation(); }
 }
 function stopListen() { $("listen").classList.remove("on"); try { if (rec) rec.abort(); } catch (e) {} }
