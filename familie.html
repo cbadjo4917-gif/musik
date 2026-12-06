@@ -144,10 +144,14 @@
   </div>
   <div class="card">
     <h2>💶 Muttis Geld-Anzeige</h2>
-    <p class="muted">Den aktuellen Stand hier eintragen, Mutti sieht ihn unter „Mein Geld“ mit Datum und deinem Namen. Achtung: Das Repo ist öffentlich, die Angaben sind also für jeden lesbar, der es findet.</p>
+    <p class="muted">Den aktuellen Stand hier eintragen. Mutti sieht ihn unter „Mein Geld“ mit dem Datum, an dem du gespeichert hast – also regelmäßig aktualisieren. Achtung: Das Repo ist öffentlich, die Angaben sind also für jeden lesbar, der es findet.</p>
     <input type="text" id="gBal" inputmode="decimal" placeholder="Kontostand in €, z. B. 58000">
-    <input type="text" id="gMon" inputmode="decimal" placeholder="Monatliche Abbuchung in € (optional)">
-    <input type="text" id="gMonText" placeholder="Wofür? z. B. Miete / Pflege (optional)">
+    <p class="muted">Jeden Monat kommt rein (eine Zeile pro Posten: Name und Betrag):</p>
+    <textarea id="gIn" style="min-height:90px">Pflegeversicherung 2379
+Lebensversicherung (Werner) 287
+Rente 1400</textarea>
+    <p class="muted">Jeden Monat geht raus:</p>
+    <textarea id="gOut" style="min-height:60px">Kursana Zuzahlung 105</textarea>
     <input type="text" id="gHint" placeholder="Beruhigender Satz (optional)">
     <button onclick="saveGeld()">Speichern</button>
     <div class="status" id="gStatus"></div>
@@ -375,9 +379,10 @@ function loadThread() {
 function num(s) { return parseFloat(String(s || "").replace(/\./g, "").replace(",", ".").replace(/[^\d.\-]/g, "")); }
 function saveGeld() {
   var bal = num($("gBal").value); if (isNaN(bal)) { st("gStatus", "Bitte einen Kontostand eingeben.", false); return; }
-  var data = { kontostand: bal, stand: new Date().toISOString(), von: (contacts[me] && contacts[me].name) || "" };
-  var mon = num($("gMon").value); if (!isNaN(mon)) data.abbuchung = mon;
-  if ($("gMonText").value.trim()) data.text = $("gMonText").value.trim();
+  var data = { kontostand: bal, stand: new Date().toISOString() };
+  function lines(id) { return $(id).value.split("\n").map(function (l) {
+    var m = /^(.*?)[\s:]+(-?[\d.,]+)\s*€?\s*$/.exec(l.trim()); return m ? { name: m[1].trim(), betrag: num(m[2]) } : null; }).filter(Boolean); }
+  data.eingaenge = lines("gIn"); data.ausgaben = lines("gOut");
   if ($("gHint").value.trim()) data.hinweis = $("gHint").value.trim();
   st("gStatus", "Wird gespeichert…", true);
   gh("geld.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (old) {

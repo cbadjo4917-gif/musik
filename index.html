@@ -172,6 +172,11 @@
   .gcard .amt { font-size: 46px; font-weight: 900; margin: 8px 0; color: #14532d; }
   .gcard .sub { font-size: 20px; color: #666; }
   .gcard .mon { font-size: 32px; font-weight: 800; margin: 6px 0; }
+  .glist { text-align: left; }
+  .glist .lbl { text-align: center; margin-bottom: 8px; }
+  .grow { display: flex; justify-content: space-between; gap: 10px; font-size: 22px; padding: 10px 2px; border-top: 1px solid #eee; }
+  .gn { font-weight: 600; }
+  .gv { font-weight: 900; white-space: nowrap; } .gv.in { color: #15803d; } .gv.out { color: #b91c1c; }
   .greass { background: #ecfdf5; border: 3px solid #15803d; border-radius: 18px; padding: 18px; font-size: 25px; font-weight: 700; text-align: center; line-height: 1.4; }
   .feed .mine { background: #eef6f0; border-color: #1f7a3a; }
   .confirm { background: #fff; border: 4px solid #c2410c; border-radius: 18px; padding: 18px; font-size: 26px; font-weight: 700;
@@ -403,7 +408,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "17";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "18";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -1238,13 +1243,25 @@ function loadGeld() {
   var box = $("geldBox");
   raw("geld.json").then(function (r) { return r.json(); }).then(function (g) {
     var d = new Date(g.stand), ds = isNaN(d) ? "" : d.getDate() + ". " + MONTHS[d.getMonth()] + " " + d.getFullYear();
-    box.innerHTML = '<div class="gcard"><div class="lbl">Auf deinem Konto</div><div class="amt"></div><div class="sub"></div></div>' +
-      (g.abbuchung ? '<div class="gcard"><div class="lbl">Jeden Monat abgebucht</div><div class="mon"></div><div class="sub"></div></div>' : "") +
-      '<div class="greass"></div>';
-    box.querySelector(".amt").textContent = euro(g.kontostand);
-    box.querySelectorAll(".sub")[0].textContent = "Stand: " + ds + (g.von ? " · eingetragen von " + g.von : "");
-    if (g.abbuchung) { box.querySelector(".mon").textContent = euro(g.abbuchung); box.querySelectorAll(".sub")[1].textContent = g.text || ""; }
-    box.querySelector(".greass").textContent = g.hinweis || "Alles ist in Ordnung. Jo kümmert sich um alles.";
+    var h = '<div class="gcard"><div class="lbl">Auf deinem Konto</div><div class="amt" id="gAmt"></div><div class="sub" id="gStand"></div></div>';
+    function list(title, arr, cls) {
+      if (!arr || !arr.length) return "";
+      var x = '<div class="gcard glist"><div class="lbl">' + title + "</div>";
+      arr.forEach(function (it, i) { x += '<div class="grow"><span class="gn" data-i="' + i + '"></span><span class="gv ' + cls + '"></span></div>'; });
+      return x + "</div>";
+    }
+    h += list("Jeden Monat kommt rein", g.eingaenge, "in") + list("Jeden Monat geht raus", g.ausgaben, "out");
+    h += '<div class="greass" id="gHint"></div>';
+    box.innerHTML = h;
+    $("gAmt").textContent = euro(g.kontostand);
+    $("gStand").textContent = ds ? "Stand: " + ds : "";
+    var lists = box.querySelectorAll(".glist"), k = 0;
+    [[g.eingaenge, "+ "], [g.ausgaben, "− "]].forEach(function (pair) {
+      if (!pair[0] || !pair[0].length) return;
+      var rows = lists[k++].querySelectorAll(".grow");
+      pair[0].forEach(function (it, i) { rows[i].querySelector(".gn").textContent = it.name; rows[i].querySelector(".gv").textContent = pair[1] + euro(it.betrag); });
+    });
+    $("gHint").textContent = g.hinweis || "Alles ist in Ordnung. Jo kümmert sich um alles.";
   }).catch(function () {
     box.innerHTML = '<div class="greass">Dein Geld ist gut aufgehoben.<br>Jo kümmert sich um alles. 💛</div>';
   });
