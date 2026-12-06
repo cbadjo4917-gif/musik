@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Musik">
+<link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAEpklEQVR4Xu2cUVLbQBAFRYqT2OfhsnAe3yUfqjIq29ga0L55M9v9nRTspNWzWEnePk+nBeAR/xgL/ARyAHJAHMoBlAPiUA6gHBCHcgDlgDiUAygHxKEcQDkgDuUAygFxKAdQDohDOYByQBzKAZQD4lAOoBwQh3IA5YA4lAMoB8ShHEA5IM57/Lc04eNy2X+Sr/N5/y9uw9sk/wVDSIU9zKBLZzkOF+InuorSUA6ZE/c0s6SVHIlabGmjSAc5TJzoF5Lacthq0SMkVeUooUV1RUp+QlrOjGUp+T0XK0dFLW4odF2tVI4GZtRKSI1y9NCiXEIKlKOlGSUS4i5HVzNWzE/nu1bMB3csnrdU03JMZYZtQhzlmM0M2xVjJ8ecZnj64SXHzGYY+mEkB2a4+eEiB2ZsMZmGhRwms7DCYSYWcoAn+XI4PCKepE8mWY7085uTO59MOXJPXoXEKWXKAeakyZH4QJQja1Y5cihP6/nCM4pyYldy5BDzdT73UERMghwpD8GylE+Ifm5qOfQn3FI9IeLpqeVwoLoiMqRyiMV/TtFbiHKGUjncICHP0cmhVD5EOUVkk9TJYU7RLTMU5PimXEJGI5JDVsK/U0IRzTxFcpSDLbMsEjk0mh+OeUIEU6Ucrz8OmbYiyLGLOf0YLoegfhoMt8zo2Q6XoxlTJQQ5whgmZBDI8UtmUGSsHKOXYjrpW2bohMfKMQONE4Icx9BSEeQ4kvQtcyzIcTCdEoIcQ+ihyEA5hl6kS6DZMuPmPFAOWP+xjEaRESCHgqKKIIeOcglBDim1EoIcCVRRBDnS8N8yyJGJeULeM2czPeM+ojgEypGGuRnLQjky8NdihbUipYoWK6wVHbXMoBwiymnBWlFQVIvha8X/Q57RaMwYN2cupEPQaDEa5DiYHloMXysT0skMflo5jGZa8NPKMbTUQrFWxl2kTUg3Y+iEuZD+knQtBCBHmBm0UKyVfsxjhuLF29ClqOTjcnEzY/RseSu7CzctNHDneMGcWujuHKPrNwjDPbJFMFXWymNmDsYVkRwCzY/CPBgrmnly5/iGWtwgKoc/mHGPTg5NCX9BiT0ivoquTL1WqMVzdOWQXaN2UtQMZYBnLEdRLfRIy5Eej3LXixuU2VC8eLtHfMIr1YOhn9sUa6W6Flm8fZ5OKV+bP7AQ+mzkrJWVlNMWJWtW6gspFCJTjqwHohaJU8qUg+XykkQzMu8cV3LP70z6ZJLLAc5YyJH+iBjiMBMLObh83OBghsWdg8uHpxlectAPtwm4rBX64WaGXTlWTDauGMNT25VjTj8MzViWvLeyO2n/8tZTixXTckxyBXE2o4Acja8g5mYUWCtb2qwYfy1qrJUtVWb6nEKnSPtrgn+haEIKaVGvHKVvqeXMKHbnuKdEQipqsVJyrdxgq0hdLfrIccXEkupOXOlQDp+QtNGiYTmyLGnmROdyPOTwjdNViC0N18pOQrrMoMI988oBL3F/KwuJIAf8CHIAckAcygGUA+JQDqAcEIdyAOWAOJQDKAfEoRxAOSAO5QDKAXEoB1AOiEM5gHJAHMoBlAPiUA6gHBCHcgDlgDiUAygHxPkPCYBtNJa1CpAAAAAASUVORK5CYII=">
+<title>Musik</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; background: #fdf8f0; color: #1a1a1a;
+    font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 22px; }
+  body { padding: calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 20px); }
+  .screen { display: none; }
+  .screen.active { display: block; }
+  h1 { font-size: 30px; margin: 6px 0 14px; text-align: center; }
+  h2 { font-size: 24px; margin: 22px 0 10px; }
+  button { font: inherit; border: none; border-radius: 18px; cursor: pointer; }
+  .big { display: block; width: 100%; padding: 22px 16px; font-size: 26px; font-weight: 700;
+    color: #fff; background: #b22222; margin-bottom: 12px; box-shadow: 0 4px 0 #7a1515; }
+  .big:active { transform: translateY(3px); box-shadow: 0 1px 0 #7a1515; }
+  .big small { display: block; font-size: 18px; font-weight: 400; opacity: .9; margin-top: 4px; }
+  .green { background: #1f7a3a; box-shadow: 0 4px 0 #11502a; }
+  .grey { background: #444; box-shadow: 0 4px 0 #222; }
+  .searchrow { display: flex; gap: 8px; }
+  .searchrow input { flex: 1; min-width: 0; font-size: 24px; padding: 16px; border: 3px solid #999;
+    border-radius: 16px; background: #fff; }
+  .searchrow button { background: #1f7a3a; color: #fff; padding: 0 18px; font-size: 24px; font-weight: 700; }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .tile { background: #fff; border: 3px solid #d9c9a8; padding: 18px 8px; font-size: 22px; font-weight: 700;
+    min-height: 110px; color: #1a1a1a; box-shadow: 0 4px 0 #d9c9a8; }
+  .tile span { display: block; font-size: 38px; margin-bottom: 6px; }
+  .tile:active { transform: translateY(3px); box-shadow: 0 1px 0 #d9c9a8; }
+  .hint { background: #fff3b0; border: 3px solid #e0c200; border-radius: 16px; padding: 14px;
+    font-size: 21px; margin: 12px 0; line-height: 1.35; }
+  .hint b { font-size: 22px; }
+  .video { display: block; width: 100%; background: #fff; border: 3px solid #d9c9a8; border-radius: 18px;
+    padding: 0; margin-bottom: 16px; text-align: left; overflow: hidden; }
+  .video img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover; background: #ddd; }
+  .video div { padding: 12px 14px 4px; font-size: 21px; font-weight: 600; line-height: 1.3; }
+  .video p { margin: 0; padding: 0 14px 14px; color: #1f7a3a; font-weight: 700; font-size: 20px; }
+  #playerBox { position: relative; width: 100%; aspect-ratio: 16/9; background: #000; border-radius: 12px; overflow: hidden; }
+  #playerBox iframe, #player { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+  .controls .big { margin: 0; font-size: 23px; padding: 20px 8px; }
+  .wide { grid-column: 1 / 3; }
+  .nowtitle { font-size: 20px; font-weight: 600; margin: 10px 2px 0; line-height: 1.3; }
+  .msg { text-align: center; font-size: 24px; padding: 30px 10px; }
+  #listen { position: fixed; inset: 0; background: rgba(0,0,0,.85); color: #fff; display: none;
+    flex-direction: column; align-items: center; justify-content: center; text-align: center; z-index: 10; padding: 30px; }
+  #listen.on { display: flex; }
+  #listen .mic { font-size: 110px; animation: pulse 1.2s infinite; }
+  #listen p { font-size: 30px; font-weight: 700; margin: 20px 0; }
+  @keyframes pulse { 50% { transform: scale(1.15); } }
+</style>
+</head>
+<body>
+
+<!-- STARTSEITE -->
+<section id="home" class="screen active">
+  <h1>🎵 Musik &amp; Videos</h1>
+
+  <button class="big green" onclick="voiceSearch()">🎤 Sprechen<small>Antippen, dann sagen was Sie hören möchten</small></button>
+
+  <form class="searchrow" onsubmit="typedSearch(event)">
+    <input id="q" type="search" placeholder="Oder hier tippen…" autocomplete="off" enterkeyhint="search">
+    <button type="submit">Los</button>
+  </form>
+  <div id="dictHint" class="hint" style="display:none">
+    <b>So geht Sprechen:</b> Unten auf der Tastatur das Mikrofon 🎙 antippen, sprechen, dann <b>„Los“</b> tippen.
+  </div>
+
+  <h2>Schnell wählen – einfach antippen:</h2>
+  <div class="tiles" id="tiles"></div>
+
+  <div class="hint">🔊 <b>Lauter / leiser:</b> die Tasten links am Handy drücken.</div>
+</section>
+
+<!-- ERGEBNISSE -->
+<section id="results" class="screen">
+  <button class="big grey" onclick="show('home')">⬅ Zurück zum Start</button>
+  <h2 id="resTitle"></h2>
+  <div id="resList"></div>
+  <button class="big grey" onclick="show('home')">⬅ Zurück zum Start</button>
+</section>
+
+<!-- VIDEO -->
+<section id="watch" class="screen">
+  <div id="playerBox"><div id="player"></div></div>
+  <div class="nowtitle" id="nowTitle"></div>
+  <div class="hint">📺 <b>Werbung?</b> Kurz warten. Dann rechts im Bild <b>„Überspringen“</b> antippen.</div>
+  <div class="controls">
+    <button class="big green" id="btnPlay" onclick="togglePlay()">⏸ Pause</button>
+    <button class="big" id="btnMute" onclick="toggleMute()">🔇 Ton aus</button>
+    <button class="big" onclick="playNext()">⏭ Nächstes</button>
+    <button class="big grey" onclick="backToResults()">⬅ Zurück</button>
+  </div>
+  <div class="hint">🔊 <b>Lauter / leiser:</b> die Tasten links am Handy drücken.</div>
+</section>
+
+<div id="listen" onclick="stopListen()">
+  <div class="mic">🎤</div>
+  <p>Jetzt sprechen…</p>
+  <div style="font-size:22px">Zum Abbrechen hier tippen</div>
+</div>
+
+<script>
+/* ======== EINSTELLUNGEN (hier anpassen) ======== */
+
+// YouTube-API-Schlüssel (kostenlos, siehe Anleitung). Leer lassen = Suche öffnet normales YouTube.
+var API_KEY = "";
+
+// Schnellwahl-Kacheln: Symbol, Beschriftung, Suchbegriff
+var QUICK = [
+  ["🎻", "Mozart",          "Mozart Konzert ganzes Konzert"],
+  ["🎻", "Violin&shy;konzerte", "Violinkonzert ganzes Konzert"],
+  ["🎹", "Klavier&shy;konzerte","Klavierkonzert ganzes Konzert"],
+  ["🍂", "Vivaldi",         "Vivaldi Vier Jahreszeiten"],
+  ["🎼", "Beethoven",       "Beethoven Sinfonie Konzert"],
+  ["💃", "Walzer",          "Johann Strauss Walzer Konzert"]
+];
+
+var RESULTS = 8;           // Anzahl Videos pro Suche
+var CACHE_HOURS = 24;      // Schnellwahl-Ergebnisse so lange merken (spart Kontingent)
+
+/* ================================================ */
+
+var items = [], current = -1, player = null, apiReady = false, pendingId = null, lastQuery = "";
+
+function $(id) { return document.getElementById(id); }
+function show(id) {
+  var s = document.querySelectorAll(".screen");
+  for (var i = 0; i < s.length; i++) s[i].classList.remove("active");
+  $(id).classList.add("active");
+  window.scrollTo(0, 0);
+  if (id !== "watch" && player && player.pauseVideo) { try { player.pauseVideo(); } catch (e) {} }
+}
+
+// Kacheln bauen
+(function () {
+  var html = "";
+  for (var i = 0; i < QUICK.length; i++) {
+    html += '<button class="tile" onclick="search(QUICK[' + i + '][2], QUICK[' + i + '][1])"><span>' +
+      QUICK[i][0] + '</span>' + QUICK[i][1] + '</button>';
+  }
+  $("tiles").innerHTML = html;
+})();
+
+function typedSearch(e) {
+  e.preventDefault();
+  var q = $("q").value.trim();
+  if (!q) { $("q").focus(); return; }
+  $("q").blur();
+  search(q, q);
+}
+
+function decode(s) { var t = document.createElement("textarea"); t.innerHTML = s; return t.value; }
+function label(s) { var t = document.createElement("div"); t.innerHTML = s; return t.textContent; }
+
+function search(q, title) {
+  lastQuery = q;
+  if (!API_KEY) { // ohne Schlüssel: normales YouTube
+    location.href = "https://m.youtube.com/results?search_query=" + encodeURIComponent(q);
+    return;
+  }
+  $("resTitle").textContent = label(title);
+  $("resList").innerHTML = '<div class="msg">⏳ Einen Moment…</div>';
+  show("results");
+
+  var key = "yt_" + q, cached = null;
+  try { cached = JSON.parse(localStorage.getItem(key)); } catch (e) {}
+  if (cached && Date.now() - cached.t < CACHE_HOURS * 3600000) { render(cached.items); return; }
+
+  var url = "https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true" +
+    "&videoSyndicated=true&safeSearch=moderate&regionCode=DE&relevanceLanguage=de&maxResults=" + RESULTS +
+    "&q=" + encodeURIComponent(q) + "&key=" + API_KEY;
+
+  fetch(url).then(function (r) { return r.json(); }).then(function (data) {
+    if (!data.items) throw new Error("leer");
+    var list = data.items.map(function (it) {
+      var th = it.snippet.thumbnails;
+      return { id: it.id.videoId, title: decode(it.snippet.title),
+        ch: decode(it.snippet.channelTitle), img: (th.high || th.medium || th["default"]).url };
+    });
+    try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), items: list })); } catch (e) {}
+    render(list);
+  }).catch(function () {
+    $("resList").innerHTML = '<div class="msg">😕 Das hat nicht geklappt.<br>Bitte gleich nochmal versuchen.</div>' +
+      '<button class="big green" onclick="search(lastQuery, $(\'resTitle\').textContent)">🔄 Nochmal versuchen</button>';
+  });
+}
+
+function render(list) {
+  items = list;
+  if (!list.length) { $("resList").innerHTML = '<div class="msg">Nichts gefunden.</div>'; return; }
+  var box = $("resList"); box.innerHTML = "";
+  list.forEach(function (it, i) {
+    var b = document.createElement("button");
+    b.className = "video";
+    b.onclick = function () { play(i); };
+    var img = document.createElement("img"); img.src = it.img; img.alt = "";
+    var t = document.createElement("div"); t.textContent = it.title;
+    var p = document.createElement("p"); p.textContent = "▶ Antippen zum Ansehen";
+    b.appendChild(img); b.appendChild(t); b.appendChild(p);
+    box.appendChild(b);
+  });
+}
+
+/* ---------- Player ---------- */
+(function () {
+  var s = document.createElement("script");
+  s.src = "https://www.youtube.com/iframe_api";
+  document.head.appendChild(s);
+})();
+function onYouTubeIframeAPIReady() { apiReady = true; if (pendingId) { var id = pendingId; pendingId = null; load(id); } }
+
+function play(i) {
+  current = i;
+  $("nowTitle").textContent = items[i].title;
+  setPlayLabel(true);
+  show("watch");
+  load(items[i].id);
+}
+
+function load(id) {
+  if (!apiReady) { pendingId = id; return; }
+  if (player && player.loadVideoById) { player.loadVideoById(id); return; }
+  player = new YT.Player("player", {
+    videoId: id,
+    playerVars: { playsinline: 1, autoplay: 1, rel: 0, modestbranding: 1, fs: 1, hl: "de" },
+    events: {
+      onReady: function (e) { e.target.playVideo(); },
+      onStateChange: function (e) {
+        if (e.data === 1) setPlayLabel(true);
+        if (e.data === 2) setPlayLabel(false);
+        if (e.data === 0) playNext();
+      },
+      onError: function () {
+        $("nowTitle").textContent = "Dieses Video geht leider nicht – das nächste kommt.";
+        setTimeout(playNext, 2500);
+      }
+    }
+  });
+}
+
+function setPlayLabel(playing) { $("btnPlay").innerHTML = playing ? "⏸ Pause" : "▶ Weiter"; }
+function togglePlay() {
+  if (!player || !player.getPlayerState) return;
+  if (player.getPlayerState() === 1) { player.pauseVideo(); setPlayLabel(false); }
+  else { player.playVideo(); setPlayLabel(true); }
+}
+function toggleMute() {
+  if (!player || !player.isMuted) return;
+  if (player.isMuted()) { player.unMute(); $("btnMute").innerHTML = "🔇 Ton aus"; }
+  else { player.mute(); $("btnMute").innerHTML = "🔊 Ton an"; }
+}
+function playNext() { if (!items.length) return; play((current + 1) % items.length); }
+function backToResults() { show(items.length ? "results" : "home"); }
+
+/* ---------- Sprachsuche ---------- */
+var rec = null;
+function voiceSearch() {
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { useDictation(); return; }
+  try {
+    rec = new SR();
+    rec.lang = "de-DE"; rec.interimResults = false; rec.maxAlternatives = 1;
+    var got = false;
+    rec.onresult = function (e) {
+      got = true;
+      var text = e.results[0][0].transcript;
+      $("q").value = text; stopListen(); search(text, text);
+    };
+    rec.onerror = function () { stopListen(); showDictHint(); };
+    rec.onend = function () { $("listen").classList.remove("on"); if (!got) showDictHint(); };
+    $("listen").classList.add("on");
+    rec.start();
+  } catch (e) { stopListen(); useDictation(); }
+}
+function stopListen() { $("listen").classList.remove("on"); try { if (rec) rec.abort(); } catch (e) {} }
+function showDictHint() { $("dictHint").style.display = "block"; }
+function useDictation() { showDictHint(); $("q").focus(); }
+</script>
+</body>
+</html>
