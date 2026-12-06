@@ -10,7 +10,7 @@
   var VORSCHAU_AN = typeof VORSCHAU !== "undefined" && VORSCHAU;
 
   var ws = null, ctx = null, stream = null, src = null, proc = null, playT = 0, quellen = [], start = 0, letzteSprache = 0,
-    bereit = false, versuch = 0, endeNachAntwort = false, timer = null, ich = "", sie = "", lauf = false, nachher = null, notT = null;
+    bereit = false, versuch = 0, endeNachAntwort = false, timer = null, ich = "", sie = "", lauf = false, nachher = null, notT = null, bleib = false;
   // App-Aktion erst ausführen, wenn die KI ausgesprochen hat (sonst redet sie über die Musik)
   function plan(fn) { endeNachAntwort = true; nachher = fn; clearTimeout(notT); notT = setTimeout(function () { if (lauf && !spieltNoch()) beenden(); }, 9000); }
 
@@ -63,6 +63,8 @@
         var live = (x.d.models || []).filter(function (mo) { return (mo.supportedGenerationMethods || []).indexOf("bidiGenerateContent") > -1; })
           .map(function (mo) { return mo.name.replace(/^models\//, ""); });
         if (!live.length) throw new Error("Der Schlüssel geht, aber dieses Konto darf kein Sprachmodell (Live) nutzen. Vielleicht muss in AI Studio erst die Abrechnung eingerichtet werden.");
+        var tts = (x.d.models || []).filter(function (mo) { return /tts/i.test(mo.name) && (mo.supportedGenerationMethods || []).indexOf("generateContent") > -1; }).map(function (mo) { return mo.name.replace(/^models\//, ""); });
+        tts.sort(function (a, b) { return (/pro/i.test(a) ? 1 : 0) - (/pro/i.test(b) ? 1 : 0); }); if (tts[0]) lsSet("kiTts", tts[0]);
         var jetzt = ls("kiModel", "gemini-3.8-live");
         if (live.indexOf(jetzt) < 0) {
           live.sort(function (a, b) { var s = function (n) { return (/preview|exp/i.test(n) ? 10 : 0) + (/native-audio|live/i.test(n) ? 0 : 5) + (/translate/i.test(n) ? 50 : 0); }; return s(a) - s(b); });
@@ -80,6 +82,10 @@
     kiPruefen(k).then(function (ok) { if (ok) { lsSet("kiKey", k); $("kiKey").value = ""; } });
   };
 
+  var pill = document.createElement("div"); pill.id = "kiPill"; pill.setAttribute("data-act", "kiStop");
+  pill.style.cssText = "position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:10px;z-index:30;background:#7c3aed;color:#fff;font-size:20px;font-weight:900;border-radius:99px;padding:10px 16px;box-shadow:0 6px 16px rgba(0,0,0,.3);display:none";
+  pill.textContent = "● Gespräch beenden"; document.body.appendChild(pill);
+  setInterval(function () { pill.style.display = lauf && cur !== "ki" ? "" : "none"; }, 500);
   function status(t, art) { $("kiStat").textContent = t; $("kiOrb").className = "kiorb " + (art || ""); $("kiStopBtn").style.display = lauf ? "" : "none"; }
   function zeig(id, t) { var el = $(id); if (!t) { el.style.display = "none"; return; } el.style.display = ""; el.querySelector("span").textContent = t; }
 
@@ -108,11 +114,15 @@
       if (f.name === "gedicht_oeffnen") {
         var q = 'incategory:"Gedicht" ' + [a.titel, a.autor].filter(Boolean).join(" ");
         if (!a.titel && !a.autor) q = 'incategory:"Gedicht"';
-        var p = wsGet("action=query&list=search&srnamespace=0&srlimit=1" + (a.titel ? "" : "&srsort=random") + "&srsearch=" + encodeURIComponent(q))
-          .then(function (d) { var l = d.query && d.query.search; if (!l || !l.length) throw 0; return l[0].title; });
-        return p.then(function (t) { plan(function () { wsCtx = { title: t }; wsOpenText(t);
-            if (a.vorlesen !== false) { var n = 0, iv = setInterval(function () { n++; var tx = $("gText").textContent; if (tx && tx !== "Einen Moment…") { clearInterval(iv); ACT.gedSay(); } else if (n > 20) clearInterval(iv); }, 500); } });
-          return { ok: true, gefunden: t.split("/").pop() }; }, function () { return { ok: false, fehler: "In der Bibliothek nichts gefunden." }; });
+        return wsGet("action=query&list=search&srnamespace=0&srlimit=1" + (a.titel ? "" : "&srsort=random") + "&srsearch=" + encodeURIComponent(q))
+          .then(function (d) { var l = d.query && d.query.search; if (!l || !l.length) throw 0; return l[0].title; })
+          .then(function (t) {
+            bleib = true; wsCtx = { title: t }; wsOpenText(t);   // Gedicht auf den Bildschirm, Gespräch läuft weiter
+            return new Promise(function (ok) { var n = 0, iv = setInterval(function () { n++; var tx = $("gText").textContent;
+              if ((tx && tx !== "Einen Moment…") || n > 24) { clearInterval(iv); ok(tx); } }, 400); })
+              .then(function (tx) { return { ok: true, titel: $("gTitle").textContent, autor: $("gAuthor").textContent, text: (tx || "").slice(0, 5000),
+                hinweis: a.vorlesen === false ? "Das Gedicht steht jetzt auf dem Bildschirm." : "Das Gedicht steht auf dem Bildschirm. Lies jetzt Titel, Dichter und das ganze Gedicht vollständig, langsam und mit Gefühl vor. Nichts kürzen, nichts erklären. Danach kurz fragen, ob es ihr gefallen hat." }; });
+          }, function () { return { ok: false, fehler: "In der Bibliothek nichts gefunden." }; });
       }
       if (f.name === "lexikon_zeigen") {
         return wiki("action=query&list=search&srnamespace=0&srlimit=1&srsearch=" + encodeURIComponent(a.begriff)).then(function (d) {
@@ -224,7 +234,7 @@
     if (!ls("kiKey", "")) { status("Noch nicht eingerichtet.", "aus"); zeig("kiSie", "Jo muss das Unterhalten erst einrichten."); return; }
     if (heuteMin() >= MAX_MIN_TAG) { status("Für heute genug geplaudert.", "aus"); zeig("kiSie", "Morgen geht es wieder. Bei Fragen gern die Familie anrufen."); return; }
     if (!window.WebSocket || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { status("Geht auf diesem Gerät leider nicht.", "aus"); return; }
-    lauf = true; versuch = 0; endeNachAntwort = false; nachher = null; ich = ""; sie = ""; zeig("kiDu", ""); zeig("kiSie", "");
+    lauf = true; versuch = 0; endeNachAntwort = false; nachher = null; bleib = false; ich = ""; sie = ""; zeig("kiDu", ""); zeig("kiSie", "");
     try { speechSynthesis.cancel(); } catch (e) {}
     status("Einen Moment …", "denkt");
     try { ctx = new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); } catch (e) {}
@@ -251,7 +261,56 @@
   ACT.kiStop = beenden;
   ACT.kiZurueck = function () { beenden(); show("home"); };
   // Gespräch endet, sobald ein anderer Bildschirm kommt (z. B. Musik startet) oder die App in den Hintergrund geht
-  var _show = show; show = function (id) { if (id !== "ki" && lauf) { nachher = null; beenden(); } if (id === "setup") setupFuellen(); _show(id); if (id === "ki" && !lauf) status("Zum Sprechen auf den Kreis tippen", "start"); };
+  var _show = show; show = function (id) { vorleseStop(); if (id !== "ki" && lauf && !(bleib && (id === "gedicht" || id === "lexart"))) { nachher = null; beenden(); } if (id === "setup") setupFuellen(); _show(id); if (id === "ki" && !lauf) status("Zum Sprechen auf den Kreis tippen", "start"); };
   document.addEventListener("visibilitychange", function () { if (document.hidden) beenden(); });
+  /* ---------- Vorlesen mit Gemini-Stimme (statt Computerstimme), wenn ein Schlüssel da ist ---------- */
+  var vCtx = null, vQ = [], vAn = false, vToken = 0;
+  function ttsModell(k) {
+    var m = ls("kiTts", ""); if (m) return Promise.resolve(m);
+    return fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000&key=" + encodeURIComponent(k)).then(function (r) { return r.json(); }).then(function (d) {
+      var l = (d.models || []).filter(function (mo) { return /tts/i.test(mo.name) && (mo.supportedGenerationMethods || []).indexOf("generateContent") > -1; }).map(function (mo) { return mo.name.replace(/^models\//, ""); });
+      l.sort(function (a, b) { return (/pro/i.test(a) ? 1 : 0) - (/pro/i.test(b) ? 1 : 0); }); if (l[0]) lsSet("kiTts", l[0]); return l[0] || ""; });
+  }
+  function vorleseStop() { vToken++; vAn = false; vQ.forEach(function (x) { try { x.stop(); } catch (e) {} }); vQ = []; try { speechSynthesis.cancel(); } catch (e) {} }
+  function teile(t) { var out = [], cur = ""; t.split(/\n\s*\n/).forEach(function (abs) { if ((cur + "\n\n" + abs).length > 900 && cur) { out.push(cur); cur = abs; } else cur = cur ? cur + "\n\n" + abs : abs; }); if (cur) out.push(cur); return out; }
+  // liest Text mit natürlicher Stimme; ende() wird am Schluss aufgerufen; gibt false zurück, wenn kein Schlüssel da ist
+  window.kiVorlesen = function (text, ende) {
+    var k = ls("kiKey", ""); if (!k || VORSCHAU_AN || lauf) return false;
+    vorleseStop(); var tok = vToken; vAn = true;
+    try { if (!vCtx) vCtx = new (window.AudioContext || window.webkitAudioContext)(); vCtx.resume(); } catch (e) { return false; }   // im Tipp anlegen, sonst stumm auf dem iPhone
+    var t0 = vCtx.currentTime + 0.1, stuecke = teile(text), fertig = 0;
+    var holen = function (m, stueck) { return fetch("https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent?key=" + encodeURIComponent(k), { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ contents: [{ parts: [{ text: "Lies diesen Text auf Deutsch langsam, warm und betont vor, wie für eine ältere Dame. Lies nur den Text, sonst nichts:\n\n" + stueck }] }],
+        generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: ls("kiVoice", "Aoede") } } } } }) })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (d) { var p = d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts, x = p && p.filter(function (q) { return q.inlineData; })[0]; if (!x) throw new Error("leer"); return x.inlineData; }); };
+    var spiel = function (inl) {
+      var bin = atob(inl.data), n = bin.length >> 1, f = new Float32Array(n), r = /rate=(\d+)/.exec(inl.mimeType || "");
+      for (var i = 0; i < n; i++) { var v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); if (v >= 32768) v -= 65536; f[i] = v / 32768; }
+      var b = vCtx.createBuffer(1, n, r ? +r[1] : 24000); b.getChannelData(0).set(f); var s = vCtx.createBufferSource(); s.buffer = b; s.connect(vCtx.destination);
+      t0 = Math.max(t0, vCtx.currentTime + 0.05); s.start(t0); t0 += b.duration; vQ.push(s);
+      s.onended = function () { fertig++; if (fertig === stuecke.length && tok === vToken) { vAn = false; if (ende) ende(); } };
+    };
+    ttsModell(k).then(function (m) {
+      if (!m) throw new Error("kein Modell");
+      var kette = Promise.resolve(); stuecke.forEach(function (st) { var p = holen(m, st); kette = kette.then(function () { return p; }).then(function (inl) { if (tok === vToken) spiel(inl); }); });   // alle Stücke parallel holen, der Reihe nach abspielen
+      return kette;
+    }).catch(function () { if (tok !== vToken) return; vAn = false;   // Notfall: Computerstimme
+      try { var u = new SpeechSynthesisUtterance(text.replace(/\n\n/g, ". ").replace(/\n/g, ", ")); u.lang = "de-DE"; u.rate = 0.85; u.onend = function () { if (ende) ende(); }; speechSynthesis.speak(u); } catch (e) {} });
+    return true;
+  };
+  window.kiVorleseAn = function () { return vAn; };
+  var _ged = ACT.gedSay, _lex = ACT.lexSay;
+  ACT.gedSay = function () {
+    if (vAn) { vorleseStop(); $("gSay").textContent = "Vorlesen"; return; }
+    var g = wsCtx ? [$("gTitle").textContent, $("gAuthor").textContent, $("gText").textContent.slice(0, 6000)] : GEDICHTE[gedCur];
+    if (kiVorlesen(g[0] + (g[1] ? "\nvon " + g[1] : "") + "\n\n" + g[2], function () { $("gSay").textContent = "Vorlesen"; })) { $("gSay").textContent = "Vorlesen anhalten"; return; }
+    _ged();
+  };
+  ACT.lexSay = function () {
+    if (vAn) { vorleseStop(); return; }
+    if (kiVorlesen($("lexTitle").textContent + "\n\n" + $("lexText").textContent.slice(0, 3000))) return;
+    _lex();
+  };
   if (typeof FERN_NO !== "undefined") { FERN_NO.kiStart = 1; FERN_NO.kiSave = 1; }
 })();
