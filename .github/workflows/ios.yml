@@ -14,15 +14,15 @@ on:
       mac:
         description: "Mac-Rechner bei GitHub (bei langer Warteschlange anderen wählen)"
         required: false
-        default: macos-15
+        default: macos-15-intel
         type: choice
-        options: [macos-15, macos-14, macos-15-intel, macos-26]
+        options: [macos-15-intel, macos-15, macos-14, macos-26]
       udid:
         description: "nur bei adhoc: UDID des iPads (steht in Apple Configurator unter Info)"
         required: false
 jobs:
   bauen:
-    runs-on: ${{ inputs.mac || 'macos-15' }}
+    runs-on: ${{ inputs.mac || 'macos-15-intel' }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
