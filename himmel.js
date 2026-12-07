@@ -59,7 +59,6 @@
     '<div class="big green" data-act="hiAlbum" id="hiAlbumBtn">Meine Sammlung</div>' +
     '<h2 class="hih2">Jetzt vom Fenster zu sehen</h2><div id="hiListe" class="hiliste"></div>' +
     '<h2 class="hih2">Raumstation ISS</h2><div id="hiIss" class="hiiss">Wird berechnet …</div>' +
-    '<h2 class="hih2">Die Villa von oben</h2><div class="hikarte"><iframe id="hiMap" title="Karte" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe><svg id="hiPunkte" class="hipunkte"></svg><div class="hisperre"></div></div>' +
     '<div class="big back" data-act="go" data-a="home" style="margin-top:20px">← Zurück zum Start</div>';
   var alb = document.createElement("section"); alb.id = "himmelAlbum"; alb.className = "screen";
   alb.innerHTML = '<div class="big back" data-act="go" data-a="himmel">← Zurück zum Himmel</div><h1>Meine Flugzeug-Sammlung</h1><div id="hiAlbumInhalt"></div>' +
@@ -100,47 +99,6 @@
   if (typeof GO_OK !== "undefined") GO_OK.push("himmel", "himmelAlbum");
 
   /* Karte von oben: fest eingestellt, darüber eine unsichtbare Scheibe, damit nichts verschoben werden kann */
-  // Mitte der Karte zwischen Villa und Eiscafé; Zoom 17 = 256-Pixel-Kacheln, daraus lässt sich jeder Punkt genau einzeichnen
-  var KMITTE = { lat: 53.51160, lon: 10.25185 }, KZOOM = 17;
-  var NAH = {   // Lage aus Adressdaten (auf wenige Meter genau); bei Bedarf hier nachjustieren
-    strasse: [[53.51080, 10.25155], [53.51150, 10.25135], [53.51200, 10.25115], [53.51245, 10.25100]],
-    orte: [
-      { lat: ORT.lat, lon: ORT.lon, art: "haus", text: "Hier wohnst du", oben: true },
-      { lat: 53.51082, lon: 10.25142, art: "eis", text: "Eiscafé Veneto" },
-      { lat: 53.51194, lon: 10.25088, art: "grieche", text: "Helena (Grieche)", ox: -24, seite: "links" },
-      { lat: 53.51197, lon: 10.25108, art: "baum", text: "Rote Blutbuche", ox: 24, seite: "rechts" }
-    ]
-  };
-  function kartenPunkt(lat, lon, w, h) {   // Web-Mercator in Bildschirmpunkte relativ zur Kartenmitte
-    var s = 256 * Math.pow(2, KZOOM), x = function (l) { return (l + 180) / 360 * s; }, y = function (b) { var r = Math.sin(b * RAD); return (0.5 - Math.log((1 + r) / (1 - r)) / (4 * Math.PI)) * s; };
-    return [w / 2 + x(lon) - x(KMITTE.lon), h / 2 + y(lat) - y(KMITTE.lat)];
-  }
-  function punkteZeichnen() {
-    var svg = document.getElementById("hiPunkte"), b = svg.getBoundingClientRect(), w = b.width, h = b.height; if (!w) return;
-    svg.setAttribute("viewBox", "0 0 " + w + " " + h);
-    var P = function (a, c) { return kartenPunkt(a, c, w, h); }, z = "";
-    var weg = NAH.strasse.map(function (q) { return P(q[0], q[1]).map(function (v) { return v.toFixed(1); }).join(","); }).join(" ");
-    z += '<polyline points="' + weg + '" fill="none" stroke="#fff3c4" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/>' +
-      '<polyline points="' + weg + '" fill="none" stroke="#f2c14e" stroke-width="5" stroke-dasharray="14 10" stroke-linecap="round" opacity=".95"/>';
-    var m = P(NAH.strasse[0][0], NAH.strasse[0][1]), m2 = P(NAH.strasse[1][0], NAH.strasse[1][1]), wink = Math.atan2(m2[1] - m[1], m2[0] - m[0]) / RAD; if (wink > 90) wink -= 180; if (wink < -90) wink += 180;
-    z += '<g transform="translate(' + ((m[0] + m2[0]) / 2 + 22).toFixed(1) + "," + ((m[1] + m2[1]) / 2).toFixed(1) + ") rotate(" + wink.toFixed(1) + ')"><text text-anchor="middle" font-family="Fraunces,Georgia,serif" font-weight="900" font-size="20" fill="#fff" stroke="#3b2314" stroke-width="5" paint-order="stroke">Am Rosenplatz</text></g>';
-    var SYM = {
-      haus: '<path d="M-17 13v-17l17-14 17 14v17z" fill="#fff8e8" stroke="#3b2314" stroke-width="3" stroke-linejoin="round"/><rect x="-5" y="2" width="10" height="11" fill="#b2462a" stroke="#3b2314" stroke-width="2"/>',
-      eis: '<path d="M-9-2l9 22 9-22z" fill="#e9a93b" stroke="#3b2314" stroke-width="2.5" stroke-linejoin="round"/><circle cx="-5" cy="-6" r="8" fill="#f0a29a" stroke="#3b2314" stroke-width="2.5"/><circle cx="6" cy="-7" r="8" fill="#fff8e8" stroke="#3b2314" stroke-width="2.5"/><circle cx="0" cy="-15" r="7" fill="#8fa23e" stroke="#3b2314" stroke-width="2.5"/>',
-      grieche: '<rect x="-15" y="-14" width="30" height="27" rx="5" fill="#2f6db5" stroke="#3b2314" stroke-width="2.5"/><path d="M-9-7h18M-9 0h18M-9 7h18" stroke="#fff" stroke-width="3"/><path d="M-15-14h12v12h-12z" fill="#fff"/><path d="M-9-14v12M-15-8h12" stroke="#2f6db5" stroke-width="3"/>',
-      baum: '<rect x="-3" y="4" width="6" height="16" fill="#5b3a22" stroke="#3b2314" stroke-width="2"/><circle cx="0" cy="-6" r="17" fill="#7a1f3d" stroke="#3b2314" stroke-width="2.5"/><circle cx="-7" cy="-10" r="7" fill="#9b2f52"/><circle cx="7" cy="-3" r="6" fill="#62172f"/>'
-    };
-    NAH.orte.forEach(function (o) { var p = P(o.lat, o.lon), ox = o.ox || 0;   // dicht beieinander: Bild etwas zur Seite, dünne Linie zum echten Ort
-      if (ox) z += '<line x1="' + p[0].toFixed(1) + '" y1="' + p[1].toFixed(1) + '" x2="' + (p[0] + ox).toFixed(1) + '" y2="' + p[1].toFixed(1) + '" stroke="#fff" stroke-width="2.5"/><circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="3.5" fill="#fff" stroke="#3b2314" stroke-width="1.5"/>';
-      var tx = o.seite === "links" ? -30 : o.seite === "rechts" ? 30 : 0, ty = o.seite ? 6 : o.oben ? -34 : 44, an = o.seite === "links" ? "end" : o.seite === "rechts" ? "start" : "middle";
-      z += '<g transform="translate(' + (p[0] + ox).toFixed(1) + "," + p[1].toFixed(1) + ')">' + '<circle r="27" fill="#fff" opacity=".35"/>' + SYM[o.art] +
-        '<text x="' + tx + '" y="' + ty + '" text-anchor="' + an + '" font-family="Figtree,sans-serif" font-weight="800" font-size="19" fill="#fff" stroke="#3b2314" stroke-width="5" paint-order="stroke">' + esc(o.text) + "</text></g>"; });
-    svg.innerHTML = z;
-  }
-  window.addEventListener("resize", function () { if (cur === "himmel") setTimeout(punkteZeichnen, 50); });
-  var mapGesetzt = false;
-  function mapLaden() { setTimeout(punkteZeichnen, 30); if (mapGesetzt) return; mapGesetzt = true; document.getElementById("hiMap").src = "https://maps.google.com/maps?ll=" + KMITTE.lat + "," + KMITTE.lon + "&t=k&z=" + KZOOM + "&hl=de&output=embed"; }
-
   /* ---------- Daten holen ---------- */
   var flieger = [], stand = 0, fehler = 0, quelle = "";
   function holen() {
@@ -386,7 +344,7 @@
 
   var _s = show; show = function (id) {
     _s(id);
-    if (id === "himmel") { mapLaden(); letzter = Date.now(); holen(); issText(); if (!lauft) { lauft = true; schleife(); } }
+    if (id === "himmel") { letzter = Date.now(); holen(); issText(); if (!lauft) { lauft = true; schleife(); } }
     if (id !== "himmel" && id !== "himmelAlbum" && karte.classList.contains("on") && kartenFlug && String(kartenFlug.hex).indexOf("iss") !== 0 && !kartenFlug.angesagt) zu();
   };
 
