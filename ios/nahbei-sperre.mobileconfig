@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>PayloadContent</key>
+	<array>
+		<dict>
+			<key>PayloadType</key>
+			<string>com.apple.applicationaccess</string>
+			<key>PayloadVersion</key>
+			<integer>1</integer>
+			<key>PayloadIdentifier</key>
+			<string>de.lineaspace.nahbei.sperre.einschraenkungen</string>
+			<key>PayloadUUID</key>
+			<string></string>
+			<key>PayloadDisplayName</key>
+			<string>nahbei darf sich selbst sperren</string>
+			<key>autonomousSingleAppModePermittedAppIDs</key>
+			<array>
+				<string>de.lineaspace.nahbei</string>
+			</array>
+		</dict>
+	</array>
+	<key>PayloadDisplayName</key>
+	<string>nahbei – Einzel-App-Modus</string>
+	<key>PayloadDescription</key>
+	<string>Erlaubt der App nahbei, das iPad selbst in ihrer App zu halten. Die Familie kann im Admin-Menü der App (PIN) kurz entsperren, z. B. für Bluetooth.</string>
+	<key>PayloadIdentifier</key>
+	<string>de.lineaspace.nahbei.sperre</string>
+	<key>PayloadOrganization</key>
+	<string>nahbei</string>
+	<key>PayloadType</key>
+	<string>Configuration</string>
+	<key>PayloadUUID</key>
+	<string></string>
+	<key>PayloadVersion</key>
+	<integer>1</integer>
+</dict>
+</plist>
