@@ -12,7 +12,7 @@
 			<key>PayloadIdentifier</key>
 			<string>de.lineaspace.nahbei.sperre.einschraenkungen</string>
 			<key>PayloadUUID</key>
-			<string></string>
+			<string>06D72B17-0B25-4792-BEEF-372AB8CE08FD</string>
 			<key>PayloadDisplayName</key>
 			<string>nahbei darf sich selbst sperren</string>
 			<key>autonomousSingleAppModePermittedAppIDs</key>
@@ -32,7 +32,7 @@
 	<key>PayloadType</key>
 	<string>Configuration</string>
 	<key>PayloadUUID</key>
-	<string></string>
+	<string>18791ECC-6F5E-459A-B60D-FB6EB110CCDC</string>
 	<key>PayloadVersion</key>
 	<integer>1</integer>
 </dict>
