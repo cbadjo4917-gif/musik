@@ -122,11 +122,16 @@
     gr.addColorStop(0, "rgba(" + rgb + ",1)"); gr.addColorStop(.25, "rgba(" + rgb + ",.85)"); gr.addColorStop(.6, "rgba(" + rgb + ",.22)"); gr.addColorStop(1, "rgba(" + rgb + ",0)"); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return (sprites[key] = c); }
   var pegel = .3, tempo = 1, zeit = 0, alt = 0, ana = null, anaBuf = null, laut = 0, mund = 0;
   for (var mi = 0; mi < TEILE.length; mi++) { TEILE[mi].u = Math.random(); TEILE[mi].lip = mi % 2; TEILE[mi].mund = mi % 5 !== 0; }   // 4 von 5 Punkten bilden beim Sprechen den Mund
-  function lautMessen() {   // wie laut spricht die KI gerade? (0..1)
+  var rund = .5, freqBuf = null;
+  function lautMessen() {   // wie laut spricht die KI gerade (0..1) und klingt es eher nach „o/u“ (rund) oder „i/e“ (breit)?
     var z = 0;
-    if (ana && anaBuf && zustand === "spricht") { ana.getByteTimeDomainData(anaBuf); var su = 0; for (var i = 0; i < anaBuf.length; i += 4) { var v = (anaBuf[i] - 128) / 128; su += v * v; } z = Math.min(1, Math.sqrt(su / (anaBuf.length / 4)) * 5); }
-    else if (zustand === "spricht") z = .35 + .35 * Math.abs(Math.sin(Date.now() / 110)) * Math.abs(Math.sin(Date.now() / 173));
-    laut += (z - laut) * (z > laut ? .55 : .25);
+    if (ana && anaBuf && (zustand === "spricht" || mund > .05)) {
+      ana.getByteTimeDomainData(anaBuf); var su = 0; for (var i = 0; i < anaBuf.length; i += 2) { var v = (anaBuf[i] - 128) / 128; su += v * v; } z = Math.min(1, Math.sqrt(su / (anaBuf.length / 2)) * 6);
+      if (!freqBuf) freqBuf = new Uint8Array(ana.frequencyBinCount); ana.getByteFrequencyData(freqBuf);
+      var lo = 0, hi = 0; for (var k = 2; k < 24; k++) lo += freqBuf[k]; for (var k2 = 24; k2 < 90; k2++) hi += freqBuf[k2];
+      if (lo + hi > 200) rund += (Math.min(1, lo / (lo + hi * 1.4)) - rund) * .3;
+    } else if (zustand === "spricht") z = .3 + .45 * Math.abs(Math.sin(Date.now() / 95)) * Math.abs(Math.sin(Date.now() / 151));
+    laut += (z - laut) * (z > laut ? .75 : .35);   // schnell auf, etwas weicher zu – wie echte Lippen
   }
   function schwarm(t) {
     var dt = Math.min(50, t - (alt || t)); alt = t;
@@ -145,6 +150,19 @@
       var kern = g.createRadialGradient(M, M, 0, M, M, R * 1.05);
       kern.addColorStop(0, hell ? "rgba(255,255,255," + (.25 + .3 * pegel) + ")" : "rgba(167,139,250," + (.28 + .3 * pegel) + ")"); kern.addColorStop(.55, hell ? "rgba(233,213,255,.12)" : "rgba(139,92,246,.10)"); kern.addColorStop(1, "rgba(139,92,246,0)");
       g.fillStyle = kern; g.beginPath(); g.arc(M, M, R * 1.05, 0, 6.283); g.fill();
+      if (mund > .05) {   // dunkles Mundinneres und angedeutete Zähne
+        var MW2 = W * (.27 + .08 * (1 - rund)) * (1 - .06 * laut), off2 = W * (.008 + .1 * laut) * (.85 + .3 * rund), cy = M + W * .02;
+        if (off2 > W * .015) { g.save(); g.globalAlpha = mund * .92; g.beginPath();
+          for (var a = 0; a <= 24; a++) { var tu = a / 24, b = Math.sin(Math.PI * tu); g[a ? "lineTo" : "moveTo"](M + (tu - .5) * 2 * MW2, cy - off2 * b * .75 - W * .012 * Math.cos(2 * Math.PI * tu) * b); }
+          for (var a2 = 24; a2 >= 0; a2--) { var tl = a2 / 24, b2 = Math.sin(Math.PI * tl); g.lineTo(M + (tl - .5) * 2 * MW2, cy + off2 * b2 * 1.15); }
+          g.closePath(); var ig = g.createLinearGradient(0, cy - off2, 0, cy + off2 * 1.2);
+          ig.addColorStop(0, hell ? "rgba(20,8,45,.85)" : "rgba(30,10,70,.92)"); ig.addColorStop(.7, hell ? "rgba(60,15,60,.7)" : "rgba(91,33,182,.75)"); ig.addColorStop(1, hell ? "rgba(120,30,80,.55)" : "rgba(190,80,140,.6)");
+          g.fillStyle = ig; g.fill(); g.clip();
+          g.globalAlpha = mund * Math.min(1, (off2 / W - .015) * 18) * .9; g.fillStyle = "#fffaf0";   // obere Zahnreihe
+          g.beginPath(); for (var a3 = 0; a3 <= 16; a3++) { var tz = .18 + .64 * a3 / 16, bz = Math.sin(Math.PI * tz); g[a3 ? "lineTo" : "moveTo"](M + (tz - .5) * 2 * MW2, cy - off2 * bz * .75 - W * .012 * Math.cos(2 * Math.PI * tz) * bz - 2); }
+          for (var a4 = 16; a4 >= 0; a4--) { var tz2 = .18 + .64 * a4 / 16, bz2 = Math.sin(Math.PI * tz2); g.lineTo(M + (tz2 - .5) * 2 * MW2, cy - off2 * bz2 * .75 + Math.min(off2 * .45, W * .035) * bz2); }
+          g.fill(); g.restore(); }
+      }
       g.globalCompositeOperation = hell ? "lighter" : "source-over";
       for (var i = 0; i < N; i++) { var q = TEILE[i], th = q.th + zeit * q.v;
         // Form der Wolke: weiche, wandernde Ausbuchtungen
@@ -152,7 +170,7 @@
         var rr = R * atmen * form * (q.rf + .07 * Math.sin(zeit * q.fr + q.ph));
         var x = M + Math.cos(th) * rr, y = M + Math.sin(th) * rr * (.92 + .08 * Math.sin(zeit * .7));
         if (mund > .01 && q.mund) {   // beim Sprechen formen die Punkte Lippen, die sich mit der Stimme öffnen
-          var MW = W * .3, off = W * (.012 + .15 * laut), dick = W * .045, tt = q.u, bo = Math.sin(Math.PI * tt), jit = (q.rf - .5) * dick;
+          var MW = W * (.27 + .08 * (1 - rund)), off = W * (.008 + .1 * laut) * (.85 + .3 * rund), dick = W * .045, tt = q.u, bo = Math.sin(Math.PI * tt), jit = (q.rf - .5) * dick;
           var mx = (tt - .5) * 2 * MW * (1 - .06 * laut), my = q.lip ? off * bo * 1.15 + dick * bo * .9 + jit * bo : -off * bo * .75 - dick * bo * .7 - W * .012 * Math.cos(2 * Math.PI * tt) * bo + jit * bo;
           x += (M + mx - x) * mund; y += (M + my + W * .02 - y) * mund;
         }
@@ -348,6 +366,7 @@
       "Wenn sie etwas Persönliches erzählt, frag: 'Darf ich mir das merken?' und rufe merken nur nach ihrem Ja auf. " +
       "Erzählt sie eine schöne Geschichte von früher, frag, ob ihr sie als Erinnerung festhalten wollt und ob du dabei ihre Stimme aufnehmen darfst. Bei Ja: aufnahme_starten, sie erzählen lassen, nur kurz ermutigen, danach erinnerung_festhalten mit der Geschichte in ihren Worten. " +
       "Schwere Themen wie Krieg, Flucht, Verluste nie von dir aus ansprechen; erzählt sie selbst davon, hör einfühlsam zu. " +
+      (grussGespielt ? "Du hast sie gerade schon mit „" + grussText() + "“ begrüßt. Begrüße sie nicht noch einmal, warte auf ihre Antwort. " : "") +
       (einfach() ? "Sie kann das Gerät nicht selbst bedienen. Erkläre nie Knöpfe oder Wege, sondern erledige alles selbst mit deinen Funktionen. Wenn Musik, ein Film, Radio oder Fernsehen startet, sag vorher: „Wenn Sie mich wieder brauchen, tippen Sie einfach auf die leuchtende Wolke.“ " : "") +
       gedaechtnisText() + hinweisWissen() + (tvJetzt ? "Gerade im Fernsehen: " + tvJetzt + ". Wünscht sie einen Krimi und läuft gerade einer, schalte den Sender ein; sonst film_abspielen. " : "") +
       "Wenn du etwas öffnest, sag kurz „Ich öffne jetzt …“ und beantworte ihre Frage trotzdem selbst mündlich; das Gespräch geht danach weiter. Nur bei Musik, Filmen, Fernsehen und Radio endet das Gespräch, sobald es losgeht. " +
@@ -385,6 +404,19 @@
 
   /* ---------- Gespräch ---------- */
   var zuletztAktiv = 0; setInterval(function () { if (lauf) zuletztAktiv = Date.now(); else if (verlauf.length && Date.now() - zuletztAktiv > 20 * 60000) verlauf = []; }, 5000);
+  /* Sofort-Begrüßung: „Hallo, ich bin da …“ liegt als Tonaufnahme in der gewählten Stimme bereit und läuft ohne Wartezeit */
+  var grussGespielt = false;
+  function grussText() { var du = !!ls("kiAnrede", ""); return einfach() ? "Hallo, ich bin da. Wie kann ich " + (du ? "dir" : "Ihnen") + " helfen?" : "Hallo, ich bin da. Was kann ich für " + (du ? "dich" : "Sie") + " tun?"; }
+  function grussKey() { return "kiGruss_" + ls("kiVoice", "Aoede") + "_" + grussText().length + (ls("kiAnrede", "") ? "d" : "s"); }
+  function grussHolen() {
+    var k = ls("kiKey", ""), gk = grussKey(); if (!k || VORSCHAU_AN || ls(gk, "")) return;
+    ttsModell(k).then(function (m) { if (!m) return;
+      return fetch("https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent?key=" + encodeURIComponent(k), { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contents: [{ parts: [{ text: "Sag freundlich, warm und ruhig auf Deutsch: " + grussText() }] }], generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: ls("kiVoice", "Aoede") } } } } }) })
+        .then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { var p = d && d.candidates && d.candidates[0].content.parts.filter(function (x) { return x.inlineData; })[0];
+          if (p && p.inlineData.data.length < 900000) lsSet(gk, JSON.stringify({ d: p.inlineData.data, m: p.inlineData.mimeType || "" })); }); }).catch(function () {});
+  }
+  setTimeout(grussHolen, 5000);
   function heuteMin() { var d = new Date().toDateString(); if (ls("kiTag", "") !== d) { lsSet("kiTag", d); lsSet("kiMin", "0"); } return +ls("kiMin", "0") || 0; }
   function verbinden(einfach) {
     var key = ls("kiKey", ""), setup = { model: "models/" + ls("kiModel", "gemini-3.8-live"), generationConfig: { responseModalities: ["AUDIO"] },
@@ -405,8 +437,9 @@
     };
   }
   function nachricht(m) {
-    if (m.setupComplete) { bereit = true; status("Ich höre zu …", "hoert");
+    if (m.setupComplete) { bereit = true; if (!spieltNoch()) status("Ich höre zu …", "hoert");
       var hv = hilfeVon; hilfeVon = null;
+      if (grussGespielt) { grussGespielt = false; setTimeout(grussHolen, 3000); return; }   // schon begrüßt: einfach zuhören
       var ans = anstossText; anstossText = ""; var neu = hinweisSagen();
       ws.send(JSON.stringify({ realtimeInput: { text: ans ? ans : neu ? "(Sie hat auf dich getippt. Sag zuerst „Hallo, ich bin da.“ und dann von dir aus: " + neu + " Danach frag, was du tun kannst.)" : hv ? "(Sie hat auf dich getippt. Vorher war sie im Bereich „" + (ORTE[hv] || hv) + "“. Sag zuerst genau: „Hallo, ich bin da. Was kann ich für " + (ls("kiAnrede", "") ? "dich" : "Sie") + " tun?“ und warte. Wenn sie sagt, was sie möchte, erledige es sofort mit deinen Funktionen, ohne weitere Rückfragen; nur Nachrichten und Anrufe bestätigt sie selbst. Erkläre in einfachen Worten, falls sie etwas nicht versteht.)" : verlauf.length ? "(Sie ist zurück im KI-Fenster. Sag kurz etwas Passendes, ohne neue Begrüßung, und frag, ob du noch etwas tun kannst.)" : (einfach() ? "(Sie hat den Bildschirm berührt. Sag genau: „Hallo, ich bin da. Wie kann ich " + (ls("kiAnrede", "") ? "dir" : "Ihnen") + " helfen?“ und dann nichts weiter.)" : "(Sie hat gerade auf Künstliche Intelligenz getippt. Sag genau: „Hallo, ich bin da. Was kann ich für " + (ls("kiAnrede", "") ? "dich" : "Sie") + " tun?“ und dann nichts weiter.)") } })); return; }
     if (m.toolCall) {
@@ -418,7 +451,7 @@
     var sc = m.serverContent; if (!sc) { if (m.goAway) beenden(); return; }
     if (sc.interrupted) stumm();
     if (sc.inputTranscription && sc.inputTranscription.text) { if (sie) { sieLetzt = sie; ich = ""; sie = ""; zeig("kiSie", ""); } ich += sc.inputTranscription.text; zeig("kiDu", ich); letzteSprache = Date.now(); }
-    if (sc.outputTranscription && sc.outputTranscription.text) { sie += sc.outputTranscription.text; zeig("kiSie", sie); }
+    if (sc.outputTranscription && sc.outputTranscription.text) { sie += sc.outputTranscription.text; zeig("kiSie", sie); folgen(); }
     if (sc.modelTurn && sc.modelTurn.parts) sc.modelTurn.parts.forEach(function (p) {
       if (p.inlineData && p.inlineData.data && /audio/.test(p.inlineData.mimeType || "audio")) { var r = /rate=(\d+)/.exec(p.inlineData.mimeType || ""); status("Ich spreche …", "spricht"); abspielen(p.inlineData.data, r ? +r[1] : 24000); }
     });
@@ -436,7 +469,10 @@
     try { speechSynthesis.cancel(); } catch (e) {}
     status("Einen Moment …", "denkt");
     try { ctx = new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); ana = ctx.createAnalyser(); ana.fftSize = 512; ana.smoothingTimeConstant = .5; ana.connect(ctx.destination); anaBuf = new Uint8Array(ana.fftSize); } catch (e) { ana = null; }
-    playT = 0; start = Date.now(); letzteSprache = Date.now();
+    playT = 0; start = Date.now(); letzteSprache = Date.now(); grussGespielt = false;
+    var gr = null; try { gr = JSON.parse(ls(grussKey(), "null")); } catch (e) {}
+    if (gr && !hilfeVon && !anstossText && !hinweise.some(function (h) { return h.sagen && gesagt().indexOf(h.id) < 0; })) {
+      try { var rm = /rate=(\d+)/.exec(gr.m); status("Ich spreche …", "spricht"); abspielen(gr.d, rm ? +rm[1] : 24000); grussGespielt = true; } catch (e) {} }
     mikro().then(function () { verbinden(false); }, function () { lauf = false; aufraeumen(); status("Das Mikrofon ist nicht erlaubt.", "aus"); zeig("kiSie", "Jo muss in den Einstellungen das Mikrofon für Safari erlauben."); });
     clearInterval(timer);
     timer = setInterval(function () {
@@ -445,6 +481,28 @@
       else if (!spieltNoch() && Date.now() - letzteSprache > STILLE_ENDE * 1000) beenden();
     }, 2000);
   };
+  /* Was die KI gerade nennt, wird auf dem offenen Bildschirm gezeigt: hinscrollen und gelb hervorheben – zeitgleich mit der Stimme */
+  var fcss = document.createElement("style"); fcss.textContent = ".kizeigt{outline:5px solid #facc15!important;outline-offset:2px;border-radius:12px;background:rgba(250,204,21,.18)!important;transition:outline-color .3s}"; document.head.appendChild(fcss);
+  var folgT = null, zuletztGezeigt = null;
+  function norm(t) { return (t || "").toLowerCase().replace(/[^a-z0-9äöüß ]+/g, " ").replace(/\s+/g, " ").trim(); }
+  function folgen() {
+    if (cur === "ki" || cur === "kbs") return;
+    clearTimeout(folgT);
+    folgT = setTimeout(function () {
+      var sc = document.querySelector(".screen.active"); if (!sc) return;
+      var text = " " + norm(sie.slice(-160)) + " ", best = null, bestPos = -1;
+      var kand = sc.querySelectorAll(".gp, .gch > .n, .tile, .lexhit, .urow, .wsitem, .gopt");
+      for (var i = 0; i < kand.length; i++) { var el = kand[i], tt = norm(el.querySelector(".ti") ? el.querySelector(".ti").textContent : el.textContent); if (tt.length < 2) continue;
+        var w = tt.split(" ").filter(function (x) { return x.length > 2 && !/^(der|die|das|und|mit|von|für|jetzt|uhr|einschalten)$/.test(x); }).slice(0, 3).join(" ");
+        var key = w.length >= 3 ? w : tt; var pos = text.lastIndexOf(" " + key);
+        if (pos > bestPos) { bestPos = pos; best = el; } }
+      if (!best || best === zuletztGezeigt) return;
+      var ziel = best.classList.contains("n") ? best.parentNode : best;
+      var verz = ctx ? Math.max(0, (playT - ctx.currentTime) * 1000 - 600) : 0;   // erst wenn die Stimme an der Stelle ist
+      setTimeout(function () { if (zuletztGezeigt) zuletztGezeigt.classList.remove("kizeigt"); ziel.classList.add("kizeigt"); zuletztGezeigt = ziel;
+        try { ziel.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) { ziel.scrollIntoView(); } }, Math.min(verz, 6000));
+    }, 120);
+  }
   function aufraeumen() {
     clearInterval(timer);
     if (start) { lsSet("kiMin", String(heuteMin() + Math.ceil((Date.now() - start) / 60000))); start = 0; }
@@ -550,7 +608,7 @@
   var MEDIEN = ["watch", "tvwatch", "lvplay", "results"];
   var ecss = document.createElement("style");
   ecss.textContent = "body.einfach #ki .back,body.einfach #ki [data-a=erinn],body.einfach #ki .hint,body.einfach #ki h1{display:none!important}" +
-    "body.einfach #ki{min-height:calc(100vh - 40px);display:flex;flex-direction:column;justify-content:center}" +
+    "body.einfach #ki.active{min-height:calc(100vh - 40px);display:flex;flex-direction:column;justify-content:center}" +
     "body.einfach #kiOrb{width:min(88vw,62vh);height:min(88vw,62vh);max-width:none;max-height:none}" +
     "body.einfach #kiStat{font-size:34px;margin-top:4px}body.einfach .kitxt{font-size:28px}" +
     "body.einfach #kiStopBtn{display:none!important}body.einfach #kiUhr{display:block}" +
@@ -564,7 +622,8 @@
   function modusAnwenden() { var e = einfach(); document.body.classList.toggle("einfach", e); if (e && cur === "home") show("ki"); if (e && !lauf && cur === "ki") status("Einfach antippen und sprechen", "start"); }
   window.addEventListener("modus", modusAnwenden); setTimeout(modusAnwenden, 300);
   // im einfachen Modus: irgendwo auf den KI-Bildschirm tippen -> die KI meldet sich
-  sec.addEventListener("click", function () { if (einfach() && !lauf && cur === "ki" && !VORSCHAU_AN) ACT.kiStart(); });
+  sec.addEventListener("click", function (e) { var t = e.target.closest ? e.target.closest("[data-act]") : null; if (t && t.id !== "kiOrb") return;
+    if (!lauf && cur === "ki" && !VORSCHAU_AN && ls("kiKey", "")) ACT.kiStart(); });
   // nach 3 Minuten ohne Berührung (und ohne laufende Musik/Film) zurück zur Wolke
   var beruehrt = Date.now(); document.addEventListener("touchstart", function () { beruehrt = Date.now(); }, { passive: true }); document.addEventListener("click", function () { beruehrt = Date.now(); });
   setInterval(function () { if (!einfach() || lauf || cur === "ki" || MEDIEN.indexOf(cur) > -1 || cur === "radio" || Date.now() - beruehrt < 180000) return; show("ki"); }, 20000);
