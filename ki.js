@@ -249,6 +249,8 @@
     { name: "fernsehen_einschalten", description: "Schaltet einen Fernsehsender live ein.", parameters: { type: "OBJECT", properties: { sender: { type: S, enum: ["NDR Hamburg", "Das Erste", "ZDF", "Tagesschau 24", "3sat", "arte", "Phoenix", "ARD-alpha"] } }, required: ["sender"] } },
     { name: "radio_einschalten", description: "Schaltet einen Radiosender live ein. NDR 90,3 ist die Hamburg-Welle, NDR Schlager und WDR 4 spielen Schlager und Oldies, NDR Kultur und Klassik Radio Klassik, NDR Info und Deutschlandfunk Nachrichten.", parameters: { type: "OBJECT", properties: { sender: { type: S, enum: (window.RADIO || []).map(function (x) { return x[0]; }).concat(window.RADIO ? [] : ["NDR 90,3"]) } }, required: ["sender"] } },
     { name: "radio_aus", description: "Schaltet das Radio aus.", parameters: { type: "OBJECT", properties: {} } },
+    { name: "himmel_abfragen", description: "Was gerade am Himmel über der Villa in Reinbek los ist: welche Flugzeuge vom Fenster aus zu sehen sind (Fluggesellschaft, Ziel, Richtung), wann die Raumstation ISS das nächste Mal sichtbar ist und wie viel sie schon gesammelt hat. Ihr Fenster schaut nach Westen.", parameters: { type: "OBJECT", properties: {} } },
+    { name: "himmel_zeigen", description: "Öffnet die Seite „Himmel über Reinbek“ mit den Flugzeugen live und ihrer Sammlung. Danach weiter erzählen (himmel_abfragen).", parameters: { type: "OBJECT", properties: { was: { type: "STRING", description: "himmel oder sammlung" } } } },
     { name: "film_abspielen", description: "Sucht einen ganzen Film und spielt ihn ab, z. B. einen Krimi, Edgar Wallace, Heinz Rühmann, Heimatfilm, Western oder einen bestimmten Filmtitel. Für 'mach mir einen Krimi an' ohne passenden Krimi gerade im Fernsehen.", parameters: { type: "OBJECT", properties: { suche: { type: S, description: "z. B. 'Edgar Wallace' oder 'Krimi Klassiker' oder ein Filmtitel" } }, required: ["suche"] } },
     { name: "fernsehprogramm_zeigen", description: "Öffnet das Fernsehprogramm auf dem Bildschirm: jetzt, heute Abend, morgen Abend oder Krimis heute. Das Gespräch läuft weiter.", parameters: { type: "OBJECT", properties: { was: { type: S, enum: ["jetzt", "abend", "morgen", "krimi"] } }, required: ["was"] } },
     { name: "fernsehprogramm_abfragen", description: "Liefert, was zu einer Zeit im Fernsehen läuft, damit du es ihr vorlesen kannst.", parameters: { type: "OBJECT", properties: { tag: { type: S, enum: ["heute", "morgen", "übermorgen"] }, zeit: { type: S, enum: ["jetzt", "vormittag", "nachmittag", "abend", "nacht"] }, sender: { type: S } }, required: ["tag", "zeit"] } },
@@ -315,6 +317,8 @@
         plan(function () { tvPlay(ti); }); return { ok: true }; }
       if (f.name === "radio_einschalten") { var ri = -1; (window.RADIO || []).forEach(function (x, i) { if (x[0].toLowerCase() === (a.sender || "").toLowerCase()) ri = i; }); if (ri < 0) return { ok: false, fehler: "Den Sender gibt es hier nicht." };
         plan(function () { show("radio"); radioAn(ri); }); return { ok: true }; }
+      if (f.name === "himmel_abfragen") { if (!window.himmelJetzt) return { ok: false }; var hj = himmelJetzt(); if (!hj.daten_aktuell && window.himmelHolen) return himmelHolen().then(function () { return { ok: true, himmel: himmelJetzt() }; }); return { ok: true, himmel: hj }; }
+      if (f.name === "himmel_zeigen") { offen(function () { if (a.was === "sammlung" && ACT.hiAlbum) ACT.hiAlbum(); else show("himmel"); }); return { ok: true, hinweis: "Geöffnet. Sag es kurz und erzähl, was gerade am Himmel los ist (himmel_abfragen)." }; }
       if (f.name === "radio_aus") { if (window.radioAus) radioAus(); return { ok: true }; }
       if (f.name === "film_abspielen") { var fs = (a.suche || "").trim(); if (fs.length < 3) return { ok: false, fehler: "Welcher Film? Frag kurz nach." };
         plan(function () { search(fs + " ganzer Film deutsch", fs, 2400, true); }); return { ok: true, hinweis: "Film wird gesucht und startet gleich." }; }
@@ -586,7 +590,7 @@
   ACT.kiHier = function () { ACT.hilfe(); };
   /* ---------- Hilfe-Knopf: überall sichtbar, die KI hilft sofort ---------- */
   var hilfeVon = null;
-  var ORTE = { home: "Startbildschirm", post: "Post", chat: "Unterhaltung mit der Familie", musik: "Musik", results: "Musik-Suchergebnisse", watch: "Video", tv: "Fernsehen", tvwatch: "Fernsehen läuft", tvguide: "Fernsehprogramm",
+  var ORTE = { himmel: "Himmel über Reinbek (Flugzeuge live)", himmelAlbum: "ihre Flugzeug-Sammlung", home: "Startbildschirm", post: "Post", chat: "Unterhaltung mit der Familie", musik: "Musik", results: "Musik-Suchergebnisse", watch: "Video", tv: "Fernsehen", tvwatch: "Fernsehen läuft", tvguide: "Fernsehprogramm",
     hoeren: "Gedichte und Geschichten", gedicht: "ein Gedicht", wslist: "Gedichte-Liste", lvlist: "Hörbücher", lvplay: "Hörbuch", spiele: "Spiele", game: "ein Spiel", lex: "Lexikon", lexlist: "Lexikon-Suche", lexart: "Lexikon-Artikel",
     anrufen: "Anrufen", radio: "Radio", advent: "Adventskalender", geld: "Konto", kbs: "Tastatur", reply: "Antwort schreiben", confirm: "Nachricht prüfen", erinn: "Erinnerungen" };
   var hbc = document.createElement("style");
@@ -685,6 +689,10 @@
     return true;
   };
   window.kiVorleseAn = function () { return vAn; };
+  // gemeinsamer Ton-Kanal (z. B. Gong der Himmel-Seite); beim ersten Tipp anlegen, sonst bleibt er auf iPad/iPhone stumm
+  window.kiAudio = function () { try { if (!vCtx) vCtx = new (window.AudioContext || window.webkitAudioContext)(); if (vCtx.state !== "running") vCtx.resume(); } catch (e) {} return vCtx; };
+  var tonFrei = function () { window.kiAudio(); document.removeEventListener("touchend", tonFrei); document.removeEventListener("click", tonFrei); };
+  document.addEventListener("touchend", tonFrei, { passive: true }); document.addEventListener("click", tonFrei);
   var _ged = ACT.gedSay, _lex = ACT.lexSay;
   ACT.gedSay = function () {
     if (vAn) { vorleseStop(); $("gSay").textContent = "Vorlesen"; return; }

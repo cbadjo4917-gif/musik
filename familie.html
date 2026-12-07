@@ -139,6 +139,7 @@
       <div class="live on" id="live"><i></i><span id="liveTxt">Vorschau. Tippen hier steuert Muttis Gerät mit.</span></div>
       <div class="status" id="goStatus" style="text-align:center"></div>
       <div class="card" id="geraeteCard" style="margin-top:12px"><h2>Was Mutti gerade offen hat</h2><div id="geraete" class="muted">Wird geladen …</div></div>
+      <div class="card" id="himmelCard" style="margin-top:12px"><h2>Flugzeug-Sammlung</h2><div id="himmelSamml" class="muted">Wird geladen …</div></div>
       <button class="sec" id="bMit" onclick="toggleMit()" style="max-width:300px;margin:6px auto 0">Mitsteuern ausschalten (nur ansehen)</button>
     </div>
     <div>
@@ -165,6 +166,7 @@
         <div class="row"><span>Bedienung</span><span style="display:flex;gap:6px"><button id="mNormal" onclick="ansicht.modus='normal';buildTiles();previewApply()">Normal</button><button id="mEinfach" onclick="ansicht.modus='einfach';buildTiles();previewApply()">Nur Sprechen</button></span></div>
         <p class="muted" style="margin:0 0 8px">„Nur Sprechen“: Statt Kacheln ist die KI-Wolke der Startbildschirm. Mutti berührt einfach den Bildschirm, die KI meldet sich und erledigt alles. Braucht den KI-Schlüssel auf Muttis Gerät.</p>
         <div class="row"><span>Nachts abdunkeln (22–7 Uhr)</span><button id="bNacht" onclick="ansicht.nacht=ansicht.nacht===false;buildTiles();previewApply()">An</button></div>
+        <div class="row"><span>Flugzeug-Ansagen (tagsüber, nur wenn ganz nah)</span><button id="bHimmel" onclick="ansicht.himmelAnsage=ansicht.himmelAnsage===false;buildTiles();previewApply()">An</button></div>
         <div class="row"><span>Live-Bildchen beim Fernsehen</span><button id="bTvB" onclick="ansicht.tvbilder=ansicht.tvbilder===false;buildTiles();previewApply()">An</button></div>
         <div class="row"><span>Design</span><span style="display:flex;gap:6px"><button id="dRetro" onclick="setDesign('retro')">70er mit Bildern</button><button id="dMinimal" onclick="setDesign('minimal')">Minimalistisch</button><button id="dMitte" onclick="setDesign('mitte')">KI in der Mitte</button></span></div>
         <input type="text" id="hinweis" maxlength="80" placeholder="Hinweis oben auf dem Start, z. B. „Jo kommt um 16 Uhr“" style="margin-top:10px">
@@ -518,8 +520,8 @@ function copy(text, btn) {
   if (navigator.clipboard) navigator.clipboard.writeText(text).then(done); else { prompt("Kopieren:", text); }
 }
 /* ---------- Muttis Gerät: mitsteuern und Ansicht ---------- */
-var GO_NAMES = { home: "Start", ki: "Künstliche Intelligenz", erinn: "Erinnerungen", erinnart: "Erinnerung", post: "Post", musik: "Musik", radio: "Radio", tv: "Fernsehen", hoeren: "Gedichte", spiele: "Spiele", lex: "Lexikon", anrufen: "Anrufen", advent: "Adventskalender", geld: "Konto", heute: "Heute" };
-var TILES = [["ki", "Künstliche Intelligenz"], ["anrufen", "Anrufen"], ["melden", "Bitte melden"], ["geld", "Konto"], ["post", "Post"], ["musik", "Musik"], ["radio", "Radio"], ["tv", "Fernsehen & Filme"], ["hoeren", "Gedichte & Geschichten"], ["spiele", "Spiele"], ["advent", "Adventskalender"], ["lex", "Lexikon"]];
+var GO_NAMES = { himmel: "Himmel", home: "Start", ki: "Künstliche Intelligenz", erinn: "Erinnerungen", erinnart: "Erinnerung", post: "Post", musik: "Musik", radio: "Radio", tv: "Fernsehen", hoeren: "Gedichte", spiele: "Spiele", lex: "Lexikon", anrufen: "Anrufen", advent: "Adventskalender", geld: "Konto", heute: "Heute" };
+var TILES = [["ki", "Künstliche Intelligenz"], ["anrufen", "Anrufen"], ["melden", "Bitte melden"], ["geld", "Konto"], ["post", "Post"], ["musik", "Musik"], ["radio", "Radio"], ["himmel", "Himmel (Flugzeuge)"], ["tv", "Fernsehen & Filme"], ["hoeren", "Gedichte & Geschichten"], ["spiele", "Spiele"], ["advent", "Adventskalender"], ["lex", "Lexikon"]];
 var ansicht = { aus: [], gross: false, hinweis: "", design: "retro" }, mit = true, lastGo = "", steuerReady = false;
 function supaAdd(row) { return fetch(SUPA_URL + "/rest/v1/antworten", { method: "POST", headers: { apikey: SUPA_KEY, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify(row) })
   .then(function (r) { if (!r.ok) throw new Error("Fehler " + r.status); }); }
@@ -563,7 +565,7 @@ function sendBand() { var x = $("bandTxt").value.trim(); if (!x) return; st("ban
 function toggleMit() { mit = !mit; $("live").className = "live" + (mit ? " on" : "");
   $("liveTxt").textContent = mit ? "Vorschau. Tippen hier steuert Muttis Gerät mit." : "Nur ansehen. Muttis Gerät bleibt, wie es ist.";
   $("bMit").textContent = mit ? "Mitsteuern ausschalten (nur ansehen)" : "Mitsteuern einschalten"; st("goStatus", "", true); }
-var SCREENS = [["home", "Start"], ["ki", "Künstliche Intelligenz"], ["post", "Post"], ["anrufen", "Anrufen"], ["musik", "Musik"], ["radio", "Radio"], ["tv", "Fernsehen"], ["hoeren", "Gedichte"], ["lex", "Lexikon"], ["spiele", "Spiele"]];
+var SCREENS = [["home", "Start"], ["ki", "Künstliche Intelligenz"], ["post", "Post"], ["anrufen", "Anrufen"], ["musik", "Musik"], ["radio", "Radio"], ["himmel", "Himmel"], ["tv", "Fernsehen"], ["hoeren", "Gedichte"], ["lex", "Lexikon"], ["spiele", "Spiele"]];
 function buildGo() { var g = $("goBtns"); g.innerHTML = "";
   SCREENS.forEach(function (x) { var b = document.createElement("button"); b.textContent = x[1];
     b.onclick = function () { lastGo = x[0]; var w = frameWin(), m = mit; mit = false; try { if (w && w.show) w.show(x[0]); } catch (e) {} mit = m; cmd({ c: "go", a: x[0] }, x[1]); };
@@ -578,6 +580,7 @@ function buildTiles() {
   $("mNormal").className = ansicht.modus === "einfach" ? "" : "on"; $("mEinfach").className = ansicht.modus === "einfach" ? "on" : "";
   if (document.activeElement !== $("aName")) $("aName").value = ansicht.anrede || ""; $("aDu").className = ansicht.du ? "on" : ""; $("aSie").className = ansicht.du ? "" : "on";
   $("bNacht").textContent = ansicht.nacht === false ? "Aus" : "An"; $("bNacht").className = ansicht.nacht === false ? "" : "on";
+  $("bHimmel").textContent = ansicht.himmelAnsage === false ? "Aus" : "An"; $("bHimmel").className = ansicht.himmelAnsage === false ? "" : "on";
   $("bTvB").textContent = ansicht.tvbilder === false ? "Aus" : "An"; $("bTvB").className = ansicht.tvbilder === false ? "" : "on";
   $("dRetro").className = ansicht.design !== "minimal" && ansicht.design !== "mitte" ? "on" : ""; $("dMitte").className = ansicht.design === "mitte" ? "on" : ""; $("dMinimal").className = ansicht.design === "minimal" ? "on" : "";
 }
@@ -588,8 +591,19 @@ function saveAnsicht() {
   supaAdd({ an: "_ansicht", text: JSON.stringify(ansicht) }).then(function () { st("aStatus", "Übernommen ✓ Kommt in wenigen Sekunden an.", true); }).catch(function (e) { st("aStatus", e.message, false); });
 }
 /* Rückmeldung von Muttis Geräten */
-var STATUS_NAMEN = { home: "Startseite", ki: "Künstliche Intelligenz", erinn: "Erinnerungen", erinnart: "Erinnerung", post: "Post", chat: "Unterhaltung", musik: "Musik", watch: "Video", tv: "Fernsehen", tvwatch: "Fernsehen (läuft)", hoeren: "Gedichte", gedicht: "Gedicht", wslist: "Gedichte-Liste", lvlist: "Hörbücher", lvplay: "Hörbuch (läuft)", spiele: "Spiele", lex: "Lexikon", lexlist: "Lexikon", lexart: "Lexikon-Artikel", anrufen: "Anrufen", advent: "Adventskalender", geld: "Konto", heute: "Heute", kbs: "Tastatur", results: "Suchergebnisse", setup: "Einrichtung" };
+var STATUS_NAMEN = { himmel: "Himmel über Reinbek", himmelAlbum: "Flugzeug-Sammlung", home: "Startseite", ki: "Künstliche Intelligenz", erinn: "Erinnerungen", erinnart: "Erinnerung", post: "Post", chat: "Unterhaltung", musik: "Musik", watch: "Video", tv: "Fernsehen", tvwatch: "Fernsehen (läuft)", hoeren: "Gedichte", gedicht: "Gedicht", wslist: "Gedichte-Liste", lvlist: "Hörbücher", lvplay: "Hörbuch (läuft)", spiele: "Spiele", lex: "Lexikon", lexlist: "Lexikon", lexart: "Lexikon-Artikel", anrufen: "Anrufen", advent: "Adventskalender", geld: "Konto", heute: "Heute", kbs: "Tastatur", results: "Suchergebnisse", setup: "Einrichtung" };
 function vorWann(ms) { var m = Math.round(ms / 60000); return m < 1 ? "gerade eben" : m < 60 ? "vor " + m + " Min." : m < 1440 ? "vor " + Math.round(m / 60) + " Std." : "vor " + Math.round(m / 1440) + " Tagen"; }
+function ladeHimmel() {
+  fetch(SUPA_URL + "/rest/v1/antworten?select=text,created_at&an=eq._himmel&order=id.desc&limit=12", { headers: { apikey: SUPA_KEY } })
+    .then(function (r) { return r.ok ? r.json() : []; }).then(function (l) {
+      var el = $("himmelSamml"); if (!l.length) { el.textContent = "Noch nichts gesammelt. Wenn Mutti ein Flugzeug sieht und „Gesehen!“ tippt, steht es hier."; return; }
+      var n = 0, zeilen = [];
+      l.forEach(function (x) { var m = {}; try { m = JSON.parse(x.text); } catch (e) { return; } if (+m.n > n) n = +m.n; var e = m.neu || {};
+        zeilen.push(new Date(x.created_at).toLocaleString("de-DE", { weekday: "short", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }) + ": " + (e.art === "iss" ? "Raumstation ISS" : (e.a || "Flugzeug") + (e.z ? " nach " + e.z : "") + (e.ty ? " (" + e.ty + ")" : ""))); });
+      el.innerHTML = ""; var k = document.createElement("div"); k.style.cssText = "font-weight:800;font-size:18px;margin-bottom:6px;color:var(--ink,#17201d)"; k.textContent = n + " gesammelt. Zuletzt:"; el.appendChild(k);
+      zeilen.slice(0, 6).forEach(function (z) { var d = document.createElement("div"); d.textContent = z; d.style.padding = "3px 0"; el.appendChild(d); });
+    }).catch(function () { $("himmelSamml").textContent = "Konnte nicht geladen werden."; });
+}
 function ladeGeraete() {
   fetch(SUPA_URL + "/rest/v1/antworten?select=text,created_at&an=eq._status&order=id.desc&limit=40", { headers: { apikey: SUPA_KEY } })
     .then(function (r) { return r.ok ? r.json() : []; }).then(function (l) {
@@ -608,7 +622,7 @@ function ladeGeraete() {
 }
 setInterval(function () { if (!$("vSteuer").classList.contains("hidden") && !document.hidden) ladeGeraete(); }, 5000);
 function openSteuer() {
-  kiHLaden();
+  kiHLaden(); ladeHimmel();
   ladeGeraete();
   if (!$("frame").getAttribute("src")) {
     buildGo();

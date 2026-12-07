@@ -13,6 +13,9 @@
   var fl = function (c) { return 'fill="' + c + '"'; };
 
   var B = {
+    plane: [C.sky, '<path d="M14 70q8-9 18-3q6-8 15-2q9-1 10 7z" ' + fl(C.white) + " " + K + '/><path d="M58 80q6-7 14-2q5-6 12-1q7 0 7 6z" ' + fl(C.white) + " " + K + "/>" +
+      '<path d="M22 46l42-18q10-4 13 1q2 5-8 9L27 55z" ' + fl(C.white) + " " + K + '/><path d="M44 37l-9-15h7l16 10z" ' + fl(C.red) + " " + K + '/><path d="M46 46l2 18h7l3-24z" ' + fl(C.red) + " " + K + "/>" +
+      '<path d="M24 47l-8-10h6l9 6z" ' + fl(C.red) + " " + K + '/><path d="M56 33l3-1M61 31l3-1M66 29l3-1" ' + k(2.2) + '/><path d="M8 52h12M4 58h14" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/>'],
     tv: [C.orange, '<path d="M37 21l11 13M64 18L53 34" fill="none" ' + k(2.6) + '/><circle cx="37" cy="21" r="2.6" ' + fl(C.mustard) + " " + K + '/><circle cx="64" cy="18" r="2.6" ' + fl(C.mustard) + " " + K + "/>" +
       '<path d="M27 77l-4 8M73 77l4 8" ' + k(3) + '/><rect x="17" y="33" width="66" height="45" rx="9" ' + fl(C.wood) + " " + K + '/><path d="M20 40h4M20 46h4M20 52h4" stroke="#7a4524" stroke-width="1.4"/>' +
       '<rect x="23" y="38" width="42" height="35" rx="8" ' + fl(C.teal) + " " + K + '/><rect x="27" y="42" width="34" height="27" rx="6" fill="#4fa19a"/><path d="M29 47q7-4 16-2" fill="none" stroke="#fff" stroke-width="3" opacity=".6" stroke-linecap="round"/>' +
@@ -238,8 +241,8 @@
     "🌙": "moon", "❤": "heart", "😄": "smile", "😂": "mask", "😌": "moon", "😊": "smile", "🎭": "mask", "🎬": "klappe", "🎥": "film", "🎞": "film", "📺": "tv", "📖": "book", "📜": "scroll", "✒": "scroll", "⛪": "church", "🏛": "church",
     "⚓": "anchor", "📻": "radio", "📰": "news", "☀": "sun", "🏔": "mountain", "💃": "dance", "🩰": "dance", "🦢": "swan", "👼": "angel", "🎅": "gift", "🧚": "castle", "🤠": "cowboy", "🎩": "hat", "🕵": "search", "👥": "people",
     "🕯": "candle", "🔍": "search", "🎓": "cap", "🎨": "palette", "🎁": "gift", "🧩": "puzzle", "🧱": "blocks", "🔢": "grid9", "🐦": "bird", "🇬🇧": "flag", "🧮": "calc", "🃏": "cards", "🔤": "letters", "🗺": "map", "❓": "question",
-    "💬": "chat", "🎲": "dice", "1⃣": "num1", "2⃣": "num2", "1": "num1", "2": "num2", "🏙": "city", "🔴": "connect", "⭕": "xo", "❌": "xo", "🔲": "slide", "🧠": "question", "🎧": "radio", "🌍": "globe", "➕": "calc" };
-  var HOME = { radio: "radio", anrufen: "phone", melden: "bell", geld: "piggy", post: "post", musik: "musik", tv: "tv", hoeren: "book", spiele: "dice", advent: "advent", lex: "globe" };
+    "💬": "chat", "🎲": "dice", "1⃣": "num1", "2⃣": "num2", "1": "num1", "2": "num2", "🏙": "city", "🔴": "connect", "⭕": "xo", "❌": "xo", "🔲": "slide", "🧠": "question", "🎧": "radio", "🌍": "globe", "➕": "calc", "✈": "plane" };
+  var HOME = { radio: "radio", anrufen: "phone", melden: "bell", geld: "piggy", post: "post", musik: "musik", tv: "tv", hoeren: "book", spiele: "dice", advent: "advent", lex: "globe", himmel: "plane" };
   var SPIEL = { "Sudoku": "grid9", "Memory": "cards", "Vogelquiz": "bird", "Tetris": "blocks", "Englisch": "flag", "Musik-Quiz": "piano", "Sprichwörter": "chat", "Buchstabensalat": "letters", "Rechnen": "calc",
     "Schiebepuzzle": "slide", "Vier gewinnt": "connect", "Drei gewinnt": "xo", "Hauptstädte": "globe", "Kopfrechnen": "calc", "Wort raten": "question" };
   function emKey(t) { t = (t || "").replace(/[️‍]/g, "").trim(); return EM[t] || EM[t.replace(/⃣/g, "⃣")] || null; }
