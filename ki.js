@@ -358,7 +358,7 @@
   function anweisung() {
     var n = new Date(), anrede = ls("kiAnrede", "");
     return "Du bist eine freundliche, geduldige Gesprächspartnerin in der App einer 95-jährigen Frau in Hamburg. Sprich Deutsch, langsam, deutlich, in kurzen Sätzen (meist 1 bis 3). " +
-      (anrede ? "Sprich sie mit „" + anrede + "“ an und duze sie. " : "Sieze sie. ") +
+      (anrede ? "Sprich sie mit „" + anrede + "“ an. " : "") + (duzen() ? "Duze sie. " : "Sieze sie. ") +
       "Heute ist " + n.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + ", " + n.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) + " Uhr. " +
       "Ihre Familie in der App: " + familieText() + ". " +
       "Wiederhole gern etwas, wenn sie nachfragt, und werde nie ungeduldig. Stelle ab und zu eine freundliche Rückfrage, damit ein Gespräch entsteht, z. B. über früher, Musik, Familie, Natur. " +
@@ -410,8 +410,11 @@
   var zuletztAktiv = 0; setInterval(function () { if (lauf) zuletztAktiv = Date.now(); else if (verlauf.length && Date.now() - zuletztAktiv > 20 * 60000) verlauf = []; }, 5000);
   /* Sofort-Begrüßung: „Hallo, ich bin da …“ liegt als Tonaufnahme in der gewählten Stimme bereit und läuft ohne Wartezeit */
   var grussGespielt = false;
-  function grussText() { var du = !!ls("kiAnrede", ""); return einfach() ? "Hallo, ich bin da. Wie kann ich " + (du ? "dir" : "Ihnen") + " helfen?" : "Hallo, ich bin da. Was kann ich für " + (du ? "dich" : "Sie") + " tun?"; }
-  function grussKey() { return "kiGruss_" + ls("kiVoice", "Aoede") + "_" + grussText().length + (ls("kiAnrede", "") ? "d" : "s"); }
+  function nennName() { return ls("kiAnrede", "").trim(); }
+  function duzen() { var d = ls("kiDu", ""); return d ? d === "1" : !!nennName() && !/^(frau|herr)\b/i.test(nennName()); }
+  function grussText() { var du = duzen(), nm = nennName();
+    if (nm) return einfach() ? "Hallo " + nm + ", ich bin da. Wie kann ich " + (du ? "dir" : "Ihnen") + " helfen?" : "Hallo " + nm + ", ich bin da. Was kann ich für " + (du ? "dich" : "Sie") + " tun?"; return einfach() ? "Hallo, ich bin da. Wie kann ich " + (du ? "dir" : "Ihnen") + " helfen?" : "Hallo, ich bin da. Was kann ich für " + (du ? "dich" : "Sie") + " tun?"; }
+  function grussKey() { var t = grussText(), h = 0; for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return "kiGruss_" + ls("kiVoice", "Aoede") + "_" + (h >>> 0).toString(36); }
   function grussHolen() {
     var k = ls("kiKey", ""), gk = grussKey(); if (!k || VORSCHAU_AN || ls(gk, "")) return;
     ttsModell(k).then(function (m) { if (!m) return;
@@ -445,7 +448,7 @@
       var hv = hilfeVon; hilfeVon = null;
       if (grussGespielt) { grussGespielt = false; setTimeout(grussHolen, 3000); return; }   // schon begrüßt: einfach zuhören
       var ans = anstossText; anstossText = ""; var neu = hinweisSagen();
-      ws.send(JSON.stringify({ realtimeInput: { text: ans ? ans : neu ? "(Sie hat auf dich getippt. Sag zuerst „Hallo, ich bin da.“ und dann von dir aus: " + neu + " Danach frag, was du tun kannst.)" : hv ? "(Sie hat auf dich getippt. Vorher war sie im Bereich „" + (ORTE[hv] || hv) + "“. Sag zuerst genau: „Hallo, ich bin da. Was kann ich für " + (ls("kiAnrede", "") ? "dich" : "Sie") + " tun?“ und warte. Wenn sie sagt, was sie möchte, erledige es sofort mit deinen Funktionen, ohne weitere Rückfragen; nur Nachrichten und Anrufe bestätigt sie selbst. Erkläre in einfachen Worten, falls sie etwas nicht versteht.)" : verlauf.length ? "(Sie ist zurück im KI-Fenster. Sag kurz etwas Passendes, ohne neue Begrüßung, und frag, ob du noch etwas tun kannst.)" : (einfach() ? "(Sie hat den Bildschirm berührt. Sag genau: „Hallo, ich bin da. Wie kann ich " + (ls("kiAnrede", "") ? "dir" : "Ihnen") + " helfen?“ und dann nichts weiter.)" : "(Sie hat gerade auf Künstliche Intelligenz getippt. Sag genau: „Hallo, ich bin da. Was kann ich für " + (ls("kiAnrede", "") ? "dich" : "Sie") + " tun?“ und dann nichts weiter.)") } })); return; }
+      ws.send(JSON.stringify({ realtimeInput: { text: ans ? ans : neu ? "(Sie hat auf dich getippt. Sag zuerst „Hallo" + (nennName() ? " " + nennName() : "") + ", ich bin da.“ und dann von dir aus: " + neu + " Danach frag, was du tun kannst.)" : hv ? "(Sie hat auf dich getippt. Vorher war sie im Bereich „" + (ORTE[hv] || hv) + "“. Sag zuerst genau: „" + grussText() + "“ und warte. Wenn sie sagt, was sie möchte, erledige es sofort mit deinen Funktionen, ohne weitere Rückfragen; nur Nachrichten und Anrufe bestätigt sie selbst. Erkläre in einfachen Worten, falls sie etwas nicht versteht.)" : verlauf.length ? "(Sie ist zurück im KI-Fenster. Sag kurz etwas Passendes, ohne neue Begrüßung, und frag, ob du noch etwas tun kannst.)" : "(Sie hat " + (einfach() ? "den Bildschirm berührt" : "auf dich getippt") + ". Sag genau: „" + grussText() + "“ und dann nichts weiter.)" } })); return; }
     if (m.toolCall) {
       status("Einen Moment …", "denkt");
       Promise.all((m.toolCall.functionCalls || []).map(function (f) { return Promise.resolve(ausfuehren(f)).then(function (r) { return { id: f.id, name: f.name, response: { result: r } }; }); }))
