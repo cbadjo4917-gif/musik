@@ -624,7 +624,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "78";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "79";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -2201,13 +2201,15 @@ fernPoll(); setInterval(fernPoll, 1500);
 /* ---------- Rückmeldung ans Cockpit: was ist gerade offen, Punkte abgleichen ---------- */
 var geraetId = ""; try { geraetId = localStorage.getItem("geraetId") || ""; if (!geraetId) { geraetId = Math.random().toString(36).slice(2, 8); localStorage.setItem("geraetId", geraetId); } } catch (e) {}
 var geraetName = /iPad/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) ? "iPad" : /iPhone/.test(navigator.userAgent) ? "iPhone" : /Android/.test(navigator.userAgent) ? "Android" : "Computer";
+/* Kaltstart erkennen (App neu geöffnet, z. B. nach Neustart des Geräts): dann ist der Geführte Zugriff aus – das Cockpit zeigt es an */
+var kaltStart = 0; try { if (!sessionStorage.getItem("lebt")) { kaltStart = Date.now(); localStorage.setItem("kaltStart", kaltStart); sessionStorage.setItem("lebt", "1"); } else kaltStart = +localStorage.getItem("kaltStart") || 0; } catch (e) {}
 var statusZuletzt = 0, statusZiel = "", statusTimer = null;
 function xpLokal() { try { return +localStorage.getItem("spielXP") || 0; } catch (e) { return 0; } }
 function statusSenden() {
   if (VORSCHAU || document.hidden) return;
   statusZuletzt = Date.now(); statusZiel = cur;
   fetch(SUPA_URL + "/rest/v1/antworten", { method: "POST", headers: { apikey: SUPA_KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
-    body: JSON.stringify({ an: "_status", text: JSON.stringify({ g: geraetId, n: geraetName, s: cur, v: VERSION, xp: xpLokal() }) }) }).catch(function () {});
+    body: JSON.stringify({ an: "_status", text: JSON.stringify({ g: geraetId, n: geraetName, s: cur, v: VERSION, kalt: kaltStart, xp: xpLokal() }) }) }).catch(function () {});
 }
 function statusBald() { if (VORSCHAU) return; clearTimeout(statusTimer); statusTimer = setTimeout(function () { if (cur !== statusZiel) statusSenden(); }, 2500); }
 function xpAbgleich() {   // höchster Punktestand aller Geräte gilt, damit iPad und iPhone gleich zählen

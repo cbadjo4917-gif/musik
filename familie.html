@@ -601,7 +601,9 @@ function ladeGeraete() {
         var dot = document.createElement("i"); dot.style.cssText = "width:10px;height:10px;border-radius:50%;flex:none;background:" + (alt < 6 * 60000 ? "#16a34a" : "#9aa5a0");
         var t = document.createElement("span"); t.style.color = "var(--ink, #17201d)";
         t.textContent = (m.n || "Gerät") + ": " + (alt < 6 * 60000 ? (STATUS_NAMEN[m.s] || m.s) : "zuletzt " + (STATUS_NAMEN[m.s] || m.s)) + " · " + vorWann(alt) + " · Version " + (m.v || "?") + " · " + (m.xp || 0) + " Spielpunkte";
-        d.appendChild(dot); d.appendChild(t); el.appendChild(d); });
+        d.appendChild(dot); d.appendChild(t); el.appendChild(d);
+        if (m.kalt && Date.now() - m.kalt < 24 * 3600000) { var w = document.createElement("div"); w.style.cssText = "margin:2px 0 8px 20px;padding:8px 10px;border-radius:10px;background:#fef3c7;color:#78350f;font-size:14px";
+          w.textContent = "App wurde um " + new Date(m.kalt).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) + " Uhr neu geöffnet (" + new Date(m.kalt).toLocaleDateString("de-DE") + "). Falls das iPad neu gestartet ist: Geführten Zugriff wieder einschalten (3× Home-Taste)."; el.appendChild(w); } });
     }).catch(function () { $("geraete").textContent = "Konnte nicht geladen werden."; });
 }
 setInterval(function () { if (!$("vSteuer").classList.contains("hidden") && !document.hidden) ladeGeraete(); }, 5000);
