@@ -114,4 +114,48 @@
   window.addEventListener("resize", passen); window.addEventListener("orientationchange", function () { setTimeout(passen, 300); });
   setInterval(passen, 1000); setTimeout(passen, 50); setTimeout(passen, 600);
   var _sh = show; show = function (id) { _sh(id); if (id === "home") { advent(); setTimeout(passen, 0); } else homeEl.style.height = ""; };
+
+  /* ---------- 4) WLAN mit Anmeldeseite (Haken + Verbinden): erkennen und mit einem Tipp neu anmelden ----------
+     Trick: Die App ruft ihre eigene Adresse unverschlüsselt (http) auf. Ist das WLAN abgemeldet, fängt das Heim-WLAN
+     diesen Aufruf ab und zeigt seine Anmeldeseite. Nach „Verbinden“ leitet es zur ursprünglich gewünschten Seite weiter,
+     also zurück in die App. Ist das Internet schon da, leitet GitHub sofort zur App weiter. */
+  var ncss = document.createElement("style");
+  ncss.textContent = "#netzWeg{position:fixed;left:0;right:0;top:0;z-index:80;display:none;background:#7f1d1d;color:#fff;padding:calc(env(safe-area-inset-top) + 14px) 16px 16px;box-shadow:0 10px 30px rgba(0,0,0,.4);text-align:center}" +
+    "#netzWeg.on{display:block}#netzWeg h3{margin:0 0 4px;font-size:26px}#netzWeg p{margin:0 0 12px;font-size:19px;line-height:1.35;color:#fecaca}" +
+    "#netzWeg .nb{display:block;background:#fff;color:#7f1d1d;border-radius:18px;padding:16px;font-size:26px;font-weight:900;box-shadow:0 5px 0 #450a0a}#netzWeg .nb:active{transform:translateY(3px);box-shadow:0 2px 0 #450a0a}" +
+    "#netzWeg .nsteps{display:flex;gap:10px;justify-content:center;margin:12px 0 0;font-size:17px;color:#fee2e2}#netzWeg .nsteps b{display:inline-flex;width:26px;height:26px;border-radius:50%;background:#fff;color:#7f1d1d;align-items:center;justify-content:center;margin-right:6px}";
+  document.head.appendChild(ncss);
+  var nw = document.createElement("div"); nw.id = "netzWeg";
+  nw.innerHTML = '<h3>Das Internet ist weg</h3><p id="nwTxt">Das WLAN möchte eine neue Anmeldung.</p><div class="nb" data-act="wlanAnmelden" id="nwBtn">Jetzt verbinden</div>' +
+    '<div class="nsteps" id="nwSteps"><span><b>1</b>Haken setzen</span><span><b>2</b>„Verbinden“ tippen</span></div>';
+  document.body.appendChild(nw);
+  var fehler = 0, pruefT = null;
+  function netzOk() { fehler = 0; if (nw.classList.contains("on")) { nw.classList.remove("on"); if (typeof bandNeu === "function") try { bandNeu("Das Internet ist wieder da.", "", 1); } catch (e) {} } }
+  function netzPruefen() {
+    if (document.hidden) return;
+    var ctl = window.AbortController ? new AbortController() : null, tt = setTimeout(function () { if (ctl) ctl.abort(); }, 7000);
+    fetch("version.txt?n=" + Date.now(), { cache: "no-store", signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { clearTimeout(tt); if (!r.ok) throw 0; return r.text(); })
+      .then(function (t) { if (!/^\s*\d+\s*$/.test(t)) throw 0; netzOk(); })   // eine Anmeldeseite liefert HTML statt der Versionsnummer
+      .catch(function () { clearTimeout(tt); fehler++; if (fehler >= 2) zeigeNetz(); else setTimeout(netzPruefen, 5000); });
+  }
+  function zeigeNetz() {
+    var gar = navigator.onLine === false;   // gar kein WLAN/Netz: dann hilft Anmelden nicht
+    $("nwTxt").textContent = gar ? "Das iPad hat gerade keine Verbindung. Bitte kurz warten – es versucht es von selbst weiter." : "Das WLAN möchte eine neue Anmeldung. Das dauert nur einen Moment.";
+    $("nwBtn").style.display = gar ? "none" : ""; $("nwSteps").style.display = gar ? "none" : "";
+    nw.classList.add("on");
+  }
+  ACT.wlanAnmelden = function () {
+    try { sessionStorage.setItem("wlanZurueck", typeof cur !== "undefined" ? cur : "home"); } catch (e) {}
+    location.href = "http://cbadjo4917-gif.github.io/musik/?wlan=" + Date.now();
+  };
+  if (typeof FERN_NO !== "undefined") FERN_NO.wlanAnmelden = 1;
+  window.addEventListener("offline", function () { fehler = 2; zeigeNetz(); });
+  window.addEventListener("online", function () { setTimeout(netzPruefen, 1500); });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) netzPruefen(); });
+  setInterval(netzPruefen, 15000);
+  setInterval(function () { if (nw.classList.contains("on")) netzPruefen(); }, 8000);
+  setTimeout(netzPruefen, 4000);
+  // nach der Anmeldung: Hinweis-Parameter aus der Adresse entfernen
+  if (/[?&]wlan=/.test(location.search)) try { history.replaceState(null, "", location.pathname); } catch (e) {}
 })();

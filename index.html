@@ -624,7 +624,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "71";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "72";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -2229,7 +2229,7 @@ function checkUpdate() {
   if (cur === "watch" || cur === "tvwatch") return;   // nicht mitten im Video
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.text(); }).then(function (v) {
     v = (v || "").trim();
-    if (!v || v === VERSION) return;
+    if (!/^\d+$/.test(v) || v === VERSION) return;   // Anmeldeseite eines WLANs o. Ä.: nicht neu laden
     var n = 0; try { n = +sessionStorage.getItem("upd_" + v) || 0; sessionStorage.setItem("upd_" + v, n + 1); } catch (e) {}
     if (n < 3) location.replace(location.pathname + "?v=" + v + (/sprechen=1/.test(location.search) ? "&sprechen=1" : "") + (/vorschau=1/.test(location.search) ? "&vorschau=1" : ""));
   }).catch(function () {});
@@ -2249,7 +2249,7 @@ setInterval(function () { if (cur === "home" || document.hidden) checkUpdate(); 
 </script>
 <script src="spiele.js?v=51"></script>
 <script src="radio.js?v=66"></script>
-<script src="bedienung.js?v=66"></script>
+<script src="bedienung.js?v=72"></script>
 <script src="ki.js?v=69"></script>
 <script src="retro.js?v=66"></script>
 </body>
