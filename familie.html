@@ -166,7 +166,7 @@
         <p class="muted" style="margin:0 0 8px">„Nur Sprechen“: Statt Kacheln ist die KI-Wolke der Startbildschirm. Mutti berührt einfach den Bildschirm, die KI meldet sich und erledigt alles. Braucht den KI-Schlüssel auf Muttis Gerät.</p>
         <div class="row"><span>Nachts abdunkeln (22–7 Uhr)</span><button id="bNacht" onclick="ansicht.nacht=ansicht.nacht===false;buildTiles();previewApply()">An</button></div>
         <div class="row"><span>Live-Bildchen beim Fernsehen</span><button id="bTvB" onclick="ansicht.tvbilder=ansicht.tvbilder===false;buildTiles();previewApply()">An</button></div>
-        <div class="row"><span>Design</span><span style="display:flex;gap:6px"><button id="dRetro" onclick="setDesign('retro')">70er mit Bildern</button><button id="dMinimal" onclick="setDesign('minimal')">Minimalistisch</button></span></div>
+        <div class="row"><span>Design</span><span style="display:flex;gap:6px"><button id="dRetro" onclick="setDesign('retro')">70er mit Bildern</button><button id="dMinimal" onclick="setDesign('minimal')">Minimalistisch</button><button id="dMitte" onclick="setDesign('mitte')">KI in der Mitte</button></span></div>
         <input type="text" id="hinweis" maxlength="80" placeholder="Hinweis oben auf dem Start, z. B. „Jo kommt um 16 Uhr“" style="margin-top:10px">
         <button onclick="saveAnsicht()">Auf Muttis Gerät übernehmen</button>
         <div class="status" id="aStatus"></div>
@@ -579,7 +579,7 @@ function buildTiles() {
   if (document.activeElement !== $("aName")) $("aName").value = ansicht.anrede || ""; $("aDu").className = ansicht.du ? "on" : ""; $("aSie").className = ansicht.du ? "" : "on";
   $("bNacht").textContent = ansicht.nacht === false ? "Aus" : "An"; $("bNacht").className = ansicht.nacht === false ? "" : "on";
   $("bTvB").textContent = ansicht.tvbilder === false ? "Aus" : "An"; $("bTvB").className = ansicht.tvbilder === false ? "" : "on";
-  $("dRetro").className = ansicht.design !== "minimal" ? "on" : ""; $("dMinimal").className = ansicht.design === "minimal" ? "on" : "";
+  $("dRetro").className = ansicht.design !== "minimal" && ansicht.design !== "mitte" ? "on" : ""; $("dMitte").className = ansicht.design === "mitte" ? "on" : ""; $("dMinimal").className = ansicht.design === "minimal" ? "on" : "";
 }
 function setDesign(d) { ansicht.design = d; buildTiles(); previewApply(); }
 function toggleGross() { ansicht.gross = !ansicht.gross; buildTiles(); previewApply(); }

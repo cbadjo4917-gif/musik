@@ -23,7 +23,7 @@
   css.textContent = ".kiorb{width:300px;height:300px;max-width:84vw;max-height:84vw;margin:0 auto;position:relative}" +
     ".kiorb canvas{position:absolute;left:0;top:0;width:100%;height:100%}.kiorb.aus{filter:grayscale(1);opacity:.5}" +
     "#home .ht.c13{background:linear-gradient(135deg,#2e1065,#5b21b6 55%,#7c3aed)}" +
-    "#kiFloat{position:fixed;right:calc(env(safe-area-inset-right) + 4px);bottom:calc(env(safe-area-inset-bottom) + 4px);width:136px;height:136px;z-index:21;display:none;transition:opacity .6s}" +
+    "#kiFloat{position:fixed;right:calc(env(safe-area-inset-right) + 8px);bottom:calc(env(safe-area-inset-bottom) + 3px);width:104px;height:104px;z-index:21;display:none;transition:opacity .6s}" +
     "#kiFloat canvas{position:absolute;left:0;top:0;width:100%;height:100%}#kiFloat b{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;color:#4c1d95;font-size:26px;font-weight:900;letter-spacing:.04em;" +
     "text-shadow:0 0 6px #fff,0 0 12px #fff,0 0 2px #fff}" +
     "#kiFloat.ruht{opacity:.92}#kiFloat.on{display:block}body.fsan #kiFloat{display:none!important}" +
@@ -619,7 +619,7 @@
   var tcss = document.createElement("style");
   tcss.textContent = "#home .ht.c13{background:none!important;border:none!important;box-shadow:none!important;text-shadow:none!important;color:#4c1d95!important;display:grid!important;grid-template-columns:auto 1fr;grid-template-rows:auto auto;align-content:center;column-gap:8px;text-align:left;padding:0 8px 0 0;overflow:visible!important}" +
     "#home .ht.c13 .ic{grid-row:1/3;width:auto!important;height:auto!important;margin:0!important;filter:none!important}" +
-    "#home .ht.c13 .ic canvas{width:calc(var(--rh,100px)*1.12)!important;height:calc(var(--rh,100px)*1.12)!important;margin:calc(var(--rh,100px)*-.06) 0!important}" +
+    "#home .ht.c13 .ic canvas{width:calc(var(--rh,100px)*1)!important;height:calc(var(--rh,100px)*1)!important;margin:0!important}" +
     "#home .ht.c13 .kt{align-self:end;font-size:clamp(18px,calc(var(--rh,100px)*.21),28px);line-height:1.12;white-space:normal;overflow-wrap:break-word;min-width:0}" +
     "#home .ht.c13 .ks{align-self:start;font-family:Figtree,sans-serif;font-size:clamp(15px,calc(var(--rh,100px)*.16),20px);font-weight:600;color:#6d5a9e;line-height:1.25;margin-top:3px;max-height:2.6em;overflow:hidden}" +
     "#home .ht.c13:active{transform:scale(.97)}";

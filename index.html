@@ -288,6 +288,21 @@
   .playerbox.fs { position: fixed; top: 0; left: 0; right: 0; bottom: 0; width: 100%; height: 100%; padding-top: 0; border-radius: 0; z-index: 60; }
   .playerbox.fs .fsExit { display: block; }
   body.fsan { overflow: hidden; } body.fsan #fback, body.fsan #kiFloat { display: none !important; }
+  /* Untere Leiste: Zurück-Knopf und KI-Schwarm liegen auf einem festen Streifen, nie über Kacheln oder Knöpfen */
+  #dock { position: fixed; left: 0; right: 0; bottom: 0; height: calc(env(safe-area-inset-bottom) + 110px); z-index: 19; display: none;
+    background: #fdf8f0; border-top: 2px solid #e5dccb; box-shadow: 0 -6px 16px rgba(0,0,0,.06); }
+  body.retro #dock { background: #f6ead0; background-image: radial-gradient(rgba(122,74,42,.06) 1px, transparent 1.2px); background-size: 5px 5px; border-top-color: #d9c9a8; }
+  body:has(#fback.on) #dock, body:has(#kiFloat.on) #dock { display: block; }
+  body:has(#kiFloat.on) { padding-bottom: calc(env(safe-area-inset-bottom) + 126px); }
+  body.hasfb { padding-bottom: calc(env(safe-area-inset-bottom) + 126px) !important; }
+  body.einfach:has(#kiFloat.gross) #dock { height: calc(env(safe-area-inset-bottom) + 200px); }
+  body.einfach:has(#kiFloat.gross) { padding-bottom: calc(env(safe-area-inset-bottom) + 214px) !important; }
+  body:has(#fback.on) .chatbar, body:has(#kiFloat.on) .chatbar { bottom: calc(env(safe-area-inset-bottom) + 110px); padding-bottom: 10px; border-bottom: 2px solid #e5dccb; }
+  body:has(#fback.on) #chat.active, body:has(#kiFloat.on) #chat.active { padding-bottom: 110px; }
+  body.fsan #dock { display: none !important; }
+  /* Radio-Leiste oben schiebt die Seite nach unten statt Knöpfe zu verdecken */
+  body.radioan { padding-top: calc(env(safe-area-inset-top) + 74px) !important; }
+  body:has(#kbs.active) #radioLeiste { display: none !important; }
   @media (min-width: 700px) { .hgrid { grid-template-columns: repeat(4, 1fr); } .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } .ht .ic { width: 72px; height: 72px; } .ht { font-size: 26px; }
     body { max-width: 1100px; margin: 0 auto; } .gtext { font-size: 32px; } }
   .c10 { background: #15803d; } .c11 { background: #0e7490; } .c12 { background: #334155; }
@@ -315,7 +330,7 @@
 </head>
 <body>
 
-<div id="fback" data-act="fback" aria-label="Zurück" role="button"><svg viewBox="0 0 84 84" aria-hidden="true">
+<div id="dock" aria-hidden="true"></div><div id="fback" data-act="fback" aria-label="Zurück" role="button"><svg viewBox="0 0 84 84" aria-hidden="true">
   <circle cx="42" cy="42" r="33" fill="none" stroke="rgba(23,32,29,.15)" stroke-width="5"/>
   <circle class="ring" id="fbRing" cx="42" cy="42" r="33" fill="none" stroke="#c2410c" stroke-width="5" stroke-linecap="round" stroke-dasharray="207.3" stroke-dashoffset="207.3"/>
   <g class="arrow"><path d="M60 42H27M40 27L25 42l15 15" fill="none" stroke="#17201d" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/></g></svg></div>
@@ -794,6 +809,12 @@ ACT.vollbild = function () {
 ACT.vollbildAus = vollbildAus;
 ["fullscreenchange", "webkitfullscreenchange"].forEach(function (ev) { document.addEventListener(ev, function () {
   if (!document.fullscreenElement && !document.webkitFullscreenElement) { var b = document.querySelector(".playerbox.fs"); if (b) { b.classList.remove("fs"); document.body.classList.remove("fsan"); } } }); });
+/* iPad: Lautstärketasten sitzen rechts oben, nicht links wie beim Handy */
+var IST_IPAD = /iPad/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+if (IST_IPAD) document.addEventListener("DOMContentLoaded", function () {
+  var t = document.querySelectorAll(".hvol, .hint");
+  for (var i = 0; i < t.length; i++) t[i].innerHTML = t[i].innerHTML.replace("Tasten links am Handy", "Tasten rechts oben am iPad").replace("die Tasten links am Handy", "die Tasten rechts oben am iPad");
+});
 function show(id) {
   vollbildAus();
   if (cur === "watch" && id !== "watch") posSave();
@@ -2152,7 +2173,7 @@ function applyAnsicht(a) {
   try { localStorage.setItem("tvVorschau", a.tvbilder === false ? "aus" : "an"); var mAlt = localStorage.getItem("modus") || "normal", mNeu = a.modus === "einfach" ? "einfach" : "normal";
     localStorage.setItem("modus", mNeu); if (mAlt !== mNeu) window.dispatchEvent(new Event("modus"));
     if (typeof a.anrede === "string") { localStorage.setItem("kiAnrede", a.anrede.trim()); localStorage.setItem("kiDu", a.du ? "1" : "0"); } } catch (e) {}
-  var d = a.design === "minimal" ? "minimal" : "retro", jetzt = "retro"; try { jetzt = localStorage.getItem("design") || "retro"; } catch (e) {}
+  var d = a.design === "minimal" || a.design === "mitte" ? a.design : "retro", jetzt = "retro"; try { jetzt = localStorage.getItem("design") || "retro"; } catch (e) {}
   if (a.design && d !== jetzt) { try { localStorage.setItem("design", d); } catch (e) {} if (cur !== "watch" && cur !== "tvwatch") location.reload(); }
   var h = $("hinweis"); if (h) { h.textContent = a.hinweis || ""; h.style.display = a.hinweis ? "" : "none"; }
 }
@@ -2256,5 +2277,6 @@ setInterval(function () { if (cur === "home" || document.hidden) checkUpdate(); 
 <script src="bedienung.js?v=80"></script>
 <script src="ki.js?v=78"></script>
 <script src="retro.js?v=66"></script>
+<script src="mitte.js?v=81"></script>
 </body>
 </html>

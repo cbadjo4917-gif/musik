@@ -75,7 +75,7 @@
     document.getElementById("radioJetzt").style.display = aktuell > -1 ? "" : "none";
     if (aktuell > -1) { document.getElementById("rjName").textContent = SENDER[aktuell][0]; document.getElementById("rjPause").textContent = au.paused ? "Weiter" : "Pause"; }
     var ts = document.querySelectorAll("#radioTiles .tile"); for (var i = 0; i < ts.length; i++) ts[i].classList.toggle("laeuft", i === aktuell);
-    leiste.style.display = an && cur !== "radio" ? "flex" : "none"; document.getElementById("rlName").textContent = aktuell > -1 ? "Radio: " + SENDER[aktuell][0] : "";
+    leiste.style.display = an && cur !== "radio" ? "flex" : "none"; document.body.classList.toggle("radioan", !!(an && cur !== "radio")); document.getElementById("rlName").textContent = aktuell > -1 ? "Radio: " + SENDER[aktuell][0] : "";
   }
   setInterval(anzeigen, 700);
   function info(t) { document.getElementById("rjInfo").textContent = t; }

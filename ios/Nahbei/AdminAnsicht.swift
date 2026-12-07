@@ -7,12 +7,40 @@ import UIKit
 /// - Mit Erlaubnis „Autonomer Einzel-App-Modus“ (Profil aus Apple Configurator): die App sperrt sich selbst
 ///   und kann im Admin-Menü mit PIN kurz entsperrt werden.
 enum Sperre {
+    private static let schluessel = "entsperrtBis"
+    /// Solange die Familie im Admin-Menü entsperrt hat, nicht von selbst wieder sperren.
+    static var entsperrtBis: Date {
+        get { Date(timeIntervalSince1970: UserDefaults.standard.double(forKey: schluessel)) }
+        set { UserDefaults.standard.set(newValue.timeIntervalSince1970, forKey: schluessel) }
+    }
+    /// Beim Start und jedes Mal, wenn die App wieder vorne ist: sperren, außer die Entsperr-Zeit läuft noch.
+    /// Nach „Einstellungen öffnen“: sobald die App wieder vorne ist, sofort sperren.
+    static var sperrenBeimZurueckkommen: Bool {
+        get { UserDefaults.standard.double(forKey: "sperrenBeimZurueck") > 0 }
+        set { UserDefaults.standard.set(newValue ? Date().timeIntervalSince1970 : 0, forKey: "sperrenBeimZurueck") }
+    }
+    /// Kurz nach dem Entsperren nicht gleich wieder zuschlagen (das Ende der Sperre kann die App kurz „aktiv“ melden).
+    private static var schonEtwasHer: Bool { Date().timeIntervalSince1970 - UserDefaults.standard.double(forKey: "sperrenBeimZurueck") > 4 }
     static func beimStartEinschalten() {
-        guard !UIAccessibility.isGuidedAccessEnabled else { return }
+        if sperrenBeimZurueckkommen && schonEtwasHer && UIApplication.shared.applicationState == .active {
+            sperrenBeimZurueckkommen = false; entsperrtBis = .distantPast
+        }
+        guard !UIAccessibility.isGuidedAccessEnabled, Date() >= entsperrtBis else { return }
         UIAccessibility.requestGuidedAccessSession(enabled: true) { _ in }
     }
     static func setze(_ an: Bool, fertig: @escaping (Bool) -> Void) {
         UIAccessibility.requestGuidedAccessSession(enabled: an) { ok in DispatchQueue.main.async { fertig(ok) } }
+    }
+    /// Für eine Weile entsperren (z. B. um Bluetooth einzurichten). Danach sperrt sich die App beim nächsten Öffnen wieder.
+    static func kurzEntsperren(minuten: Int, fertig: @escaping (Bool) -> Void) {
+        entsperrtBis = Date().addingTimeInterval(TimeInterval(minuten * 60))
+        setze(false) { ok in
+            if !ok { entsperrtBis = .distantPast }
+            fertig(ok)
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(minuten * 60)) {
+            if UIApplication.shared.applicationState == .active { beimStartEinschalten() }
+        }
     }
 }
 
@@ -60,16 +88,27 @@ struct AdminAnsicht: View {
                     Section("Sperre") {
                         Text(UIAccessibility.isGuidedAccessEnabled ? "Das iPad ist in dieser App gesperrt." : "Das iPad ist gerade nicht gesperrt.")
                             .foregroundStyle(.secondary)
-                        Button("Für 10 Minuten entsperren") {
-                            Sperre.setze(false) { ok in
-                                meldung = ok ? "Entsperrt. In 10 Minuten sperrt sich die App wieder." :
-                                    "Geht nicht: Die Sperre wurde am Mac (Einzel-App-Modus) gesetzt und lässt sich nur dort lösen."
-                                if ok { DispatchQueue.main.asyncAfter(deadline: .now() + 600) { Sperre.setze(true) { _ in } } }
+                        Button("Einstellungen öffnen (WLAN, Bluetooth …) – 15 Minuten frei") {
+                            Sperre.kurzEntsperren(minuten: 15) { ok in
+                                if ok || !UIAccessibility.isGuidedAccessEnabled {
+                                    Sperre.sperrenBeimZurueckkommen = ok
+                                    if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) }
+                                    meldung = "Frei für 15 Minuten. Zurück: Home-Taste drücken und nahbei antippen – dann sperrt sie sich sofort wieder. Spätestens nach 15 Minuten sperrt sie sich beim nächsten Öffnen."
+                                } else {
+                                    meldung = "Die App ist mit „Geführter Zugriff“ gesperrt: Home-Taste dreimal drücken, Code eingeben, „Beenden“. Danach kommst du in die Einstellungen."
+                                }
                             }
                         }
-                        Button("Jetzt sperren") { Sperre.setze(true) { ok in meldung = ok ? "Gesperrt." : "Sperren geht nur mit dem Profil aus Apple Configurator." } }
-                        Button("Einstellungen öffnen") {
-                            if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) }
+                        Button("Für 15 Minuten entsperren") {
+                            Sperre.kurzEntsperren(minuten: 15) { ok in
+                                meldung = ok ? "Entsperrt. Beim nächsten Öffnen nach 15 Minuten sperrt sich die App wieder." :
+                                    (UIAccessibility.isGuidedAccessEnabled ? "Mit „Geführter Zugriff“ gesperrt: Home-Taste dreimal drücken und Code eingeben." :
+                                    "Geht nicht: Die Sperre wurde am Mac (Einzel-App-Modus) gesetzt und lässt sich nur dort lösen.")
+                            }
+                        }
+                        Button("Jetzt wieder sperren") {
+                            Sperre.entsperrtBis = .distantPast
+                            Sperre.setze(true) { ok in meldung = ok ? "Gesperrt." : "Selbst sperren geht nur mit dem Profil aus Apple Configurator. Sonst: Home-Taste dreimal drücken (Geführter Zugriff)." }
                         }
                     }
                     Section("PIN") {

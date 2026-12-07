@@ -24,6 +24,7 @@ struct NahbeiApp: App {
                 }
                 .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
                     UIApplication.shared.isIdleTimerDisabled = true
+                    Sperre.beimStartEinschalten()   // nach dem Ausflug in die Einstellungen wieder sperren
                 }
         }
     }
