@@ -53,8 +53,8 @@
   /* ---------- Bildschirm ---------- */
   var home = document.getElementById("home"), sec = document.createElement("section"); sec.id = "himmel"; sec.className = "screen";
   sec.innerHTML = '<div class="big back" data-act="go" data-a="home">← Zurück zum Start</div><h1>Himmel über Reinbek</h1>' +
-    '<div class="hiwrap"><canvas id="hiRadar" width="900" height="900" aria-label="Flugzeuge rund um die Villa"></canvas>' +
-    '<div class="hilegende"><span><i class="hl1"></i>vom Fenster zu sehen</span><span><i class="hl2"></i>weiter weg</span></div></div>' +
+    '<div class="hiwrap"><div id="hiKarteLive" class="hilive"></div><div class="kazoom"><div data-act="hiZoom" data-a="1">+</div><div data-act="hiZoom" data-a="-1">−</div></div>' +
+    '<div class="hilegende"><span><i class="hl1"></i>vom Fenster zu sehen</span><span><i class="hl2"></i>andere Flugzeuge</span></div></div>' +
     '<div class="histat" id="hiStat">Flugzeuge werden gesucht …</div>' +
     '<div class="big green" data-act="hiAlbum" id="hiAlbumBtn">Meine Sammlung</div>' +
     '<h2 class="hih2">Jetzt vom Fenster zu sehen</h2><div id="hiListe" class="hiliste"></div>' +
@@ -68,7 +68,11 @@
   var karte = document.createElement("div"); karte.id = "hiKarte"; karte.className = "hikarteover"; document.body.appendChild(karte);
 
   var css = document.createElement("style");
-  css.textContent = ".hiwrap{position:relative;max-width:760px;margin:0 auto 8px}#hiRadar{width:100%;height:auto;display:block;border-radius:50%;background:#0f2a3d;box-shadow:0 6px 0 rgba(0,0,0,.18);touch-action:manipulation}" +
+  css.textContent = ".hilive{height:min(62vh,600px);border-radius:20px;overflow:hidden;border:3px solid #3b2314;background:#cfc3ad}.hiwrap .kazoom{position:absolute;right:12px;top:12px;z-index:500}" +
+    ".hiwrap{position:relative;max-width:900px;margin:0 auto 8px}.hiflieger{background:none;border:0}.hiflieger svg{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}" +
+    ".hifname{position:absolute;left:50%;top:100%;transform:translateX(-50%);white-space:nowrap;font:800 17px Figtree,sans-serif;color:#fff;text-shadow:0 0 3px #000,0 0 4px #000,0 0 6px #000;margin-top:2px}" +
+    ".hifenster{font:900 18px Fraunces,Georgia,serif;color:#7a4a00;background:#ffe9b8;border:2px solid #3b2314;border-radius:12px;padding:4px 10px;white-space:nowrap;box-shadow:0 2px 0 #3b2314}" +
+    ".hiwrap{position:relative;max-width:760px;margin:0 auto 8px}#hiRadar{width:100%;height:auto;display:block;border-radius:50%;background:#0f2a3d;box-shadow:0 6px 0 rgba(0,0,0,.18);touch-action:manipulation}" +
     "body.retro #hiRadar{border:4px solid #3b2314;box-sizing:border-box}" +
     ".hilegende{display:flex;gap:18px;justify-content:center;font-size:17px;margin-top:8px;color:#4a3b2c;font-weight:700}.hilegende i{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:6px;vertical-align:-1px}.hl1{background:#ff9f1c}.hl2{background:#8fb3c9}" +
     ".histat{text-align:center;font-size:19px;color:#5a4a3a;margin:6px 0 12px}.hih2{font-size:26px;margin:22px 0 10px}" +
@@ -100,14 +104,44 @@
 
   /* Karte von oben: fest eingestellt, darüber eine unsichtbare Scheibe, damit nichts verschoben werden kann */
   /* ---------- Daten holen ---------- */
-  var flieger = [], stand = 0, fehler = 0, quelle = "";
+  var flieger = [], stand = 0, fehler = 0, quelle = "", direkt = -1;
+  // Solange der eigene Zwischenserver noch nicht läuft: direkt bei offenen Flugdaten-Netzen fragen (gleiches Format)
+  var DIREKT = [
+    "https://opendata.adsb.fi/api/v2/lat/" + ORT.lat + "/lon/" + ORT.lon + "/dist/25",
+    "https://api.airplanes.live/v2/point/" + ORT.lat + "/" + ORT.lon + "/25",
+    "https://api.adsb.lol/v2/lat/" + ORT.lat + "/lon/" + ORT.lon + "/dist/25",
+    "opensky"
+  ];
+  function ausV2(d) { return (d.ac || d.aircraft || []).filter(function (a) { return a.lat != null && a.alt_baro !== "ground"; }).map(function (a) { var cs = (a.flight || "").trim();
+    return { hex: a.hex, cs: cs, reg: a.r || "", typ: a.t || "", desc: a.desc || "", alt: typeof a.alt_baro === "number" ? Math.round(a.alt_baro * 0.3048) : typeof a.alt_geom === "number" ? Math.round(a.alt_geom * 0.3048) : null,
+      lat: a.lat, lon: a.lon, track: a.track != null ? a.track : a.true_heading, kmh: a.gs != null ? Math.round(a.gs * 1.852) : null, route: strecken[cs] || null }; }); }
+  function ausOpenSky(d) { return (d.states || []).filter(function (x) { return x[5] != null && !x[8]; }).map(function (x) { var cs = (x[1] || "").trim();
+    return { hex: x[0], cs: cs, typ: "", alt: x[7] != null ? Math.round(x[7]) : x[13] != null ? Math.round(x[13]) : null, lat: x[6], lon: x[5], track: x[10], kmh: x[9] != null ? Math.round(x[9] * 3.6) : null, route: strecken[cs] || null }; }); }
+  function direktHolen(i) {
+    var u = DIREKT[i]; if (!u) return Promise.reject(new Error("keine Quelle"));
+    if (u === "opensky") u = "https://opensky-network.org/api/states/all?lamin=" + (ORT.lat - 0.4) + "&lamax=" + (ORT.lat + 0.4) + "&lomin=" + (ORT.lon - 0.65) + "&lomax=" + (ORT.lon + 0.65);
+    var ctl = window.AbortController ? new AbortController() : null, tt = setTimeout(function () { if (ctl) ctl.abort(); }, 8000);
+    return fetch(u, { cache: "no-store", signal: ctl ? ctl.signal : undefined }).then(function (r) { clearTimeout(tt); if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (d) { direkt = i; quelle = new URL(u).host; return DIREKT[i] === "opensky" ? ausOpenSky(d) : ausV2(d); })
+      .catch(function () { clearTimeout(tt); return direktHolen(i + 1); });
+  }
+  var strecken = {}, streckeLaeuft = {};
+  function streckenNachladen() {   // Ziel und Airline für die sichtbaren Flieger (nur wenn der Server sie nicht schon liefert)
+    flieger.filter(function (f) { return f.cs && !f.route && !(f.cs in strecken) && !streckeLaeuft[f.cs]; }).slice(0, 3).forEach(function (f) {
+      streckeLaeuft[f.cs] = 1;
+      fetch("https://api.adsbdb.com/v0/callsign/" + encodeURIComponent(f.cs)).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+        var x = d && d.response && d.response.flightroute; strecken[f.cs] = x ? { airline: x.airline ? x.airline.name : "", von: x.origin ? x.origin.municipality || x.origin.name : "", nach: x.destination ? x.destination.municipality || x.destination.name : "" } : null;
+        flieger.forEach(function (g) { if (g.cs === f.cs) g.route = strecken[f.cs]; }); liste(); }).catch(function () { strecken[f.cs] = null; });
+    });
+  }
   function holen() {
     if (typeof VORSCHAU !== "undefined" && VORSCHAU) return Promise.resolve();
-    return fetch(URLH, { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) {
-      fehler = 0; stand = Date.now(); quelle = d.quelle || "";
-      flieger = (d.ac || []).map(function (f) { f.l = lage(f.lat, f.lon, f.alt); f.t0 = Date.now(); return f; }).filter(function (f) { return f.l.km <= MAXKM + 5; });
-      liste(); pruefeAnsage();
-    }).catch(function () { fehler++; liste(); });
+    var ueberServer = direkt < 0 ? fetch(URLH, { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) { quelle = d.quelle || ""; return d.ac || []; }) : Promise.reject(0);
+    return ueberServer.catch(function () { return direktHolen(direkt > -1 ? direkt : 0); }).then(function (ac) {
+      fehler = 0; stand = Date.now();
+      flieger = ac.map(function (f) { f.l = lage(f.lat, f.lon, f.alt); f.t0 = Date.now(); return f; }).filter(function (f) { return f.l.km <= MAXKM + 5; });
+      liste(); kartePflegen(); pruefeAnsage(); streckenNachladen();
+    }).catch(function () { fehler++; direkt = -1; liste(); });
   }
   // zwischen zwei Abrufen weiterfliegen lassen, damit die Flieger sich ruhig bewegen
   function jetztPos(f) {
@@ -116,53 +150,40 @@
     return { lat: lat, lon: lon, l: lage(lat, lon, f.alt) };
   }
 
-  /* ---------- Radar: oben ist ihr Fenster ---------- */
-  var cv = document.getElementById("hiRadar"), cx = cv.getContext("2d"), treffer = [];
-  function rPos(km, az, R) { var r = R * Math.sqrt(Math.min(km, MAXKM) / MAXKM), a = (relativ(az)) * RAD; return [R + Math.sin(a) * r, R - Math.cos(a) * r]; }
-  function zeichnen() {
-    var W = cv.width, R = W / 2; cx.clearRect(0, 0, W, W);
-    cx.save(); cx.beginPath(); cx.arc(R, R, R, 0, 7); cx.clip();
-    cx.fillStyle = "#123049"; cx.fillRect(0, 0, W, W);
-    // was man vom Fenster und Balkon sieht
-    var a0 = (relativ(SEKTOR[0]) - 90) * RAD, a1 = (relativ(SEKTOR[1]) - 90) * RAD;
-    cx.beginPath(); cx.moveTo(R, R); cx.arc(R, R, R, a0, a1); cx.closePath(); cx.fillStyle = "rgba(255,214,120,.16)"; cx.fill();
-    // Ringe
-    cx.strokeStyle = "rgba(255,255,255,.25)"; cx.lineWidth = 2; cx.fillStyle = "rgba(255,255,255,.65)"; cx.font = "600 22px Figtree, sans-serif"; cx.textAlign = "center";
-    [5, 15, 40].forEach(function (k) { var r = R * Math.sqrt(k / MAXKM); cx.beginPath(); cx.arc(R, R, r, 0, 7); cx.stroke(); cx.fillText(k + " km", R + r * 0.71 + 30, R + r * 0.71 + 6); });
-    // Himmelsrichtungen
-    cx.font = "800 30px Figtree, sans-serif"; cx.fillStyle = "rgba(255,255,255,.8)";
-    [["N", 0], ["O", 90], ["S", 180], ["W", 270]].forEach(function (h) { var a = relativ(h[1]) * RAD, r = R - 30; cx.fillText(h[0], R + Math.sin(a) * r, R - Math.cos(a) * r + 11); });
-    // Orientierung: Flughafen, Hamburg
-    cx.font = "600 21px Figtree, sans-serif";
-    ORTE.forEach(function (o) { var l = lage(o[1], o[2], 0), p = rPos(l.km, l.az, R); cx.fillStyle = "rgba(255,255,255,.55)"; cx.beginPath(); cx.arc(p[0], p[1], 6, 0, 7); cx.fill(); cx.fillText(o[0], p[0], p[1] + o[3]); });
-    // Fenster oben
-    cx.fillStyle = "#ffd678"; cx.font = "800 26px Figtree, sans-serif"; cx.fillText("Dein Fenster", R, 92);
-    cx.strokeStyle = "#ffd678"; cx.lineWidth = 4; cx.strokeRect(R - 22, 40, 44, 30); cx.beginPath(); cx.moveTo(R, 40); cx.lineTo(R, 70); cx.moveTo(R - 22, 55); cx.lineTo(R + 22, 55); cx.stroke();
-    // die Villa in der Mitte
-    cx.fillStyle = "#fff8e8"; cx.strokeStyle = "#3b2314"; cx.lineWidth = 3; cx.beginPath(); cx.moveTo(R - 20, R + 16); cx.lineTo(R - 20, R - 4); cx.lineTo(R, R - 22); cx.lineTo(R + 20, R - 4); cx.lineTo(R + 20, R + 16); cx.closePath(); cx.fill(); cx.stroke();
-    cx.fillStyle = "#fff"; cx.font = "800 22px Figtree, sans-serif"; cx.fillText("Du", R, R + 46);
-    // ISS, wenn sie gerade über dem Horizont ist
-    if (issJetzt && issJetzt.el > 0) { var ip = rPos(MAXKM * 0.93, issJetzt.az, R); cx.fillStyle = "#c7f0ff"; cx.beginPath(); cx.arc(ip[0], ip[1], 12, 0, 7); cx.fill(); cx.fillStyle = "#fff"; cx.fillText("ISS", ip[0], ip[1] - 20); }
-    // Flugzeuge
-    treffer = [];
-    flieger.forEach(function (f) {
-      var p = jetztPos(f), s = sichtbar({ alt: f.alt, l: p.l }), xy = rPos(p.l.km, p.l.az, R), gr = s ? 1.35 : 0.85;
-      cx.save(); cx.translate(xy[0], xy[1]); cx.rotate(((f.track || 0) - FENSTER) * RAD); cx.scale(gr, gr);
-      cx.fillStyle = s ? "#ff9f1c" : "#8fb3c9"; cx.strokeStyle = "#0b1d2b"; cx.lineWidth = 2;
-      cx.beginPath(); cx.moveTo(0, -18); cx.lineTo(3, -6); cx.lineTo(17, 3); cx.lineTo(17, 7); cx.lineTo(3, 3); cx.lineTo(2, 12); cx.lineTo(7, 16); cx.lineTo(7, 19); cx.lineTo(0, 17); cx.lineTo(-7, 19); cx.lineTo(-7, 16); cx.lineTo(-2, 12); cx.lineTo(-3, 3); cx.lineTo(-17, 7); cx.lineTo(-17, 3); cx.lineTo(-3, -6); cx.closePath(); cx.fill(); cx.stroke();
-      cx.restore();
-      if (s) { var n = airlineVon(f) || f.cs; cx.font = "800 22px Figtree, sans-serif"; cx.lineWidth = 6; cx.strokeStyle = "#123049"; cx.strokeText(n, xy[0], xy[1] + 44); cx.fillStyle = "#fff"; cx.fillText(n, xy[0], xy[1] + 44); }
-      treffer.push([xy[0], xy[1], f]);
-    });
-    cx.restore();
+  /* ---------- Live-Karte: echte Karte, darauf die Flugzeuge ---------- */
+  var lk = null, lkMarker = {}, lkIss = null;
+  function punktAus(az, km) { var br = az * RAD, d = km / 6371, la = ORT.lat * RAD, lo = ORT.lon * RAD;
+    var la2 = Math.asin(Math.sin(la) * Math.cos(d) + Math.cos(la) * Math.sin(d) * Math.cos(br)), lo2 = lo + Math.atan2(Math.sin(br) * Math.sin(d) * Math.cos(la), Math.cos(d) - Math.sin(la) * Math.sin(la2));
+    return [la2 / RAD, lo2 / RAD]; }
+  function karteBauen() {
+    if (lk || typeof L === "undefined") { if (lk) lk.invalidateSize(); return; }
+    lk = L.map("hiKarteLive", { center: punktAus(FENSTER, 9), zoom: 10, minZoom: 7, maxZoom: 15, zoomControl: false, zoomSnap: 0.5, tap: false, boxZoom: false, keyboard: false,
+      maxBounds: [[52.6, 8.4], [54.4, 12.2]], maxBoundsViscosity: 1 });
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap-Mitwirkende" }).addTo(lk);
+    // was man vom Fenster und Balkon aus sieht: heller Fächer
+    var fl = [[ORT.lat, ORT.lon]]; for (var w = 0; w <= 195; w += 5) fl.push(punktAus((SEKTOR[0] + w) % 360, 30)); fl.push([ORT.lat, ORT.lon]);
+    L.polygon(fl, { color: "#e9a93b", weight: 2, fillColor: "#ffd678", fillOpacity: .18, interactive: false }).addTo(lk);
+    L.marker(punktAus(FENSTER, 17), { interactive: false, icon: L.divIcon({ className: "", html: '<div class="hifenster">Blick aus deinem Fenster</div>', iconSize: [220, 30], iconAnchor: [110, 15] }) }).addTo(lk);
+    L.marker([ORT.lat, ORT.lon], { interactive: false, zIndexOffset: 500, icon: L.divIcon({ className: "kaort",
+      html: '<svg viewBox="-24 -24 48 48"><path d="M-17 13v-17l17-14 17 14v17z" fill="#fff8e8" stroke="#3b2314" stroke-width="3" stroke-linejoin="round"/><rect x="-5" y="2" width="10" height="11" fill="#b2462a" stroke="#3b2314" stroke-width="2"/></svg><div class="kaname">Du</div>', iconSize: [48, 48], iconAnchor: [24, 24] }) }).addTo(lk);
+    L.marker([53.6304, 9.9882], { interactive: false, icon: L.divIcon({ className: "", html: '<div class="hifenster" style="background:#fff;color:#1d4f91">Flughafen</div>', iconSize: [110, 30], iconAnchor: [55, 15] }) }).addTo(lk);
+    kartePflegen();
   }
-  var lauft = false;
-  function schleife() { if (cur !== "himmel") { lauft = false; return; } zeichnen(); setTimeout(function () { requestAnimationFrame(schleife); }, 120); }
-  cv.addEventListener("click", function (e) {
-    var b = cv.getBoundingClientRect(), x = (e.clientX - b.left) * cv.width / b.width, y = (e.clientY - b.top) * cv.height / b.height, best = null, bd = 70;
-    treffer.forEach(function (t) { var d = Math.hypot(t[0] - x, t[1] - y); if (d < bd) { bd = d; best = t[2]; } });
-    if (best) zeigeFlug(best, false);
-  });
+  function fliegerSvg(f, s) { return '<svg viewBox="-20 -20 40 40" style="transform:rotate(' + Math.round(f.track || 0) + 'deg)"><path d="M0-18L3-6 17 3v4L3 3 2 12l5 4v3l-7-2-7 2v-3l5-4-1-9-14 4v-4L-3-6z" fill="' + (s ? "#ff9f1c" : "#4f86c6") + '" stroke="#0b1d2b" stroke-width="1.8" stroke-linejoin="round"/></svg>'; }
+  function kartePflegen() {
+    if (!lk) return; var da = {};
+    flieger.forEach(function (f) {
+      var p = jetztPos(f), s = sichtbar({ alt: f.alt, l: p.l }), gr = s ? 46 : 32, k = (s ? "s" : "n") + Math.round((f.track || 0) / 5), m = lkMarker[f.hex];
+      da[f.hex] = 1;
+      var html = fliegerSvg(f, s) + (s ? '<div class="hifname">' + esc(airlineVon(f) || f.cs || "") + "</div>" : "");
+      if (!m) { m = L.marker([p.lat, p.lon], { zIndexOffset: s ? 300 : 0, icon: L.divIcon({ className: "hiflieger", html: html, iconSize: [gr, gr], iconAnchor: [gr / 2, gr / 2] }) });
+        m.on("click", function () { var g = flieger.filter(function (x) { return x.hex === f.hex; })[0]; if (g) zeigeFlug(g, false); }); m.addTo(lk); m._k = k; lkMarker[f.hex] = m; }
+      else { m.setLatLng([p.lat, p.lon]); if (m._k !== k) { m.setIcon(L.divIcon({ className: "hiflieger", html: html, iconSize: [gr, gr], iconAnchor: [gr / 2, gr / 2] })); m.setZIndexOffset(s ? 300 : 0); m._k = k; } }
+    });
+    Object.keys(lkMarker).forEach(function (h) { if (!da[h]) { lk.removeLayer(lkMarker[h]); delete lkMarker[h]; } });
+  }
+  setInterval(function () { if (cur === "himmel" && lk) kartePflegen(); }, 1000);
+  ACT.hiZoom = function (d) { if (lk) lk.setZoom(lk.getZoom() + (+d)); };
 
   /* ---------- Liste unter dem Radar ---------- */
   function zeile(f) {
@@ -174,7 +195,7 @@
   function esc(s) { return String(s || "").replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function liste() {
     var st = document.getElementById("hiStat"), el = document.getElementById("hiListe");
-    if (!stand && fehler) { st.textContent = "Die Flugdaten kommen gerade nicht an. Es wird weiter versucht."; el.innerHTML = '<div class="hileer">Gerade keine Daten.</div>'; return; }
+    if (!stand && fehler) { st.textContent = "Die Flugdaten kommen gerade nicht an. Es wird weiter versucht (Internet prüfen)."; el.innerHTML = '<div class="hileer">Gerade keine Daten.</div>'; return; }
     if (!stand) return;
     var s = flieger.filter(sichtbar).sort(function (a, b) { return a.l.schraeg - b.l.schraeg; });
     st.textContent = flieger.length + " Flugzeuge in der Nähe, " + (s.length ? s.length + " davon vom Fenster zu sehen" : "gerade keins vom Fenster zu sehen") + (fehler ? " (Daten etwas älter)" : "");
@@ -344,7 +365,7 @@
 
   var _s = show; show = function (id) {
     _s(id);
-    if (id === "himmel") { letzter = Date.now(); holen(); issText(); if (!lauft) { lauft = true; schleife(); } }
+    if (id === "himmel") { letzter = Date.now(); setTimeout(karteBauen, 60); holen(); issText(); }
     if (id !== "himmel" && id !== "himmelAlbum" && karte.classList.contains("on") && kartenFlug && String(kartenFlug.hex).indexOf("iss") !== 0 && !kartenFlug.angesagt) zu();
   };
 
