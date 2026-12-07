@@ -54,7 +54,7 @@
   // Kachel oben, über die ganze Breite
   var grid = home.querySelector(".hgrid"), tile = document.createElement("div");
   tile.className = "ht wide c13"; tile.setAttribute("data-act", "kiFloat");
-  tile.innerHTML = '<span class="ic"><canvas class="kiswarm hell" width="150" height="150" style="width:74px;height:74px;margin:-10px 0"></canvas></span>Künstliche Intelligenz';
+  tile.innerHTML = '<span class="ic"><canvas class="kiswarm hell" width="150" height="150" style="width:74px;height:74px;margin:-10px 0"></canvas></span><span class="kt">Künstliche Intelligenz</span><small class="ks"></small>';
   grid.insertBefore(tile, grid.firstChild);
   if (typeof GO_OK !== "undefined") GO_OK.push("ki");
 
@@ -192,8 +192,12 @@
     var br = g.measureText(wort).width; if (br > W * .9) { sz = sz * W * .9 / br; g.font = "900 " + sz.toFixed(0) + "px Fraunces, Georgia, serif"; } g.textAlign = "center"; g.textBaseline = "middle";
     g.lineWidth = W * .028; g.strokeStyle = "rgba(255,250,240,.95)"; g.lineJoin = "round"; g.strokeText(wort, W / 2, y); g.fillStyle = "#4c1d95"; g.fillText(wort, W / 2, y); g.restore();
   }
-  function status(t, art) { zustand = art || "start"; $("kiStat").textContent = t; $("kiOrb").className = "kiorb " + zustand; $("kiStopBtn").style.display = aktiv ? "" : "none"; floAktual(); }
-  function zeig(id, t) { var el = $(id); if (!t) { el.style.display = "none"; return; } el.style.display = ""; el.querySelector("span").textContent = t; }
+  function status(t, art) { zustand = art || "start"; $("kiStat").textContent = t; setTimeout(kachel, 0); $("kiOrb").className = "kiorb " + zustand; $("kiStopBtn").style.display = aktiv ? "" : "none"; floAktual(); }
+  function zeig(id, t) { var el = $(id); if (!t) { el.style.display = "none"; } else { el.style.display = ""; el.querySelector("span").textContent = t; } kachel(); }
+  function kachel() { var k = document.querySelector("#home .ht.c13"); if (!k) return; var an = lauf && cur === "home";
+    k.classList.toggle("laeuft", an); k.querySelector(".kt").textContent = an ? ($("kiStat").textContent || "Ich höre zu …") : "Künstliche Intelligenz";
+    var sie2 = $("kiSie").style.display === "none" ? "" : $("kiSie").querySelector("span").textContent; k.querySelector(".ks").textContent = an ? (sie2 ? sie2.slice(-110) : "Einfach sprechen – ich höre zu.") : ""; }
+  setInterval(kachel, 500);
 
   /* ---------- Was die KI in der App tun darf ---------- */
   var S = "STRING";
@@ -603,9 +607,18 @@
   ACT.kiAus = function () { aktiv = false; verlauf = []; aufn = null; $("kiRec").style.display = "none"; beenden(); status("Ausgeschaltet. Zum Einschalten auf den Kreis tippen.", "start"); zeig("kiDu", ""); zeig("kiSie", ""); };
   ACT.kiZurueck = function () { show("home"); };
   // schwebende KI antippen: zurück ins KI-Fenster und gleich weiterhören
-  ACT.kiFloat = function () { if (einfach()) { show("ki"); if (!lauf) ACT.kiStart(); return; } if (lauf) { show("ki"); return; } if (cur === "home" || cur === "ki") { show("ki"); ACT.kiStart(); return; } ACT.hilfe(); };
+  ACT.kiFloat = function () { if (einfach()) { show("ki"); if (!lauf) ACT.kiStart(); return; }
+    if (cur === "home") { if (lauf) { beenden(); kachel(); return; } ACT.kiStart(); bleib = true; kachel(); return; }   // auf dem Startbildschirm: gleich hier sprechen
+    if (lauf) { show("ki"); return; } if (cur === "ki") { ACT.kiStart(); return; } ACT.hilfe(); };
   // Gespräch endet, sobald ein anderer Bildschirm kommt (z. B. Musik startet) oder die App in den Hintergrund geht
   var MEDIEN = ["watch", "tvwatch", "lvplay", "results"];
+  var tcss = document.createElement("style");
+  tcss.textContent = "#home .ht.c13 .ks{display:none;font-family:Figtree,sans-serif;font-size:.62em;font-weight:600;line-height:1.25;opacity:.92;margin-top:4px;max-height:2.6em;overflow:hidden}" +
+    "#home .ht.c13.laeuft{display:grid!important;grid-template-columns:auto 1fr;grid-template-rows:auto auto;align-content:center;column-gap:10px;text-align:left;padding:4px 14px 4px 6px;box-shadow:0 0 0 4px #c4b5fd,0 0 26px 6px rgba(124,58,237,.6)!important;animation:kitile 2s ease-in-out infinite}#home .ht.c13.laeuft .ks{display:block}" +
+    "#home .ht.c13.laeuft .ic{grid-row:1/3;width:auto!important;height:auto!important;margin:0!important}#home .ht.c13.laeuft .ic canvas{width:calc(var(--rh,100px)*1.25)!important;height:calc(var(--rh,100px)*1.25)!important;margin:-12px -6px!important}" +
+    "#home .ht.c13.laeuft .kt{align-self:end}#home .ht.c13.laeuft .ks{align-self:start}" +
+    "@keyframes kitile{50%{box-shadow:0 0 0 6px #ddd6fe,0 0 34px 10px rgba(124,58,237,.7)}}";
+  document.head.appendChild(tcss);
   var ecss = document.createElement("style");
   ecss.textContent = "body.einfach #ki .back,body.einfach #ki [data-a=erinn],body.einfach #ki .hint,body.einfach #ki h1{display:none!important}" +
     "body.einfach #ki.active{min-height:calc(100vh - 40px);display:flex;flex-direction:column;justify-content:center}" +
