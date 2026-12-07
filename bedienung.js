@@ -158,4 +158,33 @@
   setTimeout(netzPruefen, 4000);
   // nach der Anmeldung: Hinweis-Parameter aus der Adresse entfernen
   if (/[?&]wlan=/.test(location.search)) try { history.replaceState(null, "", location.pathname); } catch (e) {}
+
+  /* ---------- 5) Bildschirm bleibt an, nachts gedimmt, nach längerer Pause zurück zum Start ---------- */
+  var wl = null;
+  function wachHalten() { if (!("wakeLock" in navigator) || document.hidden) return; if (wl) return;
+    navigator.wakeLock.request("screen").then(function (l) { wl = l; l.addEventListener("release", function () { wl = null; }); }).catch(function () { wl = null; }); }
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) wachHalten(); });
+  document.addEventListener("touchend", wachHalten, { passive: true }); document.addEventListener("click", wachHalten);
+  setInterval(wachHalten, 30000); setTimeout(wachHalten, 1000);
+  // Nachtruhe: 22–7 Uhr legt sich nach 2 Minuten ohne Berührung ein dunkler Schleier mit Uhr darüber. Ein Tipp irgendwo -> Startseite.
+  var ncs = document.createElement("style");
+  ncs.textContent = "#nachtruhe{position:fixed;inset:0;z-index:90;background:#000;color:#6b6b6b;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center}" +
+    "#nachtruhe.on{display:flex}#nachtruhe b{font-size:min(26vw,190px);font-weight:300;line-height:1;color:#7a7a7a;font-variant-numeric:tabular-nums}#nachtruhe span{font-size:26px;margin-top:10px}#nachtruhe small{font-size:20px;margin-top:40px;color:#4a4a4a}";
+  document.head.appendChild(ncs);
+  var nr = document.createElement("div"); nr.id = "nachtruhe"; nr.innerHTML = '<b id="nrUhr"></b><span id="nrTag"></span><small>Zum Aufwecken einfach antippen</small>'; document.body.appendChild(nr);
+  var zuletztBeruehrt = Date.now();
+  function beruehrung() { zuletztBeruehrt = Date.now(); }
+  document.addEventListener("touchstart", beruehrung, { passive: true }); document.addEventListener("mousedown", beruehrung);
+  nr.addEventListener("click", function (e) { e.stopPropagation(); nr.classList.remove("on"); zuletztBeruehrt = Date.now(); if (typeof show === "function") show("home"); });
+  nr.addEventListener("touchend", function (e) { e.preventDefault(); e.stopPropagation(); nr.classList.remove("on"); zuletztBeruehrt = Date.now(); if (typeof show === "function") show("home"); });
+  function nachtZeit() { var a = {}; try { a = JSON.parse(localStorage.getItem("ansicht") || "{}"); } catch (e) {} if (a.nacht === false) return false; var h = new Date().getHours(); return h >= 22 || h < 7; }
+  function laeuftEtwas() { var radio = document.getElementById("radioLeiste"), rj = document.getElementById("radioJetzt");
+    return ["watch", "tvwatch", "lvplay"].indexOf(cur) > -1 || (window.kiLaeuft && kiLaeuft()) || (rj && rj.style.display !== "none" && document.querySelector("#rjPause") && /Pause/.test(document.querySelector("#rjPause").textContent)); }
+  setInterval(function () {
+    var n = new Date(); $("nrUhr").textContent = n.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }); $("nrTag").textContent = n.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
+    var still = Date.now() - zuletztBeruehrt;
+    if (nachtZeit() && still > 120000 && !laeuftEtwas()) nr.classList.add("on"); else if (!nachtZeit()) nr.classList.remove("on");
+    // tagsüber: nach 10 Minuten ohne Berührung zurück zur Startseite (nicht während Film, Fernsehen, Radio oder Gespräch)
+    if (!nachtZeit() && still > 600000 && cur !== "home" && cur !== "ki" && !laeuftEtwas()) { show("home"); zuletztBeruehrt = Date.now(); }
+  }, 5000);
 })();

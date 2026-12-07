@@ -519,6 +519,7 @@
     var n = nachher; nachher = null; endeNachAntwort = false;
     if (n) { try { n(); } catch (e) {} } else if (cur === "ki") status("Zum Sprechen auf den Kreis tippen", "start"); }
   ACT.kiStop = beenden;
+  window.kiLaeuft = function () { return lauf; };
   /* ---------- Anstoß: neue Nachricht oder Hinweis aus dem Cockpit -> Karte zum Antippen, die KI spricht es an ---------- */
   var anstossText = "";
   var acss = document.createElement("style");
