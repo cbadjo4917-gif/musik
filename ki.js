@@ -54,7 +54,7 @@
   // Kachel oben, über die ganze Breite
   var grid = home.querySelector(".hgrid"), tile = document.createElement("div");
   tile.className = "ht wide c13"; tile.setAttribute("data-act", "kiFloat");
-  tile.innerHTML = '<span class="ic"><canvas class="kiswarm hell" width="150" height="150" style="width:74px;height:74px;margin:-10px 0"></canvas></span><span class="kt">Künstliche Intelligenz</span><small class="ks"></small>';
+  tile.innerHTML = '<span class="ic"><canvas class="kiswarm" width="240" height="240"></canvas></span><span class="kt">Hier tippen und sprechen</span><small class="ks">Ihre Künstliche Intelligenz hilft</small>';
   grid.insertBefore(tile, grid.firstChild);
   if (typeof GO_OK !== "undefined") GO_OK.push("ki");
 
@@ -195,8 +195,8 @@
   function status(t, art) { zustand = art || "start"; $("kiStat").textContent = t; setTimeout(kachel, 0); $("kiOrb").className = "kiorb " + zustand; $("kiStopBtn").style.display = aktiv ? "" : "none"; floAktual(); }
   function zeig(id, t) { var el = $(id); if (!t) { el.style.display = "none"; } else { el.style.display = ""; el.querySelector("span").textContent = t; } kachel(); }
   function kachel() { var k = document.querySelector("#home .ht.c13"); if (!k) return; var an = lauf && cur === "home";
-    k.classList.toggle("laeuft", an); k.querySelector(".kt").textContent = an ? ($("kiStat").textContent || "Ich höre zu …") : "Künstliche Intelligenz";
-    var sie2 = $("kiSie").style.display === "none" ? "" : $("kiSie").querySelector("span").textContent; k.querySelector(".ks").textContent = an ? (sie2 ? sie2.slice(-110) : "Einfach sprechen – ich höre zu.") : ""; }
+    k.classList.toggle("laeuft", an); k.querySelector(".kt").textContent = an ? ($("kiStat").textContent || "Ich höre zu …") : "Hier tippen und sprechen";
+    var sie2 = $("kiSie").style.display === "none" ? "" : $("kiSie").querySelector("span").textContent; k.querySelector(".ks").textContent = an ? (sie2 ? sie2.slice(-110) : "Einfach sprechen – ich höre zu.") : "Ihre Künstliche Intelligenz hilft"; }
   setInterval(kachel, 500);
 
   /* ---------- Was die KI in der App tun darf ---------- */
@@ -613,11 +613,12 @@
   // Gespräch endet, sobald ein anderer Bildschirm kommt (z. B. Musik startet) oder die App in den Hintergrund geht
   var MEDIEN = ["watch", "tvwatch", "lvplay", "results"];
   var tcss = document.createElement("style");
-  tcss.textContent = "#home .ht.c13 .ks{display:none;font-family:Figtree,sans-serif;font-size:.62em;font-weight:600;line-height:1.25;opacity:.92;margin-top:4px;max-height:2.6em;overflow:hidden}" +
-    "#home .ht.c13.laeuft{display:grid!important;grid-template-columns:auto 1fr;grid-template-rows:auto auto;align-content:center;column-gap:10px;text-align:left;padding:4px 14px 4px 6px;box-shadow:0 0 0 4px #c4b5fd,0 0 26px 6px rgba(124,58,237,.6)!important;animation:kitile 2s ease-in-out infinite}#home .ht.c13.laeuft .ks{display:block}" +
-    "#home .ht.c13.laeuft .ic{grid-row:1/3;width:auto!important;height:auto!important;margin:0!important}#home .ht.c13.laeuft .ic canvas{width:calc(var(--rh,100px)*1.25)!important;height:calc(var(--rh,100px)*1.25)!important;margin:-12px -6px!important}" +
-    "#home .ht.c13.laeuft .kt{align-self:end}#home .ht.c13.laeuft .ks{align-self:start}" +
-    "@keyframes kitile{50%{box-shadow:0 0 0 6px #ddd6fe,0 0 34px 10px rgba(124,58,237,.7)}}";
+  tcss.textContent = "#home .ht.c13{background:none!important;border:none!important;box-shadow:none!important;text-shadow:none!important;color:#4c1d95!important;display:grid!important;grid-template-columns:auto 1fr;grid-template-rows:auto auto;align-content:center;column-gap:8px;text-align:left;padding:0 8px 0 0;overflow:visible!important}" +
+    "#home .ht.c13 .ic{grid-row:1/3;width:auto!important;height:auto!important;margin:0!important;filter:none!important}" +
+    "#home .ht.c13 .ic canvas{width:calc(var(--rh,100px)*1.12)!important;height:calc(var(--rh,100px)*1.12)!important;margin:calc(var(--rh,100px)*-.06) 0!important}" +
+    "#home .ht.c13 .kt{align-self:end;font-size:clamp(18px,calc(var(--rh,100px)*.21),28px);line-height:1.12;white-space:normal;overflow-wrap:break-word;min-width:0}" +
+    "#home .ht.c13 .ks{align-self:start;font-family:Figtree,sans-serif;font-size:clamp(15px,calc(var(--rh,100px)*.16),20px);font-weight:600;color:#6d5a9e;line-height:1.25;margin-top:3px;max-height:2.6em;overflow:hidden}" +
+    "#home .ht.c13:active{transform:scale(.97)}";
   document.head.appendChild(tcss);
   var ecss = document.createElement("style");
   ecss.textContent = "body.einfach #ki .back,body.einfach #ki [data-a=erinn],body.einfach #ki .hint,body.einfach #ki h1{display:none!important}" +
