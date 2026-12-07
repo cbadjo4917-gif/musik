@@ -1,0 +1,69 @@
+name: iPad-App bauen
+# Baut die nahbei-App auf einem Mac von GitHub – ganz ohne eigenen Mac.
+# Benötigte Geheimnisse (Settings → Secrets and variables → Actions):
+#   APPLE_TEAM_ID, ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (Inhalt der .p8-Datei)
+on:
+  workflow_dispatch:
+    inputs:
+      ziel:
+        description: "pruefen = nur testen, ob alles baut · testflight = an TestFlight schicken · adhoc = .ipa für Apple Configurator"
+        required: true
+        default: pruefen
+        type: choice
+        options: [pruefen, testflight, adhoc]
+      udid:
+        description: "nur bei adhoc: UDID des iPads (steht in Apple Configurator unter Info)"
+        required: false
+jobs:
+  bauen:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Werkzeuge
+        run: brew install xcodegen
+      - name: Schlüssel bereitlegen
+        if: ${{ inputs.ziel != 'pruefen' }}
+        env: { ASC_KEY_P8: "${{ secrets.ASC_KEY_P8 }}", ASC_KEY_ID: "${{ secrets.ASC_KEY_ID }}" }
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          printf '%s' "$ASC_KEY_P8" > ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8
+      - name: iPad registrieren (nur adhoc)
+        if: ${{ inputs.ziel == 'adhoc' && inputs.udid != '' }}
+        env: { ASC_KEY_P8: "${{ secrets.ASC_KEY_P8 }}", ASC_KEY_ID: "${{ secrets.ASC_KEY_ID }}", ASC_ISSUER_ID: "${{ secrets.ASC_ISSUER_ID }}" }
+        run: |
+          pip3 install --break-system-packages pyjwt cryptography >/dev/null
+          python3 ios/geraet_registrieren.py "${{ inputs.udid }}" "Muttis iPad"
+      - name: Projekt erzeugen
+        working-directory: ios
+        run: xcodegen generate
+      - name: Nur prüfen (ohne Signatur)
+        if: ${{ inputs.ziel == 'pruefen' }}
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild -project Nahbei.xcodeproj -scheme Nahbei -configuration Debug -destination 'generic/platform=iOS Simulator' build CODE_SIGNING_ALLOWED=NO | tail -60
+      - name: Archiv bauen
+        if: ${{ inputs.ziel != 'pruefen' }}
+        working-directory: ios
+        env: { TEAM: "${{ secrets.APPLE_TEAM_ID }}", KID: "${{ secrets.ASC_KEY_ID }}", ISS: "${{ secrets.ASC_ISSUER_ID }}" }
+        run: |
+          xcodebuild -project Nahbei.xcodeproj -scheme Nahbei -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Nahbei.xcarchive" archive \
+            DEVELOPMENT_TEAM="$TEAM" CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+            -allowProvisioningUpdates -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_${KID}.p8 \
+            -authenticationKeyID "$KID" -authenticationKeyIssuerID "$ISS" | tail -40
+          test -d "$RUNNER_TEMP/Nahbei.xcarchive"
+      - name: Exportieren / hochladen
+        if: ${{ inputs.ziel != 'pruefen' }}
+        working-directory: ios
+        env: { TEAM: "${{ secrets.APPLE_TEAM_ID }}", KID: "${{ secrets.ASC_KEY_ID }}", ISS: "${{ secrets.ASC_ISSUER_ID }}" }
+        run: |
+          sed "s/TEAM_ID/$TEAM/" ExportOptions-${{ inputs.ziel }}.plist > "$RUNNER_TEMP/export.plist"
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Nahbei.xcarchive" -exportOptionsPlist "$RUNNER_TEMP/export.plist" \
+            -exportPath "$RUNNER_TEMP/export" -allowProvisioningUpdates \
+            -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_${KID}.p8 -authenticationKeyID "$KID" -authenticationKeyIssuerID "$ISS" | tail -40
+      - name: App zum Herunterladen (nur adhoc)
+        if: ${{ inputs.ziel == 'adhoc' }}
+        uses: actions/upload-artifact@v4
+        with: { name: nahbei-ipa, path: "${{ runner.temp }}/export/*.ipa" }

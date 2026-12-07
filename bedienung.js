@@ -146,6 +146,7 @@
     nw.classList.add("on");
   }
   ACT.wlanAnmelden = function () {
+    try { if (window.webkit && webkit.messageHandlers && webkit.messageHandlers.nahbei) webkit.messageHandlers.nahbei.postMessage("wlan"); } catch (e) {}   // nahbei-App: Anmeldeseite erlauben
     try { sessionStorage.setItem("wlanZurueck", typeof cur !== "undefined" ? cur : "home"); } catch (e) {}
     location.href = "http://cbadjo4917-gif.github.io/musik/?wlan=" + Date.now();
   };
