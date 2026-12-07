@@ -163,6 +163,8 @@
         <div class="row"><span>Größere Schrift</span><button id="bGross" onclick="toggleGross()">Aus</button></div>
         <div class="row"><span>So spricht die KI sie an</span><input id="aName" type="text" placeholder="z. B. Mutti" maxlength="40" style="width:150px;margin:0" oninput="ansicht.anrede=this.value"></div>
         <div class="row"><span>Anrede</span><span style="display:flex;gap:6px"><button id="aDu" onclick="ansicht.du=true;buildTiles()">Du</button><button id="aSie" onclick="ansicht.du=false;buildTiles()">Sie</button></span></div>
+        <div class="row"><span>Charakter der KI</span><span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button id="cWitzig" onclick="ansicht.kiCharakter='witzig';buildTiles()">Frech &amp; witzig</button><button id="cHerzlich" onclick="ansicht.kiCharakter='herzlich';buildTiles()">Herzlich</button><button id="cRuhig" onclick="ansicht.kiCharakter='ruhig';buildTiles()">Ruhig</button></span></div>
+        <div class="row" style="display:block"><span>Eigene Wünsche an den Charakter (wird dauerhaft gespeichert)</span><textarea id="cText" maxlength="500" rows="3" placeholder="z. B. Erzähl gern Witze über Fußball. Nenn den HSV nie einen Absteiger." style="width:100%;box-sizing:border-box;margin-top:6px" oninput="ansicht.kiCharakterText=this.value"></textarea></div>
         <div class="row"><span>Bedienung</span><span style="display:flex;gap:6px"><button id="mNormal" onclick="ansicht.modus='normal';buildTiles();previewApply()">Normal</button><button id="mEinfach" onclick="ansicht.modus='einfach';buildTiles();previewApply()">Nur Sprechen</button></span></div>
         <p class="muted" style="margin:0 0 8px">„Nur Sprechen“: Statt Kacheln ist die KI-Wolke der Startbildschirm. Mutti berührt einfach den Bildschirm, die KI meldet sich und erledigt alles. Braucht den KI-Schlüssel auf Muttis Gerät.</p>
         <div class="row"><span>Nachts abdunkeln (22–7 Uhr)</span><button id="bNacht" onclick="ansicht.nacht=ansicht.nacht===false;buildTiles();previewApply()">An</button></div>
@@ -580,6 +582,8 @@ function buildTiles() {
   $("mNormal").className = ansicht.modus === "einfach" ? "" : "on"; $("mEinfach").className = ansicht.modus === "einfach" ? "on" : "";
   if (document.activeElement !== $("aName")) $("aName").value = ansicht.anrede || ""; $("aDu").className = ansicht.du ? "on" : ""; $("aSie").className = ansicht.du ? "" : "on";
   $("bNacht").textContent = ansicht.nacht === false ? "Aus" : "An"; $("bNacht").className = ansicht.nacht === false ? "" : "on";
+  var kc = ansicht.kiCharakter || "witzig"; $("cWitzig").className = kc === "witzig" ? "on" : ""; $("cHerzlich").className = kc === "herzlich" ? "on" : ""; $("cRuhig").className = kc === "ruhig" ? "on" : "";
+  if (document.activeElement !== $("cText")) $("cText").value = ansicht.kiCharakterText || "";
   $("bHimmel").textContent = ansicht.himmelAnsage === false ? "Aus" : "An"; $("bHimmel").className = ansicht.himmelAnsage === false ? "" : "on";
   $("bTvB").textContent = ansicht.tvbilder === false ? "Aus" : "An"; $("bTvB").className = ansicht.tvbilder === false ? "" : "on";
   $("dRetro").className = ansicht.design !== "minimal" && ansicht.design !== "mitte" ? "on" : ""; $("dMitte").className = ansicht.design === "mitte" ? "on" : ""; $("dMinimal").className = ansicht.design === "minimal" ? "on" : "";

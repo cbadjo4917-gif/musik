@@ -143,8 +143,17 @@
     var gar = navigator.onLine === false;   // gar kein WLAN/Netz: dann hilft Anmelden nicht
     $("nwTxt").textContent = gar ? "Das iPad hat gerade keine Verbindung. Bitte kurz warten – es versucht es von selbst weiter." : "Das WLAN möchte eine neue Anmeldung. Das dauert nur einen Moment.";
     $("nwBtn").style.display = gar ? "none" : ""; $("nwSteps").style.display = gar ? "none" : "";
+    // In der nahbei-App: erst selbst anmelden (Haken setzen, Verbinden). Der Knopf bleibt nur der Notweg.
+    if (!gar && window.NAHBEI_APP && window.webkit && webkit.messageHandlers && webkit.messageHandlers.nahbei && !autoLaeuft) {
+      autoLaeuft = true; $("nwTxt").textContent = "Einen Moment, das iPad meldet sich gerade selbst neu im WLAN an …"; $("nwBtn").style.display = "none"; $("nwSteps").style.display = "none";
+      try { webkit.messageHandlers.nahbei.postMessage("netzweg"); } catch (e) {}
+      setTimeout(function () { autoLaeuft = false; }, 60000);
+    }
     nw.classList.add("on");
   }
+  var autoLaeuft = false;
+  window.netzWiederDa = function () { autoLaeuft = false; fehler = 0; setTimeout(netzPruefen, 500); };
+  window.netzAutoGescheitert = function () { $("nwTxt").textContent = "Das klappt gerade nicht von selbst. Bitte einmal hier tippen:"; $("nwBtn").style.display = ""; $("nwSteps").style.display = ""; };
   ACT.wlanAnmelden = function () {
     try { if (window.webkit && webkit.messageHandlers && webkit.messageHandlers.nahbei) webkit.messageHandlers.nahbei.postMessage("wlan"); } catch (e) {}   // nahbei-App: Anmeldeseite erlauben
     try { sessionStorage.setItem("wlanZurueck", typeof cur !== "undefined" ? cur : "home"); } catch (e) {}

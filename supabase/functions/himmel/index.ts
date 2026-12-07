@@ -6,7 +6,7 @@
 //   GET /himmel?iss=1      -> { tle: "Zeile0\nZeile1\nZeile2" }
 //   GET /himmel?foto=HEX   -> { src, von } oder {}
 
-const LAT = 53.5100, LON = 10.2490, NM = 25;
+const LAT = 53.5123, LON = 10.2525, NM = 25;
 const QUELLEN = [
   `https://api.adsb.lol/v2/lat/${LAT}/lon/${LON}/dist/${NM}`,
   `https://opendata.adsb.fi/api/v2/lat/${LAT}/lon/${LON}/dist/${NM}`,

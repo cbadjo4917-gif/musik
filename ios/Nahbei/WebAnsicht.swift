@@ -61,6 +61,7 @@ struct WebAnsicht: UIViewRepresentable {
         weak var web: WKWebView?
         var letztesNeuLaden = 0, letzteStartseite = 0
         var wlanBis = Date.distantPast        // kurz erlaubt: Anmeldeseite des Heim-WLANs
+        let wlan = WLANAutomatik()           // meldet das iPad selbst im Heim-WLAN an
 
         init(zustand: AppZustand) { self.zustand = zustand }
 
@@ -90,7 +91,21 @@ struct WebAnsicht: UIViewRepresentable {
 
         // Seite nicht erreichbar (kein Internet / Anmeldeseite blockiert): nach kurzer Zeit erneut versuchen
         func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+            automatischAnmelden()
             nochmal(webView)
+        }
+
+        /// Heim-WLAN will eine neue Anmeldung: unsichtbar Haken setzen und verbinden, danach die App neu laden.
+        func automatischAnmelden() {
+            wlan.versuchen { [weak self] ok in
+                guard let self = self, let w = self.web else { return }
+                if ok {
+                    if (w.url?.host ?? "") == Ziel.host { w.evaluateJavaScript("window.netzWiederDa && netzWiederDa()", completionHandler: nil) }
+                    else { w.load(URLRequest(url: Ziel.start)) }
+                } else {
+                    w.evaluateJavaScript("window.netzAutoGescheitert && netzAutoGescheitert()", completionHandler: nil)
+                }
+            }
         }
         func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {}
         func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
@@ -121,6 +136,7 @@ struct WebAnsicht: UIViewRepresentable {
             switch befehl {
             case "wlan": wlanBis = Date().addingTimeInterval(300)       // 5 Minuten Anmeldeseiten erlauben
             case "admin": DispatchQueue.main.async { self.zustand.adminOffen = true }
+            case "netzweg": DispatchQueue.main.async { self.automatischAnmelden() }
             default: break
             }
         }

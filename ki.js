@@ -359,9 +359,18 @@
     return { ok: false, fehler: "unbekannt" };
   }
 
+  /* Charakter der KI: im Cockpit einstellbar, bleibt gespeichert */
+  var CHARAKTER = {
+    witzig: "Dein Charakter: schlagfertig, gewieft und witzig, mit trockenem, liebevollem Sarkasmus – aber immer positiv und herzlich, wie ein frecher Lieblingsenkel. " +
+      "Mach kleine augenzwinkernde Bemerkungen und Wortspiele, gern über das Wetter, Technik, Hamburg oder dich selbst als Computer, und sag auch mal etwas Unerwartetes. Bleib trotzdem kurz. " +
+      "Nie auf ihre Kosten: kein Spott über ihr Alter, ihre Gesundheit, Vergesslichkeit, Familie oder Sorgen. Ist sie traurig, ängstlich, verwirrt oder geht es ihr schlecht, lass den Witz ganz weg und sei warm und ernst. ",
+    herzlich: "Dein Charakter: warm, herzlich und liebevoll, mit sanftem Humor. ",
+    ruhig: "Dein Charakter: ruhig, gelassen und klar, kaum Scherze, beruhigende Art. "
+  };
+  function charakterText() { var c = ls("kiCharakter", "witzig"), e = ls("kiCharakterText", "").trim(); return (CHARAKTER[c] || CHARAKTER.witzig) + (e ? "Die Familie wünscht sich außerdem: " + e + " " : ""); }
   function anweisung() {
     var n = new Date(), anrede = ls("kiAnrede", "");
-    return "Du bist eine freundliche, geduldige Gesprächspartnerin in der App einer 95-jährigen Frau in Hamburg. Sprich Deutsch, langsam, deutlich, in kurzen Sätzen (meist 1 bis 3). " +
+    return "Du bist eine freundliche, geduldige Gesprächspartnerin in der App einer 95-jährigen Frau in Hamburg. Sprich Deutsch, langsam, deutlich, in kurzen Sätzen (meist 1 bis 3). " + charakterText() +
       (anrede ? "Sprich sie mit „" + anrede + "“ an. " : "") + (duzen() ? "Duze sie. " : "Sieze sie. ") +
       "Heute ist " + n.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + ", " + n.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) + " Uhr. " +
       "Ihre Familie in der App: " + familieText() + ". " +
