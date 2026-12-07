@@ -333,7 +333,7 @@
 <div id="dock" aria-hidden="true"></div><div id="fback" data-act="fback" aria-label="Zurück" role="button"><svg viewBox="0 0 84 84" aria-hidden="true">
   <circle cx="42" cy="42" r="33" fill="none" stroke="rgba(23,32,29,.15)" stroke-width="5"/>
   <circle class="ring" id="fbRing" cx="42" cy="42" r="33" fill="none" stroke="#c2410c" stroke-width="5" stroke-linecap="round" stroke-dasharray="207.3" stroke-dashoffset="207.3"/>
-  <g class="arrow"><path d="M60 42H27M40 27L25 42l15 15" fill="none" stroke="#17201d" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/></g></svg></div>
+  <g class="arrow"><path d="M60 42H27M40 27L25 42l15 15" fill="none" stroke="#17201d" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/></g></svg><span class="fbwort">Zurück</span></div>
 <!-- ========== START ========== -->
 <section id="home" class="screen active">
   <div class="hdate" data-act="sayToday"><span id="hdDate"></span><b id="hdTime"></b></div>
@@ -639,7 +639,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "85";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "86";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -2150,8 +2150,9 @@ function fbSetup() {
   var sc = document.querySelector(".screen.active"), t = null;
   if (sc && sc.id !== "home" && sc.id !== "kbs") {   // bei der Tastatur würde der Knopf Tasten verdecken
     var first = sc.firstElementChild;
+    if (first && first.classList.contains("kopf")) first = first.firstElementChild;   // aufgeräumte Kopfzeile
     if (first && /\bback\b/.test(first.className) && first.getAttribute("data-act")) t = first;
-    else t = sc.querySelector(".cback[data-act], .kbtop .b[data-act='kbBack']");
+    else t = sc.querySelector(".cback[data-act], .kbtop .b[data-act='kbBack']") || sc.querySelector(".big.back[data-act]");
   }
   var old = document.querySelectorAll(".fbhide"); for (var i = 0; i < old.length; i++) old[i].classList.remove("fbhide");
   fbTarget = t; $("fback").classList.toggle("on", !!t); document.body.classList.toggle("hasfb", !!t);
@@ -2284,6 +2285,6 @@ setInterval(function () { if (cur === "home" || document.hidden) checkUpdate(); 
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
 <script src="karte.js?v=85"></script>
-<script src="ordnung.js?v=85"></script>
+<script src="ordnung.js?v=86"></script>
 </body>
 </html>

@@ -13,18 +13,22 @@
     ".kihier .bl{font-size:16px!important;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px}.kihier .bl small{display:inline!important;font-size:19px!important;margin:0!important}" +
     ".tvknoepfe{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}.tvknoepfe .big{margin:0!important;font-size:21px!important;padding:14px 10px!important;display:flex;flex-direction:column;justify-content:center}" +
     ".tvknoepfe .big small{font-size:15px!important}" +
-    "#musikRadio h2{margin-top:4px}.sbar{display:flex!important;gap:10px}.sbar .field{flex:1 1 auto;min-width:0}.sbar .mic{flex:none!important;width:76px!important}";
+    ".radioknopf{display:grid;grid-template-columns:52px 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;background:#16a34a;color:#fff;border-radius:18px;padding:10px 16px;margin:0 0 14px;box-shadow:0 4px 0 #0f6b31;cursor:pointer}" +
+    ".radioknopf svg{grid-row:1/3;width:48px;height:48px}.radioknopf b{font-size:24px;line-height:1.1}.radioknopf small{font-size:16px;opacity:.9}" +
+    "body.retro .radioknopf{border:3px solid #3b2314;box-shadow:0 4px 0 #3b2314;font-family:Fraunces,Georgia,serif}body.retro .radioknopf small{font-family:Figtree,sans-serif}" +
+    /* Ein Zurück-Knopf für alles: unten links, immer an derselben Stelle. Die alten Knöpfe oben und am Seitenende entfallen. */
+    "#fback{width:auto!important;height:72px!important;border-radius:22px!important;padding:0 22px 0 14px!important;gap:6px;animation:none!important;box-shadow:0 5px 0 #17201d,0 8px 16px rgba(0,0,0,.25)!important}" +
+    "#fback svg{position:static!important;width:52px!important;height:52px!important;flex:none}#fback .ring,#fback circle{display:none}#fback .arrow{animation:fbnudge 2.4s ease-in-out infinite}" +
+    "#fback .fbwort{font:900 26px Figtree,sans-serif;color:#17201d}body.retro #fback .fbwort{font-family:Fraunces,Georgia,serif}#fback:active{transform:translateY(3px);box-shadow:0 2px 0 #17201d!important}" +
+    "body.hasfb .kopf > .back{display:none!important}body.hasfb section.screen > .big.back:last-child{display:none!important}" +
+    ".kopf > h1{text-align:center!important}.sbar{display:flex!important;gap:10px}.sbar .field{flex:1 1 auto;min-width:0}.sbar .mic{flex:none!important;width:76px!important}";
   document.head.appendChild(css);
 
-  /* Radio in Musik: die beliebtesten Sender gleich oben, „Alle Sender“ führt zur Radio-Seite */
+  /* Radio in Musik: ein schmaler Knopf über den Musik-Kacheln, nicht mehr */
   var mt = document.getElementById("musikTiles");
-  if (mt && window.RADIO) {
-    var r = document.createElement("div"); r.id = "musikRadio";
-    var h = "<h2>Radio – live</h2><div class=\"tiles\">";
-    [0, 1, 2, 3].forEach(function (i) { if (RADIO[i]) h += '<div class="tile" data-act="radioAn" data-a="' + i + '"><span>📻</span>' + RADIO[i][0] + "</div>"; });
-    h += '<div class="tile" data-act="go" data-a="radio"><span>📻</span>Alle Sender</div></div>';
-    r.innerHTML = h; mt.parentNode.insertBefore(r, mt);
-  }
+  if (mt) { var r = document.createElement("div"); r.id = "musikRadio"; r.className = "radioknopf"; r.setAttribute("data-act", "go"); r.setAttribute("data-a", "radio");
+    r.innerHTML = '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="16" width="36" height="24" rx="5"/><path d="M14 16l20-9"/><circle cx="31" cy="28" r="6"/><path d="M12 24h8M12 30h8"/></svg><b>Radio hören</b><small>live: NDR 90,3, Schlager, WDR 4 …</small>';
+    mt.parentNode.insertBefore(r, mt); }
   // Radio-Seite führt zurück zur Musik, nicht zum Start
   var rs = document.getElementById("radio");
   if (rs) [].forEach.call(rs.querySelectorAll(".big.back"), function (b) { b.setAttribute("data-a", "musik"); b.innerHTML = b.innerHTML.replace(/Zurück zum Start/, "Zurück zur Musik"); });
