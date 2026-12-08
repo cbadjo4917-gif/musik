@@ -331,7 +331,7 @@
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Figtree:wght@500;600;700;800;900&display=swap" rel="stylesheet">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<script src="siegel.js?v=109"></script>
+<script src="siegel.js?v=110"></script>
 </head>
 <body>
 
@@ -644,7 +644,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "109";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "110";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -2217,8 +2217,10 @@ function fernRun(c) {
   } catch (e) {}
 }
 var fernBusy = false, fernTick = 0;
+var fernAktiv = Date.now(), fernNaechst = 0;   // nach einem Fernbefehl 3 Minuten lang schnell abfragen, sonst gemächlich
 function fernPoll() {
   if (VORSCHAU || document.hidden || fernBusy) return;
+  var fj = Date.now(); if (fj < fernNaechst) return; fernNaechst = fj + (fj - fernAktiv < 180000 ? 0 : 4400);
   fernTick++;
   if (fernTick % 2 === 1) { var bl = null; try { bl = localStorage.getItem("bandId"); } catch (e) {}
     if (bl === null) supaLast("_band").then(function (x) { try { localStorage.setItem("bandId", x ? x.id : 0); } catch (e) {} }).catch(function () {});
@@ -2244,6 +2246,7 @@ function fernPoll() {
   fetch(SUPA_URL + "/rest/v1/antworten?select=id,text,created_at&an=eq._steuerung&id=gt." + (+last || 0) + "&order=id.asc&limit=20", { headers: { apikey: SUPA_KEY } })
     .then(function (r) { return r.ok ? r.json() : []; }).then(function (l) {
       if (!l.length) return;
+      fernAktiv = Date.now();
       try { localStorage.setItem("fernId", l[l.length - 1].id); } catch (e) {}
       var i = 0, step = function () { if (i >= l.length) return; var x = l[i++], weiter = function () { if (i < l.length) setTimeout(step, 350); };
         if (Date.now() - new Date(x.created_at).getTime() >= 120000) return weiter();
@@ -2308,21 +2311,23 @@ setInterval(function () { if (cur === "home" || document.hidden) checkUpdate(); 
     if (dy > 0 && (window.scrollY || document.documentElement.scrollTop) <= 0 && (!innen || innen.scrollTop <= 0)) e.preventDefault(); }, { passive: false });
 })();
 </script>
-<script src="spiele.js?v=51"></script>
-<script src="radio.js?v=81"></script>
-<script src="bedienung.js?v=103"></script>
-<script src="ki.js?v=109"></script>
-<script src="retro.js?v=99"></script>
-<script src="mitte.js?v=81"></script>
-<script src="satellite.min.js?v=1"></script>
-<script src="himmel.js?v=98"></script>
+<script src="spiele.js?v=110"></script>
+<script src="radio.js?v=110"></script>
+<script src="bedienung.js?v=110"></script>
+<script src="ki.js?v=110"></script>
+<script src="retro.js?v=110"></script>
+<script src="mitte.js?v=110"></script>
+<script src="satellite.min.js?v=110"></script>
+<script src="himmel.js?v=110"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="karte.js?v=109"></script>
-<script src="welt.js?v=109"></script>
-<script src="ordnung.js?v=106"></script>
-<script src="bereiche.js?v=101"></script>
-<script src="konto.js?v=108"></script>
-<script src="spulen.js?v=107"></script>
+<script src="karte.js?v=110"></script>
+<script src="welt.js?v=110"></script>
+<script src="ordnung.js?v=110"></script>
+<script src="bereiche.js?v=110"></script>
+<script src="konto.js?v=110"></script>
+<script src="spulen.js?v=110"></script>
+<script src="lesen.js?v=110"></script>
+<script src="nutzung.js?v=110"></script>
 </body>
 </html>

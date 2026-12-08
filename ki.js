@@ -134,7 +134,9 @@
     } else if (zustand === "spricht" && !ana) z = .3 + .45 * Math.abs(Math.sin(Date.now() / 95)) * Math.abs(Math.sin(Date.now() / 151));
     laut += (z - laut) * (z > laut ? .85 : .5);   // schnell auf, rasch zu – folgt den Silben
   }
+  var halb = 0;
   function schwarm(t) {
+    if (!lauf && (halb ^= 1)) { requestAnimationFrame(schwarm); return; }   // in Ruhe nur jedes zweite Bild zeichnen: schont Akku und altes iPad
     var dt = Math.min(50, t - (alt || t)); alt = t;
     var ziel = zustand === "spricht" ? 1 : zustand === "denkt" ? .7 : zustand === "hoert" ? .5 : zustand === "aus" ? .1 : .3;
     if (!lauf && cur !== "ki") ziel = .5;
@@ -709,13 +711,14 @@
     if (VORSCHAU_AN || !ls("kiKey", "") || lauf || einfach()) return false;
     if (MEDIEN.indexOf(cur) > -1 || ["kbs", "ki", "setup", "confirm"].indexOf(cur) > -1) return false;
     if (Date.now() - wache.letzteHilfe < 4 * 60000) return false;
-    wache.letzteHilfe = Date.now(); wache.leer = []; wache.wechsel = [];
+    wache.letzteHilfe = Date.now(); wache.leer = []; wache.wechsel = []; if (window.nutzHilfe) nutzHilfe();
     var wo = ORTE[cur] ? "auf der Seite „" + ORTE[cur] + "“" : NAMEN_ORT[cur] || "in der App";
     anstossText = "(" + grund + " Sie ist gerade " + wo + ". Sag ganz kurz und freundlich, ohne Vorwurf, z. B. „Hallo" + (nennName() ? " " + nennName() : "") +
       ", ich bin da. Kann ich dir helfen? Sag mir einfach, was du machen möchtest.“ Wenn sie etwas sagt, erledige es gleich selbst.)";
     ACT.kiStart(); bleib = true; try { kachel(); } catch (e) {}
     return true;
   }
+  window.kiHilfe = { anbieten: function (g) { return hilfeAnbieten(g); }, modus: hilfeModus };
   function istZiel(el) { return !!(el && el.closest && el.closest("[data-act], a, button, input, textarea, select, label, video, iframe, .leaflet-container, .kzbox, .hikbox, #diashow, .spul, .chatbar, .kbs, canvas")); }
   document.addEventListener("pointerdown", function (e) {
     var jetzt = Date.now(), lange = jetzt - wache.letzteBeruehrung > 10 * 60000; wache.letzteBeruehrung = jetzt;

@@ -141,6 +141,7 @@
       <div class="status" id="goStatus" style="text-align:center"></div>
       <div class="card" id="geraeteCard" style="margin-top:12px"><h2>Was Mutti gerade offen hat</h2><div id="geraete" class="muted">Wird geladen …</div></div>
       <div class="card" id="weltCard" style="margin-top:12px"><h2>Weltreise auf der Karte</h2><div id="weltStand" class="muted">Wird geladen …</div></div>
+      <div class="card" id="nutzCard" style="margin-top:12px"><h2>Nutzung: Wo bricht sie ab, wo hakt es?</h2><p class="muted" style="margin:0 0 8px">Aus den letzten 14 Tagen. Gezählt wird nur die Bedienung, nie Inhalte.</p><div id="nutzStand" class="muted">Wird geladen …</div></div>
       <div class="card" id="himmelCard" style="margin-top:12px"><h2>Flugzeug-Sammlung</h2><div id="himmelSamml" class="muted">Wird geladen …</div></div>
       <button class="sec" id="bMit" onclick="toggleMit()" style="max-width:300px;margin:6px auto 0">Mitsteuern ausschalten (nur ansehen)</button>
     </div>
@@ -611,7 +612,7 @@ function saveAnsicht() {
   supaSiegel("_ansicht", ansicht).then(function () { st("aStatus", "Übernommen ✓ Kommt in wenigen Sekunden an.", true); }).catch(function (e) { st("aStatus", e.message, false); });
 }
 /* Rückmeldung von Muttis Geräten */
-var STATUS_NAMEN = { karte: "Karte", himmel: "Himmel über Reinbek", himmelAlbum: "Flugzeug-Sammlung", home: "Startseite", ki: "Künstliche Intelligenz", erinn: "Erinnerungen", erinnart: "Erinnerung", post: "Post", chat: "Unterhaltung", musik: "Musik", watch: "Video", tv: "Fernsehen", tvwatch: "Fernsehen (läuft)", hoeren: "Gedichte", gedicht: "Gedicht", wslist: "Gedichte-Liste", lvlist: "Hörbücher", lvplay: "Hörbuch (läuft)", spiele: "Spiele", lex: "Lexikon", lexlist: "Lexikon", lexart: "Lexikon-Artikel", anrufen: "Anrufen", advent: "Adventskalender", geld: "Konto", heute: "Heute", kbs: "Tastatur", results: "Suchergebnisse", setup: "Einrichtung" };
+var STATUS_NAMEN = { karte: "Karte", himmel: "Himmel über Reinbek", himmelAlbum: "Flugzeug-Sammlung", home: "Startseite", ki: "Künstliche Intelligenz", erinn: "Erinnerungen", erinnart: "Erinnerung", post: "Post", chat: "Unterhaltung", musik: "Musik", watch: "Video", tv: "Fernsehen", tvwatch: "Fernsehen (läuft)", hoeren: "Gedichte", gedicht: "Gedicht", wslist: "Gedichte-Liste", lvlist: "Hörbücher", lvplay: "Hörbuch (läuft)", spiele: "Spiele", lex: "Lexikon", lexlist: "Lexikon", lexart: "Lexikon-Artikel", anrufen: "Anrufen", advent: "Adventskalender", geld: "Konto", heute: "Heute", kbs: "Tastatur", results: "Suchergebnisse", setup: "Einrichtung", m_familie: "Familie (Übersicht)", m_welt: "Himmel & Welt (Übersicht)", m_zeit: "Zeitvertreib (Übersicht)", wetter: "Wetter", fotos: "Alle Fotos", weltAlbum: "Entdeckungen", radio: "Radio", game: "Spiel (läuft)", tvguide: "Fernsehprogramm", photo: "Foto groß", door: "Adventstürchen", hilfe: "Hilfe", confirm: "Nachricht prüfen", sent: "Nachricht gesendet" };
 function vorWann(ms) { var m = Math.round(ms / 60000); return m < 1 ? "gerade eben" : m < 60 ? "vor " + m + " Min." : m < 1440 ? "vor " + Math.round(m / 60) + " Std." : "vor " + Math.round(m / 1440) + " Tagen"; }
 function ladeWelt() {
   fetch(SUPA_URL + "/rest/v1/antworten?select=text,created_at&an=eq._welt&order=id.desc&limit=8", { headers: { apikey: SUPA_KEY } })
@@ -636,6 +637,45 @@ function ladeHimmel() {
     }).catch(function () { $("himmelSamml").textContent = "Konnte nicht geladen werden."; });
 }
 var meinFinger = ""; siegelFinger(token).then(function (f) { meinFinger = f; });
+/* Nutzungs-Auswertung: Tagesstände aller Geräte zusammenzählen, dann Abbruch- und Schwierigkeits-Rangliste */
+function ladeNutzung() {
+  var box = $("nutzStand");
+  fetch(SUPA_URL + "/rest/v1/antworten?select=text,created_at&an=eq._log&order=id.desc&limit=600", { headers: { apikey: SUPA_KEY } })
+    .then(function (r) { return r.ok ? r.json() : []; }).then(function (l) {
+      var seit = Date.now() - 14 * 86400000, da = {}, sum = {}, tage = {};
+      l.forEach(function (x) { var m = null; try { m = JSON.parse(x.text); } catch (e) { return; } if (!m || !m.tag || !m.s || new Date(m.tag).getTime() < seit) return;
+        var k = (m.g || "") + "|" + m.tag; if (da[k]) return; da[k] = 1; tage[m.tag] = 1;   // neuester Stand je Gerät und Tag (Liste ist absteigend)
+        Object.keys(m.s).forEach(function (id) { var a = m.s[id], b = sum[id] || (sum[id] = { n: 0, t: 0, kurz: 0, tk: 0, leer: 0, hek: 0, hilfe: 0 });
+          ["n", "t", "kurz", "tk", "leer", "hek", "hilfe"].forEach(function (f) { b[f] += +a[f] || 0; }); }); });
+      var ids = Object.keys(sum); box.innerHTML = "";
+      if (!ids.length) { box.textContent = "Noch keine Daten. Sobald Mutti die App mit Version 110 benutzt, erscheint hier die Auswertung."; return; }
+      var name = function (id) { return STATUS_NAMEN[id] || id; }, dauer = function (s) { return s < 90 ? Math.round(s) + " Sek." : Math.round(s / 60) + " Min."; };
+      var kopf = function (t) { var h = document.createElement("div"); h.style.cssText = "font-weight:800;font-size:16px;margin:14px 0 6px;color:var(--ink,#17201d)"; h.textContent = t; box.appendChild(h); };
+      var zeile = function (links, rechts, anteil, farbe) { var r = document.createElement("div"); r.style.cssText = "margin:0 0 8px";
+        var o = document.createElement("div"); o.style.cssText = "display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--ink,#17201d)"; var a = document.createElement("b"); a.textContent = links; var b = document.createElement("span"); b.textContent = rechts; b.style.textAlign = "right"; o.appendChild(a); o.appendChild(b); r.appendChild(o);
+        var bar = document.createElement("div"); bar.style.cssText = "height:8px;border-radius:5px;background:#e8e2d4;margin-top:3px;overflow:hidden"; var i = document.createElement("i"); i.style.cssText = "display:block;height:100%;border-radius:5px;background:" + farbe + ";width:" + Math.max(3, Math.round(anteil * 100)) + "%"; bar.appendChild(i); r.appendChild(bar); box.appendChild(r); };
+      var leer = function (t) { var p = document.createElement("div"); p.className = "muted"; p.textContent = t; box.appendChild(p); };
+      var gesN = 0, gesT = 0; ids.forEach(function (id) { if (id !== "home") { gesN += sum[id].n; gesT += sum[id].t; } });
+      var info = document.createElement("div"); info.style.cssText = "font-size:15px;color:var(--ink,#17201d)";
+      var nt = Object.keys(tage).length; info.textContent = "An " + nt + (nt === 1 ? " Tag" : " Tagen") + " benutzt · " + gesN + " Seitenaufrufe · zusammen " + dauer(gesT) + " auf Unterseiten."; box.appendChild(info);
+      // 1) Am schnellsten abgebrochen: Seite ohne Auswahl per „Zurück“ wieder verlassen (Video: nach unter 20 Sekunden)
+      kopf("Hier wird am schnellsten wieder abgebrochen");
+      var ab = ids.filter(function (id) { return sum[id].n >= 3 && sum[id].kurz > 0; }).sort(function (a, b) { return sum[b].kurz / sum[b].n - sum[a].kurz / sum[a].n; }).slice(0, 6);
+      if (!ab.length) leer("Bisher kein auffälliger Abbruch (oder noch zu wenige Besuche je Seite).");
+      ab.forEach(function (id) { var x = sum[id]; zeile(name(id), x.kurz + " von " + x.n + " Besuchen, im Schnitt nach " + Math.max(1, Math.round(x.tk / x.kurz)) + " Sek.", x.kurz / x.n, "#c2410c"); });
+      // 2) Vermutlich schwierig: Tipps ins Leere, hektisches Tippen, Hilfe-Angebote der KI – je Besuch gerechnet
+      kopf("Hier hat sie vermutlich Schwierigkeiten");
+      var punkt = function (x) { return (x.leer + 4 * x.hek + 4 * x.hilfe) / Math.max(1, x.n); };
+      var sw = ids.filter(function (id) { return sum[id].n >= 2 && punkt(sum[id]) >= 0.5; }).sort(function (a, b) { return punkt(sum[b]) - punkt(sum[a]); }).slice(0, 6), max = sw.length ? punkt(sum[sw[0]]) : 1;
+      if (!sw.length) leer("Bisher nichts Auffälliges.");
+      sw.forEach(function (id) { var x = sum[id], g = []; if (x.leer) g.push(x.leer + "× ins Leere getippt"); if (x.hek) g.push(x.hek + "× hektisch getippt"); if (x.hilfe) g.push(x.hilfe + "× hat die KI Hilfe angeboten");
+        zeile(name(id), g.join(" · ") + " (bei " + x.n + " Besuchen)", punkt(x) / max, "#b91c1c"); });
+      // 3) Was sie am meisten nutzt
+      kopf("Das nutzt sie am meisten");
+      var top = ids.filter(function (id) { return id !== "home"; }).sort(function (a, b) { return sum[b].t - sum[a].t; }).slice(0, 6), mt = top.length ? sum[top[0]].t : 1;
+      top.forEach(function (id) { var x = sum[id]; zeile(name(id), dauer(x.t) + " · " + x.n + " Besuche", x.t / Math.max(1, mt), "#0f766e"); });
+    }).catch(function () { box.textContent = "Konnte nicht geladen werden."; });
+}
 function ladeGeraete() {
   fetch(SUPA_URL + "/rest/v1/antworten?select=text,created_at&an=eq._status&order=id.desc&limit=40", { headers: { apikey: SUPA_KEY } })
     .then(function (r) { return r.ok ? r.json() : []; }).then(function (l) {
@@ -657,7 +697,7 @@ function ladeGeraete() {
 }
 setInterval(function () { if (!$("vSteuer").classList.contains("hidden") && !document.hidden) ladeGeraete(); }, 5000);
 function openSteuer() {
-  kiHLaden(); ladeHimmel(); ladeWelt();
+  kiHLaden(); ladeHimmel(); ladeWelt(); ladeNutzung();
   ladeGeraete();
   if (!$("frame").getAttribute("src")) {
     buildGo();
