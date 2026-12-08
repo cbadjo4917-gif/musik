@@ -1,0 +1,12 @@
+name: Weltkarte – Orte abrufen
+# Nur von Hand: holt die UNESCO-Welterbestätten aus Wikidata und gibt sie im Protokoll aus.
+# Gespeichert wird die Liste danach als welt-orte.json im Repo (kein automatischer Commit).
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  orte:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/orte.py
