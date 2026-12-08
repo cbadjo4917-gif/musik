@@ -331,7 +331,7 @@
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Figtree:wght@500;600;700;800;900&display=swap" rel="stylesheet">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<script src="siegel.js?v=132"></script>
+<script src="siegel.js?v=133"></script>
 </head>
 <body>
 
@@ -644,7 +644,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "132";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "133";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -1318,10 +1318,11 @@ function posSave() {
 setInterval(function () { if (cur === "watch") posSave(); }, 15000);
 document.addEventListener("visibilitychange", function () { if (document.hidden && cur === "watch") posSave(); });
 function minTxt(s) { var m = Math.round(s / 60); return m < 60 ? m + " Min." : Math.floor(m / 60) + " Std. " + (m % 60) + " Min."; }
+setInterval(function () { if (cur === "tv") weiterZeigen(); }, 30000);   // verschwindet auch, wenn die Seite offen bleibt
 function weiterZeigen() {
   var z = null; try { z = JSON.parse(localStorage.getItem("zuletzt") || "null"); } catch (e) {}
   var c = $("weiterCard"); if (!c) return;
-  if (!z || Date.now() - z.w > 21 * 86400000) { c.style.display = "none"; return; }
+  if (!z || Date.now() - z.w > 10 * 60000) { c.style.display = "none"; if (z) try { localStorage.removeItem("zuletzt"); } catch (e) {} return; }   // nur 10 Minuten nach dem Anhalten anbieten
   c.style.display = ""; $("weiterTitel").textContent = z.title; $("weiterInfo").innerHTML = "";
   $("weiterInfo").appendChild(document.createTextNode("Angehalten bei " + minTxt(z.t) + " von " + minTxt(z.d)));
   var bar = document.createElement("div"); bar.className = "wbar"; bar.innerHTML = '<i style="width:' + Math.round(z.t / z.d * 100) + '%"></i>'; $("weiterInfo").appendChild(bar);
@@ -2317,25 +2318,25 @@ setInterval(function () { if (cur === "home" || document.hidden) checkUpdate(); 
     if (dy > 0 && (window.scrollY || document.documentElement.scrollTop) <= 0 && (!innen || innen.scrollTop <= 0)) e.preventDefault(); }, { passive: false });
 })();
 </script>
-<script src="spiele.js?v=132"></script>
-<script src="radio.js?v=132"></script>
-<script src="bedienung.js?v=132"></script>
-<script src="ki.js?v=132"></script>
-<script src="retro.js?v=132"></script>
-<script src="mitte.js?v=132"></script>
-<script src="satellite.min.js?v=132"></script>
-<script src="himmel.js?v=132"></script>
+<script src="spiele.js?v=133"></script>
+<script src="radio.js?v=133"></script>
+<script src="bedienung.js?v=133"></script>
+<script src="ki.js?v=133"></script>
+<script src="retro.js?v=133"></script>
+<script src="mitte.js?v=133"></script>
+<script src="satellite.min.js?v=133"></script>
+<script src="himmel.js?v=133"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="karte.js?v=132"></script>
-<script src="welt.js?v=132"></script>
-<script src="ordnung.js?v=132"></script>
-<script src="bereiche.js?v=132"></script>
-<script src="konto.js?v=132"></script>
-<script src="spulen.js?v=132"></script>
-<script src="lesen.js?v=132"></script>
-<script src="nutzung.js?v=132"></script>
-<script src="akku.js?v=132"></script>
-<script src="fein.js?v=132"></script>
+<script src="karte.js?v=133"></script>
+<script src="welt.js?v=133"></script>
+<script src="ordnung.js?v=133"></script>
+<script src="bereiche.js?v=133"></script>
+<script src="konto.js?v=133"></script>
+<script src="spulen.js?v=133"></script>
+<script src="lesen.js?v=133"></script>
+<script src="nutzung.js?v=133"></script>
+<script src="akku.js?v=133"></script>
+<script src="fein.js?v=133"></script>
 </body>
 </html>
