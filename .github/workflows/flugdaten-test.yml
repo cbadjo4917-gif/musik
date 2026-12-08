@@ -1,0 +1,20 @@
+name: Flugdaten-Quellen prüfen
+on: workflow_dispatch
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dürfen Browser die Quellen direkt abfragen (CORS)?
+        run: |
+          for u in \
+            "https://opendata.adsb.fi/api/v2/lat/53.5123/lon/10.2525/dist/25" \
+            "https://api.airplanes.live/v2/point/53.5123/10.2525/25" \
+            "https://api.adsb.lol/v2/lat/53.5123/lon/10.2525/dist/25" \
+            "https://opensky-network.org/api/states/all?lamin=53.1&lamax=53.9&lomin=9.6&lomax=10.9" \
+            "https://api.adsbdb.com/v0/callsign/DLH4AB" \
+            "https://api.planespotters.net/pub/photos/hex/3c6444" \
+            "https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=TLE" ; do
+            echo "=== $u"
+            curl -s -m 20 -D - -o /tmp/body -H "Origin: https://cbadjo4917-gif.github.io" "$u" | grep -iE "^HTTP|access-control-allow-origin|content-type"
+            echo "Inhalt: $(head -c 200 /tmp/body | tr '\n' ' ')"
+          done
