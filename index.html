@@ -148,6 +148,8 @@
   .btxt { font-size: 26px; line-height: 1.35; white-space: pre-wrap; word-break: break-word; }
   .bub img { width: 100%; border-radius: 14px; display: block; margin: 4px 0 6px; }
   .bplay { background: #1f7a3a; color: #fff; font-weight: 800; font-size: 21px; text-align: center; padding: 12px; border-radius: 12px; margin-top: 6px; }
+  body.hasfb .chattop .cback { display: none; }
+  .cmelden { flex: none; margin-left: auto; background: #b45309; color: #fff; font-size: 20px; font-weight: 800; border-radius: 16px; padding: 12px 16px; box-shadow: 0 3px 0 #7c3a06; white-space: nowrap; }
   .chatbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; display: flex; gap: 8px; background: #fdf8f0;
     padding: 10px 10px calc(env(safe-area-inset-bottom) + 10px); border-top: 2px solid #e5dccb; }
   #chat:not(.active) .chatbar { display: none; }
@@ -502,7 +504,7 @@
   <input type="file" id="mfile" accept="image/*" style="display:none">
 </section>
 <section id="chat" class="screen">
-  <div class="chattop"><div class="cback" data-act="go" data-a="post">←</div><div class="cname" id="chatName"></div></div>
+  <div class="chattop"><div class="cback" data-act="go" data-a="post">←</div><div class="cname" id="chatName"></div><div class="cmelden" data-act="meldenHier">🙋 Bitte melden</div></div>
   <div id="chatList"></div>
   <div class="chatbar">
     <div class="cb answer" data-act="answer" id="btnAnswer">✏️ Antworten</div>
@@ -639,7 +641,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "88";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "89";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -1890,6 +1892,17 @@ function buildCallList() {
 }
 ACT.callPick = function (id) { callId = id; ACT.callGo(); };   // das iPhone fragt selbst noch einmal "Anrufen?"
 ACT.callGo = function () { var t = contacts[callId] && contacts[callId].tel; if (t) location.href = "tel:" + t.replace(/[^\d+]/g, ""); };
+/* „Bitte melden“ direkt aus der Unterhaltung: geht an genau diese Person, danach zurück in die Unterhaltung */
+ACT.meldenHier = function () {
+  if (!chatWith) return ACT.melden();
+  loadContacts().then(function () {
+    out.re = ""; out.type = "text"; out.to = chatWith; afterTo = "send";
+    out.text = "🙋 Bitte melde dich bei mir. Ich würde mich über einen Anruf freuen.";
+    $("toBack").setAttribute("data-a", "chat"); $("sentBack").setAttribute("data-a", "chat"); $("sentBack").textContent = "← Zurück zur Unterhaltung";
+    askSend();
+    $("confirmBack").setAttribute("data-a", "chat");
+  });
+};
 ACT.melden = function () {
   loadContacts().then(function () {
     out.re = ""; out.type = "text"; out.text = "🙋 Bitte melde dich bei mir. Ich würde mich über einen Anruf freuen.";
@@ -2218,7 +2231,7 @@ function fernPoll() {
       step();
     }).catch(function () {}).then(function () { fernBusy = false; });
 }
-if (VORSCHAU) ["sendReply", "callGo", "callPick", "saveTels", "saveSetup", "melden"].forEach(function (k) { ACT[k] = function () {}; });   // in der Vorschau nichts abschicken, nicht anrufen
+if (VORSCHAU) ["sendReply", "callGo", "callPick", "saveTels", "saveSetup", "melden", "meldenHier"].forEach(function (k) { ACT[k] = function () {}; });   // in der Vorschau nichts abschicken, nicht anrufen
 backSchick(document);
 fernPoll(); setInterval(fernPoll, 1500);
 /* ---------- Rückmeldung ans Cockpit: was ist gerade offen, Punkte abgleichen ---------- */
