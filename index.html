@@ -331,7 +331,7 @@
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Figtree:wght@500;600;700;800;900&display=swap" rel="stylesheet">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<script src="siegel.js?v=120"></script>
+<script src="siegel.js?v=121"></script>
 </head>
 <body>
 
@@ -644,7 +644,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "120";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "121";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -2202,6 +2202,7 @@ function applyAnsicht(a) {
   try { localStorage.setItem("tvVorschau", a.tvbilder === false ? "aus" : "an"); var mAlt = localStorage.getItem("modus") || "normal", mNeu = a.modus === "einfach" ? "einfach" : "normal";
     localStorage.setItem("modus", mNeu); if (mAlt !== mNeu) window.dispatchEvent(new Event("modus"));
     if (typeof a.anrede === "string") { localStorage.setItem("kiAnrede", a.anrede.trim()); localStorage.setItem("kiDu", a.du ? "1" : "0"); }
+    if (/^(Aoede|Kore|Leda|Zephyr|Charon|Orus|Puck|Fenrir)$/.test(a.kiStimme || "")) localStorage.setItem("kiVoice", a.kiStimme);
     if (a.kiCharakter) localStorage.setItem("kiCharakter", a.kiCharakter); if (typeof a.kiCharakterText === "string") localStorage.setItem("kiCharakterText", a.kiCharakterText.slice(0, 500)); } catch (e) {}
   var d = a.design === "minimal" || a.design === "mitte" ? a.design : "retro", jetzt = "retro"; try { jetzt = localStorage.getItem("design") || "retro"; } catch (e) {}
   if (a.design && d !== jetzt) { try { localStorage.setItem("design", d); } catch (e) {} if (cur !== "watch" && cur !== "tvwatch") location.reload(); }
@@ -2313,24 +2314,24 @@ setInterval(function () { if (cur === "home" || document.hidden) checkUpdate(); 
     if (dy > 0 && (window.scrollY || document.documentElement.scrollTop) <= 0 && (!innen || innen.scrollTop <= 0)) e.preventDefault(); }, { passive: false });
 })();
 </script>
-<script src="spiele.js?v=120"></script>
-<script src="radio.js?v=120"></script>
-<script src="bedienung.js?v=120"></script>
-<script src="ki.js?v=120"></script>
-<script src="retro.js?v=120"></script>
-<script src="mitte.js?v=120"></script>
-<script src="satellite.min.js?v=120"></script>
-<script src="himmel.js?v=120"></script>
+<script src="spiele.js?v=121"></script>
+<script src="radio.js?v=121"></script>
+<script src="bedienung.js?v=121"></script>
+<script src="ki.js?v=121"></script>
+<script src="retro.js?v=121"></script>
+<script src="mitte.js?v=121"></script>
+<script src="satellite.min.js?v=121"></script>
+<script src="himmel.js?v=121"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="karte.js?v=120"></script>
-<script src="welt.js?v=120"></script>
-<script src="ordnung.js?v=120"></script>
-<script src="bereiche.js?v=120"></script>
-<script src="konto.js?v=120"></script>
-<script src="spulen.js?v=120"></script>
-<script src="lesen.js?v=120"></script>
-<script src="nutzung.js?v=120"></script>
-<script src="fein.js?v=120"></script>
+<script src="karte.js?v=121"></script>
+<script src="welt.js?v=121"></script>
+<script src="ordnung.js?v=121"></script>
+<script src="bereiche.js?v=121"></script>
+<script src="konto.js?v=121"></script>
+<script src="spulen.js?v=121"></script>
+<script src="lesen.js?v=121"></script>
+<script src="nutzung.js?v=121"></script>
+<script src="fein.js?v=121"></script>
 </body>
 </html>
