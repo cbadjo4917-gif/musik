@@ -768,9 +768,9 @@
      Anzeichen: mehrmals hintereinander ins Leere getippt · schnell hin und her gewechselt, ohne irgendwo zu bleiben ·
      (auf Wunsch) das erste Tippen nach langer Ruhe. Die KI startet direkt aus dem Tippen heraus (das erlaubt das iPad),
      sagt kurz, was sie bemerkt hat, und fragt, wobei sie helfen kann. Im Cockpit: aus / bei Schwierigkeiten / auch beim ersten Tippen. */
-  var wache = { leer: [], wechsel: [], letzteHilfe: 0, letzteBeruehrung: Date.now(), runter: null };
+  var wache = { leer: [], wechsel: [], letzteHilfe: 0, letzteBeruehrung: 0, runter: null, ersteBeruehrung: false };   // 0: auch die erste Berührung nach dem Öffnen zählt
   var NAMEN_ORT = { home: "auf dem Startbildschirm" };
-  function hilfeModus() { var a = {}; try { a = JSON.parse(ls("ansicht", "{}")); } catch (e) {} return a.kiHilfe || "probleme"; }
+  function hilfeModus() { var a = {}; try { a = JSON.parse(ls("ansicht", "{}")); } catch (e) {} return a.kiHilfe || "immer"; }
   function hilfeAnbieten(grund) {
     if (VORSCHAU_AN || !ls("kiKey", "") || lauf || einfach()) return false;
     if (MEDIEN.indexOf(cur) > -1 || ["kbs", "ki", "setup", "confirm"].indexOf(cur) > -1) return false;
@@ -785,11 +785,16 @@
   window.kiHilfe = { anbieten: function (g) { return hilfeAnbieten(g); }, modus: hilfeModus };
   function istZiel(el) { return !!(el && el.closest && el.closest("[data-act], a, button, input, textarea, select, label, video, iframe, .leaflet-container, .kzbox, .hikbox, #diashow, .spul, .chatbar, .kbs, canvas")); }
   document.addEventListener("pointerdown", function (e) {
-    var jetzt = Date.now(), lange = jetzt - wache.letzteBeruehrung > 10 * 60000; wache.letzteBeruehrung = jetzt;
+    var jetzt = Date.now(), lange = jetzt - wache.letzteBeruehrung > 3 * 60000; wache.letzteBeruehrung = jetzt;
     wache.runter = { x: e.clientX, y: e.clientY, t: jetzt, el: e.target };
-    if (lange && hilfeModus() === "immer" && cur !== "home") { hilfeAnbieten("Sie hat nach längerer Pause zum ersten Mal wieder auf das iPad getippt."); }
+    // Erste Berührung nach einer Pause (oder nach dem Öffnen), egal wo: Die KI meldet sich zuerst. Dieser Tipp löst sonst nichts aus,
+    // damit nicht gleichzeitig eine Seite aufgeht. Gestartet wird beim Loslassen – erst dann gibt iOS Ton und Mikrofon frei.
+    wache.ersteBeruehrung = lange && hilfeModus() === "immer" && !lauf && !einfach() && !VORSCHAU_AN && !!ls("kiKey", "") && MEDIEN.indexOf(cur) < 0 && ["kbs", "ki", "setup", "confirm", "game"].indexOf(cur) < 0;
+    if (wache.ersteBeruehrung) window.tippSperreBis = jetzt + 1500;
   }, true);
   document.addEventListener("pointerup", function (e) {
+    if (wache.ersteBeruehrung) { wache.ersteBeruehrung = false; wache.runter = null; wache.letzteHilfe = Date.now(); if (window.nutzHilfe) nutzHilfe();
+      ACT.kiStart(); bleib = true; try { kachel(); } catch (x) {} return; }
     var r = wache.runter; wache.runter = null; if (!r || hilfeModus() === "aus") return;
     var weg = Math.hypot(e.clientX - r.x, e.clientY - r.y), dauer = Date.now() - r.t;
     if (weg > 12 || dauer > 700 || istZiel(r.el)) return;   // Wischen, langes Drücken oder ein echter Knopf: kein Fehltipp
