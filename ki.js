@@ -249,13 +249,14 @@
     { name: "fernsehen_einschalten", description: "Schaltet einen Fernsehsender live ein.", parameters: { type: "OBJECT", properties: { sender: { type: S, enum: ["NDR Hamburg", "Das Erste", "ZDF", "Tagesschau 24", "3sat", "arte", "Phoenix", "ARD-alpha"] } }, required: ["sender"] } },
     { name: "radio_einschalten", description: "Schaltet einen Radiosender live ein. NDR 90,3 ist die Hamburg-Welle, NDR Schlager und WDR 4 spielen Schlager und Oldies, NDR Kultur und Klassik Radio Klassik, NDR Info und Deutschlandfunk Nachrichten.", parameters: { type: "OBJECT", properties: { sender: { type: S, enum: (window.RADIO || []).map(function (x) { return x[0]; }).concat(window.RADIO ? [] : ["NDR 90,3"]) } }, required: ["sender"] } },
     { name: "radio_aus", description: "Schaltet das Radio aus.", parameters: { type: "OBJECT", properties: {} } },
+    { name: "wetter_abfragen", description: "Aktuelles Wetter in Reinbek und die Vorhersage für heute und morgen, mit Kleidungs-Tipp. Danach kurz und freundlich erzählen.", parameters: { type: "OBJECT", properties: {} } },
     { name: "karte_zeigen", description: "Öffnet die Karte und fliegt zu einem Ort: ihr Zuhause in Reinbek, die ganze Welt oder eine bekannte Sehenswürdigkeit (z. B. Eiffelturm, Elbphilharmonie, Michel, Kolosseum, Freiheitsstatue, Pyramiden, Taj Mahal, Opernhaus Sydney). Danach erzähl ihr etwas Schönes über den Ort.", parameters: { type: "OBJECT", properties: { ort: { type: "STRING", description: "Name der Sehenswürdigkeit, „zuhause“ oder „welt“" } } } },
     { name: "himmel_abfragen", description: "Was gerade am Himmel über der Villa in Reinbek los ist: welche Flugzeuge vom Fenster aus zu sehen sind (Fluggesellschaft, Ziel, Richtung), wann die Raumstation ISS das nächste Mal sichtbar ist und wie viel sie schon gesammelt hat. Ihr Fenster schaut nach Westen.", parameters: { type: "OBJECT", properties: {} } },
     { name: "himmel_zeigen", description: "Öffnet die Seite „Himmel über Reinbek“ mit den Flugzeugen live und ihrer Sammlung. Danach weiter erzählen (himmel_abfragen).", parameters: { type: "OBJECT", properties: { was: { type: "STRING", description: "himmel oder sammlung" } } } },
     { name: "film_abspielen", description: "Sucht einen ganzen Film und spielt ihn ab, z. B. einen Krimi, Edgar Wallace, Heinz Rühmann, Heimatfilm, Western oder einen bestimmten Filmtitel. Für 'mach mir einen Krimi an' ohne passenden Krimi gerade im Fernsehen.", parameters: { type: "OBJECT", properties: { suche: { type: S, description: "z. B. 'Edgar Wallace' oder 'Krimi Klassiker' oder ein Filmtitel" } }, required: ["suche"] } },
     { name: "fernsehprogramm_zeigen", description: "Öffnet das Fernsehprogramm auf dem Bildschirm: jetzt, heute Abend, morgen Abend oder Krimis heute. Das Gespräch läuft weiter.", parameters: { type: "OBJECT", properties: { was: { type: S, enum: ["jetzt", "abend", "morgen", "krimi"] } }, required: ["was"] } },
     { name: "fernsehprogramm_abfragen", description: "Liefert, was zu einer Zeit im Fernsehen läuft, damit du es ihr vorlesen kannst.", parameters: { type: "OBJECT", properties: { tag: { type: S, enum: ["heute", "morgen", "übermorgen"] }, zeit: { type: S, enum: ["jetzt", "vormittag", "nachmittag", "abend", "nacht"] }, sender: { type: S } }, required: ["tag", "zeit"] } },
-    { name: "app_oeffnen", description: "Öffnet einen Bereich der App.", parameters: { type: "OBJECT", properties: { bereich: { type: S, enum: ["start", "post", "musik", "radio", "fernsehen", "gedichte", "spiele", "lexikon", "anrufen", "adventskalender", "himmel", "umgebung"] } }, required: ["bereich"] } }
+    { name: "app_oeffnen", description: "Öffnet einen Bereich der App.", parameters: { type: "OBJECT", properties: { bereich: { type: S, enum: ["start", "post", "musik", "radio", "fernsehen", "gedichte", "spiele", "lexikon", "anrufen", "adventskalender", "himmel", "umgebung", "wetter", "fotos", "familie", "zeitvertreib"] } }, required: ["bereich"] } }
   ];
   function finde(name) {
     var n = (name || "").toLowerCase().replace(/[^a-zäöüß ]/g, "").trim(), ids = family(), best = null;
@@ -266,7 +267,7 @@
   var FUELL = /\b(bitte|musik|spiel|spiele|spielen|abspielen|mal|mir|mich|uns|was|etwas|irgendwas|ich|möchte|möchten|will|würde|gern|gerne|hören|anhören|kannst|könntest|du|sie|mach|mache|an|eine|einen|ein|schöne|schönes|lied|lieder|songs?|jetzt|doch|noch|und|oder|vielleicht|so|na|ja|oh|hallo|danke)\b/g;
   function wunschDa(t) { return /[a-zäöüß]{3,}/.test((t || "").toLowerCase().replace(FUELL, " ")); }
   function familieText() { return family().map(function (id) { return cname(id); }).join(", ") || "(noch niemand eingetragen)"; }
-  var BEREICH = { start: "home", post: "post", musik: "musik", fernsehen: "tv", gedichte: "hoeren", spiele: "spiele", lexikon: "lex", anrufen: "anrufen", adventskalender: "advent", radio: "radio", himmel: "himmel", umgebung: "karte" };
+  var BEREICH = { start: "home", post: "post", musik: "musik", fernsehen: "tv", gedichte: "hoeren", spiele: "spiele", lexikon: "lex", anrufen: "anrufen", adventskalender: "advent", radio: "radio", himmel: "himmel", umgebung: "karte", wetter: "wetter", fotos: "fotos", familie: "m_familie", zeitvertreib: "m_zeit" };
   function ausfuehren(f) {
     var a = f.args || {};
     try {
@@ -318,6 +319,7 @@
         plan(function () { tvPlay(ti); }); return { ok: true }; }
       if (f.name === "radio_einschalten") { var ri = -1; (window.RADIO || []).forEach(function (x, i) { if (x[0].toLowerCase() === (a.sender || "").toLowerCase()) ri = i; }); if (ri < 0) return { ok: false, fehler: "Den Sender gibt es hier nicht." };
         plan(function () { show("radio"); radioAn(ri); }); return { ok: true }; }
+      if (f.name === "wetter_abfragen") { if (!window.wetterJetzt) return { ok: false }; return wetterJetzt().then(function (t) { return { ok: true, wetter: t }; }).catch(function () { return { ok: false, grund: "Wetter gerade nicht erreichbar" }; }); }
       if (f.name === "karte_zeigen") { if (!window.karteZeige) return { ok: false }; var ort = a.ort || "zuhause", gef = "";
         offen(function () { if (/zuhause|hause|villa|reinbek/i.test(ort)) { show("karte"); setTimeout(function () { if (ACT.kaVilla) ACT.kaVilla(); }, 300); } else gef = karteZeige(ort); });
         return { ok: true, hinweis: "Karte ist offen. Sag kurz, wohin es geht, und erzähl etwas über den Ort. Bekannte Orte auf der Karte: " + (window.karteZiele ? karteZiele().join(", ") : "") }; }
@@ -603,7 +605,7 @@
   ACT.kiHier = function () { ACT.hilfe(); };
   /* ---------- Hilfe-Knopf: überall sichtbar, die KI hilft sofort ---------- */
   var hilfeVon = null;
-  var ORTE = { karte: "Weltkarte mit ihrer Umgebung und bekannten Sehenswürdigkeiten", himmel: "Himmel über Reinbek (Flugzeuge live)", himmelAlbum: "ihre Flugzeug-Sammlung", home: "Startbildschirm", post: "Post", chat: "Unterhaltung mit der Familie", musik: "Musik", results: "Musik-Suchergebnisse", watch: "Video", tv: "Fernsehen", tvwatch: "Fernsehen läuft", tvguide: "Fernsehprogramm",
+  var ORTE = { wetter: "Wetter in Reinbek", fotos: "alle Fotos der Familie", m_familie: "Familie (Post, Anrufen, Fotos)", m_welt: "Himmel & Welt", m_zeit: "Zeitvertreib (Gedichte, Lexikon, Spiele, Adventskalender)", karte: "Weltkarte mit ihrer Umgebung und bekannten Sehenswürdigkeiten", himmel: "Himmel über Reinbek (Flugzeuge live)", himmelAlbum: "ihre Flugzeug-Sammlung", home: "Startbildschirm", post: "Post", chat: "Unterhaltung mit der Familie", musik: "Musik", results: "Musik-Suchergebnisse", watch: "Video", tv: "Fernsehen", tvwatch: "Fernsehen läuft", tvguide: "Fernsehprogramm",
     hoeren: "Gedichte und Geschichten", gedicht: "ein Gedicht", wslist: "Gedichte-Liste", lvlist: "Hörbücher", lvplay: "Hörbuch", spiele: "Spiele", game: "ein Spiel", lex: "Lexikon", lexlist: "Lexikon-Suche", lexart: "Lexikon-Artikel",
     anrufen: "Anrufen", radio: "Radio", advent: "Adventskalender", geld: "Konto", kbs: "Tastatur", reply: "Antwort schreiben", confirm: "Nachricht prüfen", erinn: "Erinnerungen" };
   var hbc = document.createElement("style");

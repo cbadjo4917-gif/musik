@@ -168,6 +168,7 @@
         <div class="row"><span>Bedienung</span><span style="display:flex;gap:6px"><button id="mNormal" onclick="ansicht.modus='normal';buildTiles();previewApply()">Normal</button><button id="mEinfach" onclick="ansicht.modus='einfach';buildTiles();previewApply()">Nur Sprechen</button></span></div>
         <p class="muted" style="margin:0 0 8px">„Nur Sprechen“: Statt Kacheln ist die KI-Wolke der Startbildschirm. Mutti berührt einfach den Bildschirm, die KI meldet sich und erledigt alles. Braucht den KI-Schlüssel auf Muttis Gerät.</p>
         <div class="row"><span>Nachts abdunkeln (22–7 Uhr)</span><button id="bNacht" onclick="ansicht.nacht=ansicht.nacht===false;buildTiles();previewApply()">An</button></div>
+        <div class="row"><span>Bilderrahmen: Familienfotos zeigen, wenn das iPad tagsüber 5 Minuten ruht</span><button id="bRahmen" onclick="ansicht.bilderrahmen=ansicht.bilderrahmen===false;buildTiles();previewApply()">An</button></div>
         <div class="row"><span>Lange Seiten langsam von selbst blättern</span><button id="bBlaettern" onclick="ansicht.blaettern=ansicht.blaettern===false;buildTiles();previewApply()">An</button></div>
         <div class="row"><span>Flugzeug-Ansagen (tagsüber, nur wenn ganz nah)</span><button id="bHimmel" onclick="ansicht.himmelAnsage=ansicht.himmelAnsage===false;buildTiles();previewApply()">An</button></div>
         <div class="row"><span>Live-Bildchen beim Fernsehen</span><button id="bTvB" onclick="ansicht.tvbilder=ansicht.tvbilder===false;buildTiles();previewApply()">An</button></div>
@@ -524,7 +525,7 @@ function copy(text, btn) {
 }
 /* ---------- Muttis Gerät: mitsteuern und Ansicht ---------- */
 var GO_NAMES = { karte: "Karte", himmel: "Himmel", home: "Start", ki: "Künstliche Intelligenz", erinn: "Erinnerungen", erinnart: "Erinnerung", post: "Post", musik: "Musik", radio: "Radio", tv: "Fernsehen", hoeren: "Gedichte", spiele: "Spiele", lex: "Lexikon", anrufen: "Anrufen", advent: "Adventskalender", geld: "Konto", heute: "Heute" };
-var TILES = [["ki", "Künstliche Intelligenz"], ["anrufen", "Anrufen"], ["geld", "Konto"], ["post", "Post"], ["musik", "Musik"], ["himmel", "Himmel (Flugzeuge)"], ["karte", "Karte (Zuhause und Welt)"], ["tv", "Fernsehen & Filme"], ["hoeren", "Gedichte & Geschichten"], ["spiele", "Spiele"], ["advent", "Adventskalender"], ["lex", "Lexikon"]];
+var TILES = [["ki", "Künstliche Intelligenz"], ["anrufen", "Anrufen"], ["geld", "Konto"], ["post", "Post"], ["musik", "Musik"], ["wetter", "Wetter"], ["fotos", "Alle Fotos"], ["himmel", "Himmel (Flugzeuge)"], ["karte", "Karte (Zuhause und Welt)"], ["tv", "Fernsehen & Filme"], ["hoeren", "Gedichte & Geschichten"], ["spiele", "Spiele"], ["advent", "Adventskalender"], ["lex", "Lexikon"]];
 var ansicht = { aus: [], gross: false, hinweis: "", design: "retro" }, mit = true, lastGo = "", steuerReady = false;
 function supaAdd(row) { return fetch(SUPA_URL + "/rest/v1/antworten", { method: "POST", headers: { apikey: SUPA_KEY, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify(row) })
   .then(function (r) { if (!r.ok) throw new Error("Fehler " + r.status); }); }
@@ -585,6 +586,7 @@ function buildTiles() {
   $("bNacht").textContent = ansicht.nacht === false ? "Aus" : "An"; $("bNacht").className = ansicht.nacht === false ? "" : "on";
   var kc = ansicht.kiCharakter || "witzig"; $("cWitzig").className = kc === "witzig" ? "on" : ""; $("cHerzlich").className = kc === "herzlich" ? "on" : ""; $("cRuhig").className = kc === "ruhig" ? "on" : "";
   if (document.activeElement !== $("cText")) $("cText").value = ansicht.kiCharakterText || "";
+  $("bRahmen").textContent = ansicht.bilderrahmen === false ? "Aus" : "An"; $("bRahmen").className = ansicht.bilderrahmen === false ? "" : "on";
   $("bBlaettern").textContent = ansicht.blaettern === false ? "Aus" : "An"; $("bBlaettern").className = ansicht.blaettern === false ? "" : "on";
   $("bHimmel").textContent = ansicht.himmelAnsage === false ? "Aus" : "An"; $("bHimmel").className = ansicht.himmelAnsage === false ? "" : "on";
   $("bTvB").textContent = ansicht.tvbilder === false ? "Aus" : "An"; $("bTvB").className = ansicht.tvbilder === false ? "" : "on";
