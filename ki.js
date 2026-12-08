@@ -713,7 +713,7 @@
   /* ---------- Hilfe-Knopf: überall sichtbar, die KI hilft sofort ---------- */
   var hilfeVon = null;
   var ORTE = { weltAlbum: "ihre Entdeckungen auf der Weltkarte", wetter: "Wetter in Reinbek", fotos: "alle Fotos der Familie", m_familie: "Familie (Post, Anrufen, Fotos)", m_welt: "Himmel & Welt", m_zeit: "Zeitvertreib (Gedichte, Lexikon, Spiele, Adventskalender)", karte: "Weltkarte mit ihrer Umgebung und bekannten Sehenswürdigkeiten", himmel: "Himmel über Reinbek (Flugzeuge live)", himmelAlbum: "ihre Flugzeug-Sammlung", home: "Startbildschirm", post: "Post", chat: "Unterhaltung mit der Familie", musik: "Musik", results: "Musik-Suchergebnisse", watch: "Video", tv: "Fernsehen", tvwatch: "Fernsehen läuft", tvguide: "Fernsehprogramm",
-    hoeren: "Gedichte und Geschichten", gedicht: "ein Gedicht", wslist: "Gedichte-Liste", lvlist: "Hörbücher", lvplay: "Hörbuch", spiele: "Spiele", game: "ein Spiel", lex: "Lexikon", lexlist: "Lexikon-Suche", lexart: "Lexikon-Artikel",
+    hoeren: "Gedichte und Geschichten", gedicht: "ein Gedicht", wslist: "Gedichte-Liste", lvlist: "Hörbücher", lvplay: "Hörbuch (läuft)", spiele: "Spiele", game: "ein Spiel", lex: "Lexikon", lexlist: "Lexikon-Suche", lexart: "Lexikon-Artikel",
     anrufen: "Anrufen", radio: "Radio", advent: "Adventskalender", geld: "Konto", kbs: "Tastatur", reply: "Antwort schreiben", confirm: "Nachricht prüfen", erinn: "Erinnerungen" };
   var hbc = document.createElement("style");
   hbc.textContent = "#hilfeBtn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:22;display:flex;align-items:center;gap:8px;background:#fff;color:#b2462a;border:3px solid #17201d;border-radius:99px;" +

@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="apple-mobile-web-app-title" content="Musik">
+<meta name="apple-mobile-web-app-title" content="Mutti">
 <link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAEpklEQVR4Xu2cUVLbQBAFRYqT2OfhsnAe3yUfqjIq29ga0L55M9v9nRTspNWzWEnePk+nBeAR/xgL/ARyAHJAHMoBlAPiUA6gHBCHcgDlgDiUAygHxKEcQDkgDuUAygFxKAdQDohDOYByQBzKAZQD4lAOoBwQh3IA5YA4lAMoB8ShHEA5IM57/Lc04eNy2X+Sr/N5/y9uw9sk/wVDSIU9zKBLZzkOF+InuorSUA6ZE/c0s6SVHIlabGmjSAc5TJzoF5Lacthq0SMkVeUooUV1RUp+QlrOjGUp+T0XK0dFLW4odF2tVI4GZtRKSI1y9NCiXEIKlKOlGSUS4i5HVzNWzE/nu1bMB3csnrdU03JMZYZtQhzlmM0M2xVjJ8ecZnj64SXHzGYY+mEkB2a4+eEiB2ZsMZmGhRwms7DCYSYWcoAn+XI4PCKepE8mWY7085uTO59MOXJPXoXEKWXKAeakyZH4QJQja1Y5cihP6/nCM4pyYldy5BDzdT73UERMghwpD8GylE+Ifm5qOfQn3FI9IeLpqeVwoLoiMqRyiMV/TtFbiHKGUjncICHP0cmhVD5EOUVkk9TJYU7RLTMU5PimXEJGI5JDVsK/U0IRzTxFcpSDLbMsEjk0mh+OeUIEU6Ucrz8OmbYiyLGLOf0YLoegfhoMt8zo2Q6XoxlTJQQ5whgmZBDI8UtmUGSsHKOXYjrpW2bohMfKMQONE4Icx9BSEeQ4kvQtcyzIcTCdEoIcQ+ihyEA5hl6kS6DZMuPmPFAOWP+xjEaRESCHgqKKIIeOcglBDim1EoIcCVRRBDnS8N8yyJGJeULeM2czPeM+ojgEypGGuRnLQjky8NdihbUipYoWK6wVHbXMoBwiymnBWlFQVIvha8X/Q57RaMwYN2cupEPQaDEa5DiYHloMXysT0skMflo5jGZa8NPKMbTUQrFWxl2kTUg3Y+iEuZD+knQtBCBHmBm0UKyVfsxjhuLF29ClqOTjcnEzY/RseSu7CzctNHDneMGcWujuHKPrNwjDPbJFMFXWymNmDsYVkRwCzY/CPBgrmnly5/iGWtwgKoc/mHGPTg5NCX9BiT0ivoquTL1WqMVzdOWQXaN2UtQMZYBnLEdRLfRIy5Eej3LXixuU2VC8eLtHfMIr1YOhn9sUa6W6Flm8fZ5OKV+bP7AQ+mzkrJWVlNMWJWtW6gspFCJTjqwHohaJU8qUg+XykkQzMu8cV3LP70z6ZJLLAc5YyJH+iBjiMBMLObh83OBghsWdg8uHpxlectAPtwm4rBX64WaGXTlWTDauGMNT25VjTj8MzViWvLeyO2n/8tZTixXTckxyBXE2o4Acja8g5mYUWCtb2qwYfy1qrJUtVWb6nEKnSPtrgn+haEIKaVGvHKVvqeXMKHbnuKdEQipqsVJyrdxgq0hdLfrIccXEkupOXOlQDp+QtNGiYTmyLGnmROdyPOTwjdNViC0N18pOQrrMoMI988oBL3F/KwuJIAf8CHIAckAcygGUA+JQDqAcEIdyAOWAOJQDKAfEoRxAOSAO5QDKAXEoB1AOiEM5gHJAHMoBlAPiUA6gHBCHcgDlgDiUAygHxPkPCYBtNJa1CpAAAAAASUVORK5CYII=">
 <title>Musik</title>
 <style>
@@ -331,7 +331,7 @@
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Figtree:wght@500;600;700;800;900&display=swap" rel="stylesheet">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<script src="siegel.js?v=134"></script>
+<script src="siegel.js?v=135"></script>
 </head>
 <body>
 
@@ -644,7 +644,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "134";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "135";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -2318,25 +2318,26 @@ setInterval(function () { if (cur === "home" || document.hidden) checkUpdate(); 
     if (dy > 0 && (window.scrollY || document.documentElement.scrollTop) <= 0 && (!innen || innen.scrollTop <= 0)) e.preventDefault(); }, { passive: false });
 })();
 </script>
-<script src="spiele.js?v=134"></script>
-<script src="radio.js?v=134"></script>
-<script src="bedienung.js?v=134"></script>
-<script src="ki.js?v=134"></script>
-<script src="retro.js?v=134"></script>
-<script src="mitte.js?v=134"></script>
-<script src="satellite.min.js?v=134"></script>
-<script src="himmel.js?v=134"></script>
+<script src="spiele.js?v=135"></script>
+<script src="radio.js?v=135"></script>
+<script src="bedienung.js?v=135"></script>
+<script src="ki.js?v=135"></script>
+<script src="retro.js?v=135"></script>
+<script src="mitte.js?v=135"></script>
+<script src="satellite.min.js?v=135"></script>
+<script src="himmel.js?v=135"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="karte.js?v=134"></script>
-<script src="welt.js?v=134"></script>
-<script src="ordnung.js?v=134"></script>
-<script src="bereiche.js?v=134"></script>
-<script src="konto.js?v=134"></script>
-<script src="spulen.js?v=134"></script>
-<script src="lesen.js?v=134"></script>
-<script src="nutzung.js?v=134"></script>
-<script src="akku.js?v=134"></script>
-<script src="fein.js?v=134"></script>
+<script src="karte.js?v=135"></script>
+<script src="welt.js?v=135"></script>
+<script src="ordnung.js?v=135"></script>
+<script src="bereiche.js?v=135"></script>
+<script src="konto.js?v=135"></script>
+<script src="spulen.js?v=135"></script>
+<script src="lesen.js?v=135"></script>
+<script src="nutzung.js?v=135"></script>
+<script src="akku.js?v=135"></script>
+<script src="fein.js?v=135"></script>
+<script src="hoerbuch.js?v=135"></script>
 </body>
 </html>
