@@ -451,7 +451,7 @@
       "Wenn sie etwas Persönliches erzählt, frag: 'Darf ich mir das merken?' und rufe merken nur nach ihrem Ja auf. " +
       "Erzählt sie eine schöne Geschichte von früher, frag, ob ihr sie als Erinnerung festhalten wollt und ob du dabei ihre Stimme aufnehmen darfst. Bei Ja: aufnahme_starten, sie erzählen lassen, nur kurz ermutigen, danach erinnerung_festhalten mit der Geschichte in ihren Worten. " +
       "Schwere Themen wie Krieg, Flucht, Verluste nie von dir aus ansprechen; erzählt sie selbst davon, hör einfühlsam zu. " +
-      (grussGespielt ? "Du hast sie gerade schon mit „" + grussText() + "“ begrüßt. Begrüße sie nicht noch einmal, warte auf ihre Antwort. " : "") +
+      (grussGespielt ? "Du hast sie gerade schon mit „" + grussText() + "“ begrüßt. Begrüße sie nicht noch einmal. " : "") +
       (einfach() ? "Sie kann das Gerät nicht selbst bedienen. Erkläre nie Knöpfe oder Wege, sondern erledige alles selbst mit deinen Funktionen. Wenn Musik, ein Film, Radio oder Fernsehen startet, sag vorher: „Wenn Sie mich wieder brauchen, tippen Sie einfach auf die leuchtende Wolke.“ " : "") +
       gedaechtnisText() + hinweisWissen() + (tvJetzt ? "Gerade im Fernsehen: " + tvJetzt + ". Wünscht sie einen Krimi und läuft gerade einer, schalte den Sender ein; sonst film_abspielen. " : "") +
       "Wenn du etwas öffnest, sag kurz „Ich öffne jetzt …“ und beantworte ihre Frage trotzdem selbst mündlich; das Gespräch geht danach weiter. Nur bei Musik, Filmen, Fernsehen und Radio endet das Gespräch, sobald es losgeht. " +
@@ -490,11 +490,15 @@
   /* ---------- Gespräch ---------- */
   var zuletztAktiv = 0; setInterval(function () { if (lauf) zuletztAktiv = Date.now(); else if (verlauf.length && Date.now() - zuletztAktiv > 20 * 60000) verlauf = []; }, 5000);
   /* Sofort-Begrüßung: „Hallo, ich bin da …“ liegt als Tonaufnahme in der gewählten Stimme bereit und läuft ohne Wartezeit */
-  var grussGespielt = false, grussMit = null;
+  var grussGespielt = false, grussMit = null, grussLief = false, grussAbgesagt = false;
   function nennName() { return ls("kiAnrede", "").trim(); }
   function duzen() { var d = ls("kiDu", ""); return d ? d === "1" : !!nennName() && !/^(frau|herr)\b/i.test(nennName()); }
-  function grussText() { var du = duzen(), nm = nennName();
-    if (nm) return einfach() ? "Hallo " + nm + ", ich bin da. Wie kann ich " + (du ? "dir" : "Ihnen") + " helfen?" : "Hallo " + nm + ", ich bin da. Was kann ich für " + (du ? "dich" : "Sie") + " tun?"; return einfach() ? "Hallo, ich bin da. Wie kann ich " + (du ? "dir" : "Ihnen") + " helfen?" : "Hallo, ich bin da. Was kann ich für " + (du ? "dich" : "Sie") + " tun?"; }
+  function grussLang() { var du = duzen(), nm = nennName();
+    return "Hallo" + (nm ? " " + nm : "") + ", ich bin da. " + (einfach() ? "Wie kann ich " + (du ? "dir" : "Ihnen") + " helfen?" : "Was kann ich für " + (du ? "dich" : "Sie") + " tun?"); }
+  function grussText() { var nm = nennName(); return "Hallo" + (nm ? " " + nm : "") + "!"; }   // nur dieser kurze Gruß wird gespeichert und erklingt sofort
+  function weiterNachGruss() { return "(Du hast sie gerade eben schon mit „" + grussText() + "“ begrüßt – sag nicht noch einmal Hallo und nenn ihren Namen jetzt nicht wieder. " +
+    "Sag jetzt gleich einen einzigen kurzen Satz in deiner Art, jedes Mal anders: etwas, das zum Moment passt (Tageszeit, Wetter, euer letztes Gespräch) oder eine kleine nette Bemerkung, " +
+    "und frag dabei mit immer wieder anderen Worten, was sie gern machen möchte. Nie die Formel „Was kann ich für " + (duzen() ? "dich" : "Sie") + " tun?“ benutzen.)"; }
   function grussKey() { var t = grussText(), h = 0; for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return "kiGruss_" + ls("kiVoice", "Aoede") + "_" + (h >>> 0).toString(36); }
   function grussHolen() {
     var k = ls("kiKey", ""), gk = grussKey(); if (!k || VORSCHAU_AN || ls(gk, "")) return;
@@ -527,12 +531,13 @@
   function nachricht(m) {
     if (m.setupComplete) { bereit = true; if (!spieltNoch()) status("Ich höre zu …", "hoert");
       var hv = hilfeVon; hilfeVon = null;
-      if (grussGespielt) { grussGespielt = false; setTimeout(grussHolen, 3000); return; }   // schon begrüßt: einfach zuhören
+      if (grussGespielt && !grussLief) { grussGespielt = false; grussAbgesagt = true; }   // Verbindung war schneller als das Mikrofon: dann begrüßt die KI ganz normal selbst
+      if (grussGespielt) { grussGespielt = false; setTimeout(grussHolen, 3000); try { ws.send(JSON.stringify({ realtimeInput: { text: weiterNachGruss() } })); } catch (e) {} return; }   // „Hallo …!“ lief schon: gleich mit etwas Eigenem weitermachen
       var ans = anstossText; anstossText = ""; var neu = hinweisSagen();
       // Noch keine Begrüßung auf dem Gerät gespeichert: Die KI sagt sie jetzt einmal genau so, der Ton wird mitgeschnitten.
       // Ab dem nächsten Mal erklingt die Begrüßung sofort beim Antippen, noch bevor die Verbindung steht.
       var nurGruss = !ans && !neu && !ls(grussKey(), ""); grussMit = nurGruss ? { k: grussKey(), teile: [], rate: 24000 } : null;
-      ws.send(JSON.stringify({ realtimeInput: { text: nurGruss ? "(Sie hat auf dich getippt. Sag jetzt genau und nur diesen einen Satz, freundlich und ruhig: „" + grussText() + "“ Dann warte auf ihre Antwort.)" : ans ? ans : neu ? "(Sie hat auf dich getippt. Sag zuerst „Hallo" + (nennName() ? " " + nennName() : "") + ", ich bin da.“ und dann von dir aus: " + neu + " Danach frag, was du tun kannst.)" : hv ? "(Sie hat auf dich getippt. Vorher war sie im Bereich „" + (ORTE[hv] || hv) + "“. Sag zuerst genau: „" + grussText() + "“ und warte. Wenn sie sagt, was sie möchte, erledige es sofort mit deinen Funktionen, ohne weitere Rückfragen; nur Nachrichten und Anrufe bestätigt sie selbst. Erkläre in einfachen Worten, falls sie etwas nicht versteht.)" : verlauf.length ? "(Sie ist zurück im KI-Fenster. Sag kurz etwas Passendes, ohne neue Begrüßung, und frag, ob du noch etwas tun kannst.)" : "(Sie hat " + (einfach() ? "den Bildschirm berührt" : "auf dich getippt") + ". Sag genau: „" + grussText() + "“ und dann nichts weiter.)" } })); return; }
+      ws.send(JSON.stringify({ realtimeInput: { text: nurGruss ? "(Sie hat auf dich getippt. Sag jetzt genau und nur diese Begrüßung, freundlich und ruhig: „" + grussText() + "“ Danach nichts weiter, bis die nächste Anweisung kommt.)" : ans ? ans : neu ? "(Sie hat auf dich getippt. Sag zuerst „Hallo" + (nennName() ? " " + nennName() : "") + ", ich bin da.“ und dann von dir aus: " + neu + " Danach frag, was du tun kannst.)" : hv ? "(Sie hat auf dich getippt. Vorher war sie im Bereich „" + (ORTE[hv] || hv) + "“. Sag zuerst: „" + grussLang() + "“ und warte. Wenn sie sagt, was sie möchte, erledige es sofort mit deinen Funktionen, ohne weitere Rückfragen; nur Nachrichten und Anrufe bestätigt sie selbst. Erkläre in einfachen Worten, falls sie etwas nicht versteht.)" : verlauf.length ? "(Sie ist zurück im KI-Fenster. Sag kurz etwas Passendes, ohne neue Begrüßung, und frag, ob du noch etwas tun kannst.)" : "(Sie hat " + (einfach() ? "den Bildschirm berührt" : "auf dich getippt") + ". Sag: „" + grussLang() + "“ und dann nichts weiter.)" } })); return; }
     if (m.toolCall) {
       status("Einen Moment …", "denkt");
       Promise.all((m.toolCall.functionCalls || []).map(function (f) { return Promise.resolve(ausfuehren(f)).then(function (r) { return { id: f.id, name: f.name, response: { result: r } }; }); }))
@@ -548,7 +553,8 @@
     });
     if (sc.interrupted) grussMit = null;
     if (sc.turnComplete && grussMit) { try { var roh = grussMit.teile.map(function (t) { return atob(t); }).join(""), b64 = btoa(roh);
-      if (roh.length > 20000 && b64.length < 900000) lsSet(grussMit.k, JSON.stringify({ d: b64, m: "audio/pcm;rate=" + grussMit.rate })); } catch (e) {} grussMit = null; }
+      if (roh.length > 12000 && b64.length < 400000) lsSet(grussMit.k, JSON.stringify({ d: b64, m: "audio/pcm;rate=" + grussMit.rate })); } catch (e) {} grussMit = null;
+      try { ws.send(JSON.stringify({ realtimeInput: { text: weiterNachGruss() } })); } catch (e) {} }
     if (sc.turnComplete) { if (ich || sie) { verlauf.push((ich ? "Sie: " + ich.trim() + " " : "") + (sie ? "Du: " + sie.trim() : "")); if (verlauf.length > 8) verlauf.shift(); lsSet("kiLetztes", JSON.stringify({ d: Date.now(), v: verlauf.map(function (x) { return x.slice(0, 300); }) })); }
       ichLetzt = ich || ichLetzt; ich = ""; if (endeNachAntwort && !spieltNoch()) setTimeout(beenden, 600); }
   }
@@ -563,12 +569,13 @@
     try { speechSynthesis.cancel(); } catch (e) {}
     status("Einen Moment …", "denkt");
     try { ctx = new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); ana = ctx.createAnalyser(); ana.fftSize = 512; ana.smoothingTimeConstant = .5; ana.connect(ctx.destination); anaBuf = new Uint8Array(ana.fftSize); } catch (e) { ana = null; }
-    playT = 0; start = Date.now(); letzteSprache = Date.now(); grussGespielt = false;
+    playT = 0; start = Date.now(); letzteSprache = Date.now(); grussGespielt = false; grussLief = false; grussAbgesagt = false;
     var gr = null; try { gr = JSON.parse(ls(grussKey(), "null")); } catch (e) {}
-    if (gr && !hilfeVon && !anstossText && !hinweise.some(function (h) { return h.sagen && gesagt().indexOf(h.id) < 0; })) {
-      try { var rm = /rate=(\d+)/.exec(gr.m); status("Ich spreche …", "spricht"); abspielen(gr.d, rm ? +rm[1] : 24000); grussGespielt = true; } catch (e) {} }
+    var grussJetzt = function () { if (!lauf || !gr || grussAbgesagt) return; grussLief = true;
+      try { var rm = /rate=(\d+)/.exec(gr.m); status("Ich spreche …", "spricht"); playT = ctx.currentTime + 0.25; abspielen(gr.d, rm ? +rm[1] : 24000); } catch (e) {} };
+    if (gr && !hilfeVon && !anstossText && !hinweise.some(function (h) { return h.sagen && gesagt().indexOf(h.id) < 0; })) grussGespielt = true; else gr = null;
     verbinden(false);   // Verbindung und Mikrofon gleichzeitig aufbauen: spart die Wartezeit auf die Mikrofon-Freigabe
-    mikro().then(function () {}, function () { lauf = false; try { if (ws) ws.close(); } catch (e) {} aufraeumen(); status("Das Mikrofon ist nicht erlaubt.", "aus"); zeig("kiSie", "Jo muss in den Einstellungen das Mikrofon für Safari erlauben."); });
+    mikro().then(function () { grussJetzt(); }, function () { lauf = false; try { if (ws) ws.close(); } catch (e) {} aufraeumen(); status("Das Mikrofon ist nicht erlaubt.", "aus"); zeig("kiSie", "Jo muss in den Einstellungen das Mikrofon für Safari erlauben."); });
     clearInterval(timer);
     timer = setInterval(function () {
       if (!lauf) return;
