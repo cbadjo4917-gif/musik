@@ -470,7 +470,7 @@
     // Beginnt die KI nach einer Pause neu zu sprechen, braucht das iPad einen Moment, bis der Ton wirklich läuft –
     // sonst fehlen die ersten Silben. Darum dann etwas Vorlauf und ein ganz kurzes Einblenden statt eines harten Einsatzes.
     var neuerSatz = playT < ctx.currentTime + 0.02;
-    if (neuerSatz) { playT = ctx.currentTime + 0.22; var fd = Math.min(n, Math.round((rate || 24000) * 0.012)); for (var k = 0; k < fd; k++) f[k] *= k / fd; b.getChannelData(0).set(f); }
+    if (neuerSatz) { playT = ctx.currentTime + 0.15; var fd = Math.min(n, Math.round((rate || 24000) * 0.012)); for (var k = 0; k < fd; k++) f[k] *= k / fd; b.getChannelData(0).set(f); }
     else playT = Math.max(playT, ctx.currentTime + 0.04);
     s.start(playT); playT += b.duration;
     quellen.push(s); s.onended = function () { var i = quellen.indexOf(s); if (i > -1) quellen.splice(i, 1); if (!spieltNoch() && lauf) { if (endeNachAntwort) setTimeout(beenden, 400); else status("Ich höre zu …", "hoert"); } };
@@ -574,7 +574,6 @@
     try { speechSynthesis.cancel(); } catch (e) {}
     status("Einen Moment …", "denkt");
     try { ctx = new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); ana = ctx.createAnalyser(); ana.fftSize = 512; ana.smoothingTimeConstant = .5; ana.connect(ctx.destination); anaBuf = new Uint8Array(ana.fftSize); } catch (e) { ana = null; }
-    try { wach = ctx.createOscillator(); var wg = ctx.createGain(); wg.gain.value = 0.0004; wach.frequency.value = 30; wach.connect(wg); wg.connect(ctx.destination); wach.start(); } catch (e) { wach = null; }
     playT = 0; start = Date.now(); letzteSprache = Date.now(); grussGespielt = false; grussLief = false; grussAbgesagt = false;
     var gr = null; try { gr = JSON.parse(ls(grussKey(), "null")); } catch (e) {}
     var grussJetzt = function () { if (!lauf || !gr || grussAbgesagt) return; grussLief = true;
