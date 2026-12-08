@@ -164,6 +164,7 @@
         <div class="row"><span>Größere Schrift</span><button id="bGross" onclick="toggleGross()">Aus</button></div>
         <div class="row"><span>So spricht die KI sie an</span><input id="aName" type="text" placeholder="z. B. Mutti" maxlength="40" style="width:150px;margin:0" oninput="ansicht.anrede=this.value"></div>
         <div class="row"><span>Anrede</span><span style="display:flex;gap:6px"><button id="aDu" onclick="ansicht.du=true;buildTiles()">Du</button><button id="aSie" onclick="ansicht.du=false;buildTiles()">Sie</button></span></div>
+        <div class="row"><span>KI bietet von sich aus Hilfe an</span><span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button id="hAus" onclick="ansicht.kiHilfe='aus';buildTiles()">Aus</button><button id="hProb" onclick="ansicht.kiHilfe='probleme';buildTiles()">Wenn es hakt</button><button id="hImmer" onclick="ansicht.kiHilfe='immer';buildTiles()">Auch beim ersten Tippen</button></span></div>
         <div class="row"><span>Charakter der KI</span><span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button id="cWitzig" onclick="ansicht.kiCharakter='witzig';buildTiles()">Frech &amp; witzig</button><button id="cHerzlich" onclick="ansicht.kiCharakter='herzlich';buildTiles()">Herzlich</button><button id="cRuhig" onclick="ansicht.kiCharakter='ruhig';buildTiles()">Ruhig</button></span></div>
         <div class="row" style="display:block"><span>Eigene Wünsche an den Charakter (wird dauerhaft gespeichert)</span><textarea id="cText" maxlength="500" rows="3" placeholder="z. B. Erzähl gern Witze über Fußball. Nenn den HSV nie einen Absteiger." style="width:100%;box-sizing:border-box;margin-top:6px" oninput="ansicht.kiCharakterText=this.value"></textarea></div>
         <div class="row"><span>Bedienung</span><span style="display:flex;gap:6px"><button id="mNormal" onclick="ansicht.modus='normal';buildTiles();previewApply()">Normal</button><button id="mEinfach" onclick="ansicht.modus='einfach';buildTiles();previewApply()">Nur Sprechen</button></span></div>
@@ -228,7 +229,10 @@
   </div>
   <div class="card">
     <h2>💶 Muttis Konto-Anzeige</h2>
-    <p class="muted">Den aktuellen Stand hier eintragen. Mutti sieht ihn unter „Konto“ mit dem Datum, an dem du gespeichert hast – also regelmäßig aktualisieren. Achtung: Das Repo ist öffentlich, die Angaben sind also für jeden lesbar, der es findet.</p>
+    <p class="muted">Das echte Konto darf nicht angebunden werden – hier spiegelst du den Stand. Mutti sieht ihn unter „Konto“ wie in einer Banking-App, mit Datum und Uhrzeit deiner Übertragung (ab 10 Tagen alt wird der Hinweis gelb). Achtung: Das Daten-Repo musik-post ist öffentlich – was hier steht, kann jeder lesen, der es findet. Darum nur Nachname-freie Angaben und höchstens die letzten 4 IBAN-Ziffern.</p>
+    <input type="text" id="gBank" placeholder="Name der Bank, wie Mutti ihn kennt (z. B. Sparkasse Holstein)">
+    <input type="text" id="gInh" placeholder="Kontoinhaberin (z. B. Ilse Kröger)">
+    <input type="text" id="gIban" inputmode="numeric" maxlength="4" placeholder="Letzte 4 Ziffern der IBAN (optional)">
     <input type="text" id="gBal" inputmode="decimal" placeholder="Kontostand in €, z. B. 58000">
     <p class="muted">Jeden Monat kommt rein (eine Zeile pro Posten: Name und Betrag):</p>
     <textarea id="gIn" style="min-height:90px">Pflegeversicherung 2379
@@ -495,7 +499,7 @@ function num(s) { return parseFloat(String(s || "").replace(/\./g, "").replace("
 function geldLaden() {
   gh("geld.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (f) { if (!f || !f.content) return;
     var g = JSON.parse(decodeURIComponent(escape(atob(f.content.replace(/\n/g, ""))))), zl = function (a) { return (a || []).map(function (x) { return x.name + " " + x.betrag; }).join("\n"); };
-    if (g.kontostand != null) $("gBal").value = g.kontostand; $("gIn").value = zl(g.eingaenge);
+    if (g.kontostand != null) $("gBal").value = g.kontostand; $("gBank").value = g.bank || ""; $("gInh").value = g.inhaber || ""; $("gIban").value = g.iban_ende || ""; $("gIn").value = zl(g.eingaenge);
     var aus = g.ausgaben || []; if (!aus.some(function (x) { return /^kursana$/i.test(x.name.trim()); })) aus.push({ name: "Kursana", betrag: 280 });
     $("gOut").value = zl(aus); if (g.hinweis) $("gHint").value = g.hinweis;
     $("gUms").value = (g.umsaetze || []).map(function (u) { var d = u.datum.split("-"); return d[2] + "." + d[1] + "." + d[0] + " " + u.name + " " + u.betrag; }).join("\n");
@@ -503,7 +507,9 @@ function geldLaden() {
 }
 function saveGeld() {
   var bal = num($("gBal").value); if (isNaN(bal)) { st("gStatus", "Bitte einen Kontostand eingeben.", false); return; }
-  var data = { kontostand: bal, stand: new Date().toISOString() };
+  var data = { kontostand: bal, stand: new Date().toISOString(), von: "Jo" };
+  if ($("gBank").value.trim()) data.bank = $("gBank").value.trim(); if ($("gInh").value.trim()) data.inhaber = $("gInh").value.trim();
+  var ib = $("gIban").value.replace(/\D/g, "").slice(-4); if (ib) data.iban_ende = ib;
   function lines(id) { return $(id).value.split("\n").map(function (l) {
     var m = /^(.*?)[\s:]+(-?[\d.,]+)\s*€?\s*$/.exec(l.trim()); return m ? { name: m[1].trim(), betrag: num(m[2]) } : null; }).filter(Boolean); }
   data.eingaenge = lines("gIn"); data.ausgaben = lines("gOut");
@@ -585,6 +591,7 @@ function buildTiles() {
   $("mNormal").className = ansicht.modus === "einfach" ? "" : "on"; $("mEinfach").className = ansicht.modus === "einfach" ? "on" : "";
   if (document.activeElement !== $("aName")) $("aName").value = ansicht.anrede || ""; $("aDu").className = ansicht.du ? "on" : ""; $("aSie").className = ansicht.du ? "" : "on";
   $("bNacht").textContent = ansicht.nacht === false ? "Aus" : "An"; $("bNacht").className = ansicht.nacht === false ? "" : "on";
+  var kh = ansicht.kiHilfe || "probleme"; $("hAus").className = kh === "aus" ? "on" : ""; $("hProb").className = kh === "probleme" ? "on" : ""; $("hImmer").className = kh === "immer" ? "on" : "";
   var kc = ansicht.kiCharakter || "witzig"; $("cWitzig").className = kc === "witzig" ? "on" : ""; $("cHerzlich").className = kc === "herzlich" ? "on" : ""; $("cRuhig").className = kc === "ruhig" ? "on" : "";
   if (document.activeElement !== $("cText")) $("cText").value = ansicht.kiCharakterText || "";
   $("bRahmen").textContent = ansicht.bilderrahmen === false ? "Aus" : "An"; $("bRahmen").className = ansicht.bilderrahmen === false ? "" : "on";

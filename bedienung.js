@@ -77,7 +77,7 @@
   }
   // nach dem Laden der Kontoanzeige ergänzen
   var hd = setInterval(function () { if (typeof cur === "undefined") return;
-    if (cur === "geld" && typeof geldData !== "undefined" && geldData) { var bh = document.querySelector("#geldBox .bhead"); if (bh && !bh.querySelector(".sbank")) bh.insertAdjacentHTML("afterbegin", S_SVG); umsatzListe(geldData); } }, 400);
+    if (cur === "geld" && typeof geldData !== "undefined" && geldData && !document.querySelector("#geldBox .kb2")) { var bh = document.querySelector("#geldBox .bhead"); if (bh && !bh.querySelector(".sbank")) bh.insertAdjacentHTML("afterbegin", S_SVG); umsatzListe(geldData); } }, 400);
 
   /* ---------- 3) Startbildschirm füllt immer genau den Bildschirm ---------- */
   var hcss = document.createElement("style");

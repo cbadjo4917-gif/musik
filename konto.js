@@ -1,0 +1,104 @@
+/* ---------- Konto: wirkt wie eine echte Banking-App ----------
+   Das echte Konto darf nicht angebunden werden. Jo spiegelt den Stand im Cockpit (privates Daten-Repo),
+   hier wird er so dargestellt, wie Mutti es von einer Bank kennt: Kontokarte, Umsätze mit Buchungsart und Saldo,
+   Daueraufträge und Lastschriften, darunter die Reichweite. Eigene Gestaltung, kein Logo einer echten Bank. */
+(function () {
+  var css = document.createElement("style");
+  css.textContent =
+    "#geld .kb2{max-width:760px;margin:0 auto;text-align:left;font-family:Figtree,system-ui,sans-serif;color:#1f2937}" +
+    "#geld .kbar{display:flex;align-items:center;gap:12px;background:#b3121b;color:#fff;border-radius:16px 16px 0 0;padding:14px 18px}" +
+    "#geld .kbar .kic{width:40px;height:40px;flex:none;border-radius:10px;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center}" +
+    "#geld .kbar .kic svg{width:26px;height:26px}#geld .kbar b{font-size:22px;font-weight:800;letter-spacing:.2px;flex:1;min-width:0}#geld .kbar small{font-size:15px;opacity:.85;white-space:nowrap}" +
+    "#geld .kkarte{background:linear-gradient(160deg,#fff,#f6f7f9);border:1px solid #e5e7eb;border-top:0;border-radius:0 0 16px 16px;padding:16px 18px 14px;box-shadow:0 4px 14px rgba(0,0,0,.08);margin-bottom:14px}" +
+    "#geld .kkopf{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}#geld .kart{font-size:20px;font-weight:800}#geld .kinh{font-size:16px;color:#6b7280}" +
+    "#geld .kiban{font-size:17px;color:#6b7280;letter-spacing:1px;margin-top:2px;font-variant-numeric:tabular-nums}" +
+    "#geld .ksal{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-top:12px;flex-wrap:wrap}#geld .ksal span{font-size:18px;color:#4b5563}" +
+    "#geld .ksal b{font-size:44px;font-weight:800;letter-spacing:-.5px;font-variant-numeric:tabular-nums;line-height:1}#geld .ksal b.neg{color:#b91c1c}" +
+    "#geld .kstand{display:flex;align-items:center;gap:8px;margin-top:12px;padding:9px 12px;border-radius:10px;background:#f0f6ff;color:#1e3a5f;font-size:16px;line-height:1.3}" +
+    "#geld .kstand.alt{background:#fff7e6;color:#7a4b00}#geld .kstand i{font-style:normal;font-size:20px}" +
+    "#geld .kblock{background:#fff;border:1px solid #e5e7eb;border-radius:16px;overflow:hidden;margin-bottom:14px;box-shadow:0 2px 8px rgba(0,0,0,.06)}" +
+    "#geld .khead{display:flex;justify-content:space-between;align-items:center;padding:12px 18px;font-size:18px;font-weight:800;color:#374151;border-bottom:1px solid #eef0f3;background:#fafafa}" +
+    "#geld .khead small{font-weight:600;color:#6b7280;font-size:15px}" +
+    "#geld .kmon{position:sticky;top:0;z-index:1;background:#f3f4f6;font-size:16px;font-weight:800;color:#4b5563;padding:7px 18px;text-transform:uppercase;letter-spacing:.4px}" +
+    "#geld .kums{max-height:48vh;overflow-y:auto;-webkit-overflow-scrolling:touch}" +
+    "#geld .kxz{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:4px 12px;padding:12px 18px;border-bottom:1px solid #f1f2f4;align-items:start}" +
+    "#geld .kxz .kxd{font-size:17px;font-weight:800;color:#6b7280;padding-top:2px;font-variant-numeric:tabular-nums}" +
+    "#geld .kxz .kxn{font-size:20px;font-weight:700;line-height:1.25;overflow-wrap:break-word;-webkit-hyphens:auto;hyphens:auto}" +
+    "#geld .kxz .kxv{font-size:15px;color:#6b7280;font-weight:600;display:block;margin-top:2px}" +
+    "#geld .kxz .kxb{text-align:right;font-size:20px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}#geld .kxz .kxb.in{color:#15803d}" +
+    "#geld .kxz .kxs{display:block;font-size:14px;font-weight:600;color:#9ca3af;margin-top:3px}" +
+    "#geld .kfuss{font-size:14px;color:#6b7280;padding:10px 18px 12px;line-height:1.35}" +
+    "#geld .kda .kxz{grid-template-columns:minmax(0,1fr) auto}" +
+    "#geld .bank.calc{border-radius:16px}body:has(#fback.on) #geld > .big.back{display:none}";
+  document.head.appendChild(css);
+
+  var HAUS = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 12 4l9 6"/><path d="M5 10v9M9.5 10v9M14.5 10v9M19 10v9M3 20h18"/></svg>';
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function tt(d) { return ("0" + d.getDate()).slice(-2) + "." + ("0" + (d.getMonth() + 1)).slice(-2) + "."; }
+  function buchungsart(u) {
+    if (u.art) return u.art;
+    var n = (u.n || "").toLowerCase();
+    if (u.b >= 0) return /rente|versorgung/.test(n) ? "Rentenzahlung" : /versicherung|kasse/.test(n) ? "Gutschrift" : "Überweisung (Eingang)";
+    return /kursana|miete|heim/.test(n) ? "Lastschrift" : "Kartenzahlung";
+  }
+  function umsaetze(g) {
+    if (g.umsaetze && g.umsaetze.length) return g.umsaetze.map(function (u) { return { d: new Date(u.datum), n: u.name, b: Number(u.betrag) || 0, art: u.art, z: u.zweck }; }).filter(function (u) { return !isNaN(u.d); });
+    var l = [], heute = new Date();
+    for (var m = 0; m < 4; m++) {
+      var mon = new Date(heute.getFullYear(), heute.getMonth() - m, 1);
+      (g.eingaenge || []).forEach(function (x) { var d = new Date(mon.getFullYear(), mon.getMonth(), x.tag || 1); if (d <= heute) l.push({ d: d, n: x.name, b: +x.betrag || 0 }); });
+      (g.ausgaben || []).forEach(function (x) { var d = new Date(mon.getFullYear(), mon.getMonth(), x.tag || 3); if (d <= heute) l.push({ d: d, n: x.name, b: -(+x.betrag || 0) }); });
+    }
+    return l;
+  }
+
+  window.loadGeld = loadGeld = function () {
+    var box = $("geldBox");
+    raw("geld.json").then(function (r) { return r.json(); }).then(function (g) {
+      geldData = g; box.innerHTML = "";
+      var w = el("div", "kb2"); box.appendChild(w);
+      var bar = el("div", "kbar"); bar.innerHTML = '<span class="kic">' + HAUS + "</span>"; bar.appendChild(el("b", "", g.bank || "Mein Konto")); bar.appendChild(el("small", "", "Kontoübersicht")); w.appendChild(bar);
+      // Kontokarte
+      var k = el("div", "kkarte"), kk = el("div", "kkopf"); kk.appendChild(el("span", "kart", g.kontoart || "Girokonto")); if (g.inhaber) kk.appendChild(el("span", "kinh", g.inhaber)); k.appendChild(kk);
+      if (g.iban_ende) k.appendChild(el("div", "kiban", "DE•• •••• •••• •••• •• " + String(g.iban_ende).replace(/\D/g, "").slice(-4)));
+      var s = el("div", "ksal"); s.appendChild(el("span", "", "Kontostand")); var bb = el("b", Number(g.kontostand) < 0 ? "neg" : "", euro(g.kontostand)); s.appendChild(bb); k.appendChild(s);
+      var d = new Date(g.stand), alt = isNaN(d) ? true : Date.now() - d > 10 * 864e5;
+      var st = el("div", "kstand" + (alt ? " alt" : "")); st.appendChild(el("i", "", alt ? "🕰" : "✓"));
+      st.appendChild(el("span", "", isNaN(d) ? "Stand unbekannt" : "Stand: " + d.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" }) + ", " + d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) + " Uhr" + (g.von ? " – übertragen von " + g.von : "")));
+      k.appendChild(st); w.appendChild(k);
+      // Umsätze mit Saldo nach jeder Buchung (rückwärts vom heutigen Kontostand gerechnet)
+      var l = umsaetze(g).sort(function (a, b) { return b.d - a.d; });
+      if (l.length) {
+        var ub = el("div", "kblock"), h = el("div", "khead"); h.appendChild(el("span", "", "Umsätze")); h.appendChild(el("small", "", l.length + " Buchungen")); ub.appendChild(h);
+        var u = el("div", "kums umsatz"), monat = "", saldo = Number(g.kontostand) || 0;
+        l.forEach(function (x) {
+          var mt = x.d.toLocaleDateString("de-DE", { month: "long", year: "numeric" }); if (mt !== monat) { monat = mt; u.appendChild(el("div", "kmon", mt)); }
+          var r = el("div", "kxz"); r.appendChild(el("span", "kxd", tt(x.d)));
+          var n = el("span", "kxn", x.n); n.appendChild(el("span", "kxv", buchungsart(x) + (x.z ? " · " + x.z : ""))); r.appendChild(n);
+          var b = el("span", "kxb" + (x.b >= 0 ? " in" : ""), (x.b < 0 ? "−" : "+") + " " + euro(Math.abs(x.b))); b.appendChild(el("span", "kxs", "Saldo " + euro(saldo))); r.appendChild(b);
+          saldo -= x.b; u.appendChild(r);
+        });
+        ub.appendChild(u);
+        if (!(g.umsaetze && g.umsaetze.length)) ub.appendChild(el("div", "kfuss", "Regelmäßige Buchungen der letzten Monate."));
+        w.appendChild(ub);
+      }
+      // Daueraufträge und Lastschriften
+      var da = (g.eingaenge || []).map(function (x) { return [x.name, +x.betrag || 0, "jeden Monat"]; }).concat((g.ausgaben || []).map(function (x) { return [x.name, -(+x.betrag || 0), "Lastschrift monatlich"]; }));
+      if (da.length) {
+        var db = el("div", "kblock kda"), dh = el("div", "khead"); dh.appendChild(el("span", "", "Regelmäßige Zahlungen")); db.appendChild(dh);
+        da.forEach(function (x) { var r = el("div", "kxz"), n = el("span", "kxn", x[0]); n.appendChild(el("span", "kxv", x[1] >= 0 ? "Eingang " + x[2] : x[2])); r.appendChild(n);
+          r.appendChild(el("span", "kxb" + (x[1] >= 0 ? " in" : ""), (x[1] < 0 ? "−" : "+") + " " + euro(Math.abs(x[1])))); db.appendChild(r); });
+        w.appendChild(db);
+      }
+      // Reichweite (vorhandener Rechner)
+      var c = el("div", "bank calc"); c.innerHTML = '<div class="bsec" style="margin-top:0">Wie lange reicht das Geld?</div><div class="cbox"><div class="clbl">Monatliche Zahlung</div>' +
+        '<div class="crow"><div class="cbtn" data-act="calc" data-a="-25">−</div><div class="cval" id="cVal"></div><div class="cbtn" data-act="calc" data-a="25">+</div></div><div class="cres" id="cRes"></div></div>';
+      w.appendChild(c);
+      var ok = el("div", "bok", "✓ " + (g.hinweis || "Alles in Ordnung.")); w.appendChild(ok);
+      var out = (g.ausgaben || []).reduce(function (s2, x) { return s2 + (Number(x.betrag) || 0); }, 0);
+      calcAmt = out > 0 ? out : 105; calcShow();
+    }).catch(function () {
+      box.innerHTML = '<div class="bok">Der Kontostand wird gerade nicht geladen. Jo schaut danach.</div>';
+    });
+  };
+})();

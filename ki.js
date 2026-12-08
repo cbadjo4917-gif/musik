@@ -22,7 +22,7 @@
   var css = document.createElement("style");
   css.textContent = ".kiorb{width:300px;height:300px;max-width:84vw;max-height:84vw;margin:0 auto;position:relative}" +
     ".kiorb canvas{position:absolute;left:0;top:0;width:100%;height:100%}.kiorb.aus{filter:grayscale(1);opacity:.5}" +
-    "#home .ht.c13{background:linear-gradient(135deg,#2e1065,#5b21b6 55%,#7c3aed)}" +
+    "#home .ht.c13{background:linear-gradient(135deg,#0c4a6e,#0f766e 55%,#0ea5e9)}" +
     "#kiFloat{position:fixed;right:calc(env(safe-area-inset-right) + 8px);bottom:calc(env(safe-area-inset-bottom) + 3px);width:104px;height:104px;z-index:21;display:none;transition:opacity .6s}" +
     "#kiFloat canvas{position:absolute;left:0;top:0;width:100%;height:100%}#kiFloat b{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;color:#4c1d95;font-size:26px;font-weight:900;letter-spacing:.04em;" +
     "text-shadow:0 0 6px #fff,0 0 12px #fff,0 0 2px #fff}" +
@@ -115,8 +115,8 @@
   for (var ti = 0; ti < N; ti++) { var u = Math.random();
     TEILE.push({ th: Math.random() * 6.283, rf: Math.pow(Math.random(), .7) * .95, v: (.12 + Math.random() * .55) * (Math.random() < .5 ? -1 : 1),
       ph: Math.random() * 6.283, fr: .5 + Math.random() * 1.8, s: u < .1 ? 1.5 + Math.random() * .6 : .45 + Math.random() * .9, c: ti % 6, tw: Math.random() * 6.283 }); }
-  var FARBEN = [[124, 58, 237], [168, 85, 247], [217, 70, 239], [79, 70, 229], [56, 189, 248], [236, 72, 153]];
-  var HELL = [[255, 255, 255], [233, 213, 255], [251, 207, 232], [196, 181, 253], [186, 230, 253], [255, 255, 255]];
+  var FARBEN = [[56, 189, 248], [20, 184, 166], [245, 158, 11], [236, 72, 153], [99, 102, 241], [250, 204, 21]];   // Himmelblau, Türkis, Bernstein, Rosa, etwas Indigo, Gelb
+  var HELL = [[255, 255, 255], [204, 251, 241], [254, 240, 199], [251, 207, 232], [186, 230, 253], [255, 255, 255]];
   var sprites = {};
   function sprite(rgb, key) { if (sprites[key]) return sprites[key]; var c = document.createElement("canvas"); c.width = c.height = 64; var g = c.getContext("2d"), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
     gr.addColorStop(0, "rgba(" + rgb + ",1)"); gr.addColorStop(.25, "rgba(" + rgb + ",.85)"); gr.addColorStop(.6, "rgba(" + rgb + ",.22)"); gr.addColorStop(1, "rgba(" + rgb + ",0)"); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return (sprites[key] = c); }
@@ -125,20 +125,23 @@
   var rund = .5, freqBuf = null;
   function lautMessen() {   // wie laut spricht die KI gerade (0..1) und klingt es eher nach „o/u“ (rund) oder „i/e“ (breit)?
     var z = 0;
-    if (ana && anaBuf && (zustand === "spricht" || mund > .05)) {
+    if (ruhe.an) { z = ruhe.laut; }
+    else if (ana && anaBuf && (spieltNoch() || mund > .05)) {
       ana.getByteTimeDomainData(anaBuf); var su = 0; for (var i = 0; i < anaBuf.length; i += 2) { var v = (anaBuf[i] - 128) / 128; su += v * v; } z = Math.min(1, Math.sqrt(su / (anaBuf.length / 2)) * 6);
       if (!freqBuf) freqBuf = new Uint8Array(ana.frequencyBinCount); ana.getByteFrequencyData(freqBuf);
       var lo = 0, hi = 0; for (var k = 2; k < 24; k++) lo += freqBuf[k]; for (var k2 = 24; k2 < 90; k2++) hi += freqBuf[k2];
       if (lo + hi > 200) rund += (Math.min(1, lo / (lo + hi * 1.4)) - rund) * .3;
-    } else if (zustand === "spricht") z = .3 + .45 * Math.abs(Math.sin(Date.now() / 95)) * Math.abs(Math.sin(Date.now() / 151));
-    laut += (z - laut) * (z > laut ? .75 : .35);   // schnell auf, etwas weicher zu – wie echte Lippen
+    } else if (zustand === "spricht" && !ana) z = .3 + .45 * Math.abs(Math.sin(Date.now() / 95)) * Math.abs(Math.sin(Date.now() / 151));
+    laut += (z - laut) * (z > laut ? .85 : .5);   // schnell auf, rasch zu – folgt den Silben
   }
   function schwarm(t) {
     var dt = Math.min(50, t - (alt || t)); alt = t;
     var ziel = zustand === "spricht" ? 1 : zustand === "denkt" ? .7 : zustand === "hoert" ? .5 : zustand === "aus" ? .1 : .3;
     if (!lauf && cur !== "ki") ziel = .5;
     if (zustand === "spricht") ziel = .8 + .2 * Math.sin(t / 140) * Math.sin(t / 97);   // wirkt wie Sprechen
-    lautMessen(); mund += ((zustand === "spricht" ? 1 : 0) - mund) * .09;
+    ruheTakt(t); lautMessen();
+    var redet = ruhe.an || (ana ? spieltNoch() : zustand === "spricht");   // Mund nur, solange wirklich Stimme zu hören ist
+    mund += ((redet ? 1 : 0) - mund) * (redet ? .3 : .18);
     pegel += (ziel - pegel) * .07; tempo += ((zustand === "denkt" ? 2.6 : 1 + pegel) - tempo) * .05; zeit += dt / 1000 * tempo;
     var cs = document.querySelectorAll("canvas.kiswarm");
     for (var c = 0; c < cs.length; c++) { var cv = cs[c];
@@ -148,7 +151,7 @@
       var R = M * (.5 + .22 * pegel) * (cv.parentNode && cv.parentNode.id === "kiOrb" && document.body.classList.contains("einfach") ? 1.22 : 1), atmen = 1 + .05 * Math.sin(zeit * 1.3);
       // weicher Kern
       var kern = g.createRadialGradient(M, M, 0, M, M, R * 1.05);
-      kern.addColorStop(0, hell ? "rgba(255,255,255," + (.25 + .3 * pegel) + ")" : "rgba(167,139,250," + (.28 + .3 * pegel) + ")"); kern.addColorStop(.55, hell ? "rgba(233,213,255,.12)" : "rgba(139,92,246,.10)"); kern.addColorStop(1, "rgba(139,92,246,0)");
+      kern.addColorStop(0, hell ? "rgba(255,255,255," + (.25 + .3 * pegel) + ")" : "rgba(125,211,252," + (.24 + .28 * pegel) + ")"); kern.addColorStop(.55, hell ? "rgba(224,242,254,.12)" : "rgba(94,234,212,.09)"); kern.addColorStop(1, "rgba(94,234,212,0)");
       g.fillStyle = kern; g.beginPath(); g.arc(M, M, R * 1.05, 0, 6.283); g.fill();
       if (mund > .05) {   // dunkles Mundinneres und angedeutete Zähne
         var MW2 = W * (.27 + .08 * (1 - rund)) * (1 - .06 * laut), off2 = W * (.008 + .1 * laut) * (.85 + .3 * rund), cy = M + W * .02;
@@ -156,7 +159,7 @@
           for (var a = 0; a <= 24; a++) { var tu = a / 24, b = Math.sin(Math.PI * tu); g[a ? "lineTo" : "moveTo"](M + (tu - .5) * 2 * MW2, cy - off2 * b * .75 - W * .012 * Math.cos(2 * Math.PI * tu) * b); }
           for (var a2 = 24; a2 >= 0; a2--) { var tl = a2 / 24, b2 = Math.sin(Math.PI * tl); g.lineTo(M + (tl - .5) * 2 * MW2, cy + off2 * b2 * 1.15); }
           g.closePath(); var ig = g.createLinearGradient(0, cy - off2, 0, cy + off2 * 1.2);
-          ig.addColorStop(0, hell ? "rgba(20,8,45,.85)" : "rgba(30,10,70,.92)"); ig.addColorStop(.7, hell ? "rgba(60,15,60,.7)" : "rgba(91,33,182,.75)"); ig.addColorStop(1, hell ? "rgba(120,30,80,.55)" : "rgba(190,80,140,.6)");
+          ig.addColorStop(0, "rgba(45,18,14,.92)"); ig.addColorStop(.7, "rgba(110,30,30,.78)"); ig.addColorStop(1, "rgba(200,80,90,.62)");
           g.fillStyle = ig; g.fill(); g.clip();
           g.globalAlpha = mund * Math.min(1, (off2 / W - .015) * 18) * .9; g.fillStyle = "#fffaf0";   // obere Zahnreihe
           g.beginPath(); for (var a3 = 0; a3 <= 16; a3++) { var tz = .18 + .64 * a3 / 16, bz = Math.sin(Math.PI * tz); g[a3 ? "lineTo" : "moveTo"](M + (tz - .5) * 2 * MW2, cy - off2 * bz * .75 - W * .012 * Math.cos(2 * Math.PI * tz) * bz - 2); }
@@ -178,19 +181,29 @@
         var sz = q.s * W / 150 * (.85 + .35 * pegel) * (.75 + .35 * blink);
         g.globalAlpha = Math.min(1, a); var sp = sprite(PAL[q.c], (hell ? "h" : "d") + q.c); g.drawImage(sp, x - sz * 2, y - sz * 2, sz * 4, sz * 4); }
       g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
-      if (cv.parentNode === flo) woerter(g, W, t); }
+      if (cv.parentNode === flo || cv.closest && cv.closest("#home")) woerter(g, W, t); }
     requestAnimationFrame(schwarm);
   }
   requestAnimationFrame(schwarm);
   window.kiZeige = function (z) { zustand = z; };   // nur zum Ansehen der Zustände
-  var WORTE = ["Hallo", "Ich bin da", "Hilfe?", "Fragen?", "Musik?", "Erzählen", "Gedicht?", "Tippen"], wNr = 0, wT0 = 0;
+  var WORTE = ["Hier tippen", "Hallo!", "Ich kann mit dir sprechen", "Hier tippen", "Frag mich einfach", "Hallo!"], wNr = 0;
+  // Ruhe-Sprechen: alle 7 Sekunden öffnet sich der Mund im Silbentakt, das Wort schwebt aus ihm heraus
+  var ruhe = { an: false, t0: 0, naechst: 2500, wort: "", laut: 0 };
+  function ruheTakt(t) {
+    if (lauf || document.hidden) { ruhe.an = false; return; }
+    if (!ruhe.an && t > ruhe.naechst) { ruhe.an = true; ruhe.t0 = t; ruhe.wort = WORTE[wNr]; wNr = (wNr + 1) % WORTE.length; }
+    if (!ruhe.an) return;
+    var dauer = 900 + ruhe.wort.length * 120, p = (t - ruhe.t0) / dauer, silben = Math.max(1, (ruhe.wort.match(/[aeiouäöü]+/gi) || []).length);
+    ruhe.laut = p < 1 ? (.25 + .65 * Math.abs(Math.sin(Math.PI * silben * p))) * Math.min(1, p * 6) : 0;
+    if (t - ruhe.t0 > dauer + 1800) { ruhe.an = false; ruhe.naechst = t + 7000; }
+  }
   function woerter(g, W, t) {
-    if (lauf) return;
-    var dauer = 2600, p = ((t - wT0) % dauer) / dauer; if (t - wT0 > dauer) { wT0 = t; wNr = (wNr + 1) % WORTE.length; p = 0; }
-    var wort = WORTE[wNr], a = p < .2 ? p / .2 : p > .75 ? (1 - p) / .25 : 1, y = W * (.56 - .42 * p), sz = W * (.13 + .03 * p);
+    if (lauf || !ruhe.an) return;
+    var gesamt = 900 + ruhe.wort.length * 120 + 1800, p = Math.min(1, (t - ruhe.t0) / gesamt);
+    var wort = ruhe.wort, a = p < .12 ? p / .12 : p > .78 ? (1 - p) / .22 : 1, y = W * (.54 - .44 * p), sz = W * (.11 + .04 * Math.min(1, p * 3));
     g.save(); g.globalAlpha = Math.max(0, a); g.font = "900 " + sz.toFixed(0) + "px Fraunces, Georgia, serif";
     var br = g.measureText(wort).width; if (br > W * .9) { sz = sz * W * .9 / br; g.font = "900 " + sz.toFixed(0) + "px Fraunces, Georgia, serif"; } g.textAlign = "center"; g.textBaseline = "middle";
-    g.lineWidth = W * .028; g.strokeStyle = "rgba(255,250,240,.95)"; g.lineJoin = "round"; g.strokeText(wort, W / 2, y); g.fillStyle = "#4c1d95"; g.fillText(wort, W / 2, y); g.restore();
+    g.lineWidth = W * .028; g.strokeStyle = "rgba(255,250,240,.95)"; g.lineJoin = "round"; g.strokeText(wort, W / 2, y); g.fillStyle = "#12395b"; g.fillText(wort, W / 2, y); g.restore();
   }
   function status(t, art) { zustand = art || "start"; $("kiStat").textContent = t; setTimeout(kachel, 0); $("kiOrb").className = "kiorb " + zustand; $("kiStopBtn").style.display = aktiv ? "" : "none"; floAktual(); }
   function zeig(id, t) { var el = $(id); if (!t) { el.style.display = "none"; } else { el.style.display = ""; el.querySelector("span").textContent = t; } kachel(); }
@@ -648,6 +661,43 @@
     if (lauf && ws && ws.readyState === 1 && bereit) { try { ws.send(JSON.stringify({ realtimeInput: { text: text } })); } catch (e) { return false; } bleib = true; return true; }
     if (lauf) return false;
     anstossText = text; ACT.kiStart(); bleib = true; try { kachel(); } catch (e) {} return lauf;
+  };
+  /* ---------- Hilfe-Wächter: merkt, wenn etwas nicht klappt, und die KI bietet von sich aus Hilfe an ----------
+     Anzeichen: mehrmals hintereinander ins Leere getippt · schnell hin und her gewechselt, ohne irgendwo zu bleiben ·
+     (auf Wunsch) das erste Tippen nach langer Ruhe. Die KI startet direkt aus dem Tippen heraus (das erlaubt das iPad),
+     sagt kurz, was sie bemerkt hat, und fragt, wobei sie helfen kann. Im Cockpit: aus / bei Schwierigkeiten / auch beim ersten Tippen. */
+  var wache = { leer: [], wechsel: [], letzteHilfe: 0, letzteBeruehrung: Date.now(), runter: null };
+  var NAMEN_ORT = { home: "auf dem Startbildschirm" };
+  function hilfeModus() { var a = {}; try { a = JSON.parse(ls("ansicht", "{}")); } catch (e) {} return a.kiHilfe || "probleme"; }
+  function hilfeAnbieten(grund) {
+    if (VORSCHAU_AN || !ls("kiKey", "") || lauf || einfach()) return false;
+    if (MEDIEN.indexOf(cur) > -1 || ["kbs", "ki", "setup", "confirm"].indexOf(cur) > -1) return false;
+    if (Date.now() - wache.letzteHilfe < 4 * 60000) return false;
+    wache.letzteHilfe = Date.now(); wache.leer = []; wache.wechsel = [];
+    var wo = ORTE[cur] ? "auf der Seite „" + ORTE[cur] + "“" : NAMEN_ORT[cur] || "in der App";
+    anstossText = "(" + grund + " Sie ist gerade " + wo + ". Sag ganz kurz und freundlich, ohne Vorwurf, z. B. „Hallo" + (nennName() ? " " + nennName() : "") +
+      ", ich bin da. Kann ich dir helfen? Sag mir einfach, was du machen möchtest.“ Wenn sie etwas sagt, erledige es gleich selbst.)";
+    ACT.kiStart(); bleib = true; try { kachel(); } catch (e) {}
+    return true;
+  }
+  function istZiel(el) { return !!(el && el.closest && el.closest("[data-act], a, button, input, textarea, select, label, video, iframe, .leaflet-container, .kzbox, .hikbox, #diashow, .chatbar, .kbs, canvas")); }
+  document.addEventListener("pointerdown", function (e) {
+    var jetzt = Date.now(), lange = jetzt - wache.letzteBeruehrung > 10 * 60000; wache.letzteBeruehrung = jetzt;
+    wache.runter = { x: e.clientX, y: e.clientY, t: jetzt, el: e.target };
+    if (lange && hilfeModus() === "immer" && cur !== "home") { hilfeAnbieten("Sie hat nach längerer Pause zum ersten Mal wieder auf das iPad getippt."); }
+  }, true);
+  document.addEventListener("pointerup", function (e) {
+    var r = wache.runter; wache.runter = null; if (!r || hilfeModus() === "aus") return;
+    var weg = Math.hypot(e.clientX - r.x, e.clientY - r.y), dauer = Date.now() - r.t;
+    if (weg > 12 || dauer > 700 || istZiel(r.el)) return;   // Wischen, langes Drücken oder ein echter Knopf: kein Fehltipp
+    var jetzt = Date.now(); wache.leer = wache.leer.filter(function (x) { return jetzt - x < 12000; }); wache.leer.push(jetzt);
+    if (wache.leer.length >= 4) hilfeAnbieten("Sie hat mehrmals hintereinander auf eine Stelle getippt, wo nichts passiert – vermutlich findet sie nicht, was sie sucht.");
+  }, true);
+  var _showW = show; show = function (id) {
+    var vorher = cur; _showW(id); if (id === vorher || hilfeModus() === "aus") return;
+    var jetzt = Date.now(); wache.wechsel = wache.wechsel.filter(function (x) { return jetzt - x < 40000; }); wache.wechsel.push(jetzt);
+    // 7 Seitenwechsel in 40 Sekunden, ohne dass etwas abgespielt wird: sie irrt umher
+    if (wache.wechsel.length >= 7 && MEDIEN.indexOf(id) < 0 && !lauf) setTimeout(function () { hilfeAnbieten("Sie wechselt seit einer halben Minute schnell zwischen vielen Seiten hin und her, ohne irgendwo zu bleiben."); }, 0);
   };
   // Gespräch endet, sobald ein anderer Bildschirm kommt (z. B. Musik startet) oder die App in den Hintergrund geht
   var MEDIEN = ["watch", "tvwatch", "lvplay", "results"];
