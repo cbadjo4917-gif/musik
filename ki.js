@@ -700,6 +700,11 @@
     if (lauf) return false;
     anstossText = text; ACT.kiStart(); bleib = true; try { kachel(); } catch (e) {} return lauf;
   };
+  // Ansage mit der echten KI-Stimme (dieselbe wie im Gespräch). Klappt das nicht, liest die Vorlesestimme den Satz.
+  window.kiAnsage = function (satz) {
+    var ok = false; try { ok = window.kiErzaehle("(Ansage für sie, bitte jetzt gleich in deiner Art und in ein bis zwei Sätzen sagen, sinngemäß: „" + satz + "“ Danach kurz abwarten, ob sie etwas dazu sagen möchte.)"); } catch (e) {}
+    if (!ok && window.kiVorlesen) kiVorlesen(satz); return ok;
+  };
   /* ---------- Hilfe-Wächter: merkt, wenn etwas nicht klappt, und die KI bietet von sich aus Hilfe an ----------
      Anzeichen: mehrmals hintereinander ins Leere getippt · schnell hin und her gewechselt, ohne irgendwo zu bleiben ·
      (auf Wunsch) das erste Tippen nach langer Ruhe. Die KI startet direkt aus dem Tippen heraus (das erlaubt das iPad),

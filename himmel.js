@@ -354,7 +354,7 @@
     kand.angesagt = true; zeigeFlug(kand, true); gong();   // Karte legt sich über jede Seite, ohne die Seite zu wechseln
     var a = airlineVon(kand), z = zielText(kand);
     var satz = "Gerade fliegt " + (a ? "ein Flugzeug von " + a : "ein Flugzeug") + " vorbei" + (z ? ", es " + z : "") + ". Schau " + richtungText(kand.l.az, kand.l.el) + "!";
-    setTimeout(function () { if (window.kiVorlesen && kartenFlug === kand) kiVorlesen(satz); }, 1300);
+    setTimeout(function () { if (kartenFlug === kand) { if (window.kiAnsage) kiAnsage(satz); else if (window.kiVorlesen) kiVorlesen(satz); } }, 1300);
   }
 
   /* ---------- ISS: Bahn berechnen, sichtbare Überflüge finden ---------- */
@@ -410,7 +410,7 @@
       '<div class="hiricht">Schau nach ' + himmelsRichtung(p.azStart) + ", er zieht nach " + himmelsRichtung(p.azEnde) + "</div>" +
       '<div class="big green" data-act="hiIssGesehen">Gesehen! In die Sammlung</div><div class="big" data-act="hiZu" style="background:#7a6a5a">Schließen</div></div>';
     karte.classList.add("on"); gong(); kartenTimer = setTimeout(zu, 15 * 60000);
-    setTimeout(function () { if (window.kiVorlesen) kiVorlesen("Gleich fliegt die Raumstation ISS vorbei, um " + uhr(p.start) + " Uhr. Schau nach " + himmelsRichtung(p.azStart) + ". Sie sieht aus wie ein heller Stern, der langsam über den Himmel zieht."); }, 1300);
+    setTimeout(function () { (window.kiAnsage || window.kiVorlesen || function () {})("Gleich fliegt die Raumstation ISS vorbei, um " + uhr(p.start) + " Uhr. Schau nach " + himmelsRichtung(p.azStart) + ". Sie sieht aus wie ein heller Stern, der langsam über den Himmel zieht."); }, 1300);
   }
   function darfMeldenIss() { var h = new Date().getHours(); if (h >= 22 || h < 6) return false; var a = {}; try { a = JSON.parse(localStorage.getItem("ansicht") || "{}"); } catch (e) {}
     return a.himmelAnsage !== false && (a.aus || []).indexOf("himmel") < 0 && !(typeof VORSCHAU !== "undefined" && VORSCHAU) && !(window.kiLaeuft && kiLaeuft()) && ["watch", "tvwatch", "lvplay", "ki"].indexOf(cur) < 0; }
