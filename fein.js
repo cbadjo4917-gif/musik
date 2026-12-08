@@ -69,14 +69,33 @@
     wrap._gehe = function (d) { var i = Math.max(0, Math.min(seiten.length - 1, (wrap._i || 0) + d)); try { wrap.scrollTo({ left: seiten[i].offsetLeft - wrap.offsetLeft, behavior: "smooth" }); } catch (e) { wrap.scrollLeft = seiten[i].offsetLeft - wrap.offsetLeft; } };
     stand();
     // beim ersten Öffnen kurz zeigen, dass sich die Seite bewegen lässt
-    setTimeout(function () { if (wrap.scrollLeft < 4) { try { wrap.scrollTo({ left: 70, behavior: "smooth" }); setTimeout(function () { wrap.scrollTo({ left: 0, behavior: "smooth" }); }, 650); } catch (e) {} } }, 900);
+    setTimeout(function () { if (wrap.scrollLeft < 4) anteasern(wrap); }, 900);
   }
+  /* Von selbst: nach 5 Sekunden Ruhe kurz anblättern (zeigen, dass es weitergeht), nach 12 Sekunden Ruhe eine Seite weiter.
+     Jede Berührung setzt das zurück; während die Seite sich bewegt, zählt ein Tipp nicht (sonst träfe sie die falsche Kachel). */
+  var buchRuhe = Date.now(), buchSchritt = Date.now(), buchAngeteast = false;
+  ["pointerdown", "touchstart"].forEach(function (e) { document.addEventListener(e, function () { buchRuhe = Date.now(); buchSchritt = Date.now(); buchAngeteast = false; }, { passive: true, capture: true }); });
+  setInterval(function () {
+    if (typeof cur === "undefined" || cur !== "musik" || document.hidden || (window.kiLaeuft && kiLaeuft())) { buchRuhe = buchSchritt = Date.now(); return; }
+    var w = document.querySelector("#musik .buch"); if (!w || !w._gehe) return;
+    var j = Date.now(), seiten = w.querySelectorAll(".bseite").length;
+    if (!buchAngeteast && j - buchSchritt > 5000) { buchAngeteast = true; window.tippSperreBis = j + 900;
+      anteasern(w); }
+    if (j - buchRuhe > 12000 && j - buchSchritt > 12000) { buchSchritt = j; buchAngeteast = false; window.tippSperreBis = j + 900;
+      if ((w._i || 0) >= seiten - 1) { try { w.scrollTo({ left: 0, behavior: "smooth" }); } catch (e) { w.scrollLeft = 0; } } else w._gehe(1); }
+  }, 1000);
+  // kurz ein Stück weiterziehen und zurück – wie das Anheben einer Buchseite (Einrasten dabei kurz aus, sonst springt es sofort zurück)
+  function anteasern(w) { if (w._teast) return; w._teast = true; var x = w.scrollLeft; w.style.scrollSnapType = "none";
+    try { w.scrollTo({ left: x + 90, behavior: "smooth" }); } catch (e) { w.scrollLeft = x + 90; }
+    setTimeout(function () { try { w.scrollTo({ left: x, behavior: "smooth" }); } catch (e) { w.scrollLeft = x; } }, 650);
+    setTimeout(function () { w.style.scrollSnapType = ""; w._teast = false; }, 1400); }
   ACT.buchBl = function (id, d) { var w = document.querySelector("#" + id + " .buch"); if (w && w._gehe) w._gehe(+d); };
   var bcss = document.createElement("style");
   bcss.textContent = ".buch{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 2px 10px;margin:0 -2px}.buch::-webkit-scrollbar{display:none}" +
     ".bseite{flex:0 0 90%;scroll-snap-align:start;min-width:0}.bseite:only-child{flex-basis:100%}" +
     ".bnav{display:grid;grid-template-columns:84px 1fr 84px;gap:10px;align-items:center;margin:12px 0 10px}" +
     ".bpf{height:72px;border-radius:18px;background:#ffd400;border:4px solid #17201d;box-shadow:0 4px 0 #17201d;font-size:34px;font-weight:900;color:#17201d;display:flex;align-items:center;justify-content:center}" +
+    ".bnav .bpf[data-b=\"1\"]:not(.aus){animation:bpuls 2.4s ease-in-out infinite}@keyframes bpuls{0%,100%{transform:translateX(0)}50%{transform:translateX(5px)}}" +
     ".bpf.aus{opacity:.25;pointer-events:none;box-shadow:none}.bmit{text-align:center;min-width:0}.bmit b{display:block;font-size:clamp(22px,3.4vw,30px);font-weight:900;line-height:1.15;color:#17201d;font-family:Fraunces,Georgia,serif}" +
     "body.minimal .bmit b{font-family:inherit}.bpunkte{display:flex;gap:8px;justify-content:center;margin-top:8px;flex-wrap:wrap}.bpunkte i{width:14px;height:14px;border-radius:50%;background:#cfc3a8}.bpunkte i.an{background:#17201d;transform:scale(1.25)}";
   document.head.appendChild(bcss);
