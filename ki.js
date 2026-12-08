@@ -440,7 +440,7 @@
   function anweisung() {
     var n = new Date(), anrede = ls("kiAnrede", "");
     return "Du bist eine freundliche, geduldige Gesprächspartnerin in der App einer 95-jährigen Frau in Hamburg. Sprich Deutsch, langsam, deutlich, in kurzen Sätzen (meist 1 bis 3). " + charakterText() +
-      (anrede ? "Sprich sie mit „" + anrede + "“ an. " : "") + (duzen() ? "Duze sie. " : "Sieze sie. ") +
+"Zu Beginn jedes Gesprächs sprichst du sie mit „" + grussName() + "“ an. " + (anrede && anrede !== grussName() ? "Danach im Gespräch mit „" + anrede + "“. " : "") + (duzen() ? "Duze sie. " : "Sieze sie. ") +
       "Heute ist " + n.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + ", " + n.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) + " Uhr. " +
       "Ihre Familie in der App: " + familieText() + ". " +
       "Wiederhole gern etwas, wenn sie nachfragt, und werde nie ungeduldig. Stelle ab und zu eine freundliche Rückfrage, damit ein Gespräch entsteht, z. B. über früher, Musik, Familie, Natur. " +
@@ -498,10 +498,12 @@
   /* Sofort-Begrüßung: „Hallo, ich bin da …“ liegt als Tonaufnahme in der gewählten Stimme bereit und läuft ohne Wartezeit */
   var wach = null, micBereit = 0, grussGespielt = false, grussMit = null, grussLief = false, grussAbgesagt = false;
   function nennName() { return ls("kiAnrede", "").trim(); }
+  // Name für die allererste Ansprache jedes Gesprächs (im Cockpit einstellbar, Standard „Frau Thies“)
+  function grussName() { var a = {}; try { a = JSON.parse(ls("ansicht", "{}")); } catch (e) {} return typeof a.grussName === "string" && a.grussName.trim() ? a.grussName.trim() : "Frau Thies"; }
   function duzen() { var d = ls("kiDu", ""); return d ? d === "1" : !!nennName() && !/^(frau|herr)\b/i.test(nennName()); }
-  function grussLang() { var du = duzen(), nm = nennName();
+  function grussLang() { var du = duzen(), nm = grussName();
     return "Hallo" + (nm ? " " + nm : "") + ", ich bin da. " + (einfach() ? "Wie kann ich " + (du ? "dir" : "Ihnen") + " helfen?" : "Was kann ich für " + (du ? "dich" : "Sie") + " tun?"); }
-  function grussText() { var nm = nennName(); return "Hallo" + (nm ? " " + nm : "") + "!"; }   // nur dieser kurze Gruß wird gespeichert und erklingt sofort
+  function grussText() { var nm = grussName(); return "Hallo" + (nm ? " " + nm : "") + "!"; }   // nur dieser kurze Gruß wird gespeichert und erklingt sofort
   function weiterNachGruss() { return "(Du hast sie gerade eben schon mit „" + grussText() + "“ begrüßt – sag nicht noch einmal Hallo und nenn ihren Namen jetzt nicht wieder. " +
     "Sag jetzt gleich einen einzigen kurzen Satz in deiner Art, jedes Mal anders: etwas, das zum Moment passt (Tageszeit, Wetter, euer letztes Gespräch) oder eine kleine nette Bemerkung, " +
     "und frag dabei mit immer wieder anderen Worten, was sie gern machen möchte. Nie die Formel „Was kann ich für " + (duzen() ? "dich" : "Sie") + " tun?“ benutzen.)"; }
@@ -774,7 +776,7 @@
     if (Date.now() - wache.letzteHilfe < 4 * 60000) return false;
     wache.letzteHilfe = Date.now(); wache.leer = []; wache.wechsel = []; if (window.nutzHilfe) nutzHilfe();
     var wo = ORTE[cur] ? "auf der Seite „" + ORTE[cur] + "“" : NAMEN_ORT[cur] || "in der App";
-    anstossText = "(" + grund + " Sie ist gerade " + wo + ". Sag ganz kurz und freundlich, ohne Vorwurf, z. B. „Hallo" + (nennName() ? " " + nennName() : "") +
+    anstossText = "(" + grund + " Sie ist gerade " + wo + ". Sag ganz kurz und freundlich, ohne Vorwurf, z. B. „Hallo " + grussName() +
       ", ich bin da. Kann ich dir helfen? Sag mir einfach, was du machen möchtest.“ Wenn sie etwas sagt, erledige es gleich selbst.)";
     ACT.kiStart(); bleib = true; try { kachel(); } catch (e) {}
     return true;
