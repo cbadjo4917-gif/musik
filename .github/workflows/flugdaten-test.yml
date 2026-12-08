@@ -6,15 +6,9 @@ jobs:
     steps:
       - name: Dürfen Browser die Quellen direkt abfragen (CORS)?
         run: |
-          for u in \
-            "https://opendata.adsb.fi/api/v2/lat/53.5123/lon/10.2525/dist/25" \
-            "https://api.airplanes.live/v2/point/53.5123/10.2525/25" \
-            "https://api.adsb.lol/v2/lat/53.5123/lon/10.2525/dist/25" \
-            "https://opensky-network.org/api/states/all?lamin=53.1&lamax=53.9&lomin=9.6&lomax=10.9" \
-            "https://api.adsbdb.com/v0/callsign/DLH4AB" \
-            "https://api.planespotters.net/pub/photos/hex/3c6444" \
-            "https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=TLE" ; do
+          Q="https%3A%2F%2Fopendata.adsb.fi%2Fapi%2Fv2%2Flat%2F53.5123%2Flon%2F10.2525%2Fdist%2F25"
+          R="https://opendata.adsb.fi/api/v2/lat/53.5123/lon/10.2525/dist/25"
+          for u in "https://corsproxy.io/?url=$Q" "https://api.allorigins.win/raw?url=$Q" "https://api.codetabs.com/v1/proxy/?quest=$R" "https://proxy.cors.sh/$R" "https://thingproxy.freeboard.io/fetch/$R" ; do
             echo "=== $u"
-            curl -s -m 20 -D - -o /tmp/body -H "Origin: https://cbadjo4917-gif.github.io" "$u" | grep -iE "^HTTP|access-control-allow-origin|content-type"
-            echo "Inhalt: $(head -c 200 /tmp/body | tr '\n' ' ')"
+            for i in 1 2 3; do curl -s -m 20 -w " zeit=%{time_total}s" -D /tmp/h -o /tmp/body -H "Origin: https://cbadjo4917-gif.github.io" "$u"; echo; grep -iE "^HTTP|access-control-allow-origin" /tmp/h; echo "Inhalt: $(head -c 120 /tmp/body | tr '\n' ' ')"; done
           done
