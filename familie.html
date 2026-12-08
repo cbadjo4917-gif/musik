@@ -168,6 +168,7 @@
         <div class="row"><span>Bedienung</span><span style="display:flex;gap:6px"><button id="mNormal" onclick="ansicht.modus='normal';buildTiles();previewApply()">Normal</button><button id="mEinfach" onclick="ansicht.modus='einfach';buildTiles();previewApply()">Nur Sprechen</button></span></div>
         <p class="muted" style="margin:0 0 8px">„Nur Sprechen“: Statt Kacheln ist die KI-Wolke der Startbildschirm. Mutti berührt einfach den Bildschirm, die KI meldet sich und erledigt alles. Braucht den KI-Schlüssel auf Muttis Gerät.</p>
         <div class="row"><span>Nachts abdunkeln (22–7 Uhr)</span><button id="bNacht" onclick="ansicht.nacht=ansicht.nacht===false;buildTiles();previewApply()">An</button></div>
+        <div class="row"><span>Lange Seiten langsam von selbst blättern</span><button id="bBlaettern" onclick="ansicht.blaettern=ansicht.blaettern===false;buildTiles();previewApply()">An</button></div>
         <div class="row"><span>Flugzeug-Ansagen (tagsüber, nur wenn ganz nah)</span><button id="bHimmel" onclick="ansicht.himmelAnsage=ansicht.himmelAnsage===false;buildTiles();previewApply()">An</button></div>
         <div class="row"><span>Live-Bildchen beim Fernsehen</span><button id="bTvB" onclick="ansicht.tvbilder=ansicht.tvbilder===false;buildTiles();previewApply()">An</button></div>
         <div class="row"><span>Design</span><span style="display:flex;gap:6px"><button id="dRetro" onclick="setDesign('retro')">70er mit Bildern</button><button id="dMinimal" onclick="setDesign('minimal')">Minimalistisch</button><button id="dMitte" onclick="setDesign('mitte')">KI in der Mitte</button></span></div>
@@ -584,6 +585,7 @@ function buildTiles() {
   $("bNacht").textContent = ansicht.nacht === false ? "Aus" : "An"; $("bNacht").className = ansicht.nacht === false ? "" : "on";
   var kc = ansicht.kiCharakter || "witzig"; $("cWitzig").className = kc === "witzig" ? "on" : ""; $("cHerzlich").className = kc === "herzlich" ? "on" : ""; $("cRuhig").className = kc === "ruhig" ? "on" : "";
   if (document.activeElement !== $("cText")) $("cText").value = ansicht.kiCharakterText || "";
+  $("bBlaettern").textContent = ansicht.blaettern === false ? "Aus" : "An"; $("bBlaettern").className = ansicht.blaettern === false ? "" : "on";
   $("bHimmel").textContent = ansicht.himmelAnsage === false ? "Aus" : "An"; $("bHimmel").className = ansicht.himmelAnsage === false ? "" : "on";
   $("bTvB").textContent = ansicht.tvbilder === false ? "Aus" : "An"; $("bTvB").className = ansicht.tvbilder === false ? "" : "on";
   $("dRetro").className = ansicht.design !== "minimal" && ansicht.design !== "mitte" ? "on" : ""; $("dMitte").className = ansicht.design === "mitte" ? "on" : ""; $("dMinimal").className = ansicht.design === "minimal" ? "on" : "";

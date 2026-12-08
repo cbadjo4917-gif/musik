@@ -62,12 +62,10 @@
   /* ---------- Bildschirm ---------- */
   var home = document.getElementById("home"), sec = document.createElement("section"); sec.id = "himmel"; sec.className = "screen";
   sec.innerHTML = '<div class="big back" data-act="go" data-a="home">← Zurück zum Start</div><h1>Himmel über Reinbek</h1>' +
-    '<div class="hiwrap"><div id="hiKarteLive" class="hilive"></div><div class="kazoom"><div data-act="hiZoom" data-a="1">+</div><div data-act="hiZoom" data-a="-1">−</div></div>' +
-    '<div class="hilegende"><span><i class="hl1"></i>vom Fenster zu sehen</span><span><i class="hl2"></i>andere Flugzeuge</span></div></div>' +
-    '<div class="histat" id="hiStat">Flugzeuge werden gesucht …</div>' +
-    '<div class="big green" data-act="hiAlbum" id="hiAlbumBtn">Meine Sammlung</div>' +
-    '<h2 class="hih2">Jetzt vom Fenster zu sehen</h2><div id="hiListe" class="hiliste"></div>' +
-    '<h2 class="hih2">Raumstation ISS</h2><div id="hiIss" class="hiiss">Wird berechnet …</div>' +
+    '<div class="hilayout"><div class="hilinks"><div class="hiwrap"><div id="hiKarteLive" class="hilive"></div><div class="kazoom"><div data-act="hiZoom" data-a="1">+</div><div data-act="hiZoom" data-a="-1">−</div></div></div>' +
+    '<div class="hilegende"><span><i class="hl1"></i>vom Fenster zu sehen</span><span><i class="hl2"></i>andere</span><span id="hiStat" class="histat">Flugzeuge werden gesucht …</span></div></div>' +
+    '<div class="hirechts"><div id="hiListe" class="hiliste"></div>' +
+    '<div class="hiunten"><div class="big green" data-act="hiAlbum" id="hiAlbumBtn">Meine Sammlung</div><div id="hiIss" class="hiiss">Wird berechnet …</div></div></div></div>' +
     '<div class="big back" data-act="go" data-a="home" style="margin-top:20px">← Zurück zum Start</div>';
   var alb = document.createElement("section"); alb.id = "himmelAlbum"; alb.className = "screen";
   alb.innerHTML = '<div class="big back" data-act="go" data-a="himmel">← Zurück zum Himmel</div><h1>Meine Flugzeug-Sammlung</h1><div id="hiAlbumInhalt"></div>' +
@@ -104,6 +102,14 @@
     ".hialb{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin:8px 0 18px}.hialb div{background:#fff;border:3px solid #e5dccb;border-radius:16px;padding:10px;font-size:19px;font-weight:800;text-align:center}" +
     "body.retro .hialb div{border-color:#3b2314;background:#fff8e8}.hialb small{display:block;font-weight:600;color:#6b5a4a;font-size:16px}" +
     ".hizahl{text-align:center;font-family:Fraunces,Georgia,serif;font-weight:900;font-size:40px;margin:6px 0 2px;color:#b2462a}.hizahlt{text-align:center;font-size:20px;margin-bottom:14px}";
+  css.textContent += ".hilayout{display:grid;gap:12px}.hilive{height:calc(100vh - 560px)!important;min-height:260px;max-height:620px}" +
+    ".hilegende{margin-top:6px!important;flex-wrap:wrap;font-size:16px!important;gap:6px 14px!important}.histat{margin:0!important;font-size:16px!important;font-weight:600;color:#6b5a4a;flex-basis:100%;text-align:center}" +
+    ".hiliste{gap:8px!important}.hizeile{grid-template-columns:46px 1fr!important;padding:7px 12px!important;font-size:17px!important;border-radius:14px!important}.hizeile b{font-size:19px!important}.hizeile small{font-size:15px!important}" +
+    ".hizeile .hiflug{width:44px;height:44px;border-radius:12px}.hizeile .hiflug svg{width:30px;height:30px}.hizeile small.hityp{display:none}" +
+    ".hiunten{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:stretch;margin-top:10px}.hiunten .big{margin:0!important;padding:12px 16px!important;font-size:20px!important;display:flex;align-items:center}" +
+    ".hiiss{font-size:15px!important;line-height:1.35!important;padding:8px 12px!important}.hiiss small{display:none}" +
+    "@media (orientation:landscape) and (min-width:900px){.hilayout{grid-template-columns:1.35fr 1fr;align-items:start}.hilive{height:calc(100vh - 220px)!important;max-height:none}" +
+    ".hirechts{max-height:calc(100vh - 170px);overflow:auto}.hiunten{grid-template-columns:1fr}}";
   document.head.appendChild(css);
 
   var FLUG_SVG = '<svg viewBox="0 0 48 48"><path d="M24 4c2 0 3 2 3 5v9l15 8v4l-15-4v9l5 4v3l-8-2-8 2v-3l5-4v-9l-15 4v-4l15-8V9c0-3 1-5 3-5z" fill="#fff" stroke="#3b2314" stroke-width="2" stroke-linejoin="round"/></svg>';
@@ -202,7 +208,7 @@
   function zeile(f) {
     var a = airlineVon(f), ty = typVon(f), z = zielText(f);
     return '<div class="hizeile" data-act="hiFlug" data-a="' + f.hex + '"><div class="hiflug">' + FLUG_SVG + "</div><div><b>" + esc(a || "Flugzeug " + (f.cs || "")) + "</b>" +
-      (z ? "<small>" + esc(z) + "</small>" : "") + "<small>" + esc(richtungText(f.l.az, f.l.el)) + " · " + Math.round(f.l.km) + " km entfernt · " + hoehe(f.alt) + "</small>" + (ty ? "<small>" + esc(ty) + "</small>" : "") + "</div></div>";
+      (z ? "<small>" + esc(z) + "</small>" : "") + "<small>" + esc(richtungText(f.l.az, f.l.el)) + " · " + Math.round(f.l.km) + " km entfernt · " + hoehe(f.alt) + "</small>" + (ty ? '<small class="hityp">' + esc(ty) + "</small>" : "") + "</div></div>";
   }
   function hoehe(m) { return m == null ? "" : m < 1000 ? m + " m hoch" : (m / 1000).toLocaleString("de-DE", { maximumFractionDigits: 1 }) + " km hoch"; }
   function esc(s) { return String(s || "").replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
@@ -211,8 +217,8 @@
     if (!stand && fehler) { st.textContent = "Die Flugdaten kommen gerade nicht an. Es wird weiter versucht (Internet prüfen)."; el.innerHTML = '<div class="hileer">Gerade keine Daten.</div>'; return; }
     if (!stand) return;
     var s = flieger.filter(sichtbar).sort(function (a, b) { return a.l.schraeg - b.l.schraeg; });
-    st.textContent = flieger.length + " Flugzeuge in der Nähe, " + (s.length ? s.length + " davon vom Fenster zu sehen" : "gerade keins vom Fenster zu sehen") + (fehler ? " (Daten etwas älter)" : "");
-    el.innerHTML = s.length ? s.slice(0, 8).map(zeile).join("") : '<div class="hileer">Gerade fliegt keins vor deinem Fenster vorbei. Die Liste füllt sich von selbst.</div>';
+    st.textContent = flieger.length + " Flugzeuge in der Nähe, " + (s.length ? s.length + " vom Fenster zu sehen" : "gerade keins vor dem Fenster") + (fehler ? " (Daten etwas älter)" : "");
+    el.innerHTML = s.length ? s.slice(0, innerWidth > innerHeight ? 6 : 4).map(zeile).join("") : '<div class="hileer">Gerade fliegt keins vor deinem Fenster vorbei. Die Liste füllt sich von selbst.</div>';
   }
 
   /* ---------- Große Karte: „Gerade über dir!“ ---------- */
@@ -339,7 +345,7 @@
     if (!issRec) { el.textContent = "Die Bahndaten der Raumstation kommen gerade nicht an."; return; }
     if (!gute.length) { el.innerHTML = "In den nächsten Tagen fliegt die Raumstation nicht gut sichtbar vorbei. Sobald es soweit ist, steht es hier."; return; }
     var p = gute[0], vomFenster = imSektor(p.azMax) || imSektor(p.azStart) || imSektor(p.azEnde);
-    el.innerHTML = "<b>Nächste Gelegenheit: " + tagWort(p.start) + " um " + uhr(p.start) + " Uhr</b><br>Ein heller Punkt, der ohne zu blinken in etwa " + Math.max(1, Math.round((p.ende - p.start) / 60000)) +
+    el.innerHTML = "<b>Raumstation ISS: " + tagWort(p.start) + " um " + uhr(p.start) + " Uhr</b><br>Ein heller Punkt, der ohne zu blinken in etwa " + Math.max(1, Math.round((p.ende - p.start) / 60000)) +
       " Minuten über den Himmel zieht: von " + himmelsRichtung(p.azStart) + " nach " + himmelsRichtung(p.azEnde) + ". " + (vomFenster ? "Vom Fenster oder Balkon aus zu sehen." : "Eher von draußen zu sehen.") +
       "<br><small>In der Raumstation leben gerade Astronautinnen und Astronauten, 400 km über der Erde.</small>";
   }

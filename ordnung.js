@@ -61,4 +61,34 @@
   }
   aufraeumen(); setTimeout(aufraeumen, 600); setTimeout(aufraeumen, 2500);
   if (typeof GO_OK !== "undefined" && GO_OK.indexOf("radio") < 0) GO_OK.push("radio");
+
+  /* Handy: Kacheln etwas kompakter, damit mehr auf einen Blick passt */
+  var k2 = document.createElement("style");
+  k2.textContent = "@media (max-width:699px){.tile{padding:11px 6px!important;font-size:20px!important}.tile span{font-size:32px!important;margin-bottom:4px!important}.tiles{gap:10px!important}" +
+    ".tile .rbild,.tile .ic{width:52px!important;height:52px!important}}";
+  document.head.appendChild(k2);
+
+  /* ---------- Langsam von selbst blättern ----------
+     Ist eine Seite länger als der Bildschirm und wird nichts berührt, rollt sie nach 7 Sekunden ganz langsam nach unten,
+     wartet unten kurz und gleitet wieder nach oben. Jede Berührung hält sofort an. Im Cockpit abschaltbar. */
+  var NICHT = ["home", "watch", "tvwatch", "lvplay", "kbs", "chat", "game", "door", "ki", "karte", "confirm", "sent", "callok", "photo", "setup"];
+  var ruhe = Date.now(), phase = "warten", phaseSeit = 0, letzt = 0, pos = 0;
+  function an() { var a = {}; try { a = JSON.parse(localStorage.getItem("ansicht") || "{}"); } catch (e) {} return a.blaettern !== false; }
+  function anfassen() { ruhe = Date.now(); phase = "warten"; }
+  ["touchstart", "pointerdown", "wheel", "keydown"].forEach(function (e) { document.addEventListener(e, anfassen, { passive: true, capture: true }); });
+  var _sh = show; show = function (id) { _sh(id); anfassen(); };
+  function offenesFenster() { return [].some.call(document.querySelectorAll("#hiKarte.on, #kaZiel.on, .kazielover.on, #nachtruhe.on, #lpHint.on"), function () { return true; }); }
+  function schritt(t) {
+    requestAnimationFrame(schritt);
+    var dt = letzt ? Math.min(100, t - letzt) : 16; letzt = t;
+    if (typeof cur === "undefined" || NICHT.indexOf(cur) > -1 || !an() || document.hidden || offenesFenster() || document.body.classList.contains("fsan")) { phase = "warten"; return; }
+    var max = document.documentElement.scrollHeight - innerHeight; if (max < innerHeight * 0.12) return;
+    var jetzt = Date.now(), y = window.scrollY;
+    if (phase === "warten") { if (jetzt - ruhe > 7000) { phase = "runter"; phaseSeit = jetzt; pos = y; } return; }
+    if (phase === "runter") { if (y >= max - 1) { phase = "unten"; phaseSeit = jetzt; return; } if (Math.abs(pos - y) > 3) pos = y; pos += 28 * dt / 1000; window.scrollTo(0, Math.round(pos)); return; }   // 28 Pixel pro Sekunde (Bruchteile mitzählen)
+    if (phase === "unten") { if (jetzt - phaseSeit > 6000) { phase = "hoch"; } return; }
+    if (phase === "hoch") { if (y <= 0) { phase = "oben"; phaseSeit = jetzt; return; } window.scrollTo(0, Math.max(0, y - Math.max(60, y * 0.06) * dt / 16)); return; }
+    if (phase === "oben") { if (jetzt - phaseSeit > 10000) { phase = "runter"; pos = 0; } }
+  }
+  requestAnimationFrame(schritt);
 })();
