@@ -27,7 +27,7 @@
 
   /* Tipps zählen – und Aufgabe 4: zehnmal sehr schnell hintereinander getippt -> die KI fragt, ob sie helfen kann */
   var schnell = [];
-  var TEMPO_OK = { key: 1, sugg: 1, kbDo: 1, g: 1, gNew: 1, calc: 1, pinTaste: 1, kaZoom: 1, hiZoom: 1, lesenBuch: 1 };   // hier ist schnelles Tippen normal (Tastatur, Spiele, Zoomen)
+  var TEMPO_OK = { key: 1, sugg: 1, kbDo: 1, g: 1, gNew: 1, calc: 1, pinTaste: 1, kaZoom: 1, hiZoom: 1, lesenBuch: 1, buchBl: 1 };   // hier ist schnelles Tippen normal (Tastatur, Spiele, Zoomen)
   document.addEventListener("pointerdown", function (e) {
     var jetzt = Date.now(), act = typeof findAct === "function" ? findAct(e.target) : null, name = act ? act.getAttribute("data-act") : "";
     letzterTipp = { t: jetzt, zurueck: istZurueck(act) };

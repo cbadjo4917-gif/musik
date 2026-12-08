@@ -47,17 +47,39 @@
   }
   document.addEventListener("pointerup", function (e) { if (typeof findAct === "function" && findAct(e.target) && !(e.target.closest && e.target.closest(".kb, .sud, .tet"))) klick(); }, true);
 
-  /* 6 Musik: zuerst höchstens 8 Kacheln, der Rest hinter „Mehr Musik anzeigen“ */
-  function kuerzen(secId, max, text) {
-    var sec = document.getElementById(secId); if (!sec) return;
-    var alt = sec.querySelector(".feinMehr"); if (alt) alt.remove(); [].forEach.call(sec.querySelectorAll(".feinZu"), function (e) { e.classList.remove("feinZu"); });
-    var gruppen = [].filter.call(sec.querySelectorAll(".tiles"), function (t) { return t.id !== "lvTiles" && t.children.length; }), n = 0, zu = [], letzte = null;
-    gruppen.forEach(function (g) { if (n > 0 && n + g.children.length > max) { zu.push(g); var h = g.previousElementSibling; if (h && h.tagName === "H2") zu.push(h); } else { n += g.children.length; letzte = g; } });
-    if (!zu.length || !letzte) return;
-    zu.forEach(function (e) { e.classList.add("feinZu"); });
-    var m = document.createElement("div"); m.className = "big feinMehr"; m.setAttribute("data-act", "feinMehr"); m.setAttribute("data-a", secId); m.textContent = text + " ↓"; letzte.parentNode.insertBefore(m, letzte.nextSibling);
+  /* 6 Musik wie ein Buch: jede Gruppe ist eine Seite. Blättern mit den großen Pfeil-Knöpfen oder durch Wischen;
+     die nächste Seite schaut rechts schon ein Stück hervor, damit man sieht, dass es weitergeht. */
+  function buch(secId) {
+    var sec = document.getElementById(secId); if (!sec || sec.querySelector(".buch")) return;
+    var gruppen = [].filter.call(sec.querySelectorAll(".tiles"), function (t) { return t.children.length && !t.closest(".buch"); }); if (gruppen.length < 2) return;
+    var wrap = document.createElement("div"); wrap.className = "buch"; gruppen[0].parentNode.insertBefore(wrap, gruppen[0].previousElementSibling && gruppen[0].previousElementSibling.tagName === "H2" ? gruppen[0].previousElementSibling : gruppen[0]);
+    var seiten = [];
+    gruppen.forEach(function (g) { var h = g.previousElementSibling && g.previousElementSibling.tagName === "H2" ? g.previousElementSibling : null, titel = h ? h.textContent.replace(/^[^\wÄÖÜäöü]+/, "").trim() : "", k = [].slice.call(g.children);
+      for (var i = 0; i < k.length; i += 8) { var s = document.createElement("div"); s.className = "bseite"; var t = document.createElement("div"); t.className = "tiles";
+        k.slice(i, i + 8).forEach(function (e) { t.appendChild(e); }); s.appendChild(t); s.setAttribute("data-titel", titel + (k.length > 8 ? " (" + (i / 8 + 1) + ")" : "")); wrap.appendChild(s); seiten.push(s); }
+      if (h) h.remove(); g.remove(); });
+    var nav = document.createElement("div"); nav.className = "bnav";
+    nav.innerHTML = '<div class="bpf" data-act="buchBl" data-a="' + secId + '" data-b="-1">◀</div><div class="bmit"><b></b><span class="bpunkte"></span></div><div class="bpf" data-act="buchBl" data-a="' + secId + '" data-b="1">▶</div>';
+    wrap.parentNode.insertBefore(nav, wrap);
+    var punkte = nav.querySelector(".bpunkte"); seiten.forEach(function () { punkte.appendChild(document.createElement("i")); });
+    function stand() { var i = Math.round(wrap.scrollLeft / Math.max(1, seiten[0].offsetWidth + 12)); i = Math.max(0, Math.min(seiten.length - 1, i)); wrap._i = i;
+      nav.querySelector("b").textContent = seiten[i].getAttribute("data-titel"); [].forEach.call(punkte.children, function (p, k) { p.className = k === i ? "an" : ""; });
+      nav.children[0].classList.toggle("aus", i === 0); nav.children[2].classList.toggle("aus", i === seiten.length - 1); }
+    wrap.addEventListener("scroll", function () { clearTimeout(wrap._t); wrap._t = setTimeout(stand, 60); }, { passive: true });
+    wrap._gehe = function (d) { var i = Math.max(0, Math.min(seiten.length - 1, (wrap._i || 0) + d)); try { wrap.scrollTo({ left: seiten[i].offsetLeft - wrap.offsetLeft, behavior: "smooth" }); } catch (e) { wrap.scrollLeft = seiten[i].offsetLeft - wrap.offsetLeft; } };
+    stand();
+    // beim ersten Öffnen kurz zeigen, dass sich die Seite bewegen lässt
+    setTimeout(function () { if (wrap.scrollLeft < 4) { try { wrap.scrollTo({ left: 70, behavior: "smooth" }); setTimeout(function () { wrap.scrollTo({ left: 0, behavior: "smooth" }); }, 650); } catch (e) {} } }, 900);
   }
-  ACT.feinMehr = function (id) { var sec = document.getElementById(id); [].forEach.call(sec.querySelectorAll(".feinZu"), function (e) { e.classList.remove("feinZu"); }); var m = sec.querySelector(".feinMehr"); if (m) m.remove(); };
+  ACT.buchBl = function (id, d) { var w = document.querySelector("#" + id + " .buch"); if (w && w._gehe) w._gehe(+d); };
+  var bcss = document.createElement("style");
+  bcss.textContent = ".buch{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 2px 10px;margin:0 -2px}.buch::-webkit-scrollbar{display:none}" +
+    ".bseite{flex:0 0 90%;scroll-snap-align:start;min-width:0}.bseite:only-child{flex-basis:100%}" +
+    ".bnav{display:grid;grid-template-columns:84px 1fr 84px;gap:10px;align-items:center;margin:12px 0 10px}" +
+    ".bpf{height:72px;border-radius:18px;background:#ffd400;border:4px solid #17201d;box-shadow:0 4px 0 #17201d;font-size:34px;font-weight:900;color:#17201d;display:flex;align-items:center;justify-content:center}" +
+    ".bpf.aus{opacity:.25;pointer-events:none;box-shadow:none}.bmit{text-align:center;min-width:0}.bmit b{display:block;font-size:clamp(22px,3.4vw,30px);font-weight:900;line-height:1.15;color:#17201d;font-family:Fraunces,Georgia,serif}" +
+    "body.minimal .bmit b{font-family:inherit}.bpunkte{display:flex;gap:8px;justify-content:center;margin-top:8px;flex-wrap:wrap}.bpunkte i{width:14px;height:14px;border-radius:50%;background:#cfc3a8}.bpunkte i.an{background:#17201d;transform:scale(1.25)}";
+  document.head.appendChild(bcss);
 
   /* 15 Spiele: einfache zuerst; im Cockpit lassen sich die schwierigen ausblenden */
   var EINFACH = ["Memory", "Vogelquiz", "Sprichwörter", "Musik-Quiz", "Drei gewinnt", "Wort raten", "Hauptstädte", "Vier gewinnt"], SCHWER = ["Tetris", "Sudoku", "Schiebepuzzle", "Buchstabensalat", "Kopfrechnen", "Englisch"];
@@ -71,6 +93,6 @@
   /* 12 Farben mit fester Bedeutung: Grün heißt „los / abspielen“. „Zufälliger Fakt“ wird blau wie die anderen Lexikon-Knöpfe */
   var lf = document.getElementById("lexFactBtn"); if (lf) { lf.classList.remove("green"); lf.style.background = "#1d4f91"; lf.style.color = "#fff"; }
 
-  var _show = show; show = function (id) { _show(id); if (id === "musik") kuerzen("musik", 8, "Mehr Musik anzeigen"); if (id === "spiele") spiele(); };
+  var _show = show; show = function (id) { _show(id); if (id === "musik") buch("musik"); if (id === "spiele") spiele(); };
   spiele();
 })();
