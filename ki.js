@@ -523,10 +523,15 @@
   window.kiMinutenNull = function () { lsSet("kiSek", "0"); };
   var kachelMeldung = null;   // kurze Meldung auf der KI-Kachel, wenn die KI gerade nicht starten kann
   function meldenKachel(t, u) { kachelMeldung = { t: t, u: u, bis: Date.now() + 8000 }; try { kachel(); } catch (e) {} }
-  function verbinden(einfach) {
+  // Stufen, falls Google eine Einstellung ablehnt: 0 = alles · 1 = ohne Websuche, aber mit gewählter Stimme · 2 = nur das Nötigste.
+  // Früher fiel bei jeder Ablehnung auch die Stimmwahl weg – dann klang die KI immer gleich, egal was eingestellt war.
+  var stufe = 0;
+  function verbinden(st) {
+    stufe = st || 0;
     var key = ls("kiKey", ""), setup = { model: "models/" + ls("kiModel", "gemini-3.8-live"), generationConfig: { responseModalities: ["AUDIO"] },
       systemInstruction: { parts: [{ text: anweisung() }] }, tools: [{ functionDeclarations: FUNKTIONEN }], inputAudioTranscription: {}, outputAudioTranscription: {} };
-    if (!einfach) { setup.generationConfig.speechConfig = { voiceConfig: { prebuiltVoiceConfig: { voiceName: ls("kiVoice", "Aoede") } } }; setup.tools.push({ googleSearch: {} }); }
+    if (stufe < 2) setup.generationConfig.speechConfig = { voiceConfig: { prebuiltVoiceConfig: { voiceName: ls("kiVoice", "Aoede") } } };
+    if (stufe < 1) setup.tools.push({ googleSearch: {} });
     bereit = false; ws = new WebSocket(WS_URL + encodeURIComponent(key)); ws.binaryType = "arraybuffer";
     ws.onopen = function () { ws.send(JSON.stringify({ setup: setup })); };
     ws.onmessage = function (ev) {
@@ -535,14 +540,14 @@
     };
     ws.onclose = function (ev) {
       if (!lauf) return;
-      if (!bereit && !einfach && versuch < 1) { versuch++; verbinden(true); return; }   // Einstellung abgelehnt: einfacher noch einmal
+      if (!bereit && stufe < 2 && versuch < 2) { versuch++; lsSet("kiAbgelehnt", (stufe === 0 ? "Websuche" : "Stimme") + ": " + ((ev && ev.reason) || "ohne Grund").slice(0, 120)); verbinden(stufe + 1); return; }   // abgelehnt: eine Stufe einfacher
       var grund = (ev && ev.reason) || ""; lauf = false; aufraeumen();
       status(bereit ? "Gespräch beendet." : "Verbindung ging nicht.", "aus"); if (!bereit) meldenKachel("Gerade keine Verbindung", "Bitte gleich noch einmal tippen.");
       if (!bereit) zeig("kiSie", /key|API|permission|auth/i.test(grund) ? "Der Schlüssel funktioniert nicht. Bitte Jo Bescheid sagen." : "Bitte später noch einmal versuchen." + (grund ? " (" + grund.slice(0, 120) + ")" : ""));
     };
   }
   function nachricht(m) {
-    if (m.setupComplete) { bereit = true; if (!spieltNoch()) status("Ich höre zu …", "hoert");
+    if (m.setupComplete) { bereit = true; lsSet("kiStufe", String(stufe)); if (stufe === 0) lsSet("kiAbgelehnt", ""); if (!spieltNoch()) status("Ich höre zu …", "hoert");
       var hv = hilfeVon; hilfeVon = null;
       if (grussGespielt && !grussLief) { grussGespielt = false; grussAbgesagt = true; }   // Verbindung war schneller als das Mikrofon: dann begrüßt die KI ganz normal selbst
       if (grussGespielt) { grussGespielt = false; setTimeout(grussHolen, 3000); try { ws.send(JSON.stringify({ realtimeInput: { text: weiterNachGruss() } })); } catch (e) {} return; }   // „Hallo …!“ lief schon: gleich mit etwas Eigenem weitermachen
@@ -587,7 +592,7 @@
     var grussJetzt = function () { if (!lauf || !gr || grussAbgesagt) return; grussLief = true;
       try { var rm = /rate=(\d+)/.exec(gr.m); status("Ich spreche …", "spricht"); playT = ctx.currentTime + 0.25; abspielen(gr.d, rm ? +rm[1] : 24000); } catch (e) {} };
     if (gr && !hilfeVon && !anstossText && !hinweise.some(function (h) { return h.sagen && gesagt().indexOf(h.id) < 0; })) grussGespielt = true; else gr = null;
-    verbinden(false);   // Verbindung und Mikrofon gleichzeitig aufbauen: spart die Wartezeit auf die Mikrofon-Freigabe
+    verbinden(0);   // Verbindung und Mikrofon gleichzeitig aufbauen: spart die Wartezeit auf die Mikrofon-Freigabe
     mikro().then(function () { grussJetzt(); }, function () { lauf = false; try { if (ws) ws.close(); } catch (e) {} aufraeumen(); status("Das Mikrofon ist nicht erlaubt.", "aus"); meldenKachel("Mikrofon ist aus", "Jo muss es in den Einstellungen erlauben."); zeig("kiSie", "Jo muss in den Einstellungen das Mikrofon für Safari erlauben."); });
     clearInterval(timer);
     timer = setInterval(function () {
