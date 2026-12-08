@@ -78,7 +78,7 @@
   css.textContent = ".hilive{height:min(62vh,600px);border-radius:20px;overflow:hidden;border:3px solid #3b2314;background:#cfc3ad}.hiwrap .kazoom{position:absolute;right:12px;top:12px;z-index:500}" +
     ".hiwrap{position:relative;max-width:900px;margin:0 auto 8px}.hiflieger{background:none;border:0}.hiflieger svg{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 2px rgba(0,0,0,.5))}" +
     ".hifname{position:absolute;left:50%;top:100%;transform:translateX(-50%);white-space:nowrap;font:800 17px Figtree,sans-serif;color:#fff;text-shadow:0 0 3px #000,0 0 4px #000,0 0 6px #000;margin-top:2px}" +
-    ".hifenster{font:900 18px Fraunces,Georgia,serif;color:#7a4a00;background:#ffe9b8;border:2px solid #3b2314;border-radius:12px;padding:4px 10px;white-space:nowrap;box-shadow:0 2px 0 #3b2314}" +
+    ".hifblick{font:800 14px Figtree,sans-serif;color:#7a4a00;text-align:center;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 5px #fff;white-space:nowrap;pointer-events:none}.hifenster{font:900 18px Fraunces,Georgia,serif;color:#7a4a00;background:#ffe9b8;border:2px solid #3b2314;border-radius:12px;padding:4px 10px;white-space:nowrap;box-shadow:0 2px 0 #3b2314}" +
     ".hiwrap{position:relative;max-width:760px;margin:0 auto 8px}#hiRadar{width:100%;height:auto;display:block;border-radius:50%;background:#0f2a3d;box-shadow:0 6px 0 rgba(0,0,0,.18);touch-action:manipulation}" +
     "body.retro #hiRadar{border:4px solid #3b2314;box-sizing:border-box}" +
     ".hilegende{display:flex;gap:18px;justify-content:center;font-size:17px;margin-top:8px;color:#4a3b2c;font-weight:700}.hilegende i{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:6px;vertical-align:-1px}.hl1{background:#ff9f1c}.hl2{background:#8fb3c9}" +
@@ -182,7 +182,7 @@
     // was man vom Fenster und Balkon aus sieht: heller Fächer
     var fl = [[ORT.lat, ORT.lon]]; for (var w = 0; w <= 195; w += 5) fl.push(punktAus((SEKTOR[0] + w) % 360, 30)); fl.push([ORT.lat, ORT.lon]);
     L.polygon(fl, { color: "#e9a93b", weight: 2, fillColor: "#ffd678", fillOpacity: .18, interactive: false }).addTo(lk);
-    L.marker(punktAus(FENSTER, 17), { interactive: false, icon: L.divIcon({ className: "", html: '<div class="hifenster">Blick aus deinem Fenster</div>', iconSize: [220, 30], iconAnchor: [110, 15] }) }).addTo(lk);
+    L.marker(punktAus(FENSTER, 27), { interactive: false, icon: L.divIcon({ className: "", html: '<div class="hifblick">Fensterblick</div>', iconSize: [110, 20], iconAnchor: [55, 10] }) }).addTo(lk);
     L.marker([ORT.lat, ORT.lon], { interactive: false, zIndexOffset: 500, icon: L.divIcon({ className: "kaort",
       html: '<svg viewBox="-24 -24 48 48"><path d="M-17 13v-17l17-14 17 14v17z" fill="#fff8e8" stroke="#3b2314" stroke-width="3" stroke-linejoin="round"/><rect x="-5" y="2" width="10" height="11" fill="#b2462a" stroke="#3b2314" stroke-width="2"/></svg><div class="kaname">Du</div>', iconSize: [48, 48], iconAnchor: [24, 24] }) }).addTo(lk);
     L.marker([53.6304, 9.9882], { interactive: false, icon: L.divIcon({ className: "", html: '<div class="hifenster" style="background:#fff;color:#1d4f91">Flughafen</div>', iconSize: [110, 30], iconAnchor: [55, 15] }) }).addTo(lk);
