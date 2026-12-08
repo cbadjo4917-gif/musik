@@ -185,6 +185,36 @@
     requestAnimationFrame(schwarm);
   }
   requestAnimationFrame(schwarm);
+  /* Wandern: in Ruhe schwebt der Mund langsam hin und her – auf der Startseite oben über die KI-Kachel hinaus,
+     auf den anderen Seiten unten am Rand entlang (nie über den Zurück-Knopf) und steigt beim Sprechen etwas aus der Leiste heraus.
+     Spricht die KI oder hört sie zu, kehrt er an seinen Platz zurück. */
+  var wand = { home: 0, flo: 0 };
+  var wcss = document.createElement("style");
+  wcss.textContent = "#home .ht.c13{overflow:visible!important;z-index:3;position:relative}#home .ht.c13 .ic canvas{position:relative;pointer-events:none;will-change:transform;z-index:4}" +
+    "#home .ht.c13 .kt,#home .ht.c13 .ks{position:relative;z-index:5;text-shadow:0 0 6px rgba(255,250,240,.95),0 0 2px rgba(255,250,240,.95)}#kiFloat{will-change:transform}";
+  document.head.appendChild(wcss);
+  function wandern(t) {
+    var ruhig = !lauf && !document.hidden, s = t / 1000;
+    // weiche, nie gleiche Bahn aus zwei überlagerten Schwingungen
+    var fx = .62 * Math.sin(s * .23) + .38 * Math.sin(s * .51 + 1.3), fy = .6 * Math.sin(s * .37 + .7) + .4 * Math.sin(s * .83);
+    wand.home += ((ruhig && cur === "home" ? 1 : 0) - wand.home) * .03;
+    wand.flo += ((ruhig && /on/.test(flo.className) ? 1 : 0) - wand.flo) * .03;
+    var hc = document.querySelector("#home .ht.c13 .ic canvas");
+    if (hc && cur === "home") {
+      var kt = hc.closest(".ht").getBoundingClientRect(), ic = hc.parentNode.getBoundingClientRect(), mx = ic.left + ic.width / 2;
+      var links = Math.max(0, mx - ic.width / 2 - Math.max(4, kt.left - 30)), rechts = Math.max(0, Math.min(innerWidth - 4, kt.right + 30) - (mx + ic.width / 2));
+      var dx = fx < 0 ? fx * links : fx * rechts, dy = fy * Math.min(34, ic.height * .22) - (ruhe.an ? ic.height * .12 : 0) * wand.home;
+      hc.style.transform = "translate(" + (dx * wand.home).toFixed(1) + "px," + (dy * wand.home).toFixed(1) + "px)";
+    }
+    if (/on/.test(flo.className)) {
+      var fb = document.getElementById("fback"), frei = innerWidth - flo.offsetWidth - 16 - (fb && fb.classList.contains("on") ? fb.getBoundingClientRect().right + 20 : 16);
+      var bx = -(fx * .5 + .5) * Math.max(0, frei), by = fy * 8 - (ruhe.an ? 46 : 0);
+      wand.floY = (wand.floY || 0) + (by - (wand.floY || 0)) * .05;
+      flo.style.transform = "translate(" + (bx * wand.flo).toFixed(1) + "px," + (wand.floY * wand.flo).toFixed(1) + "px)";
+    } else if (flo.style.transform) flo.style.transform = "";
+    requestAnimationFrame(wandern);
+  }
+  requestAnimationFrame(wandern);
   window.kiZeige = function (z) { zustand = z; };   // nur zum Ansehen der Zustände
   var WORTE = ["Hier tippen", "Hallo!", "Ich kann mit dir sprechen", "Hier tippen", "Frag mich einfach", "Hallo!"], wNr = 0;
   // Ruhe-Sprechen: alle 7 Sekunden öffnet sich der Mund im Silbentakt, das Wort schwebt aus ihm heraus
