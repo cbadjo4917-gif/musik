@@ -471,7 +471,7 @@
     // Beginnt die KI nach einer Pause neu zu sprechen, braucht das iPad einen Moment, bis der Ton wirklich läuft –
     // sonst fehlen die ersten Silben. Darum dann etwas Vorlauf und ein ganz kurzes Einblenden statt eines harten Einsatzes.
     var neuerSatz = playT < ctx.currentTime + 0.02;
-    if (neuerSatz) { playT = Math.max(ctx.currentTime + 0.18, micBereit ? micBereit + 0.8 : ctx.currentTime + 0.6);   // kurz nach dem Einschalten des Mikrofons schaltet iOS den Ton um: erst danach anfangen var fd = Math.min(n, Math.round((rate || 24000) * 0.012)); for (var k = 0; k < fd; k++) f[k] *= k / fd; b.getChannelData(0).set(f); }
+    if (neuerSatz) { playT = Math.max(ctx.currentTime + 0.18, micBereit ? micBereit + 0.8 : ctx.currentTime + 0.6);   /* kurz nach dem Einschalten des Mikrofons schaltet iOS den Ton um: erst danach anfangen */ var fd = Math.min(n, Math.round((rate || 24000) * 0.012)); for (var k = 0; k < fd; k++) f[k] *= k / fd; b.getChannelData(0).set(f); }
     else playT = Math.max(playT, ctx.currentTime + 0.04);
     s.start(playT); playT += b.duration;
     quellen.push(s); s.onended = function () { var i = quellen.indexOf(s); if (i > -1) quellen.splice(i, 1); if (!spieltNoch() && lauf) { if (endeNachAntwort) setTimeout(beenden, 400); else status("Ich höre zu …", "hoert"); } };
