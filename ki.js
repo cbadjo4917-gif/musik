@@ -467,7 +467,12 @@
     for (var i = 0; i < n; i++) { var v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); if (v >= 32768) v -= 65536; f[i] = v / 32768; }
     var b = ctx.createBuffer(1, n, rate || 24000); b.getChannelData(0).set(f);
     var s = ctx.createBufferSource(); s.buffer = b; s.connect(ana || ctx.destination);
-    playT = Math.max(playT, ctx.currentTime + 0.04); s.start(playT); playT += b.duration;
+    // Beginnt die KI nach einer Pause neu zu sprechen, braucht das iPad einen Moment, bis der Ton wirklich läuft –
+    // sonst fehlen die ersten Silben. Darum dann etwas Vorlauf und ein ganz kurzes Einblenden statt eines harten Einsatzes.
+    var neuerSatz = playT < ctx.currentTime + 0.02;
+    if (neuerSatz) { playT = ctx.currentTime + 0.22; var fd = Math.min(n, Math.round((rate || 24000) * 0.012)); for (var k = 0; k < fd; k++) f[k] *= k / fd; b.getChannelData(0).set(f); }
+    else playT = Math.max(playT, ctx.currentTime + 0.04);
+    s.start(playT); playT += b.duration;
     quellen.push(s); s.onended = function () { var i = quellen.indexOf(s); if (i > -1) quellen.splice(i, 1); if (!spieltNoch() && lauf) { if (endeNachAntwort) setTimeout(beenden, 400); else status("Ich höre zu …", "hoert"); } };
   }
   function stumm() { quellen.forEach(function (s) { try { s.stop(); } catch (e) {} }); quellen = []; if (ctx) playT = ctx.currentTime; }
@@ -490,7 +495,7 @@
   /* ---------- Gespräch ---------- */
   var zuletztAktiv = 0; setInterval(function () { if (lauf) zuletztAktiv = Date.now(); else if (verlauf.length && Date.now() - zuletztAktiv > 20 * 60000) verlauf = []; }, 5000);
   /* Sofort-Begrüßung: „Hallo, ich bin da …“ liegt als Tonaufnahme in der gewählten Stimme bereit und läuft ohne Wartezeit */
-  var grussGespielt = false, grussMit = null, grussLief = false, grussAbgesagt = false;
+  var wach = null, grussGespielt = false, grussMit = null, grussLief = false, grussAbgesagt = false;
   function nennName() { return ls("kiAnrede", "").trim(); }
   function duzen() { var d = ls("kiDu", ""); return d ? d === "1" : !!nennName() && !/^(frau|herr)\b/i.test(nennName()); }
   function grussLang() { var du = duzen(), nm = nennName();
@@ -569,6 +574,7 @@
     try { speechSynthesis.cancel(); } catch (e) {}
     status("Einen Moment …", "denkt");
     try { ctx = new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); ana = ctx.createAnalyser(); ana.fftSize = 512; ana.smoothingTimeConstant = .5; ana.connect(ctx.destination); anaBuf = new Uint8Array(ana.fftSize); } catch (e) { ana = null; }
+    try { wach = ctx.createOscillator(); var wg = ctx.createGain(); wg.gain.value = 0.0004; wach.frequency.value = 30; wach.connect(wg); wg.connect(ctx.destination); wach.start(); } catch (e) { wach = null; }
     playT = 0; start = Date.now(); letzteSprache = Date.now(); grussGespielt = false; grussLief = false; grussAbgesagt = false;
     var gr = null; try { gr = JSON.parse(ls(grussKey(), "null")); } catch (e) {}
     var grussJetzt = function () { if (!lauf || !gr || grussAbgesagt) return; grussLief = true;
@@ -606,6 +612,7 @@
     }, 120);
   }
   function aufraeumen() {
+    try { if (wach) wach.stop(); } catch (e) {} wach = null;
     clearInterval(timer);
     if (start) { lsSet("kiMin", String(heuteMin() + Math.ceil((Date.now() - start) / 60000))); start = 0; }
     try { if (proc) proc.disconnect(); if (src) src.disconnect(); } catch (e) {}
@@ -825,7 +832,7 @@
     var k = ls("kiKey", ""); if (!k || VORSCHAU_AN || lauf) return false;
     vorleseStop(); var tok = vToken; vAn = true;
     try { if (!vCtx) vCtx = new (window.AudioContext || window.webkitAudioContext)(); vCtx.resume(); } catch (e) { return false; }   // im Tipp anlegen, sonst stumm auf dem iPhone
-    var t0 = vCtx.currentTime + 0.1, stuecke = teile(text), fertig = 0;
+    var t0 = vCtx.currentTime + 0.25, stuecke = teile(text), fertig = 0;
     var holen = function (m, stueck) { return fetch("https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent?key=" + encodeURIComponent(k), { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ contents: [{ parts: [{ text: "Lies diesen Text auf Deutsch langsam, warm und betont vor, wie für eine ältere Dame. Lies nur den Text, sonst nichts:\n\n" + stueck }] }],
         generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: ls("kiVoice", "Aoede") } } } } }) })
