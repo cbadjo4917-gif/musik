@@ -745,7 +745,8 @@
   // Ansage mit der echten KI-Stimme (dieselbe wie im Gespräch). Klappt das nicht, liest die Vorlesestimme den Satz.
   window.kiAnsage = function (satz) {
     var ok = false; try { ok = window.kiErzaehle("(Ansage für sie, bitte jetzt gleich in deiner Art und in ein bis zwei Sätzen sagen, sinngemäß: „" + satz + "“ Danach kurz abwarten, ob sie etwas dazu sagen möchte.)"); } catch (e) {}
-    if (!ok && window.kiVorlesen) kiVorlesen(satz); return ok;
+    if (!ok && !(window.kiVorlesen && kiVorlesen(satz))) { try { speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(satz); u.lang = "de-DE"; u.rate = .9; speechSynthesis.speak(u); } catch (e) {} }   // ohne KI: Computerstimme
+    return ok;
   };
   // Lexikon „Etwas nachschlagen“: Die KI fragt, wonach sie suchen soll, sucht überall und zeigt das passende Ergebnis.
   // Ohne KI-Schlüssel (oder wenn die KI nicht startet) bleibt es bei der Tastatur.

@@ -43,6 +43,13 @@ struct WebAnsicht: UIViewRepresentable {
         lang.delegate = context.coordinator
         web.addGestureRecognizer(lang)
 
+        // Akku: Stand und Ladekabel an die Web-App melden (Safari selbst kann den Akku nicht lesen)
+        UIDevice.current.isBatteryMonitoringEnabled = true
+        let k = context.coordinator
+        NotificationCenter.default.addObserver(k, selector: #selector(Koordinator.akkuMelden), name: UIDevice.batteryLevelDidChangeNotification, object: nil)
+        NotificationCenter.default.addObserver(k, selector: #selector(Koordinator.akkuMelden), name: UIDevice.batteryStateDidChangeNotification, object: nil)
+        k.akkuTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak k] _ in k?.akkuMelden() }
+
         web.load(URLRequest(url: Ziel.start, cachePolicy: .reloadRevalidatingCacheData))
         return web
     }
@@ -87,6 +94,19 @@ struct WebAnsicht: UIViewRepresentable {
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             setzeFremd((webView.url?.host ?? Ziel.host) != Ziel.host)
+            akkuMelden()
+        }
+
+        var akkuTimer: Timer?
+        /// Ruft in der Web-App window.akkuStand(prozent, laedt) auf.
+        @objc func akkuMelden() {
+            DispatchQueue.main.async { [weak self] in
+                guard let w = self?.web, (w.url?.host ?? "") == Ziel.host else { return }
+                let d = UIDevice.current, level = d.batteryLevel
+                guard level >= 0 else { return }                       // unbekannt (z. B. im Simulator)
+                let laedt = d.batteryState == .charging || d.batteryState == .full
+                w.evaluateJavaScript("window.akkuStand && akkuStand(\(Int((level * 100).rounded())), \(laedt ? "true" : "false"))", completionHandler: nil)
+            }
         }
 
         // Seite nicht erreichbar (kein Internet / Anmeldeseite blockiert): nach kurzer Zeit erneut versuchen
