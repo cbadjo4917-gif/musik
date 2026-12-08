@@ -28,7 +28,7 @@ NATUR = ("(vii)", "(viii)", "(ix)", "(x)")
 KULTUR = ("(i)", "(ii)", "(iii)", "(iv)", "(v)", "(vi)")
 orte = {}
 for r in rows:
-    whs = r["whs"]["value"].split()[0]
+    whs = r["whs"]["value"].split()[0].split("-")[0].split("bis")[0].strip()
     if whs in orte:          # Seriennominierungen: nur ein Punkt je Welterbe
         continue
     pt = r["coord"]["value"]
@@ -43,5 +43,6 @@ for r in rows:
 liste = sorted(orte.values(), key=lambda o: o[1])
 print(len(liste), "Orte,", sum(o[7] for o in liste), "Natur,", len({o[4] for o in liste}), "Länder")
 print("===ORTE-START===")
-print(json.dumps(liste, ensure_ascii=False, separators=(",", ":")))
+for o in liste:   # eine Zeile je Ort (sehr lange Zeilen schneidet das Protokoll ab)
+    print(json.dumps(o, ensure_ascii=False, separators=(",", ":")))
 print("===ORTE-ENDE===")
