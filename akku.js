@@ -47,6 +47,18 @@
     pruefen();
   };
   setInterval(pruefen, 15000);
+  // Ohne iPad-App (nur Safari + Geführter Zugriff): Akku-Meldungen kommen aus einer Kurzbefehle-Automation über die Datenbank
+  var nativ = false, _as = window.akkuStand; window.akkuStand = function (p, l, quelle) { if (!quelle) nativ = true; _as(p, l); };
+  function ausDatenbank() {
+    if (nativ || typeof SUPA_URL === "undefined" || document.hidden) return;
+    fetch(SUPA_URL + "/rest/v1/antworten?select=text,created_at&an=eq._akku&order=id.desc&limit=1", { headers: { apikey: SUPA_KEY } })
+      .then(function (r) { return r.ok ? r.json() : []; }).then(function (l) { if (!l[0] || nativ) return;
+        if (Date.now() - new Date(l[0].created_at).getTime() > 12 * 3600000) return;   // alte Meldung: nicht mehr gültig
+        var m = {}; try { m = JSON.parse(l[0].text); } catch (e) { return; }
+        if (m.l) { if (!laedt) window.akkuStand(stand == null ? 100 : stand, true, "db"); return; }
+        if (laedt || stand == null || m.p < stand) window.akkuStand(m.p, false, "db"); }).catch(function () {});
+  }
+  setInterval(ausDatenbank, 20000); setTimeout(ausDatenbank, 4000);
   // im Browser (Android/Chrome) gibt es die Akku-Schnittstelle direkt – Safari hat sie nicht, dort meldet die iPad-App
   try { if (navigator.getBattery) navigator.getBattery().then(function (b) { var f = function () { akkuStand(Math.round(b.level * 100), b.charging); }; f(); b.addEventListener("levelchange", f); b.addEventListener("chargingchange", f); }); } catch (e) {}
 })();

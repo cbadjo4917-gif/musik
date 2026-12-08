@@ -93,10 +93,26 @@ async function issTle() {
   return iss.tle;
 }
 
+// Akku-Meldung aus einer Kurzbefehle-Automation des iPads (Safari kann den Akku nicht lesen):
+//   GET /himmel?akku=10        -> Akku ist unter 10 % gefallen
+//   GET /himmel?akku=0&laedt=1 -> Ladekabel wurde angesteckt
+// Legt eine Zeile „_akku“ in der Tabelle an; Muttis App liest sie und erinnert ans Ladekabel.
+async function akku(u: URL) {
+  const p = Math.max(0, Math.min(100, Math.round(Number(u.searchParams.get("akku")) || 0)));
+  const laedt = u.searchParams.get("laedt") === "1";
+  const url = Deno.env.get("SUPABASE_URL"), key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_ANON_KEY");
+  if (!url || !key) throw new Error("Datenbank nicht erreichbar");
+  const r = await fetch(`${url}/rest/v1/antworten`, { method: "POST", headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json", Prefer: "return=minimal" },
+    body: JSON.stringify({ an: "_akku", text: JSON.stringify({ p, l: laedt }) }) });
+  if (!r.ok) throw new Error("Speichern ging nicht: " + r.status);
+  return { ok: true, p, laedt };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   const u = new URL(req.url);
   try {
+    if (u.searchParams.has("akku")) return new Response(JSON.stringify(await akku(u)), { headers: CORS });
     if (u.searchParams.has("iss")) return new Response(JSON.stringify({ tle: await issTle() }), { headers: { ...CORS, "Cache-Control": "max-age=3600" } });
     if (u.searchParams.has("foto")) return new Response(JSON.stringify(await foto(u.searchParams.get("foto") || "")), { headers: { ...CORS, "Cache-Control": "max-age=86400" } });
     return new Response(await flugzeuge(), { headers: { ...CORS, "Cache-Control": "max-age=5" } });
