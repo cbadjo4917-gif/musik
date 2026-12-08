@@ -331,7 +331,7 @@
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Figtree:wght@500;600;700;800;900&display=swap" rel="stylesheet">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<script src="siegel.js?v=111"></script>
+<script src="siegel.js?v=112"></script>
 </head>
 <body>
 
@@ -644,7 +644,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "111";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "112";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -2210,7 +2210,7 @@ function applyAnsicht(a) {
 try { applyAnsicht(JSON.parse(localStorage.getItem("ansicht") || "{}")); } catch (e) {}
 function supaLast(an) { return fetch(SUPA_URL + "/rest/v1/antworten?select=id,text,created_at&an=eq." + an + "&order=id.desc&limit=1", { headers: { apikey: SUPA_KEY } })
   .then(function (r) { return r.ok ? r.json() : []; }).then(function (l) { return l[0] || null; }); }
-var FERN_NO = { kiStart: 1, kiFloat: 1, kiHier: 1, kiAnstossAn: 1, kiSave: 1, erLoeschen: 1, fktWeg: 1, erPlay: 1, meldenHier: 1, wlanAnmelden: 1, call: 1, pinTaste: 1,   /* nie aus der Ferne: Mikrofon, Löschen, Anrufen, Nachrichten */ lvTrack: 1, lvToggle: 1, lvNext: 1, lvPick: 1, gedSay: 1, sendReply: 1, callGo: 1, callPick: 1, saveTels: 1, saveSetup: 1, verTap: 1, melden: 1, quickReply: 1, pickTo: 1, key: 1, sugg: 1, kbDo: 1, voice: 1, stopListen: 1, g: 1, gNew: 1, calc: 1, sayToday: 1, lexSay: 1 };
+var FERN_NO = { lvTrack: 1, lvToggle: 1, lvNext: 1, lvPick: 1, gedSay: 1, sendReply: 1, callGo: 1, callPick: 1, saveTels: 1, saveSetup: 1, verTap: 1, melden: 1, quickReply: 1, pickTo: 1, key: 1, sugg: 1, kbDo: 1, voice: 1, stopListen: 1, g: 1, gNew: 1, calc: 1, sayToday: 1, lexSay: 1 };
 function fernRun(c) {
   try {
     if (c.c === "go" && GO_OK.indexOf(c.a) > -1) show(c.a);
@@ -2313,24 +2313,24 @@ setInterval(function () { if (cur === "home" || document.hidden) checkUpdate(); 
     if (dy > 0 && (window.scrollY || document.documentElement.scrollTop) <= 0 && (!innen || innen.scrollTop <= 0)) e.preventDefault(); }, { passive: false });
 })();
 </script>
-<script src="spiele.js?v=111"></script>
-<script src="radio.js?v=111"></script>
-<script src="bedienung.js?v=111"></script>
-<script src="ki.js?v=111"></script>
-<script src="retro.js?v=111"></script>
-<script src="mitte.js?v=111"></script>
-<script src="satellite.min.js?v=111"></script>
-<script src="himmel.js?v=111"></script>
+<script src="spiele.js?v=112"></script>
+<script src="radio.js?v=112"></script>
+<script src="bedienung.js?v=112"></script>
+<script src="ki.js?v=112"></script>
+<script src="retro.js?v=112"></script>
+<script src="mitte.js?v=112"></script>
+<script src="satellite.min.js?v=112"></script>
+<script src="himmel.js?v=112"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="karte.js?v=111"></script>
-<script src="welt.js?v=111"></script>
-<script src="ordnung.js?v=111"></script>
-<script src="bereiche.js?v=111"></script>
-<script src="konto.js?v=111"></script>
-<script src="spulen.js?v=111"></script>
-<script src="lesen.js?v=111"></script>
-<script src="nutzung.js?v=111"></script>
-<script src="fein.js?v=111"></script>
+<script src="karte.js?v=112"></script>
+<script src="welt.js?v=112"></script>
+<script src="ordnung.js?v=112"></script>
+<script src="bereiche.js?v=112"></script>
+<script src="konto.js?v=112"></script>
+<script src="spulen.js?v=112"></script>
+<script src="lesen.js?v=112"></script>
+<script src="nutzung.js?v=112"></script>
+<script src="fein.js?v=112"></script>
 </body>
 </html>

@@ -560,15 +560,21 @@ function sendKiHinweis() { var t = $("kiHinw").value.trim(); if (!t) return; st(
   supaSiegel("_kihinweis", { t: t, sagen: kiSag, tage: +$("kiTage").value, von: me || "" })
     .then(function () { $("kiHinw").value = ""; st("kiHStatus", "Übergeben ✓ " + (kiSag ? "Die KI sagt es Mutti beim nächsten Gespräch." : "Die KI weiß es jetzt."), true); kiHLaden(); })
     .catch(function (e) { st("kiHStatus", e.message, false); }); }
+var kiHUmzug = false;
 function kiHLaden() {
   fetch(SUPA_URL + "/rest/v1/antworten?select=id,text,created_at&an=eq._kihinweis&order=id.desc&limit=40", { headers: { apikey: SUPA_KEY } }).then(function (r) { return r.ok ? r.json() : []; }).then(function (l) {
     return Promise.all(l.map(function (x) { return siegelPruefen(token, "_kihinweis", x.text).then(function (v) { return v ? { x: x, v: v } : siegelPruefen("", "_kihinweis", x.text).then(function (u) { return u ? { x: x, v: u, fremd: true } : null; }); }); })); }).then(function (l) {
     var weg = [], wegTs = [], liste = [], jetzt = Date.now(), da = {};
     l.filter(Boolean).forEach(function (e) { var m = e.v.m; if (!m || typeof m !== "object") return;
       if (m.weg || m.wegTs) { if (e.fremd) return; if (m.weg) weg.push(+m.weg); if (m.wegTs) wegTs.push(+m.wegTs); return; }
-      var k = e.fremd ? "n" + e.x.id : "t" + e.v.ts; if (da[k]) return; da[k] = 1;
-      liste.push({ t: String(m.t || ""), sagen: !!m.sagen, tage: +m.tage || 0, id: e.x.id, ts: e.fremd ? 0 : e.v.ts, fremd: !!e.fremd, am: e.fremd ? new Date(e.x.created_at).getTime() : e.v.ts }); });
+      if (!m.t) return; var k = e.fremd ? "n" + e.x.id : "t" + e.v.ts; if (da[k]) return; da[k] = 1;
+      liste.push({ von: String(m.von || ""), t: String(m.t || ""), sagen: !!m.sagen, tage: +m.tage || 0, id: e.x.id, ts: e.fremd ? 0 : e.v.ts, fremd: !!e.fremd, am: e.fremd ? new Date(e.x.created_at).getTime() : e.v.ts }); });
     liste = liste.filter(function (h) { return weg.indexOf(h.id) < 0 && (!h.ts || wegTs.indexOf(h.ts) < 0) && (!h.tage || jetzt - h.am < h.tage * 86400000); });
+    var altl = liste.filter(function (h) { return h.fremd; });
+    if (altl.length && !kiHUmzug) { kiHUmzug = true;   // einmal pro Sitzung: alte Hinweise unterschrieben neu ablegen, die alten Zeilen als erledigt markieren
+      altl.reduce(function (p, h) { return p.then(function () { var tage = h.tage ? Math.max(1, Math.ceil((h.tage * 86400000 - (jetzt - h.am)) / 86400000)) : 0;
+        return supaSiegel("_kihinweis", { t: h.t, sagen: h.sagen, tage: tage, von: h.von || "" }).then(function () { return supaSiegel("_kihinweis", { weg: h.id }); }); }); }, Promise.resolve()).then(kiHLaden).catch(function () {});
+      liste = liste.filter(function (h) { return !h.fremd; }); }
     var box = $("kiHListe"); box.innerHTML = ""; if (!liste.length) return;
     var h = document.createElement("p"); h.className = "muted"; h.textContent = "Die KI weiß gerade:"; box.appendChild(h);
     liste.forEach(function (x) { var r = document.createElement("div"); r.className = "row"; var sp = document.createElement("span"); sp.textContent = x.t + (x.sagen ? " (sagt es)" : "") + (x.fremd ? " – ⚠ ohne Unterschrift: geschützte Geräte beachten das nicht. Löschen und neu übergeben." : "");

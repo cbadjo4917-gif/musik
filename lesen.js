@@ -182,6 +182,5 @@
   // andere Wege zum Text (Suche, Zufall, KI): Merk-Knopf nur zeigen, wenn der Text aus der Liste stammt
   var _show = show; show = function (id) { _show(id); if (id === "hoeren") bauen(); if (id !== "gedicht") { offen = null; } if (id === "gedicht") merkKnopf(); };
   ["gedOpen", "wsPick"].forEach(function (n) { var f = ACT[n]; ACT[n] = function (a, b) { offen = null; var r = f(a, b); merkKnopf(); return r; }; });
-  if (typeof FERN_NO !== "undefined") FERN_NO.lesenMerk = 1;
   bauen();
 })();
