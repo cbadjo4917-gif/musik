@@ -20,6 +20,9 @@ on:
       udid:
         description: "nur bei adhoc: UDID des iPads (steht in Apple Configurator unter Info)"
         required: false
+permissions:
+  contents: read
+
 jobs:
   bauen:
     runs-on: ${{ inputs.mac || 'macos-15-intel' }}
@@ -36,10 +39,10 @@ jobs:
           printf '%s' "$ASC_KEY_P8" > ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8
       - name: iPad registrieren (nur adhoc)
         if: ${{ inputs.ziel == 'adhoc' && inputs.udid != '' }}
-        env: { ASC_KEY_P8: "${{ secrets.ASC_KEY_P8 }}", ASC_KEY_ID: "${{ secrets.ASC_KEY_ID }}", ASC_ISSUER_ID: "${{ secrets.ASC_ISSUER_ID }}" }
+        env: { ASC_KEY_P8: "${{ secrets.ASC_KEY_P8 }}", ASC_KEY_ID: "${{ secrets.ASC_KEY_ID }}", ASC_ISSUER_ID: "${{ secrets.ASC_ISSUER_ID }}", UDID: "${{ inputs.udid }}" }
         run: |
           pip3 install --break-system-packages pyjwt cryptography >/dev/null
-          python3 ios/geraet_registrieren.py "${{ inputs.udid }}" "Muttis iPad"
+          python3 ios/geraet_registrieren.py "$UDID" "Muttis iPad"
       - name: Projekt erzeugen
         working-directory: ios
         run: xcodegen generate

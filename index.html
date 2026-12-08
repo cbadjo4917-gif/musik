@@ -330,6 +330,8 @@
   @keyframes pulse { 50% { transform: scale(1.15); } }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Figtree:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<script src="siegel.js?v=109"></script>
 </head>
 <body>
 
@@ -642,7 +644,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "108";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "109";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -776,9 +778,16 @@ function fire(el) {
   try { if (f && typeof VORSCHAU !== "undefined" && VORSCHAU && window.parent !== window && window.parent.vorschauAct) window.parent.vorschauAct(fa, el.getAttribute("data-a"), el.getAttribute("data-b")); } catch (e) {}
 }
 function findAct(t) { while (t && t !== document) { if (t.getAttribute && t.getAttribute("data-act")) return t; t = t.parentNode; } return null; }
+// Der wandernde KI-Mund darf nie einen Knopf „stehlen“: Liegt unter ihm ein anderer Knopf, gilt der Tipp diesem.
+function unterMund(el, x, y) {
+  if (!el || el.id !== "kiFloat" || !document.elementsFromPoint) return el;
+  var l = document.elementsFromPoint(x, y);
+  for (var i = 0; i < l.length; i++) { if (l[i] === el || el.contains(l[i])) continue; var z = findAct(l[i]); if (z && z !== el) return z; }
+  return el;
+}
 document.addEventListener("touchstart", function (e) {
-  tEl = findAct(e.target); moved = false;
   var p = e.touches[0]; tX = p.clientX; tY = p.clientY;
+  tEl = unterMund(findAct(e.target), tX, tY); moved = false;
   if (tEl) tEl.classList.add("pressed");
 }, { passive: true });
 document.addEventListener("touchmove", function (e) {
@@ -795,7 +804,7 @@ document.addEventListener("touchend", function (e) {
 document.addEventListener("touchcancel", function () { if (tEl) tEl.classList.remove("pressed"); tEl = null; });
 document.addEventListener("click", function (e) {      // für Computer / Fallback
   if (Date.now() - lastTouch < 800) return;
-  var el = findAct(e.target); if (el) fire(el);
+  var el = unterMund(findAct(e.target), e.clientX, e.clientY); if (el) fire(el);
 });
 document.addEventListener("contextmenu", function (e) { if (e.target.tagName !== "INPUT") e.preventDefault(); });
 
@@ -1694,7 +1703,7 @@ ACT.saveSetup = function () {
     .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
     .then(function (d) {
       if (!d.permissions || !d.permissions.push) throw new Error();
-      postToken = tk; localStorage.setItem("postToken", tk); $("setupToken").value = "";
+      postToken = tk; localStorage.setItem("postToken", tk); $("setupToken").value = ""; siegelFinger(tk).then(function (f) { siegelFp = f; });
       $("setupMsg").textContent = "✓ Eingerichtet!"; postCache = null; contactsLoaded = 0; loadPost(false);
     }).catch(function () { $("setupMsg").textContent = "✗ Code geht nicht (kein Schreibrecht auf musik-post?)"; });
 };
@@ -2199,7 +2208,7 @@ function applyAnsicht(a) {
 try { applyAnsicht(JSON.parse(localStorage.getItem("ansicht") || "{}")); } catch (e) {}
 function supaLast(an) { return fetch(SUPA_URL + "/rest/v1/antworten?select=id,text,created_at&an=eq." + an + "&order=id.desc&limit=1", { headers: { apikey: SUPA_KEY } })
   .then(function (r) { return r.ok ? r.json() : []; }).then(function (l) { return l[0] || null; }); }
-var FERN_NO = { lvTrack: 1, lvToggle: 1, lvNext: 1, lvPick: 1, gedSay: 1, sendReply: 1, callGo: 1, callPick: 1, saveTels: 1, saveSetup: 1, verTap: 1, melden: 1, quickReply: 1, pickTo: 1, key: 1, sugg: 1, kbDo: 1, voice: 1, stopListen: 1, g: 1, gNew: 1, calc: 1, sayToday: 1, lexSay: 1 };
+var FERN_NO = { kiStart: 1, kiFloat: 1, kiHier: 1, kiAnstossAn: 1, kiSave: 1, erLoeschen: 1, fktWeg: 1, erPlay: 1, meldenHier: 1, wlanAnmelden: 1, call: 1, pinTaste: 1,   /* nie aus der Ferne: Mikrofon, Löschen, Anrufen, Nachrichten */ lvTrack: 1, lvToggle: 1, lvNext: 1, lvPick: 1, gedSay: 1, sendReply: 1, callGo: 1, callPick: 1, saveTels: 1, saveSetup: 1, verTap: 1, melden: 1, quickReply: 1, pickTo: 1, key: 1, sugg: 1, kbDo: 1, voice: 1, stopListen: 1, g: 1, gNew: 1, calc: 1, sayToday: 1, lexSay: 1 };
 function fernRun(c) {
   try {
     if (c.c === "go" && GO_OK.indexOf(c.a) > -1) show(c.a);
@@ -2216,9 +2225,16 @@ function fernPoll() {
     else fetch(SUPA_URL + "/rest/v1/antworten?select=id,text,created_at&an=eq._band&id=gt." + (+bl || 0) + "&order=id.asc&limit=5", { headers: { apikey: SUPA_KEY } })
       .then(function (r) { return r.ok ? r.json() : []; }).then(function (l) { var have = 0; try { have = +localStorage.getItem("bandId") || 0; } catch (e) {}
         l = l.filter(function (x) { return x.id > have; }); if (!l.length) return; try { localStorage.setItem("bandId", l[l.length - 1].id); } catch (e) {}
-        l.forEach(function (x) { if (Date.now() - new Date(x.created_at).getTime() > 6 * 3600000) return; var m = {}; try { m = JSON.parse(x.text); } catch (e) { m = { t: x.text }; }
-          if (m.t) bandNeu(m.t, m.vor === false ? "" : m.t, m.h || 12); }); }).catch(function () {}); }
-  if (fernTick % 6 === 1) supaLast("_ansicht").then(function (x) { if (!x) return; try { var a = JSON.parse(x.text); localStorage.setItem("ansicht", x.text); applyAnsicht(a); } catch (e) {} }).catch(function () {});
+        l.forEach(function (x) { siegelPruefen(postToken, "_band", x.text).then(function (v) {   // nur von der Familie Unterschriebenes
+          if (!v) return; var wann = v.echt ? v.ts : new Date(x.created_at).getTime();
+          if (Date.now() - wann > 6 * 3600000 || (v.echt && !siegelNeu(v.sig))) return;
+          var m = v.m; if (m && m.t) bandNeu(String(m.t).slice(0, 300), m.vor === false ? "" : String(m.t).slice(0, 300), m.h || 12); }); }); }).catch(function () {}); }
+  if (fernTick % 6 === 1) fetch(SUPA_URL + "/rest/v1/antworten?select=id,text&an=eq._ansicht&order=id.desc&limit=6", { headers: { apikey: SUPA_KEY } })
+    .then(function (r) { return r.ok ? r.json() : []; }).then(function (l) {   // die neueste Ansicht, die wirklich von der Familie stammt
+      return Promise.all(l.map(function (x) { return siegelPruefen(postToken, "_ansicht", x.text); })).then(function (vs) {
+        var v = vs.filter(Boolean)[0]; if (!v || !v.m || typeof v.m !== "object") return;
+        try { if (v.echt) { if (v.ts < (+localStorage.getItem("ansichtTs") || 0)) return; localStorage.setItem("ansichtTs", v.ts); }
+          localStorage.setItem("ansicht", JSON.stringify(v.m)); applyAnsicht(v.m); } catch (e) {} }); }).catch(function () {});
   var last = null; try { last = localStorage.getItem("fernId"); } catch (e) {}
   fernBusy = true;
   if (last === null) {   // erster Start: nur den Stand merken, nichts Altes ausführen
@@ -2229,9 +2245,10 @@ function fernPoll() {
     .then(function (r) { return r.ok ? r.json() : []; }).then(function (l) {
       if (!l.length) return;
       try { localStorage.setItem("fernId", l[l.length - 1].id); } catch (e) {}
-      var i = 0, step = function () { if (i >= l.length) return; var x = l[i++];
-        if (Date.now() - new Date(x.created_at).getTime() < 120000) { var c = null; try { c = JSON.parse(x.text); } catch (e) {} if (c) fernRun(c); }
-        if (i < l.length) setTimeout(step, 350); };
+      var i = 0, step = function () { if (i >= l.length) return; var x = l[i++], weiter = function () { if (i < l.length) setTimeout(step, 350); };
+        if (Date.now() - new Date(x.created_at).getTime() >= 120000) return weiter();
+        siegelPruefen(postToken, "_steuerung", x.text).then(function (v) {   // nur von der Familie Unterschriebenes, nur frisch, nur einmal
+          if (v && v.m && (!v.echt || (Math.abs(Date.now() - v.ts) < 300000 && siegelNeu(v.sig)))) fernRun(v.m); }).catch(function () {}).then(weiter); };
       step();
     }).catch(function () {}).then(function () { fernBusy = false; });
 }
@@ -2243,13 +2260,13 @@ var geraetId = ""; try { geraetId = localStorage.getItem("geraetId") || ""; if (
 var geraetName = /iPad/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) ? "iPad" : /iPhone/.test(navigator.userAgent) ? "iPhone" : /Android/.test(navigator.userAgent) ? "Android" : "Computer";
 /* Kaltstart erkennen (App neu geöffnet, z. B. nach Neustart des Geräts): dann ist der Geführte Zugriff aus – das Cockpit zeigt es an */
 var kaltStart = 0; try { if (!sessionStorage.getItem("lebt")) { kaltStart = Date.now(); localStorage.setItem("kaltStart", kaltStart); sessionStorage.setItem("lebt", "1"); } else kaltStart = +localStorage.getItem("kaltStart") || 0; } catch (e) {}
-var statusZuletzt = 0, statusZiel = "", statusTimer = null;
+var statusZuletzt = 0, statusZiel = "", statusTimer = null, siegelFp = ""; siegelFinger(postToken).then(function (f) { siegelFp = f; });
 function xpLokal() { try { return +localStorage.getItem("spielXP") || 0; } catch (e) { return 0; } }
 function statusSenden() {
   if (VORSCHAU || document.hidden) return;
   statusZuletzt = Date.now(); statusZiel = cur;
   fetch(SUPA_URL + "/rest/v1/antworten", { method: "POST", headers: { apikey: SUPA_KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
-    body: JSON.stringify({ an: "_status", text: JSON.stringify({ g: geraetId, n: geraetName, s: cur, v: VERSION, kalt: kaltStart, xp: xpLokal() }) }) }).catch(function () {});
+    body: JSON.stringify({ an: "_status", text: JSON.stringify({ g: geraetId, n: geraetName, s: cur, v: VERSION, kalt: kaltStart, xp: xpLokal(), sg: siegelFp || "-" }) }) }).catch(function () {});
 }
 function statusBald() { if (VORSCHAU) return; clearTimeout(statusTimer); statusTimer = setTimeout(function () { if (cur !== statusZiel) statusSenden(); }, 2500); }
 function xpAbgleich() {   // höchster Punktestand aller Geräte gilt, damit iPad und iPhone gleich zählen
@@ -2294,15 +2311,15 @@ setInterval(function () { if (cur === "home" || document.hidden) checkUpdate(); 
 <script src="spiele.js?v=51"></script>
 <script src="radio.js?v=81"></script>
 <script src="bedienung.js?v=103"></script>
-<script src="ki.js?v=107"></script>
+<script src="ki.js?v=109"></script>
 <script src="retro.js?v=99"></script>
 <script src="mitte.js?v=81"></script>
 <script src="satellite.min.js?v=1"></script>
 <script src="himmel.js?v=98"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="karte.js?v=102"></script>
-<script src="welt.js?v=102"></script>
+<script src="karte.js?v=109"></script>
+<script src="welt.js?v=109"></script>
 <script src="ordnung.js?v=106"></script>
 <script src="bereiche.js?v=101"></script>
 <script src="konto.js?v=108"></script>

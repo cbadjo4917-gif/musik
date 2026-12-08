@@ -625,11 +625,17 @@
     if (VORSCHAU_AN) return;
     fetch(SUPA_URL + "/rest/v1/antworten?select=id,text,created_at&an=eq._kihinweis&order=id.desc&limit=40", { headers: { apikey: SUPA_KEY } })
       .then(function (r) { return r.ok ? r.json() : []; }).then(function (l) {
-        var weg = [], neu = [], jetzt = Date.now();
-        l.forEach(function (x) { var m = {}; try { m = JSON.parse(x.text); } catch (e) { return; } if (m.weg) weg.push(+m.weg); else { m.id = x.id; m.am = new Date(x.created_at).getTime(); neu.push(m); } });
+        return Promise.all(l.map(function (x) { return siegelPruefen(postToken, "_kihinweis", x.text).then(function (v) { return v ? { x: x, v: v } : null; }); })); }).then(function (l) {
+        // nur Hinweise, die wirklich von der Familie unterschrieben sind (Gerät mit Zugangscode); doppelt Eingespieltes zählt einmal
+        var weg = [], wegTs = [], neu = [], jetzt = Date.now(), da = {};
+        l.filter(Boolean).forEach(function (e) { var m = e.v.m; if (!m || typeof m !== "object") return;
+          if (m.weg || m.wegTs) { if (m.weg) weg.push(+m.weg); if (m.wegTs) wegTs.push(+m.wegTs); return; }
+          var h = { t: String(m.t || "").slice(0, 600), sagen: !!m.sagen, tage: +m.tage || 0, von: String(m.von || "").slice(0, 40), nr: e.x.id, ts: e.v.ts,
+            id: e.v.echt ? "t" + e.v.ts : e.x.id, am: e.v.echt ? e.v.ts : new Date(e.x.created_at).getTime() };
+          if (!h.t || da[h.id]) return; da[h.id] = 1; neu.push(h); });
         var vorher = hinweise.map(function (h) { return h.id; });
-        hinweise = neu.filter(function (h) { return weg.indexOf(h.id) < 0 && (!h.tage || jetzt - h.am < h.tage * 86400000); });
-        var g = gesagt(), frisch = hinweise.filter(function (h) { return h.sagen && g.indexOf(h.id) < 0 && vorher.indexOf(h.id) < 0 && vorher.length + 1 > 0; });
+        hinweise = neu.filter(function (h) { return weg.indexOf(h.nr) < 0 && (!h.ts || wegTs.indexOf(h.ts) < 0) && (!h.tage || jetzt - h.am < h.tage * 86400000); });
+        var g = gesagt(), frisch = hinweise.filter(function (h) { return h.sagen && g.indexOf(h.id) < 0 && vorher.indexOf(h.id) < 0; });
         if (frisch.length && hinweiseGeladen) { var h = frisch[0]; anstoss((h.von ? cname(h.von) : "Die Familie") + " hat mir etwas für Sie mitgegeben", "Antippen – ich sage es Ihnen", ""); }
         hinweiseGeladen = true;
       }).catch(function () {});

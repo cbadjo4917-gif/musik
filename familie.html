@@ -61,6 +61,7 @@
   .row button { width: auto; margin: 0; padding: 7px 12px; font-size: 14px; background: #fff; color: var(--ink); border-color: var(--line); } .row button.on { background: var(--acc2); color: var(--acc); border-color: var(--acc); }
   details summary { font-weight: 700; cursor: pointer; padding: 4px 0; } details p { margin: 8px 0 4px; } .card > details { border-top: 1px solid var(--line); padding: 8px 0; } .card > details:first-of-type { border-top: none; }
 </style>
+<script src="siegel.js?v=109"></script>
 </head>
 <body>
 
@@ -231,16 +232,13 @@
     <h2>💶 Muttis Konto-Anzeige</h2>
     <p class="muted">Das echte Konto darf nicht angebunden werden – hier spiegelst du den Stand. Mutti sieht ihn unter „Konto“ wie in einer Banking-App, mit Datum und Uhrzeit deiner Übertragung (ab 10 Tagen alt wird der Hinweis gelb). Achtung: Das Daten-Repo musik-post ist öffentlich – was hier steht, kann jeder lesen, der es findet. Darum nur Nachname-freie Angaben und höchstens die letzten 4 IBAN-Ziffern.</p>
     <input type="text" id="gBank" placeholder="Name der Bank, wie Mutti ihn kennt (z. B. Sparkasse Holstein)">
-    <input type="text" id="gInh" placeholder="Kontoinhaberin (z. B. Ilse Kröger)">
+    <input type="text" id="gInh" placeholder="Kontoinhaberin (z. B. Vorname N.)">
     <input type="text" id="gIban" inputmode="numeric" maxlength="4" placeholder="Letzte 4 Ziffern der IBAN (optional)">
-    <input type="text" id="gBal" inputmode="decimal" placeholder="Kontostand in €, z. B. 58000">
+    <input type="text" id="gBal" inputmode="decimal" placeholder="Kontostand in €">
     <p class="muted">Jeden Monat kommt rein (eine Zeile pro Posten: Name und Betrag):</p>
-    <textarea id="gIn" style="min-height:90px">Pflegeversicherung 2379
-Lebensversicherung (Werner) 287
-Rente 1400</textarea>
+    <textarea id="gIn" style="min-height:90px" placeholder="Rente 1400"></textarea>
     <p class="muted">Jeden Monat geht raus:</p>
-    <textarea id="gOut" style="min-height:60px">Kursana Zuzahlung 105
-Kursana 280</textarea>
+    <textarea id="gOut" style="min-height:60px" placeholder="Heim 280"></textarea>
     <p class="muted">Umsätze (optional, eine Zeile pro Buchung: Datum, Name, Betrag – Abbuchungen mit Minus), z. B. „01.12.2026 Rente 1400“ oder „03.12.2026 Kursana -280“. Leer lassen: Mutti sieht dann die monatlichen Posten der letzten sechs Monate als Umsätze.</p>
     <textarea id="gUms" style="min-height:90px" placeholder="01.12.2026 Rente 1400"></textarea>
     <input type="text" id="gHint" placeholder="Beruhigender Satz (optional)">
@@ -500,7 +498,7 @@ function geldLaden() {
   gh("geld.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (f) { if (!f || !f.content) return;
     var g = JSON.parse(decodeURIComponent(escape(atob(f.content.replace(/\n/g, ""))))), zl = function (a) { return (a || []).map(function (x) { return x.name + " " + x.betrag; }).join("\n"); };
     if (g.kontostand != null) $("gBal").value = g.kontostand; $("gBank").value = g.bank || ""; $("gInh").value = g.inhaber || ""; $("gIban").value = g.iban_ende || ""; $("gIn").value = zl(g.eingaenge);
-    var aus = g.ausgaben || []; if (!aus.some(function (x) { return /^kursana$/i.test(x.name.trim()); })) aus.push({ name: "Kursana", betrag: 280 });
+    var aus = g.ausgaben || [];
     $("gOut").value = zl(aus); if (g.hinweis) $("gHint").value = g.hinweis;
     $("gUms").value = (g.umsaetze || []).map(function (u) { var d = u.datum.split("-"); return d[2] + "." + d[1] + "." + d[0] + " " + u.name + " " + u.betrag; }).join("\n");
   }).catch(function () {});
@@ -534,6 +532,8 @@ function copy(text, btn) {
 var GO_NAMES = { karte: "Karte", himmel: "Himmel", home: "Start", ki: "Künstliche Intelligenz", erinn: "Erinnerungen", erinnart: "Erinnerung", post: "Post", musik: "Musik", radio: "Radio", tv: "Fernsehen", hoeren: "Gedichte", spiele: "Spiele", lex: "Lexikon", anrufen: "Anrufen", advent: "Adventskalender", geld: "Konto", heute: "Heute" };
 var TILES = [["ki", "Künstliche Intelligenz"], ["anrufen", "Anrufen"], ["geld", "Konto"], ["post", "Post"], ["musik", "Musik"], ["wetter", "Wetter"], ["fotos", "Alle Fotos"], ["himmel", "Himmel (Flugzeuge)"], ["karte", "Karte (Zuhause und Welt)"], ["tv", "Fernsehen & Filme"], ["hoeren", "Gedichte & Geschichten"], ["spiele", "Spiele"], ["advent", "Adventskalender"], ["lex", "Lexikon"]];
 var ansicht = { aus: [], gross: false, hinweis: "", design: "retro" }, mit = true, lastGo = "", steuerReady = false;
+// Steuer-Nachrichten (Fernbefehl, Ansicht, KI-Hinweis, Laufband) mit dem Zugangscode unterschreiben – siehe siegel.js
+function supaSiegel(an, obj) { return siegelPacken(token, an, obj).then(function (text) { return supaAdd({ an: an, text: text }); }); }
 function supaAdd(row) { return fetch(SUPA_URL + "/rest/v1/antworten", { method: "POST", headers: { apikey: SUPA_KEY, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify(row) })
   .then(function (r) { if (!r.ok) throw new Error("Fehler " + r.status); }); }
 function frameWin() { try { return $("frame").contentWindow; } catch (e) { return null; } }
@@ -543,7 +543,7 @@ function previewApply() { var w = frameWin(); try { if (w && w.applyAnsicht) w.a
 var NO_MIRROR = { kiStart: 1, kiSave: 1, kiStop: 1, kiAus: 1, kiFloat: 1, lvTrack: 1, lvToggle: 1, lvNext: 1, lvPick: 1, gedSay: 1, sendReply: 1, callGo: 1, callPick: 1, saveTels: 1, saveSetup: 1, verTap: 1, melden: 1, quickReply: 1, pickTo: 1, key: 1, sugg: 1, kbDo: 1, voice: 1, stopListen: 1, g: 1, gNew: 1, calc: 1, sayToday: 1, lexSay: 1 };
 var sendQ = Promise.resolve();
 function sendCmd(c, okText) { st("goStatus", "Sende …", true);
-  sendQ = sendQ.then(function () { return supaAdd({ an: "_steuerung", text: JSON.stringify(c) }); })   // der Reihe nach, damit die Schritte in derselben Folge ankommen
+  sendQ = sendQ.then(function () { return supaSiegel("_steuerung", c); })   // der Reihe nach, damit die Schritte in derselben Folge ankommen
     .then(function () { st("goStatus", okText, true); }).catch(function (e) { st("goStatus", e.message, false); });
   return sendQ; }
 function cmd(c, label) { return sendCmd(c, "Bei Mutti geöffnet: " + label + " ✓"); }
@@ -555,23 +555,27 @@ window.vorschauAct = function (n, a, b) {
 };
 var kiSag = true;
 function sendKiHinweis() { var t = $("kiHinw").value.trim(); if (!t) return; st("kiHStatus", "Wird übergeben…", true);
-  supaAdd({ an: "_kihinweis", text: JSON.stringify({ t: t, sagen: kiSag, tage: +$("kiTage").value, von: me || "" }) })
+  supaSiegel("_kihinweis", { t: t, sagen: kiSag, tage: +$("kiTage").value, von: me || "" })
     .then(function () { $("kiHinw").value = ""; st("kiHStatus", "Übergeben ✓ " + (kiSag ? "Die KI sagt es Mutti beim nächsten Gespräch." : "Die KI weiß es jetzt."), true); kiHLaden(); })
     .catch(function (e) { st("kiHStatus", e.message, false); }); }
 function kiHLaden() {
   fetch(SUPA_URL + "/rest/v1/antworten?select=id,text,created_at&an=eq._kihinweis&order=id.desc&limit=40", { headers: { apikey: SUPA_KEY } }).then(function (r) { return r.ok ? r.json() : []; }).then(function (l) {
-    var weg = [], liste = [], jetzt = Date.now();
-    l.forEach(function (x) { var m = {}; try { m = JSON.parse(x.text); } catch (e) { return; } if (m.weg) weg.push(+m.weg); else { m.id = x.id; m.am = new Date(x.created_at).getTime(); liste.push(m); } });
-    liste = liste.filter(function (h) { return weg.indexOf(h.id) < 0 && (!h.tage || jetzt - h.am < h.tage * 86400000); });
+    return Promise.all(l.map(function (x) { return siegelPruefen(token, "_kihinweis", x.text).then(function (v) { return v ? { x: x, v: v } : siegelPruefen("", "_kihinweis", x.text).then(function (u) { return u ? { x: x, v: u, fremd: true } : null; }); }); })); }).then(function (l) {
+    var weg = [], wegTs = [], liste = [], jetzt = Date.now(), da = {};
+    l.filter(Boolean).forEach(function (e) { var m = e.v.m; if (!m || typeof m !== "object") return;
+      if (m.weg || m.wegTs) { if (e.fremd) return; if (m.weg) weg.push(+m.weg); if (m.wegTs) wegTs.push(+m.wegTs); return; }
+      var k = e.fremd ? "n" + e.x.id : "t" + e.v.ts; if (da[k]) return; da[k] = 1;
+      liste.push({ t: String(m.t || ""), sagen: !!m.sagen, tage: +m.tage || 0, id: e.x.id, ts: e.fremd ? 0 : e.v.ts, fremd: !!e.fremd, am: e.fremd ? new Date(e.x.created_at).getTime() : e.v.ts }); });
+    liste = liste.filter(function (h) { return weg.indexOf(h.id) < 0 && (!h.ts || wegTs.indexOf(h.ts) < 0) && (!h.tage || jetzt - h.am < h.tage * 86400000); });
     var box = $("kiHListe"); box.innerHTML = ""; if (!liste.length) return;
     var h = document.createElement("p"); h.className = "muted"; h.textContent = "Die KI weiß gerade:"; box.appendChild(h);
-    liste.forEach(function (x) { var r = document.createElement("div"); r.className = "row"; var sp = document.createElement("span"); sp.textContent = x.t + (x.sagen ? " (sagt es)" : "");
-      var b = document.createElement("button"); b.textContent = "Löschen"; b.onclick = function () { supaAdd({ an: "_kihinweis", text: JSON.stringify({ weg: x.id }) }).then(kiHLaden); };
+    liste.forEach(function (x) { var r = document.createElement("div"); r.className = "row"; var sp = document.createElement("span"); sp.textContent = x.t + (x.sagen ? " (sagt es)" : "") + (x.fremd ? " – ⚠ ohne Unterschrift: geschützte Geräte beachten das nicht. Löschen und neu übergeben." : "");
+      var b = document.createElement("button"); b.textContent = "Löschen"; b.onclick = function () { supaSiegel("_kihinweis", { weg: x.id, wegTs: x.ts || 0 }).then(kiHLaden); };
       r.appendChild(sp); r.appendChild(b); box.appendChild(r); });
   }).catch(function () {});
 }
 function sendBand() { var x = $("bandTxt").value.trim(); if (!x) return; st("bandStatus", "Wird gesendet…", true);
-  supaAdd({ an: "_band", text: JSON.stringify({ t: x }) }).then(function () { $("bandTxt").value = ""; st("bandStatus", "Gesendet ✓ Erscheint in wenigen Sekunden bei Mutti.", true); })
+  supaSiegel("_band", { t: x }).then(function () { $("bandTxt").value = ""; st("bandStatus", "Gesendet ✓ Erscheint in wenigen Sekunden bei Mutti.", true); })
     .catch(function (e) { st("bandStatus", e.message, false); }); }
 function toggleMit() { mit = !mit; $("live").className = "live" + (mit ? " on" : "");
   $("liveTxt").textContent = mit ? "Vorschau. Tippen hier steuert Muttis Gerät mit." : "Nur ansehen. Muttis Gerät bleibt, wie es ist.";
@@ -604,7 +608,7 @@ function setDesign(d) { ansicht.design = d; buildTiles(); previewApply(); }
 function toggleGross() { ansicht.gross = !ansicht.gross; buildTiles(); previewApply(); }
 function saveAnsicht() {
   ansicht.hinweis = $("hinweis").value.trim(); previewApply(); st("aStatus", "Wird übernommen…", true);
-  supaAdd({ an: "_ansicht", text: JSON.stringify(ansicht) }).then(function () { st("aStatus", "Übernommen ✓ Kommt in wenigen Sekunden an.", true); }).catch(function (e) { st("aStatus", e.message, false); });
+  supaSiegel("_ansicht", ansicht).then(function () { st("aStatus", "Übernommen ✓ Kommt in wenigen Sekunden an.", true); }).catch(function (e) { st("aStatus", e.message, false); });
 }
 /* Rückmeldung von Muttis Geräten */
 var STATUS_NAMEN = { karte: "Karte", himmel: "Himmel über Reinbek", himmelAlbum: "Flugzeug-Sammlung", home: "Startseite", ki: "Künstliche Intelligenz", erinn: "Erinnerungen", erinnart: "Erinnerung", post: "Post", chat: "Unterhaltung", musik: "Musik", watch: "Video", tv: "Fernsehen", tvwatch: "Fernsehen (läuft)", hoeren: "Gedichte", gedicht: "Gedicht", wslist: "Gedichte-Liste", lvlist: "Hörbücher", lvplay: "Hörbuch (läuft)", spiele: "Spiele", lex: "Lexikon", lexlist: "Lexikon", lexart: "Lexikon-Artikel", anrufen: "Anrufen", advent: "Adventskalender", geld: "Konto", heute: "Heute", kbs: "Tastatur", results: "Suchergebnisse", setup: "Einrichtung" };
@@ -631,6 +635,7 @@ function ladeHimmel() {
       zeilen.slice(0, 6).forEach(function (z) { var d = document.createElement("div"); d.textContent = z; d.style.padding = "3px 0"; el.appendChild(d); });
     }).catch(function () { $("himmelSamml").textContent = "Konnte nicht geladen werden."; });
 }
+var meinFinger = ""; siegelFinger(token).then(function (f) { meinFinger = f; });
 function ladeGeraete() {
   fetch(SUPA_URL + "/rest/v1/antworten?select=text,created_at&an=eq._status&order=id.desc&limit=40", { headers: { apikey: SUPA_KEY } })
     .then(function (r) { return r.ok ? r.json() : []; }).then(function (l) {
@@ -643,6 +648,9 @@ function ladeGeraete() {
         var t = document.createElement("span"); t.style.color = "var(--ink, #17201d)";
         t.textContent = (m.n || "Gerät") + ": " + (alt < 6 * 60000 ? (STATUS_NAMEN[m.s] || m.s) : "zuletzt " + (STATUS_NAMEN[m.s] || m.s)) + " · " + vorWann(alt) + " · Version " + (m.v || "?") + " · " + (m.xp || 0) + " Spielpunkte";
         d.appendChild(dot); d.appendChild(t); el.appendChild(d);
+        if (m.sg && meinFinger && m.sg !== meinFinger) { var sw = document.createElement("div"); sw.style.cssText = "margin:2px 0 8px 20px;padding:8px 10px;border-radius:10px;background:#fee2e2;color:#7f1d1d;font-size:14px";
+          sw.textContent = m.sg === "-" ? "⚠ Auf diesem Gerät ist kein Zugangscode hinterlegt. Die Fernsteuerung funktioniert, ist dort aber ungeschützt: Jeder, der den Aufbau kennt, könnte Befehle oder KI-Hinweise einschleusen. Auf dem Gerät: 5× auf die Versionsnummer tippen und den Zugangscode eintragen."
+            : "⚠ Dieses Gerät hat einen anderen Zugangscode als du. Deine Fernbefehle, Ansicht und KI-Hinweise kommen dort nicht an. Auf dem Gerät: 5× auf die Versionsnummer tippen und denselben Zugangscode eintragen."; el.appendChild(sw); }
         if (m.kalt && Date.now() - m.kalt < 24 * 3600000) { var w = document.createElement("div"); w.style.cssText = "margin:2px 0 8px 20px;padding:8px 10px;border-radius:10px;background:#fef3c7;color:#78350f;font-size:14px";
           w.textContent = "App wurde um " + new Date(m.kalt).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) + " Uhr neu geöffnet (" + new Date(m.kalt).toLocaleDateString("de-DE") + "). Falls das iPad neu gestartet ist: Geführten Zugriff wieder einschalten (3× Home-Taste)."; el.appendChild(w); } });
     }).catch(function () { $("geraete").textContent = "Konnte nicht geladen werden."; });
@@ -655,8 +663,10 @@ function openSteuer() {
     buildGo();
     $("frame").onload = function () { previewApply(); setTimeout(function () { steuerReady = true; }, 800); };
     $("frame").src = "index.html?vorschau=1&t=" + Date.now();
-    fetch(SUPA_URL + "/rest/v1/antworten?select=text&an=eq._ansicht&order=id.desc&limit=1", { headers: { apikey: SUPA_KEY } }).then(function (r) { return r.ok ? r.json() : []; })
-      .then(function (l) { if (l[0]) { try { var a = JSON.parse(l[0].text); ansicht = { aus: a.aus || [], gross: !!a.gross, hinweis: a.hinweis || "", design: a.design || "retro", tvbilder: a.tvbilder !== false, nacht: a.nacht !== false, anrede: typeof a.anrede === "string" ? a.anrede : "", du: !!a.du, modus: a.modus === "einfach" ? "einfach" : "normal" }; } catch (e) {} }
+    fetch(SUPA_URL + "/rest/v1/antworten?select=text&an=eq._ansicht&order=id.desc&limit=6", { headers: { apikey: SUPA_KEY } }).then(function (r) { return r.ok ? r.json() : []; })
+      .then(function (l) { return Promise.all(l.map(function (x) { return siegelPruefen(token, "_ansicht", x.text); })).then(function (vs) { var v = vs.filter(Boolean)[0];
+        return v ? [v.m] : Promise.all(l.slice(0, 1).map(function (x) { return siegelPruefen("", "_ansicht", x.text); })).then(function (u) { return u[0] ? [u[0].m] : []; }); }); })
+      .then(function (l) { if (l[0]) { try { var a = l[0]; ansicht = { aus: a.aus || [], gross: !!a.gross, hinweis: a.hinweis || "", design: a.design || "retro", tvbilder: a.tvbilder !== false, nacht: a.nacht !== false, anrede: typeof a.anrede === "string" ? a.anrede : "", du: !!a.du, modus: a.modus === "einfach" ? "einfach" : "normal" }; } catch (e) {} }
         $("hinweis").value = ansicht.hinweis; buildTiles(); previewApply(); }).catch(function () { buildTiles(); });
   }
   fitFrame();

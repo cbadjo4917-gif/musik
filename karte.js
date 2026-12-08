@@ -159,7 +159,7 @@
       '<div class="big" data-act="kzLexikon" style="background:#0f766e">Mehr im Lexikon</div><div class="big" data-act="kzZu" style="background:#7a6a5a">Schließen</div></div>';
     box.classList.add("on");
     if (typeof lexExtract === "function") lexExtract(z[4]).then(function (a) { if (zielAktuell !== i) return;
-      if (a.bild) document.getElementById("kzBild").innerHTML = '<img alt="" src="' + a.bild + '">';
+      if (a.bild) { var kb = document.getElementById("kzBild"), im = document.createElement("img"); im.alt = ""; im.src = a.bild; kb.innerHTML = ""; kb.appendChild(im); }
       if (a.text) { var k = typeof lexKurz === "function" ? lexKurz(a.text) : a.text.slice(0, 400); document.getElementById("kzText").textContent = k; } }).catch(function () {});
   }
   document.addEventListener("pointerdown", function (e) { var b = document.getElementById("kaZiel"); if (b && b.classList.contains("on") && !e.target.closest(".kzbox")) ACT.kzZu(); }, true);

@@ -132,6 +132,8 @@ struct WebAnsicht: UIViewRepresentable {
 
         // Nachrichten aus der Web-App
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+            // nur Muttis eigene Seite im Hauptfenster darf der App etwas sagen – eingebettete fremde Inhalte (Videos, Karten) nicht
+            guard message.frameInfo.isMainFrame, message.frameInfo.securityOrigin.host == Ziel.host else { return }
             guard let befehl = message.body as? String else { return }
             switch befehl {
             case "wlan": wlanBis = Date().addingTimeInterval(300)       // 5 Minuten Anmeldeseiten erlauben

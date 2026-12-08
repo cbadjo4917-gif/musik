@@ -110,7 +110,7 @@
       '<div class="big" data-act="kzZu" style="background:#7a6a5a">Schließen</div></div>';
     box.classList.add("on");
     if (typeof lexExtract === "function") lexExtract(o.wiki).then(function (a) { if (aktuell !== o) return;
-      if (a.bild) $("kzBild").innerHTML = '<img alt="" src="' + a.bild + '">';
+      if (a.bild) { var kb = $("kzBild"), im = document.createElement("img"); im.alt = ""; im.src = a.bild; kb.innerHTML = ""; kb.appendChild(im); }
       if (a.text) $("kzText").textContent = typeof lexKurz === "function" ? lexKurz(a.text) : a.text.slice(0, 420); }).catch(function () {});
   }
   ACT.weltHin = function () { var o = aktuell; if (!o) return; ACT.kzZu(); hinfliegen(o, 15); };
