@@ -471,7 +471,7 @@
     // Beginnt die KI nach einer Pause neu zu sprechen, braucht das iPad einen Moment, bis der Ton wirklich läuft –
     // sonst fehlen die ersten Silben. Darum dann etwas Vorlauf und ein ganz kurzes Einblenden statt eines harten Einsatzes.
     var neuerSatz = playT < ctx.currentTime + 0.02;
-    if (neuerSatz) { playT = ctx.currentTime + 0.15; var fd = Math.min(n, Math.round((rate || 24000) * 0.012)); for (var k = 0; k < fd; k++) f[k] *= k / fd; b.getChannelData(0).set(f); }
+    if (neuerSatz) { playT = Math.max(ctx.currentTime + 0.18, micBereit ? micBereit + 0.8 : ctx.currentTime + 0.6);   // kurz nach dem Einschalten des Mikrofons schaltet iOS den Ton um: erst danach anfangen var fd = Math.min(n, Math.round((rate || 24000) * 0.012)); for (var k = 0; k < fd; k++) f[k] *= k / fd; b.getChannelData(0).set(f); }
     else playT = Math.max(playT, ctx.currentTime + 0.04);
     s.start(playT); playT += b.duration;
     quellen.push(s); s.onended = function () { var i = quellen.indexOf(s); if (i > -1) quellen.splice(i, 1); if (!spieltNoch() && lauf) { if (endeNachAntwort) setTimeout(beenden, 400); else status("Ich höre zu …", "hoert"); } };
@@ -496,7 +496,7 @@
   /* ---------- Gespräch ---------- */
   var zuletztAktiv = 0; setInterval(function () { if (lauf) zuletztAktiv = Date.now(); else if (verlauf.length && Date.now() - zuletztAktiv > 20 * 60000) verlauf = []; }, 5000);
   /* Sofort-Begrüßung: „Hallo, ich bin da …“ liegt als Tonaufnahme in der gewählten Stimme bereit und läuft ohne Wartezeit */
-  var wach = null, grussGespielt = false, grussMit = null, grussLief = false, grussAbgesagt = false;
+  var wach = null, micBereit = 0, grussGespielt = false, grussMit = null, grussLief = false, grussAbgesagt = false;
   function nennName() { return ls("kiAnrede", "").trim(); }
   function duzen() { var d = ls("kiDu", ""); return d ? d === "1" : !!nennName() && !/^(frau|herr)\b/i.test(nennName()); }
   function grussLang() { var du = duzen(), nm = nennName();
@@ -587,13 +587,16 @@
     try { speechSynthesis.cancel(); } catch (e) {}
     status("Einen Moment …", "denkt");
     try { ctx = new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); ana = ctx.createAnalyser(); ana.fftSize = 512; ana.smoothingTimeConstant = .5; ana.connect(ctx.destination); anaBuf = new Uint8Array(ana.fftSize); } catch (e) { ana = null; }
-    playT = 0; start = Date.now(); letzteSprache = Date.now(); grussGespielt = false; grussLief = false; grussAbgesagt = false;
+    playT = 0; start = Date.now(); letzteSprache = Date.now(); grussGespielt = false; micBereit = 0; grussLief = false; grussAbgesagt = false;
     var gr = null; try { gr = JSON.parse(ls(grussKey(), "null")); } catch (e) {}
     var grussJetzt = function () { if (!lauf || !gr || grussAbgesagt) return; grussLief = true;
-      try { var rm = /rate=(\d+)/.exec(gr.m); status("Ich spreche …", "spricht"); playT = ctx.currentTime + 0.25; abspielen(gr.d, rm ? +rm[1] : 24000); } catch (e) {} };
+      try { var rm = /rate=(\d+)/.exec(gr.m); status("Ich spreche …", "spricht"); abspielen(gr.d, rm ? +rm[1] : 24000); } catch (e) {} };
     if (gr && !hilfeVon && !anstossText && !hinweise.some(function (h) { return h.sagen && gesagt().indexOf(h.id) < 0; })) grussGespielt = true; else gr = null;
     verbinden(0);   // Verbindung und Mikrofon gleichzeitig aufbauen: spart die Wartezeit auf die Mikrofon-Freigabe
-    mikro().then(function () { grussJetzt(); }, function () { lauf = false; try { if (ws) ws.close(); } catch (e) {} aufraeumen(); status("Das Mikrofon ist nicht erlaubt.", "aus"); meldenKachel("Mikrofon ist aus", "Jo muss es in den Einstellungen erlauben."); zeig("kiSie", "Jo muss in den Einstellungen das Mikrofon für Safari erlauben."); });
+    mikro().then(function () { micBereit = ctx ? ctx.currentTime : 0;
+      // Ton-Ausgang wach halten: unhörbar leises Summen, damit iOS zwischen den Sätzen nicht abschaltet und den Anfang verschluckt
+      try { wach = ctx.createOscillator(); var wg = ctx.createGain(); wg.gain.value = 0.0006; wach.frequency.value = 40; wach.connect(wg); wg.connect(ctx.destination); wach.start(); } catch (e) { wach = null; }
+      grussJetzt(); }, function () { lauf = false; try { if (ws) ws.close(); } catch (e) {} aufraeumen(); status("Das Mikrofon ist nicht erlaubt.", "aus"); meldenKachel("Mikrofon ist aus", "Jo muss es in den Einstellungen erlauben."); zeig("kiSie", "Jo muss in den Einstellungen das Mikrofon für Safari erlauben."); });
     clearInterval(timer);
     timer = setInterval(function () {
       if (!lauf) return;
