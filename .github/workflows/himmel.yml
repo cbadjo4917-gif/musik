@@ -24,7 +24,7 @@ jobs:
       - name: Funktion veröffentlichen
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-        run: supabase functions deploy himmel --project-ref hvksearynieycgjjehmo --no-verify-jwt
+        run: supabase functions deploy himmel --project-ref hvksearynieycgjjehmo --no-verify-jwt --yes
       - name: Kurz prüfen
         run: |
           sleep 5
