@@ -317,7 +317,16 @@
   function wunschDa(t) { return /[a-zäöüß]{3,}/.test((t || "").toLowerCase().replace(FUELL, " ")); }
   function familieText() { return family().map(function (id) { return cname(id); }).join(", ") || "(noch niemand eingetragen)"; }
   var BEREICH = { start: "home", post: "post", musik: "musik", fernsehen: "tv", gedichte: "hoeren", spiele: "spiele", lexikon: "lex", anrufen: "anrufen", adventskalender: "advent", radio: "radio", himmel: "himmel", umgebung: "karte", wetter: "wetter", fotos: "fotos", familie: "m_familie", zeitvertreib: "m_zeit" };
+  // Nachschlagen mit offenem Suchfeld: Was die KI sucht, erscheint zuerst gut lesbar im Feld, dann kommt das Ergebnis
+  var nachschlag = false;
   function ausfuehren(f) {
+    var a = f.args || {}, q = "";
+    if (nachschlag && cur === "kbs") { for (var k in a) if (typeof a[k] === "string" && a[k].trim().length > 1 && a[k].length < 80 && (!q || /such|begriff|titel|thema|frage|name|ort|wort/i.test(k))) q = a[k].trim(); }
+    if (!q) return ausfuehrenJetzt(f);
+    try { setKbText(q.charAt(0).toUpperCase() + q.slice(1)); $("kblabel").textContent = "Die KI sucht nach:"; } catch (e) {}
+    return new Promise(function (fertig) { setTimeout(function () { nachschlag = false; fertig(ausfuehrenJetzt(f)); }, 1600); });
+  }
+  function ausfuehrenJetzt(f) {
     var a = f.args || {};
     try {
       if (f.name === "musik_abspielen") {
@@ -708,10 +717,12 @@
   // Lexikon „Etwas nachschlagen“: Die KI fragt, wonach sie suchen soll, sucht überall und zeigt das passende Ergebnis.
   // Ohne KI-Schlüssel (oder wenn die KI nicht startet) bleibt es bei der Tastatur.
   var _lexAsk = ACT.lexAsk; ACT.lexAsk = function () {
-    var ok = false; try { ok = window.kiErzaehle("(Sie hat im Lexikon auf „Etwas nachschlagen“ getippt. Frag sie jetzt kurz und freundlich, wonach du für sie suchen sollst. " +
+    if (_lexAsk) _lexAsk();   // Fenster mit Suchfeld und Tastatur öffnet sich immer – sie kann sprechen oder tippen
+    var ok = false; try { ok = window.kiErzaehle("(Sie hat im Lexikon auf „Etwas nachschlagen“ getippt. Vor ihr ist jetzt ein leeres Suchfeld mit Tastatur. Frag sie kurz und freundlich, wonach du für sie suchen sollst. " +
       "Sobald sie es sagt: Überleg, was sie meint, und such dort, wo es am besten passt – Wissen und Erklärungen im Lexikon, Lieder und Interpreten in der Musik, Filme, Gedichte und Märchen, Fernsehsender und Programm, Radio, Orte auf der Weltkarte, Wetter, Flugzeuge am Himmel. " +
-      "Zeig das passendste Ergebnis sofort mit deinen Funktionen auf dem Bildschirm an und sag in ein bis zwei Sätzen, was du gefunden hast. Ist es eine Wissensfrage, nimm lexikon_zeigen. Ist unklar, was sie meint, frag einmal kurz nach. Findest du nichts, sag das ehrlich und schlag etwas Ähnliches vor.)"); } catch (e) {}
-    if (!ok && _lexAsk) _lexAsk();
+      "Ruf dafür sofort die passende Funktion mit einem kurzen, klaren Suchbegriff auf: Der Begriff erscheint in ihrem Suchfeld, danach öffnet sich das Ergebnis. Sag in ein bis zwei Sätzen, was du gefunden hast. Ist es eine Wissensfrage, nimm lexikon_zeigen. Ist unklar, was sie meint, frag einmal kurz nach. Findest du nichts, sag das ehrlich und schlag etwas Ähnliches vor.)"); } catch (e) {}
+    nachschlag = !!ok;
+    if (ok) { try { $("kblabel").textContent = anr("Sagen Sie es der KI – oder tippen Sie:", "Sag es der KI – oder tippe:"); } catch (e) {} }
   };
   /* ---------- Hilfe-Wächter: merkt, wenn etwas nicht klappt, und die KI bietet von sich aus Hilfe an ----------
      Anzeichen: mehrmals hintereinander ins Leere getippt · schnell hin und her gewechselt, ohne irgendwo zu bleiben ·
