@@ -92,10 +92,14 @@
     ".hiiss{font-size:20px;line-height:1.4;background:#fff;border:3px solid #2b3a67;border-radius:18px;padding:14px}body.retro .hiiss{background:#fff8e8;box-shadow:0 4px 0 #3b2314;border-color:#3b2314}" +
     ".hikarte{position:relative;border-radius:18px;overflow:hidden;height:min(64vh,540px);border:3px solid #3b2314;background:#cfc3ad}.hikarte iframe{width:100%;height:100%;border:0;display:block}" +
     ".hisperre{position:absolute;inset:0;z-index:2;background:transparent}.hipunkte{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;overflow:visible}" +
-    ".hikarteover{position:fixed;inset:0;z-index:62;display:none;align-items:center;justify-content:center;background:rgba(20,12,6,.55);padding:16px;box-sizing:border-box}.hikarteover.on{display:flex}" +
+    ".hikarteover{position:fixed;inset:0;z-index:1500;display:none;align-items:center;justify-content:center;background:rgba(20,12,6,.55);padding:16px;box-sizing:border-box}.hikarteover.on{display:flex}" +
     ".hikbox{background:#fff8e8;border:4px solid #3b2314;border-radius:26px;max-width:620px;width:100%;max-height:92vh;overflow:auto;padding:18px;box-shadow:0 10px 0 rgba(0,0,0,.25);text-align:center;font-size:21px}" +
     ".hikbox .hiktop{font-family:Fraunces,Georgia,serif;font-weight:900;font-size:34px;color:#b2462a;margin:2px 0 8px}.hikbox img.hifoto{width:100%;max-height:300px;object-fit:cover;border-radius:16px;border:3px solid #3b2314;display:block}" +
     ".hikbox .hivon{font-size:13px;color:#8a7a6a;margin:4px 0 6px}.hikbox .hiname{font-size:28px;font-weight:900;margin:8px 0 4px}.hikbox .hidet{color:#4a3b2c;margin:4px 0}.hikbox .hiricht{background:#ffe9b8;border-radius:14px;padding:10px;margin:10px 0;font-weight:800;font-size:23px}" +
+    ".hikarteover.unten{align-items:flex-end;background:transparent;pointer-events:none;padding:0 10px calc(env(safe-area-inset-bottom) + 118px)}.hikarteover.unten .hikbox{pointer-events:auto;max-height:46vh;padding:12px 14px}" +
+    ".hikarteover.unten .hikbox img.hifoto{max-height:150px}.hikarteover.unten .hiohne{width:110px;height:110px}.hikarteover.unten .hiktop{font-size:26px}.hikarteover.unten .hiname{font-size:24px}" +
+    ".hiwahl{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;border:5px solid #e11d48;box-shadow:0 0 0 4px rgba(255,255,255,.8);animation:hiblink 1s ease-in-out infinite;pointer-events:none}" +
+    "@keyframes hiblink{0%,100%{transform:scale(.75);opacity:1}50%{transform:scale(1.15);opacity:.35}}" +
     ".hikbox .big{margin:10px 0 0}.hikbox .hiohne{width:180px;height:180px;margin:0 auto}" +
     ".hialb{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin:8px 0 18px}.hialb div{background:#fff;border:3px solid #e5dccb;border-radius:16px;padding:10px;font-size:19px;font-weight:800;text-align:center}" +
     "body.retro .hialb div{border-color:#3b2314;background:#fff8e8}.hialb small{display:block;font-weight:600;color:#6b5a4a;font-size:16px}" +
@@ -182,12 +186,12 @@
   function kartePflegen() {
     if (!lk) return; var da = {};
     flieger.forEach(function (f) {
-      var p = jetztPos(f), s = sichtbar({ alt: f.alt, l: p.l }), gr = s ? 46 : 32, k = (s ? "s" : "n") + Math.round((f.track || 0) / 5), m = lkMarker[f.hex];
+      var p = jetztPos(f), s = sichtbar({ alt: f.alt, l: p.l }), w = f.hex === gewaehlt, gr = s || w ? 46 : 32, k = (s ? "s" : "n") + (w ? "w" : "") + Math.round((f.track || 0) / 5), m = lkMarker[f.hex];
       da[f.hex] = 1;
-      var html = fliegerSvg(f, s) + (s ? '<div class="hifname">' + esc(airlineVon(f) || f.cs || "") + "</div>" : "");
-      if (!m) { m = L.marker([p.lat, p.lon], { zIndexOffset: s ? 300 : 0, icon: L.divIcon({ className: "hiflieger", html: html, iconSize: [gr, gr], iconAnchor: [gr / 2, gr / 2] }) });
+      var html = (w ? '<div class="hiwahl"></div>' : "") + fliegerSvg(f, s) + (s || w ? '<div class="hifname">' + esc(airlineVon(f) || f.cs || "") + "</div>" : "");
+      if (!m) { m = L.marker([p.lat, p.lon], { zIndexOffset: w ? 900 : s ? 300 : 0, icon: L.divIcon({ className: "hiflieger", html: html, iconSize: [gr, gr], iconAnchor: [gr / 2, gr / 2] }) });
         m.on("click", function () { var g = flieger.filter(function (x) { return x.hex === f.hex; })[0]; if (g) zeigeFlug(g, false); }); m.addTo(lk); m._k = k; lkMarker[f.hex] = m; }
-      else { m.setLatLng([p.lat, p.lon]); if (m._k !== k) { m.setIcon(L.divIcon({ className: "hiflieger", html: html, iconSize: [gr, gr], iconAnchor: [gr / 2, gr / 2] })); m.setZIndexOffset(s ? 300 : 0); m._k = k; } }
+      else { m.setLatLng([p.lat, p.lon]); if (m._k !== k) { m.setIcon(L.divIcon({ className: "hiflieger", html: html, iconSize: [gr, gr], iconAnchor: [gr / 2, gr / 2] })); m.setZIndexOffset(w ? 900 : s ? 300 : 0); m._k = k; } }
     });
     Object.keys(lkMarker).forEach(function (h) { if (!da[h]) { lk.removeLayer(lkMarker[h]); delete lkMarker[h]; } });
   }
@@ -213,8 +217,13 @@
 
   /* ---------- Große Karte: „Gerade über dir!“ ---------- */
   var kartenFlug = null, kartenTimer = 0;
+  var gewaehlt = "";
   function zeigeFlug(f, ansage) {
-    kartenFlug = f; clearTimeout(kartenTimer);
+    kartenFlug = f; clearTimeout(kartenTimer); gewaehlt = f.hex;
+    // auf der Karte: hinschwenken und das Flugzeug blinken lassen; die Infos kommen unten, damit die Karte sichtbar bleibt
+    var unten = !ansage && cur === "himmel";
+    karte.classList.toggle("unten", unten);
+    if (cur === "himmel" && lk) { var pp = jetztPos(f); if (unten) window.scrollTo({ top: 0, behavior: "smooth" }); lk.panTo([pp.lat, pp.lon], { animate: true, duration: 0.8 }); kartePflegen(); }
     var a = airlineVon(f), ty = typVon(f), z = zielText(f), p = jetztPos(f);
     karte.innerHTML = '<div class="hikbox"><div class="hiktop">' + (ansage ? "Gerade über dir!" : "Dieses Flugzeug") + '</div><div id="hiFotoBox">' + (window.retroBild ? '<div class="hiohne">' + retroBild("plane") + "</div>" : "") + "</div>" +
       '<div class="hiname">' + esc(a || "Ein Flugzeug") + "</div>" + (z ? '<div class="hidet">' + esc(z.charAt(0).toUpperCase() + z.slice(1)) + "</div>" : "") +
@@ -228,7 +237,7 @@
       b.innerHTML = '<img class="hifoto" alt="" src="' + esc(d.src) + '"><div class="hivon">Foto: ' + esc(d.von || "planespotters.net") + " / planespotters.net</div>"; }).catch(function () {});
     kartenTimer = setTimeout(function () { if (kartenFlug === f) zu(); }, ansage ? 120000 : 300000);
   }
-  function zu() { karte.classList.remove("on"); kartenFlug = null; }
+  function zu() { karte.classList.remove("on"); kartenFlug = null; gewaehlt = ""; kartePflegen(); }
   ACT.hiZu = zu;
   ACT.hiFlug = function (hex) { var f = flieger.filter(function (x) { return x.hex === hex; })[0]; if (f) zeigeFlug(f, false); };
 

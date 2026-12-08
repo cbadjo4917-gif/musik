@@ -13,7 +13,7 @@
   ];
   /* Bekannte Sehenswürdigkeiten: [Name, Breite, Länge, Bild, Wikipedia-Titel, kurzer Satz, Ebene] – Ebene 1 = Welt, 2 = Deutschland, 3 = Hamburg/Reinbek */
   var ZIELE = [
-    ["Schloss Reinbek", 53.5143, 10.2489, "🏰", "Schloss Reinbek", "Das Renaissance-Schloss ganz in deiner Nähe, gebaut um 1576.", 3],
+    ["Schloss Reinbek", 53.50729, 10.25420, "🏰", "Schloss Reinbek", "Das Renaissance-Schloss ganz in deiner Nähe, gebaut um 1576.", 3],
     ["Bergedorfer Schloss", 53.4877, 10.2134, "🏰", "Bergedorfer Schloss", "Das einzige Schloss Hamburgs, mit Wassergraben.", 3],
     ["Elbphilharmonie", 53.5413, 9.9841, "🎼", "Elbphilharmonie", "Hamburgs Konzerthaus auf dem alten Kaispeicher, eröffnet 2017.", 3],
     ["Michel", 53.5482, 9.9787, "⛪", "Hauptkirche Sankt Michaelis (Hamburg)", "Hamburgs Wahrzeichen, die Hauptkirche St. Michaelis.", 3],
@@ -124,10 +124,6 @@
     foto = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: "Luftbild: Esri, Maxar, Earthstar Geographics" });
     plan = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap-Mitwirkende" });
     foto.addTo(karte);
-    heimTeile.push(L.polyline(STRASSE, { color: "#fff3c4", weight: 14, opacity: .55, lineCap: "round", interactive: false }).addTo(karte));
-    heimTeile.push(L.polyline(STRASSE, { color: "#f2c14e", weight: 5, opacity: .95, dashArray: "12 9", interactive: false }).addTo(karte));
-    heimTeile[heimTeile.length] = L.marker([STRASSE[0][0] - 0.00006, STRASSE[0][1] + 0.00014], { interactive: false,
-      icon: L.divIcon({ className: "kastr", html: "Am Rosenplatz", iconSize: [140, 24], iconAnchor: [0, 12] }) }).addTo(karte);
     ORTE.forEach(function (o) {   // dicht beieinander (Helena und Buche): Bild etwas zur Seite, kleiner Punkt am echten Ort
       var dx = o.dx || 0;
       if (dx) heimTeile.push(L.circleMarker(o.pos, { radius: 4, color: "#3b2314", weight: 2, fillColor: "#fff", fillOpacity: 1, interactive: false }).addTo(karte));
