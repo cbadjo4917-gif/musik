@@ -139,6 +139,7 @@
       <div class="live on" id="live"><i></i><span id="liveTxt">Vorschau. Tippen hier steuert Muttis Gerät mit.</span></div>
       <div class="status" id="goStatus" style="text-align:center"></div>
       <div class="card" id="geraeteCard" style="margin-top:12px"><h2>Was Mutti gerade offen hat</h2><div id="geraete" class="muted">Wird geladen …</div></div>
+      <div class="card" id="weltCard" style="margin-top:12px"><h2>Weltreise auf der Karte</h2><div id="weltStand" class="muted">Wird geladen …</div></div>
       <div class="card" id="himmelCard" style="margin-top:12px"><h2>Flugzeug-Sammlung</h2><div id="himmelSamml" class="muted">Wird geladen …</div></div>
       <button class="sec" id="bMit" onclick="toggleMit()" style="max-width:300px;margin:6px auto 0">Mitsteuern ausschalten (nur ansehen)</button>
     </div>
@@ -601,6 +602,17 @@ function saveAnsicht() {
 /* Rückmeldung von Muttis Geräten */
 var STATUS_NAMEN = { karte: "Karte", himmel: "Himmel über Reinbek", himmelAlbum: "Flugzeug-Sammlung", home: "Startseite", ki: "Künstliche Intelligenz", erinn: "Erinnerungen", erinnart: "Erinnerung", post: "Post", chat: "Unterhaltung", musik: "Musik", watch: "Video", tv: "Fernsehen", tvwatch: "Fernsehen (läuft)", hoeren: "Gedichte", gedicht: "Gedicht", wslist: "Gedichte-Liste", lvlist: "Hörbücher", lvplay: "Hörbuch (läuft)", spiele: "Spiele", lex: "Lexikon", lexlist: "Lexikon", lexart: "Lexikon-Artikel", anrufen: "Anrufen", advent: "Adventskalender", geld: "Konto", heute: "Heute", kbs: "Tastatur", results: "Suchergebnisse", setup: "Einrichtung" };
 function vorWann(ms) { var m = Math.round(ms / 60000); return m < 1 ? "gerade eben" : m < 60 ? "vor " + m + " Min." : m < 1440 ? "vor " + Math.round(m / 60) + " Std." : "vor " + Math.round(m / 1440) + " Tagen"; }
+function ladeWelt() {
+  fetch(SUPA_URL + "/rest/v1/antworten?select=text,created_at&an=eq._welt&order=id.desc&limit=8", { headers: { apikey: SUPA_KEY } })
+    .then(function (r) { return r.ok ? r.json() : []; }).then(function (l) {
+      var el = $("weltStand"); if (!l.length) { el.textContent = "Noch nichts entdeckt. Auf der Karte Orte antippen oder „Überrasch mich!“."; return; }
+      var m = {}; try { m = JSON.parse(l[0].text); } catch (e) {}
+      el.innerHTML = ""; var k = document.createElement("div"); k.style.cssText = "font-weight:800;font-size:18px;margin-bottom:6px;color:var(--ink,#17201d)";
+      k.textContent = (m.orte || 0) + " Orte in " + (m.laender || 0) + " Ländern, " + (m.kont || 0) + " Kontinente. Zuletzt:"; el.appendChild(k);
+      l.slice(0, 5).forEach(function (x) { var j = {}; try { j = JSON.parse(x.text); } catch (e) { return; } var d = document.createElement("div"); d.style.padding = "3px 0";
+        d.textContent = (j.neu ? j.neu.n + (j.neu.l ? " (" + j.neu.l + ")" : "") : "") ; el.appendChild(d); });
+    }).catch(function () { $("weltStand").textContent = "Konnte nicht geladen werden."; });
+}
 function ladeHimmel() {
   fetch(SUPA_URL + "/rest/v1/antworten?select=text,created_at&an=eq._himmel&order=id.desc&limit=12", { headers: { apikey: SUPA_KEY } })
     .then(function (r) { return r.ok ? r.json() : []; }).then(function (l) {
@@ -630,7 +642,7 @@ function ladeGeraete() {
 }
 setInterval(function () { if (!$("vSteuer").classList.contains("hidden") && !document.hidden) ladeGeraete(); }, 5000);
 function openSteuer() {
-  kiHLaden(); ladeHimmel();
+  kiHLaden(); ladeHimmel(); ladeWelt();
   ladeGeraete();
   if (!$("frame").getAttribute("src")) {
     buildGo();

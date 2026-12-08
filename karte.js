@@ -88,18 +88,22 @@
 
   var home = document.getElementById("home"), sec = document.createElement("section"); sec.id = "karte"; sec.className = "screen";
   sec.innerHTML = '<div class="big back" data-act="go" data-a="home">← Zurück zum Start</div><h1>Meine Karte</h1>' +
-    '<div class="kawahl"><div class="big" data-act="kaArt" data-a="foto" id="kaFoto">Luftbild</div><div class="big" data-act="kaArt" data-a="plan" id="kaPlan">Stadtplan</div></div>' +
-    '<div class="kabox"><div id="kaMap"></div><div class="kazoom"><div data-act="kaZoom" data-a="1">+</div><div data-act="kaZoom" data-a="-1">−</div></div></div>' +
-    '<div class="kawahl"><div class="big green" data-act="kaVilla" style="margin:0">Nach Hause</div><div class="big" data-act="kaWelt" style="margin:0;background:#1d4f91">Ganze Welt</div></div>' +
-    '<div class="kahint">Bilder auf der Karte antippen. Mit zwei Fingern auseinanderziehen = näher heran.</div><div id="kaZiel" class="kazielover"></div>' +
+    '<div class="kabox"><div id="kaMap"></div><div class="kazoom"><div data-act="kaZoom" data-a="1">+</div><div data-act="kaZoom" data-a="-1">−</div></div>' +
+    '<div class="kaart"><div data-act="kaArt" data-a="foto" id="kaFoto">Luftbild</div><div data-act="kaArt" data-a="plan" id="kaPlan">Stadtplan</div></div><div id="kaWo" class="kawo"></div></div>' +
+    '<div class="kawahl4"><div class="big green" data-act="kaVilla">Nach Hause</div><div class="big" data-act="kaWelt" style="background:#1d4f91">Ganze Welt</div>' +
+    '<div class="big" data-act="weltZufall" style="background:#b45309">Überrasch mich!</div><div class="big" data-act="weltAlbum" id="weltAlbumBtn" style="background:#6b3fa0">Meine Entdeckungen</div></div>' +
+    '<div id="kaZiel" class="kazielover"></div>' +
     '<div class="big back" data-act="go" data-a="home" style="margin-top:20px">← Zurück zum Start</div>';
   home.parentNode.insertBefore(sec, home.nextSibling);
   document.body.appendChild(document.getElementById("kaZiel"));
   var css = document.createElement("style");
-  css.textContent = ".kabox{position:relative;height:min(66vh,620px);border-radius:20px;overflow:hidden;border:3px solid #3b2314;background:#cfc3ad;margin:0 0 12px}#kaMap{position:absolute;inset:0}" +
+  css.textContent = ".kabox{position:relative;height:calc(100vh - 380px);min-height:300px;max-height:720px;border-radius:20px;overflow:hidden;border:3px solid #3b2314;background:#cfc3ad;margin:0 0 12px}#kaMap{position:absolute;inset:0}" +
     ".kazoom{position:absolute;right:12px;top:12px;z-index:500;display:flex;flex-direction:column;gap:10px}.kazoom div{width:68px;height:68px;border-radius:18px;background:#fff8e8;border:3px solid #3b2314;box-shadow:0 4px 0 #3b2314;" +
     "font:900 44px/62px Figtree,sans-serif;text-align:center;color:#3b2314;user-select:none}.kazoom div:active{transform:translateY(3px);box-shadow:0 1px 0 #3b2314}" +
-    ".kawahl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}.kawahl .big{margin:0!important;background:#8a7a6a}.kawahl .big.an{background:#1d4f91}" +
+    ".kawahl4{display:grid;grid-template-columns:1fr 1fr;gap:10px}.kawahl4 .big{margin:0!important;padding:14px 8px!important;font-size:21px!important}" +
+    ".kaart{position:absolute;left:12px;top:12px;z-index:500;display:flex;border:3px solid #3b2314;border-radius:14px;overflow:hidden;box-shadow:0 3px 0 #3b2314}" +
+    ".kaart div{background:#fff8e8;color:#3b2314;font:800 17px Figtree,sans-serif;padding:9px 12px}.kaart div.an{background:#1d4f91;color:#fff}" +
+    ".kawo{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:600;display:none;background:rgba(30,27,75,.92);color:#fff;border-radius:16px;padding:8px 16px;font:800 20px Figtree,sans-serif;white-space:nowrap;max-width:90%;overflow:hidden;text-overflow:ellipsis;box-shadow:0 6px 18px rgba(0,0,0,.35)}.kawo.on{display:block}" +
     ".kahint{text-align:center;font-size:18px;color:#6b5a4a;margin:8px 0}" +
     ".kaort{background:none;border:0}.kaort svg{width:48px;height:48px;display:block;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))}" +
     ".kaname{position:absolute;left:50%;top:50px;transform:translateX(-50%);white-space:nowrap;font:800 18px Figtree,sans-serif;color:#fff;-webkit-text-stroke:0;text-shadow:0 0 3px #3b2314,0 0 3px #3b2314,0 0 5px #3b2314,0 0 6px #3b2314}" +
@@ -130,6 +134,7 @@
       if (o.art !== "haus") heimTeile.push(L.marker(o.pos, { interactive: false, icon: L.divIcon({ className: "kaort", html: SYM[o.art] + '<div class="kaname ' + (LAGE[o.text] || "") + '">' + o.text + "</div>", iconSize: [48, 48], iconAnchor: [24 - dx, 24] }) }).addTo(karte)); else L.marker(o.pos, { interactive: false, zIndexOffset: 1000, icon: L.divIcon({ className: "kaort", html: SYM.haus + '<div class="kaname oben">' + o.text + "</div>", iconSize: [48, 48], iconAnchor: [24, 24] }) }).addTo(karte);
     });
     zieleZeigen(); karte.on("zoomend", zieleSichtbar); zieleSichtbar();
+    window.karteMap = karte; if (window.weltNachBau) weltNachBau(karte);
     knoepfe("foto");
   }
   /* Sehenswürdigkeiten: antippen öffnet eine große Karte mit Bild und Text */
@@ -148,8 +153,8 @@
   }
   var zielAktuell = -1;
   function zielOeffnen(i) {
-    var z = ZIELE[i]; zielAktuell = i; var box = document.getElementById("kaZiel");
-    box.innerHTML = '<div class="kzbox"><div class="kzbild" id="kzBild"><span>' + z[3] + '</span></div><h2>' + z[0] + '</h2><p id="kzText">' + z[5] + "</p>" +
+    var z = ZIELE[i]; zielAktuell = i; var box = document.getElementById("kaZiel"); var neuInfo = window.weltMerke ? weltMerke("z" + i) : "";
+    box.innerHTML = '<div class="kzbox"><div class="kzbild" id="kzBild"><span>' + z[3] + '</span></div><h2>' + z[0] + "</h2>" + (window.weltLandZeile ? weltLandZeile("z" + i) : "") + neuInfo + '<p id="kzText">' + z[5] + "</p>" +
       '<div class="kzknoepfe"><div class="big" data-act="kzVorlesen" style="background:#6b3fa0">Vorlesen</div><div class="big" data-act="kzHin" style="background:#1d4f91">Hinfliegen</div></div>' +
       '<div class="big" data-act="kzLexikon" style="background:#0f766e">Mehr im Lexikon</div><div class="big" data-act="kzZu" style="background:#7a6a5a">Schließen</div></div>';
     box.classList.add("on");
@@ -170,6 +175,7 @@
     return i > -1 ? ZIELE[i][0] : "";
   };
   window.karteZiele = function () { return ZIELE.map(function (z) { return z[0]; }); };
+  window.karteZieleDaten = ZIELE; window.karteZielOeffnen = zielOeffnen; window.karteBauen = bauen; window.karteZielMarker = zielMarker;
   function knoepfe(art) { document.getElementById("kaFoto").classList.toggle("an", art === "foto"); document.getElementById("kaPlan").classList.toggle("an", art === "plan"); }
   ACT.kaArt = function (art) { if (!karte) return; if (art === "plan") { karte.removeLayer(foto); plan.addTo(karte); } else { karte.removeLayer(plan); foto.addTo(karte); } knoepfe(art); };
   ACT.kaZoom = function (d) { if (karte) karte.setZoom(karte.getZoom() + (+d)); };
