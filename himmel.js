@@ -25,7 +25,16 @@
     A400: "Airbus A400M (Militär)", C17: "Boeing C-17 (Militär)", EC35: "Hubschrauber", EC45: "Hubschrauber", H135: "Hubschrauber", H145: "Hubschrauber", EC30: "Hubschrauber", R44: "Kleiner Hubschrauber", C172: "Cessna (Kleinflugzeug)", P28A: "Piper (Kleinflugzeug)" };
   function airlineVon(f) { return (f.route && f.route.airline) || AIRLINE[(f.cs || "").slice(0, 3)] || ""; }
   function typVon(f) { return TYP[f.typ] || (f.desc ? f.desc.replace(/\b(\w)(\w*)/g, function (m, a, b) { return a + b.toLowerCase(); }) : "") || ""; }
-  function zielText(f) { var r = f.route; if (!r || !r.nach) return "";
+  var STADT = { Lisbon: "Lissabon", Munich: "München", Cologne: "Köln", Nuremberg: "Nürnberg", Vienna: "Wien", Zurich: "Zürich", Rome: "Rom", Milan: "Mailand", Venice: "Venedig", Naples: "Neapel",
+    Prague: "Prag", Warsaw: "Warschau", Copenhagen: "Kopenhagen", Brussels: "Brüssel", Athens: "Athen", Moscow: "Moskau", Seville: "Sevilla", Belgrade: "Belgrad", Bucharest: "Bukarest", Gothenburg: "Göteborg",
+    Cairo: "Kairo", Hanover: "Hannover", "Frankfurt am Main": "Frankfurt", "Frankfurt-am-Main": "Frankfurt", Geneva: "Genf", Florence: "Florenz", Krakow: "Krakau", Kyiv: "Kiew", Kiev: "Kiew", Tenerife: "Teneriffa",
+    "Palma De Mallorca": "Palma de Mallorca", Majorca: "Mallorca", Lyon: "Lyon", Marseille: "Marseille", Nice: "Nizza", "The Hague": "Den Haag", Luxembourg: "Luxemburg", Thessaloniki: "Thessaloniki", Heraklion: "Heraklion",
+    Rhodes: "Rhodos", Corfu: "Korfu", Crete: "Kreta", Sofia: "Sofia", Riga: "Riga", Vilnius: "Wilna", Tallinn: "Tallinn", Helsinki: "Helsinki", Stockholm: "Stockholm", Oslo: "Oslo", Reykjavik: "Reykjavík",
+    Dublin: "Dublin", London: "London", Edinburgh: "Edinburgh", Barcelona: "Barcelona", Madrid: "Madrid", Malaga: "Málaga", Faro: "Faro", Porto: "Porto", Funchal: "Madeira", "Las Palmas": "Gran Canaria",
+    Dubai: "Dubai", Doha: "Doha", "New York": "New York", Beijing: "Peking", Tokyo: "Tokio", Singapore: "Singapur", "Tel Aviv": "Tel Aviv", Bergen: "Bergen", Billund: "Billund", Gdansk: "Danzig", Wroclaw: "Breslau",
+    Poznan: "Posen", Szczecin: "Stettin", Brunswick: "Braunschweig", Muenster: "Münster", "Muenster/Osnabrueck": "Münster/Osnabrück", Duesseldorf: "Düsseldorf", Dusseldorf: "Düsseldorf", Basel: "Basel" };
+  function deStadt(n) { n = String(n || "").trim(); return STADT[n] || n; }
+  function zielText(f) { var r0 = f.route; if (!r0 || !r0.nach) return ""; var r = { nach: deStadt(r0.nach), von: deStadt(r0.von) };
     if (/hamburg/i.test(r.nach)) return "landet gleich in Hamburg" + (r.von ? ", kommt aus " + r.von : "");
     if (/hamburg/i.test(r.von || "")) return "gerade in Hamburg gestartet, fliegt nach " + r.nach;
     return "fliegt nach " + r.nach + (r.von ? ", kommt aus " + r.von : ""); }
@@ -238,7 +247,7 @@
   }
   ACT.hiGesehen = function () {
     var f = kartenFlug; if (!f) return;
-    var msg = sammeln({ art: "flug", hex: f.hex, cs: f.cs, airline: airlineVon(f), typ: typVon(f), nach: f.route ? f.route.nach : "", von: f.route ? f.route.von : "", t: Date.now() });
+    var msg = sammeln({ art: "flug", hex: f.hex, cs: f.cs, airline: airlineVon(f), typ: typVon(f), nach: f.route ? deStadt(f.route.nach) : "", von: f.route ? deStadt(f.route.von) : "", t: Date.now() });
     var b = karte.querySelector(".big.green"); if (b) { b.outerHTML = '<div class="hiricht" style="background:#d7f5d0">' + esc(msg) + "</div>"; }
     clearTimeout(kartenTimer); kartenTimer = setTimeout(zu, 6000);
   };
