@@ -5,18 +5,19 @@
   var css = document.createElement("style");
   css.textContent =
     /* 1 KI-Kachel: klar als Knopf erkennbar, Schrift immer lesbar */
-    "body.retro #home .ht.c13{background:#fff8e8!important;border:4px solid #3b2314!important;box-shadow:0 6px 0 #3b2314!important;border-radius:22px!important;overflow:hidden!important}" +
-    "body.retro #home .ht.c13 .kt{color:#3b1d6e!important;text-shadow:none!important;font-size:clamp(24px,3.6vw,34px)!important}body.retro #home .ht.c13 .ks{color:#3b2314!important;text-shadow:none!important;font-size:clamp(19px,2.4vw,22px)!important}" +
+    "body.retro:not(.mitte) #home .ht.c13{background:#fff8e8!important;border:4px solid #3b2314!important;box-shadow:0 6px 0 #3b2314!important;border-radius:22px!important;overflow:hidden!important}" +
+    "body.minimal #home .ht.c13{background:#fff!important;border:3px solid #17201d!important;box-shadow:0 4px 0 #17201d!important;border-radius:22px!important;overflow:hidden!important}body.minimal #home .ht.c13 .kt{color:#3b1d6e!important;font-size:clamp(24px,3.6vw,34px)!important}body.minimal #home .ht.c13 .ks{color:#333!important;font-size:clamp(19px,2.4vw,22px)!important}" +
+    "body.retro:not(.mitte) #home .ht.c13 .kt{color:#3b1d6e!important;text-shadow:none!important;font-size:clamp(24px,3.6vw,34px)!important}body.retro:not(.mitte) #home .ht.c13 .ks{color:#3b2314!important;text-shadow:none!important;font-size:clamp(19px,2.4vw,22px)!important}" +
     "#home .ht.c13.sagt .kt{color:#b3121b!important}" +
     /* 4 Startseite: Bilder und Schrift in den Kacheln größer (der Platz ist da) */
     "@media (min-width:700px){#home .ht:not(.c13){font-size:clamp(22px,calc(var(--rh,100px)*.1),30px)!important;-webkit-hyphens:auto;hyphens:auto;line-height:1.1}#home .ht:not(.c13) .ic{width:clamp(60px,calc(var(--rh,100px)*.46),150px)!important;height:clamp(60px,calc(var(--rh,100px)*.46),150px)!important}}" +
     /* 5 Fernsehen: Sender und laufende Sendung groß */
-    "#tvTiles .tile{font-size:30px!important}#tvTiles .tile .tvnow,#tvTiles .tile small{font-size:21px!important;line-height:1.25;color:#5a3418!important}.tvprev i{font-size:14px!important;padding:2px 7px!important}" +
+    "body.retro #tvTiles .tile{font-size:30px!important}body.minimal #tvTiles .tile{font-size:24px!important}#tvTiles .tile .tvnow,#tvTiles .tile small{font-size:21px!important;line-height:1.25;color:#5a3418!important}.tvprev i{font-size:14px!important;padding:2px 7px!important}body.minimal #tvTiles .tile .tvnow,body.minimal #tvTiles .tile small{font-size:18px!important}" +
     "#tv .big small{font-size:19px!important;opacity:1!important}" +
     /* 7 Beschriftungen nie unter 18 px */
     ".big small{font-size:18px}.radioknopf small,.mappe small{font-size:19px!important}#xpBox small,#xpBox .xpt{font-size:19px!important}" +
     /* 8 Suchfeld: dunkle Schrift, Lupe davor */
-    ".sbtext{color:#17201d!important;font-weight:700}.sbtext:before{content:'🔍 ';}body.retro .sbtext:before{content:'';display:inline-block;width:26px;height:26px;margin-right:8px;vertical-align:-4px;background:no-repeat center/contain url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2317201d' stroke-width='3' stroke-linecap='round'%3E%3Ccircle cx='10' cy='10' r='6.5'/%3E%3Cpath d='M15 15l6 6'/%3E%3C/svg%3E\")}" +
+    ".sbtext{color:#17201d!important;font-weight:700}body.retro .sbtext:before{content:'';display:inline-block;width:26px;height:26px;margin-right:8px;vertical-align:-4px;background:no-repeat center/contain url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2317201d' stroke-width='3' stroke-linecap='round'%3E%3Ccircle cx='10' cy='10' r='6.5'/%3E%3Cpath d='M15 15l6 6'/%3E%3C/svg%3E\")}" +
     /* 9 „Frag mich“-Zeile weg: der KI-Mund ist ohnehin auf jeder Seite */
     ".kihier{display:none!important}" +
     /* 10 nur ein Zurück-Knopf: der unten links */
