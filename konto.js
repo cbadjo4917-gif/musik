@@ -76,8 +76,11 @@
       [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (n) { return '<div data-act="pinTaste" data-a="' + n + '">' + n + "</div>"; }).join("") +
       '<div class="kpl"></div><div data-act="pinTaste" data-a="0">0</div><div class="kpx" data-act="pinTaste" data-a="x">⌫</div></div></div>';
     p.style.display = ""; $("geldBox").style.display = "none";
+    // die KI selbst (dieselbe Stimme wie im Gespräch) sagt es – direkt im Tippen gestartet, sonst bleibt das iPad stumm
     var satz = "Bitte gib deine Geheimzahl ein. Keine Sorge: Du kannst es so oft versuchen, wie du möchtest – es gibt keine Höchstzahl an Versuchen, gesperrt wird nichts.";
-    setTimeout(function () { if (cur === "geld" && !pinOffen && window.kiVorlesen) kiVorlesen(satz); }, 500);
+    var ok = window.kiErzaehle && kiErzaehle("(Sie hat gerade ihr Konto geöffnet und soll jetzt die Geheimzahl eintippen. Sag ihr in deiner Art, kurz, sinngemäß: „" + satz +
+      "“ Danach nichts weiter erklären – sie tippt jetzt. Ob die Zahl stimmt, prüfst du nicht und fragst nicht danach.)");
+    if (!ok && window.kiVorlesen) kiVorlesen(satz);
   }
   ACT.pinTaste = function (d) {
     if (pinOffen) return;
@@ -92,7 +95,8 @@
 
   window.loadGeld = loadGeld = function () {
     var box = $("geldBox");
-    raw("geld.json").then(function (r) { return r.json(); }).then(function (g) {
+    raw("geld.json").catch(function () { return fetch("geld.json?t=" + Date.now()).then(function (r) { if (!r.ok) throw new Error(r.status); return r; }); })
+    .then(function (r) { return r.json(); }).then(function (g) {
       geldData = g; box.innerHTML = "";
       var w = el("div", "kb2"); box.appendChild(w);
       var bar = el("div", "kbar"); bar.innerHTML = '<span class="kic">' + HAUS + "</span>"; bar.appendChild(el("b", "", g.bank || "Mein Konto")); bar.appendChild(el("small", "", "Kontoübersicht")); w.appendChild(bar);

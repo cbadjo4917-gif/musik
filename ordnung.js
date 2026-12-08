@@ -79,14 +79,27 @@
   var _sh = show; show = function (id) { _sh(id); anfassen();
     if (id === "lex") { var w = document.getElementById("lexWahlBox"), f = document.getElementById("lexFactBtn"); if (w && f) { w.style.display = "none"; f.style.display = ""; } } };
   function offenesFenster() { return [].some.call(document.querySelectorAll("#hiKarte.on, #kaZiel.on, .kazielover.on, #nachtruhe.on, #lpHint.on"), function () { return true; }); }
+  // wie viel vom Inhalt der aktuellen Seite liegt wirklich unter dem sichtbaren Bereich (über der unteren Leiste)?
+  var vMess = 0, vWert = 0;
+  function verdeckt() {
+    var jetzt = Date.now(); if (jetzt - vMess < 400) return vWert; vMess = jetzt;
+    var sec = document.querySelector(".screen.active"); if (!sec) return (vWert = 0);
+    var unten = 0, k = sec.children;
+    for (var i = 0; i < k.length; i++) { if (!k[i].offsetParent && getComputedStyle(k[i]).position !== "fixed") continue; if (getComputedStyle(k[i]).position === "fixed") continue;
+      var r = k[i].getBoundingClientRect(); if (r.height > 0 && r.bottom > unten) unten = r.bottom; }
+    unten += window.scrollY;
+    var dock = document.getElementById("dock"), dh = dock && getComputedStyle(dock).display !== "none" ? dock.getBoundingClientRect().height : 0;
+    var noetig = unten + 16 - (innerHeight - dh), docMax = document.documentElement.scrollHeight - innerHeight;
+    return (vWert = Math.max(0, Math.min(docMax, noetig)));
+  }
   function schritt(t) {
     requestAnimationFrame(schritt);
     var dt = letzt ? Math.min(100, t - letzt) : 16; letzt = t;
     if (typeof cur === "undefined" || NICHT.indexOf(cur) > -1 || !an() || document.hidden || offenesFenster() || document.body.classList.contains("fsan")) { phase = "warten"; return; }
-    var max = document.documentElement.scrollHeight - innerHeight; if (max < innerHeight * 0.12) return;
+    var max = verdeckt(); if (max < 40) { if (phase !== "warten" && window.scrollY > 0 && phase !== "hoch") phase = "hoch"; else if (phase !== "hoch") phase = "warten"; if (phase !== "hoch") return; }
     var jetzt = Date.now(), y = window.scrollY;
     if (phase === "warten") { if (jetzt - ruhe > 7000) { phase = "runter"; phaseSeit = jetzt; pos = y; } return; }
-    if (phase === "runter") { if (y >= max - 1) { phase = "unten"; phaseSeit = jetzt; return; } if (Math.abs(pos - y) > 3) pos = y; pos += 28 * dt / 1000; window.scrollTo(0, Math.round(pos)); return; }   // 28 Pixel pro Sekunde (Bruchteile mitzählen)
+    if (phase === "runter") { if (y >= max - 1 || y >= document.documentElement.scrollHeight - innerHeight - 1) { phase = "unten"; phaseSeit = jetzt; return; } if (Math.abs(pos - y) > 3) pos = y; pos += 28 * dt / 1000; window.scrollTo(0, Math.round(pos)); return; }   // 28 Pixel pro Sekunde (Bruchteile mitzählen)
     if (phase === "unten") { if (jetzt - phaseSeit > 6000) { phase = "hoch"; } return; }
     if (phase === "hoch") { if (y <= 0) { phase = "oben"; phaseSeit = jetzt; return; } window.scrollTo(0, Math.max(0, y - Math.max(60, y * 0.06) * dt / 16)); return; }
     if (phase === "oben") { if (jetzt - phaseSeit > 10000) { phase = "runter"; pos = 0; } }
