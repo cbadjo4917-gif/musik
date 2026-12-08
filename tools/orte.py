@@ -1,7 +1,7 @@
 """Holt alle UNESCO-Welterbestätten mit deutschem Wikipedia-Artikel aus Wikidata.
 Gibt die Liste zwischen ===ORTE-START=== und ===ORTE-ENDE=== aus (wird dann als welt-orte.json gespeichert).
 Format je Ort: [Welterbe-Nr, Name, Breite, Länge, ISO-Land, Land, Wikipedia-Titel, Natur 0/1]"""
-import json, urllib.parse, urllib.request
+import json, urllib.parse, urllib.request, urllib.error
 
 Q = """
 SELECT ?item ?whs ?itemLabel ?coord ?iso ?countryLabel ?article (GROUP_CONCAT(DISTINCT ?crit; separator=",") AS ?krit) WHERE {
@@ -12,10 +12,18 @@ SELECT ?item ?whs ?itemLabel ?coord ?iso ?countryLabel ?article (GROUP_CONCAT(DI
   SERVICE wikibase:label { bd:serviceParam wikibase:language "de,en". ?item rdfs:label ?itemLabel. ?country rdfs:label ?countryLabel. }
 } GROUP BY ?item ?whs ?itemLabel ?coord ?iso ?countryLabel ?article
 """
-req = urllib.request.Request("https://query.wikidata.org/sparql?format=json&query=" + urllib.parse.quote(Q),
-                             headers={"User-Agent": "nahbei-karte/1 (Familien-App; github.com/cbadjo4917-gif/musik)",
-                                      "Accept": "application/sparql-results+json"})
-rows = json.load(urllib.request.urlopen(req, timeout=300))["results"]["bindings"]
+import time
+rows = None
+for versuch in range(8):   # Wikidata begrenzt zeitweise stark: geduldig mehrfach versuchen
+    req = urllib.request.Request("https://query.wikidata.org/sparql", data=urllib.parse.urlencode({"query": Q, "format": "json"}).encode(),
+                                 headers={"User-Agent": "nahbei-karte/1 (Familien-App; github.com/cbadjo4917-gif/musik)",
+                                          "Accept": "application/sparql-results+json", "Content-Type": "application/x-www-form-urlencoded"})
+    try:
+        rows = json.load(urllib.request.urlopen(req, timeout=300))["results"]["bindings"]; break
+    except urllib.error.HTTPError as e:
+        print("Versuch", versuch + 1, "->", e.code, flush=True); time.sleep(75)
+if rows is None:
+    raise SystemExit("Wikidata nicht erreichbar")
 NATUR = ("(vii)", "(viii)", "(ix)", "(x)")
 KULTUR = ("(i)", "(ii)", "(iii)", "(iv)", "(v)", "(vi)")
 orte = {}
