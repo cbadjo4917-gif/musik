@@ -57,6 +57,14 @@
   .phone iframe { width: 375px; height: 708px; border: 0; transform-origin: 0 0; position: absolute; left: 0; top: 0; }
   .live { display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; margin: 10px 0 4px; text-align: center; }
   .live i { width: 10px; height: 10px; border-radius: 50%; background: #9aa5a0; flex: none; } .live.on i { background: #16a34a; box-shadow: 0 0 0 4px rgba(22,163,74,.18); }
+  .wgt { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--mut); margin: 14px 0 8px; } .wgt:first-child { margin-top: 0; }
+  .wgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; }
+  .wg { margin: 0; padding: 12px 8px; background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 14px; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; min-height: 104px; justify-content: center; }
+  .wg b { font-size: 28px; line-height: 1.1; font-weight: 400; } .wg span { font-weight: 700; font-size: 15px; } .wg small { font-size: 12px; color: var(--mut); line-height: 1.2; }
+  .wg.on { background: var(--acc2); border-color: var(--acc); box-shadow: 0 0 0 2px var(--acc) inset; }
+  .wpanel h2 { display: flex; justify-content: space-between; align-items: center; } .wsave { position: sticky; bottom: 8px; margin-top: 12px; } .wsave button { margin: 0; box-shadow: 0 6px 16px rgba(0,0,0,.18); }
+  .chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; } .chips button { margin: 0; padding: 10px 6px; font-size: 14px; background: #fff; color: var(--mut); border-color: var(--line); text-decoration: line-through; }
+  .chips button.on { background: var(--acc2); color: var(--acc); border-color: var(--acc); text-decoration: none; font-weight: 700; }
   .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); } .row:first-of-type { border-top: none; }
   .row button { width: auto; margin: 0; padding: 7px 12px; font-size: 14px; background: #fff; color: var(--ink); border-color: var(--line); } .row button.on { background: var(--acc2); color: var(--acc); border-color: var(--acc); }
   details summary { font-weight: 700; cursor: pointer; padding: 4px 0; } details p { margin: 8px 0 4px; } .card > details { border-top: 1px solid var(--line); padding: 8px 0; } .card > details:first-of-type { border-top: none; }
@@ -140,13 +148,11 @@
       <div class="live on" id="live"><i></i><span id="liveTxt">Vorschau. Tippen hier steuert Muttis Gerät mit.</span></div>
       <div class="status" id="goStatus" style="text-align:center"></div>
       <div class="card" id="geraeteCard" style="margin-top:12px"><h2>Was Mutti gerade offen hat</h2><div id="geraete" class="muted">Wird geladen …</div></div>
-      <div class="card" id="weltCard" style="margin-top:12px"><h2>Weltreise auf der Karte</h2><div id="weltStand" class="muted">Wird geladen …</div></div>
-      <div class="card" id="nutzCard" style="margin-top:12px"><h2>Nutzung: Wo bricht sie ab, wo hakt es?</h2><p class="muted" style="margin:0 0 8px">Aus den letzten 14 Tagen. Gezählt wird nur die Bedienung, nie Inhalte.</p><div id="nutzStand" class="muted">Wird geladen …</div></div>
-      <div class="card" id="himmelCard" style="margin-top:12px"><h2>Flugzeug-Sammlung</h2><div id="himmelSamml" class="muted">Wird geladen …</div></div>
       <button class="sec" id="bMit" onclick="toggleMit()" style="max-width:300px;margin:6px auto 0">Mitsteuern ausschalten (nur ansehen)</button>
     </div>
     <div>
-      <div class="card"><h2>Der KI etwas mitgeben</h2>
+      <div class="card" id="wKarte"><h3 class="wgt">Jetzt gleich</h3><div class="wgrid"><button class="wg" id="wg_ki" onclick="widget('ki')"><b>💬</b><span>Der KI etwas mitgeben</span><small>Besuch, Termine, Grüße</small></button><button class="wg" id="wg_band" onclick="widget('band')"><b>📢</b><span>Laufband</span><small>Kurze Nachricht mit Ton</small></button><button class="wg" id="wg_go" onclick="widget('go')"><b>📱</b><span>Bei Mutti öffnen</span><small>Eine Seite aufrufen</small></button><button class="wg" id="wg_neu" onclick="widget('neu')"><b>🔄</b><span>App neu laden</span><small>Wenn etwas hängt</small></button></div><h3 class="wgt">Einstellen</h3><div class="wgrid"><button class="wg" id="wg_kacheln" onclick="widget('kacheln')"><b>🧩</b><span>Kacheln</span><small>Was sie sieht</small></button><button class="wg" id="wg_aussehen" onclick="widget('aussehen')"><b>🎨</b><span>Aussehen</span><small>Design, Schrift, Nacht</small></button><button class="wg" id="wg_kiein" onclick="widget('kiein')"><b>🤖</b><span>Die KI</span><small>Anrede, Charakter, Hilfe</small></button><button class="wg" id="wg_bedien" onclick="widget('bedien')"><b>👆</b><span>Bedienung</span><small>Blättern, Spiele, Sprechen</small></button></div><h3 class="wgt">Auswertung</h3><div class="wgrid"><button class="wg" id="wg_nutz" onclick="widget('nutz')"><b>📊</b><span>Nutzung</span><small>Abbrüche, Schwierigkeiten</small></button><button class="wg" id="wg_welt" onclick="widget('welt')"><b>🌍</b><span>Weltreise</span><small>Entdeckte Orte</small></button><button class="wg" id="wg_flug" onclick="widget('flug')"><b>✈️</b><span>Flugzeuge</span><small>Ihre Sammlung</small></button></div></div>
+      <div class="card wpanel hidden" id="wp_ki"><h2>Der KI etwas mitgeben</h2>
         <textarea id="kiHinw" maxlength="400" style="min-height:70px" placeholder="z. B. „Jo kommt morgen um 15 Uhr zu Besuch“ oder „Mutti hat am Donnerstag Fußpflege“"></textarea>
         <div class="row"><span>Von sich aus sagen</span><button id="bKiSag" class="on" onclick="kiSag=!kiSag;this.className=kiSag?'on':'';this.textContent=kiSag?'Ja':'Nein, nur wissen'">Ja</button></div>
         <div class="row"><span>Gilt</span><select id="kiTage" style="width:auto;margin:0"><option value="1">1 Tag</option><option value="3">3 Tage</option><option value="7" selected>1 Woche</option><option value="0">bis ich es lösche</option></select></div>
@@ -154,35 +160,22 @@
         <div class="status" id="kiHStatus"></div>
         <p class="muted" style="margin:4px 0 0">„Von sich aus sagen“: Die KI meldet sich bei Mutti mit einer Karte zum Antippen und erzählt es ihr. Sonst weiß sie es nur und nutzt es, wenn es passt.</p>
         <div id="kiHListe" style="margin-top:8px"></div></div>
-      <div class="card"><h2>Laufband oben bei Mutti</h2>
+      <div class="card wpanel hidden" id="wp_band"><h2>Laufband oben bei Mutti</h2>
         <input type="text" id="bandTxt" maxlength="120" placeholder="z. B. Heute Nachmittag ruft Jan an">
         <button onclick="sendBand()">Ins Laufband (mit Ton und Vorlesen)</button>
         <div class="status" id="bandStatus"></div>
         <p class="muted" style="margin:4px 0 0">Erscheint oben unter Datum und Uhrzeit, mit Klingelton, und wird vorgelesen. Bleibt 12 Stunden stehen.</p></div>
-      <div class="card"><h2>Auf Muttis Gerät öffnen</h2><div class="grid" id="goBtns"></div>
+      <div class="card wpanel hidden" id="wp_go"><h2>Auf Muttis Gerät öffnen</h2><div class="grid" id="goBtns"></div>
         <p class="muted" style="margin:10px 0 0">Kommt nach wenigen Sekunden an, wenn die App bei Mutti offen ist. Du kannst auch direkt in der Vorschau tippen.</p></div>
-      <div class="card"><h2>Ansicht anpassen</h2>
-        <div id="tiles"></div>
-        <div class="row"><span>Größere Schrift</span><button id="bGross" onclick="toggleGross()">Aus</button></div>
-        <div class="row"><span>So spricht die KI sie an</span><input id="aName" type="text" placeholder="z. B. Mutti" maxlength="40" style="width:150px;margin:0" oninput="ansicht.anrede=this.value"></div>
-        <div class="row"><span>Anrede</span><span style="display:flex;gap:6px"><button id="aDu" onclick="ansicht.du=true;buildTiles()">Du</button><button id="aSie" onclick="ansicht.du=false;buildTiles()">Sie</button></span></div>
-        <div class="row"><span>Nur einfache Spiele zeigen (ohne Tetris, Sudoku, Schiebepuzzle, Buchstabensalat, Kopfrechnen, Englisch)</span><button id="bSpE" onclick="ansicht.spieleEinfach=!ansicht.spieleEinfach;buildTiles()">Aus</button></div>
-        <div class="row"><span>KI bietet von sich aus Hilfe an</span><span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button id="hAus" onclick="ansicht.kiHilfe='aus';buildTiles()">Aus</button><button id="hProb" onclick="ansicht.kiHilfe='probleme';buildTiles()">Wenn es hakt</button><button id="hImmer" onclick="ansicht.kiHilfe='immer';buildTiles()">Auch beim ersten Tippen</button></span></div>
-        <div class="row"><span>Charakter der KI</span><span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button id="cWitzig" onclick="ansicht.kiCharakter='witzig';buildTiles()">Frech &amp; witzig</button><button id="cHerzlich" onclick="ansicht.kiCharakter='herzlich';buildTiles()">Herzlich</button><button id="cRuhig" onclick="ansicht.kiCharakter='ruhig';buildTiles()">Ruhig</button></span></div>
-        <div class="row" style="display:block"><span>Eigene Wünsche an den Charakter (wird dauerhaft gespeichert)</span><textarea id="cText" maxlength="500" rows="3" placeholder="z. B. Erzähl gern Witze über Fußball. Nenn den HSV nie einen Absteiger." style="width:100%;box-sizing:border-box;margin-top:6px" oninput="ansicht.kiCharakterText=this.value"></textarea></div>
-        <div class="row"><span>Bedienung</span><span style="display:flex;gap:6px"><button id="mNormal" onclick="ansicht.modus='normal';buildTiles();previewApply()">Normal</button><button id="mEinfach" onclick="ansicht.modus='einfach';buildTiles();previewApply()">Nur Sprechen</button></span></div>
-        <p class="muted" style="margin:0 0 8px">„Nur Sprechen“: Statt Kacheln ist die KI-Wolke der Startbildschirm. Mutti berührt einfach den Bildschirm, die KI meldet sich und erledigt alles. Braucht den KI-Schlüssel auf Muttis Gerät.</p>
-        <div class="row"><span>Nachts abdunkeln (22–7 Uhr)</span><button id="bNacht" onclick="ansicht.nacht=ansicht.nacht===false;buildTiles();previewApply()">An</button></div>
-        <div class="row"><span>Bilderrahmen: Familienfotos zeigen, wenn das iPad tagsüber 5 Minuten ruht</span><button id="bRahmen" onclick="ansicht.bilderrahmen=ansicht.bilderrahmen===false;buildTiles();previewApply()">An</button></div>
-        <div class="row"><span>Lange Seiten langsam von selbst blättern</span><button id="bBlaettern" onclick="ansicht.blaettern=ansicht.blaettern===false;buildTiles();previewApply()">An</button></div>
-        <div class="row"><span>Flugzeug-Ansagen (tagsüber, nur wenn ganz nah)</span><button id="bHimmel" onclick="ansicht.himmelAnsage=ansicht.himmelAnsage===false;buildTiles();previewApply()">An</button></div>
-        <div class="row"><span>Live-Bildchen beim Fernsehen</span><button id="bTvB" onclick="ansicht.tvbilder=ansicht.tvbilder===false;buildTiles();previewApply()">An</button></div>
-        <div class="row"><span>Design</span><span style="display:flex;gap:6px"><button id="dRetro" onclick="setDesign('retro')">70er mit Bildern</button><button id="dMinimal" onclick="setDesign('minimal')">Minimalistisch</button><button id="dMitte" onclick="setDesign('mitte')">KI in der Mitte</button></span></div>
-        <input type="text" id="hinweis" maxlength="80" placeholder="Hinweis oben auf dem Start, z. B. „Jo kommt um 16 Uhr“" style="margin-top:10px">
-        <button onclick="saveAnsicht()">Auf Muttis Gerät übernehmen</button>
-        <div class="status" id="aStatus"></div>
-      </div>
-      <button class="sec" onclick="cmd({c:'neu'},'Neu laden')">Muttis App neu laden lassen</button>
+      <div class="card wpanel hidden" id="wp_neu"><h2>App neu laden</h2><p class="muted">Lädt die App auf Muttis Gerät frisch. Ein laufendes Video oder Gespräch wird dabei unterbrochen.</p><button onclick="cmd({c:'neu'},'Neu laden')">Jetzt neu laden lassen</button></div>
+      <div class="card wpanel hidden" id="wp_kacheln"><h2>Kacheln: Was Mutti sieht</h2><p class="muted" style="margin:0 0 8px">Antippen blendet aus oder ein. Grün = sichtbar.</p><div id="tiles" class="chips"></div><div class="wsave"><button onclick="saveAnsicht()">Auf Muttis Gerät übernehmen</button></div></div>
+      <div class="card wpanel hidden" id="wp_aussehen"><h2>Aussehen</h2><div class="row" style="display:block"><span>Design</span><span style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><button id="dRetro" onclick="setDesign('retro')">70er mit Bildern</button><button id="dMinimal" onclick="setDesign('minimal')">Minimalistisch</button><button id="dMitte" onclick="setDesign('mitte')">KI in der Mitte</button></span></div><div class="row"><span>Größere Schrift</span><button id="bGross" onclick="toggleGross()">Aus</button></div><div class="row"><span>Nachts abdunkeln (22–7 Uhr)</span><button id="bNacht" onclick="ansicht.nacht=ansicht.nacht===false;buildTiles();previewApply()">An</button></div><div class="row"><span>Bilderrahmen: Familienfotos zeigen, wenn das iPad tagsüber 5 Minuten ruht</span><button id="bRahmen" onclick="ansicht.bilderrahmen=ansicht.bilderrahmen===false;buildTiles();previewApply()">An</button></div><div class="row"><span>Live-Bildchen beim Fernsehen</span><button id="bTvB" onclick="ansicht.tvbilder=ansicht.tvbilder===false;buildTiles();previewApply()">An</button></div><div class="row" style="display:block"><span>Hinweis oben auf dem Startbildschirm</span><input type="text" id="hinweis" maxlength="80" placeholder="Hinweis oben auf dem Start, z. B. „Jo kommt um 16 Uhr“" style="margin-top:10px"></div><div class="wsave"><button onclick="saveAnsicht()">Auf Muttis Gerät übernehmen</button></div></div>
+      <div class="card wpanel hidden" id="wp_kiein"><h2>Die KI</h2><div class="row"><span>So spricht die KI sie an</span><input id="aName" type="text" placeholder="z. B. Mutti" maxlength="40" style="width:150px;margin:0" oninput="ansicht.anrede=this.value"></div><div class="row"><span>Anrede</span><span style="display:flex;gap:6px"><button id="aDu" onclick="ansicht.du=true;buildTiles()">Du</button><button id="aSie" onclick="ansicht.du=false;buildTiles()">Sie</button></span></div><div class="row"><span>Charakter der KI</span><span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button id="cWitzig" onclick="ansicht.kiCharakter='witzig';buildTiles()">Frech &amp; witzig</button><button id="cHerzlich" onclick="ansicht.kiCharakter='herzlich';buildTiles()">Herzlich</button><button id="cRuhig" onclick="ansicht.kiCharakter='ruhig';buildTiles()">Ruhig</button></span></div><div class="row" style="display:block"><span>Eigene Wünsche an den Charakter (wird dauerhaft gespeichert)</span><textarea id="cText" maxlength="500" rows="3" placeholder="z. B. Erzähl gern Witze über Fußball. Nenn den HSV nie einen Absteiger." style="width:100%;box-sizing:border-box;margin-top:6px" oninput="ansicht.kiCharakterText=this.value"></textarea></div><div class="row"><span>KI bietet von sich aus Hilfe an</span><span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button id="hAus" onclick="ansicht.kiHilfe='aus';buildTiles()">Aus</button><button id="hProb" onclick="ansicht.kiHilfe='probleme';buildTiles()">Wenn es hakt</button><button id="hImmer" onclick="ansicht.kiHilfe='immer';buildTiles()">Auch beim ersten Tippen</button></span></div><div class="row"><span>Flugzeug-Ansagen (tagsüber, nur wenn ganz nah)</span><button id="bHimmel" onclick="ansicht.himmelAnsage=ansicht.himmelAnsage===false;buildTiles();previewApply()">An</button></div><div class="wsave"><button onclick="saveAnsicht()">Auf Muttis Gerät übernehmen</button></div></div>
+      <div class="card wpanel hidden" id="wp_bedien"><h2>Bedienung</h2><div class="row"><span>Bedienung</span><span style="display:flex;gap:6px"><button id="mNormal" onclick="ansicht.modus='normal';buildTiles();previewApply()">Normal</button><button id="mEinfach" onclick="ansicht.modus='einfach';buildTiles();previewApply()">Nur Sprechen</button></span></div><p class="muted" style="margin:0 0 8px">„Nur Sprechen“: Statt Kacheln ist die KI-Wolke der Startbildschirm. Mutti berührt einfach den Bildschirm, die KI meldet sich und erledigt alles. Braucht den KI-Schlüssel auf Muttis Gerät.</p><div class="row"><span>Lange Seiten langsam von selbst blättern</span><button id="bBlaettern" onclick="ansicht.blaettern=ansicht.blaettern===false;buildTiles();previewApply()">An</button></div><div class="row"><span>Nur einfache Spiele<small style="display:block;color:var(--mut);font-size:13px">ohne Tetris, Sudoku, Schiebepuzzle, Buchstabensalat, Kopfrechnen, Englisch</small></span><button id="bSpE" onclick="ansicht.spieleEinfach=!ansicht.spieleEinfach;buildTiles()">Aus</button></div><div class="wsave"><button onclick="saveAnsicht()">Auf Muttis Gerät übernehmen</button></div></div>
+      <div class="card wpanel hidden" id="wp_nutz"><h2>Nutzung: Wo bricht sie ab, wo hakt es?</h2><p class="muted" style="margin:0 0 8px">Aus den letzten 14 Tagen. Gezählt wird nur die Bedienung, nie Inhalte.</p><div id="nutzStand" class="muted">Wird geladen …</div></div>
+      <div class="card wpanel hidden" id="wp_welt"><h2>Weltreise auf der Karte</h2><div id="weltStand" class="muted">Wird geladen …</div></div>
+      <div class="card wpanel hidden" id="wp_flug"><h2>Flugzeug-Sammlung</h2><div id="himmelSamml" class="muted">Wird geladen …</div></div>
+      <div class="status" id="aStatus"></div>
     </div>
   </div>
 </div>
@@ -593,12 +586,19 @@ function buildGo() { var g = $("goBtns"); g.innerHTML = "";
   SCREENS.forEach(function (x) { var b = document.createElement("button"); b.textContent = x[1];
     b.onclick = function () { lastGo = x[0]; var w = frameWin(), m = mit; mit = false; try { if (w && w.show) w.show(x[0]); } catch (e) {} mit = m; cmd({ c: "go", a: x[0] }, x[1]); };
     g.appendChild(b); }); }
+// Widgets: ein Bereich auf einmal, statt einer langen Liste
+function widget(id) {
+  var schon = !$("wp_" + id).classList.contains("hidden");
+  [].forEach.call(document.querySelectorAll(".wpanel"), function (p) { p.classList.add("hidden"); }); [].forEach.call(document.querySelectorAll(".wg"), function (b) { b.classList.remove("on"); });
+  if (schon) return; $("wp_" + id).classList.remove("hidden"); $("wg_" + id).classList.add("on");
+  if (id === "nutz") ladeNutzung(); if (id === "welt") ladeWelt(); if (id === "flug") ladeHimmel(); if (id === "ki") kiHLaden();
+  try { $("wp_" + id).scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {}
+}
 function buildTiles() {
   var t = $("tiles"); t.innerHTML = "";
-  TILES.forEach(function (x) { var r = document.createElement("div"); r.className = "row"; var sp = document.createElement("span"); sp.textContent = x[1];
-    var on = ansicht.aus.indexOf(x[0]) < 0, b = document.createElement("button"); b.textContent = on ? "Sichtbar" : "Ausgeblendet"; b.className = on ? "on" : "";
+  TILES.forEach(function (x) { var on = ansicht.aus.indexOf(x[0]) < 0, b = document.createElement("button"); b.textContent = x[1]; b.className = on ? "on" : "";
     b.onclick = function () { var i = ansicht.aus.indexOf(x[0]); if (i < 0) ansicht.aus.push(x[0]); else ansicht.aus.splice(i, 1); buildTiles(); previewApply(); };
-    r.appendChild(sp); r.appendChild(b); t.appendChild(r); });
+    t.appendChild(b); });
   $("bGross").textContent = ansicht.gross ? "An" : "Aus"; $("bGross").className = ansicht.gross ? "on" : "";
   $("mNormal").className = ansicht.modus === "einfach" ? "" : "on"; $("mEinfach").className = ansicht.modus === "einfach" ? "on" : "";
   if (document.activeElement !== $("aName")) $("aName").value = ansicht.anrede || ""; $("aDu").className = ansicht.du ? "on" : ""; $("aSie").className = ansicht.du ? "" : "on";
