@@ -331,7 +331,7 @@
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Figtree:wght@500;600;700;800;900&display=swap" rel="stylesheet">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<script src="siegel.js?v=125"></script>
+<script src="siegel.js?v=126"></script>
 </head>
 <body>
 
@@ -644,7 +644,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "125";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "126";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -2217,6 +2217,7 @@ function fernRun(c) {
     if (c.c === "go" && GO_OK.indexOf(c.a) > -1) show(c.a);
     else if (c.c === "act" && ACT[c.n] && !FERN_NO[c.n]) ACT[c.n](c.a === undefined ? null : c.a, c.b === undefined ? null : c.b);
     else if (c.c === "neu") location.reload();
+    else if (c.c === "kiNull") { if (window.kiMinutenNull) kiMinutenNull(); setTimeout(statusSenden, 300); }
     else if (c.c === "ansicht") { ansichtHolen = true; fernNaechst = 0; }   // Cockpit hat gerade die Ansicht gespeichert: sofort abholen
   } catch (e) {}
 }
@@ -2274,7 +2275,7 @@ function statusSenden() {
   if (VORSCHAU || document.hidden) return;
   statusZuletzt = Date.now(); statusZiel = cur;
   fetch(SUPA_URL + "/rest/v1/antworten", { method: "POST", headers: { apikey: SUPA_KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
-    body: JSON.stringify({ an: "_status", text: JSON.stringify({ g: geraetId, n: geraetName, s: cur, v: VERSION, kalt: kaltStart, xp: xpLokal(), sg: siegelFp || "-", st: (function () { try { return localStorage.getItem("kiVoice") || "Aoede"; } catch (e) { return ""; } })() }) }) }).catch(function () {});
+    body: JSON.stringify({ an: "_status", text: JSON.stringify({ g: geraetId, n: geraetName, s: cur, v: VERSION, kalt: kaltStart, xp: xpLokal(), sg: siegelFp || "-", km: window.kiHeuteMin ? kiHeuteMin() : 0, st: (function () { try { return localStorage.getItem("kiVoice") || "Aoede"; } catch (e) { return ""; } })() }) }) }).catch(function () {});
 }
 function statusBald() { if (VORSCHAU) return; clearTimeout(statusTimer); statusTimer = setTimeout(function () { if (cur !== statusZiel) statusSenden(); }, 2500); }
 function xpAbgleich() {   // höchster Punktestand aller Geräte gilt, damit iPad und iPhone gleich zählen
@@ -2316,24 +2317,24 @@ setInterval(function () { if (cur === "home" || document.hidden) checkUpdate(); 
     if (dy > 0 && (window.scrollY || document.documentElement.scrollTop) <= 0 && (!innen || innen.scrollTop <= 0)) e.preventDefault(); }, { passive: false });
 })();
 </script>
-<script src="spiele.js?v=125"></script>
-<script src="radio.js?v=125"></script>
-<script src="bedienung.js?v=125"></script>
-<script src="ki.js?v=125"></script>
-<script src="retro.js?v=125"></script>
-<script src="mitte.js?v=125"></script>
-<script src="satellite.min.js?v=125"></script>
-<script src="himmel.js?v=125"></script>
+<script src="spiele.js?v=126"></script>
+<script src="radio.js?v=126"></script>
+<script src="bedienung.js?v=126"></script>
+<script src="ki.js?v=126"></script>
+<script src="retro.js?v=126"></script>
+<script src="mitte.js?v=126"></script>
+<script src="satellite.min.js?v=126"></script>
+<script src="himmel.js?v=126"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="karte.js?v=125"></script>
-<script src="welt.js?v=125"></script>
-<script src="ordnung.js?v=125"></script>
-<script src="bereiche.js?v=125"></script>
-<script src="konto.js?v=125"></script>
-<script src="spulen.js?v=125"></script>
-<script src="lesen.js?v=125"></script>
-<script src="nutzung.js?v=125"></script>
-<script src="fein.js?v=125"></script>
+<script src="karte.js?v=126"></script>
+<script src="welt.js?v=126"></script>
+<script src="ordnung.js?v=126"></script>
+<script src="bereiche.js?v=126"></script>
+<script src="konto.js?v=126"></script>
+<script src="spulen.js?v=126"></script>
+<script src="lesen.js?v=126"></script>
+<script src="nutzung.js?v=126"></script>
+<script src="fein.js?v=126"></script>
 </body>
 </html>

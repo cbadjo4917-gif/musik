@@ -3,7 +3,7 @@
    Ablauf: Mikrofon -> 16 kHz PCM -> WebSocket -> Gemini antwortet mit Stimme (24 kHz PCM)
    und ruft bei Bedarf Funktionen der App auf (Musik, Gedicht, Lexikon, Nachricht, Anrufen). */
 (function () {
-  var MAX_MIN_TAG = 45, MAX_MIN_GESPRAECH = 10, STILLE_ENDE = 70;   // Kostenbremse
+  var MAX_MIN_GESPRAECH = 10, STILLE_ENDE = 70;   // Kostenbremse
   var WS_URL = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=";
   function ls(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -240,6 +240,7 @@
   function status(t, art) { zustand = art || "start"; $("kiStat").textContent = t; setTimeout(kachel, 0); $("kiOrb").className = "kiorb " + zustand; $("kiStopBtn").style.display = aktiv ? "" : "none"; floAktual(); }
   function zeig(id, t) { var el = $(id); if (!t) { el.style.display = "none"; } else { el.style.display = ""; el.querySelector("span").textContent = t; } kachel(); }
   function kachel() { var k = document.querySelector("#home .ht.c13"); if (!k) return; var an = lauf && cur === "home";
+    if (!an && kachelMeldung && Date.now() < kachelMeldung.bis) { k.querySelector(".kt").textContent = kachelMeldung.t; k.querySelector(".ks").textContent = kachelMeldung.u; return; }
     k.classList.toggle("laeuft", an); k.querySelector(".kt").textContent = an ? ($("kiStat").textContent || "Ich höre zu …") : (ruhe.an && ruhe.wort ? ruhe.wort.replace(/!$/, "") : "Hier tippen und sprechen"); k.classList.toggle("sagt", !an && ruhe.an);
     var sie2 = $("kiSie").style.display === "none" ? "" : $("kiSie").querySelector("span").textContent; k.querySelector(".ks").textContent = an ? (sie2 ? sie2.slice(-110) : "Einfach sprechen – ich höre zu.") : (ls("kiDu", "0") === "1" ? "Deine" : "Ihre") + " Künstliche Intelligenz hilft"; }
   setInterval(kachel, 250);
@@ -514,7 +515,14 @@
           if (p && p.inlineData.data.length < 900000) lsSet(gk, JSON.stringify({ d: p.inlineData.data, m: p.inlineData.mimeType || "" })); }); }).catch(function () {});
   }
   setTimeout(grussHolen, 5000);
-  function heuteMin() { var d = new Date().toDateString(); if (ls("kiTag", "") !== d) { lsSet("kiTag", d); lsSet("kiMin", "0"); } return +ls("kiMin", "0") || 0; }
+  // Tageslimit (Kostenbremse): im Cockpit einstellbar, Standard 120 Minuten, 0 = ohne Grenze. Gezählt wird sekundengenau.
+  function heuteSek() { var d = new Date().toDateString(); if (ls("kiTag", "") !== d) { lsSet("kiTag", d); lsSet("kiSek", "0"); } return +ls("kiSek", "0") || 0; }
+  function heuteMin() { return heuteSek() / 60; }
+  function maxTag() { var a = {}; try { a = JSON.parse(ls("ansicht", "{}")); } catch (e) {} return a.kiMinTag === 0 ? 1e9 : (+a.kiMinTag || 120); }
+  window.kiHeuteMin = function () { return Math.round(heuteMin()); };
+  window.kiMinutenNull = function () { lsSet("kiSek", "0"); };
+  var kachelMeldung = null;   // kurze Meldung auf der KI-Kachel, wenn die KI gerade nicht starten kann
+  function meldenKachel(t, u) { kachelMeldung = { t: t, u: u, bis: Date.now() + 8000 }; try { kachel(); } catch (e) {} }
   function verbinden(einfach) {
     var key = ls("kiKey", ""), setup = { model: "models/" + ls("kiModel", "gemini-3.8-live"), generationConfig: { responseModalities: ["AUDIO"] },
       systemInstruction: { parts: [{ text: anweisung() }] }, tools: [{ functionDeclarations: FUNKTIONEN }], inputAudioTranscription: {}, outputAudioTranscription: {} };
@@ -529,7 +537,7 @@
       if (!lauf) return;
       if (!bereit && !einfach && versuch < 1) { versuch++; verbinden(true); return; }   // Einstellung abgelehnt: einfacher noch einmal
       var grund = (ev && ev.reason) || ""; lauf = false; aufraeumen();
-      status(bereit ? "Gespräch beendet." : "Verbindung ging nicht.", "aus");
+      status(bereit ? "Gespräch beendet." : "Verbindung ging nicht.", "aus"); if (!bereit) meldenKachel("Gerade keine Verbindung", "Bitte gleich noch einmal tippen.");
       if (!bereit) zeig("kiSie", /key|API|permission|auth/i.test(grund) ? "Der Schlüssel funktioniert nicht. Bitte Jo Bescheid sagen." : "Bitte später noch einmal versuchen." + (grund ? " (" + grund.slice(0, 120) + ")" : ""));
     };
   }
@@ -566,8 +574,8 @@
   ACT.kiStart = function () {
     if (VORSCHAU_AN) { status("In der Vorschau aus. Nur auf Muttis Gerät.", "aus"); return; }
     if (lauf) return;
-    if (!ls("kiKey", "")) { status("Noch nicht eingerichtet.", "aus"); zeig("kiSie", "Jo muss die Künstliche Intelligenz erst einrichten."); return; }
-    if (heuteMin() >= MAX_MIN_TAG) { status("Für heute genug geplaudert.", "aus"); zeig("kiSie", "Morgen geht es wieder. Bei Fragen gern die Familie anrufen."); return; }
+    if (!ls("kiKey", "")) { status("Noch nicht eingerichtet.", "aus"); zeig("kiSie", "Jo muss die Künstliche Intelligenz erst einrichten."); meldenKachel("Noch nicht eingerichtet", "Jo richtet mich bald ein."); return; }
+    if (heuteMin() >= maxTag()) { status("Für heute genug geplaudert.", "aus"); zeig("kiSie", "Morgen geht es wieder. Bei Fragen gern die Familie anrufen."); meldenKachel("Für heute genug geplaudert", "Morgen bin ich wieder da."); return; }
     if (!window.WebSocket || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { status("Geht auf diesem Gerät leider nicht.", "aus"); return; }
     if (aufn && Date.now() - aufn.start > 30 * 60000) aufn = null; $("kiRec").style.display = aufn ? "" : "none";
     lauf = true; aktiv = true; versuch = 0; endeNachAntwort = false; nachher = null; bleib = false; ich = ""; sie = ""; zeig("kiDu", ""); zeig("kiSie", "");
@@ -580,7 +588,7 @@
       try { var rm = /rate=(\d+)/.exec(gr.m); status("Ich spreche …", "spricht"); playT = ctx.currentTime + 0.25; abspielen(gr.d, rm ? +rm[1] : 24000); } catch (e) {} };
     if (gr && !hilfeVon && !anstossText && !hinweise.some(function (h) { return h.sagen && gesagt().indexOf(h.id) < 0; })) grussGespielt = true; else gr = null;
     verbinden(false);   // Verbindung und Mikrofon gleichzeitig aufbauen: spart die Wartezeit auf die Mikrofon-Freigabe
-    mikro().then(function () { grussJetzt(); }, function () { lauf = false; try { if (ws) ws.close(); } catch (e) {} aufraeumen(); status("Das Mikrofon ist nicht erlaubt.", "aus"); zeig("kiSie", "Jo muss in den Einstellungen das Mikrofon für Safari erlauben."); });
+    mikro().then(function () { grussJetzt(); }, function () { lauf = false; try { if (ws) ws.close(); } catch (e) {} aufraeumen(); status("Das Mikrofon ist nicht erlaubt.", "aus"); meldenKachel("Mikrofon ist aus", "Jo muss es in den Einstellungen erlauben."); zeig("kiSie", "Jo muss in den Einstellungen das Mikrofon für Safari erlauben."); });
     clearInterval(timer);
     timer = setInterval(function () {
       if (!lauf) return;
@@ -613,7 +621,7 @@
   function aufraeumen() {
     try { if (wach) wach.stop(); } catch (e) {} wach = null;
     clearInterval(timer);
-    if (start) { lsSet("kiMin", String(heuteMin() + Math.ceil((Date.now() - start) / 60000))); start = 0; }
+    if (start) { lsSet("kiSek", String(Math.round(heuteSek() + (Date.now() - start) / 1000))); start = 0; }
     try { if (proc) proc.disconnect(); if (src) src.disconnect(); } catch (e) {}
     if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
     stumm(); proc = src = stream = null;
@@ -709,7 +717,7 @@
   home.parentNode.insertBefore(hs, sec.nextSibling);
   ACT.hilfe = function () {
     if (cur === "ki") return;
-    if (VORSCHAU_AN || !ls("kiKey", "") || heuteMin() >= MAX_MIN_TAG) { show("hilfe"); return; }
+    if (VORSCHAU_AN || !ls("kiKey", "") || heuteMin() >= maxTag()) { show("hilfe"); return; }
     hilfeVon = cur; verlauf = [];
     if (lauf) beenden();
     show("ki"); ACT.kiStart();
