@@ -705,6 +705,14 @@
     var ok = false; try { ok = window.kiErzaehle("(Ansage für sie, bitte jetzt gleich in deiner Art und in ein bis zwei Sätzen sagen, sinngemäß: „" + satz + "“ Danach kurz abwarten, ob sie etwas dazu sagen möchte.)"); } catch (e) {}
     if (!ok && window.kiVorlesen) kiVorlesen(satz); return ok;
   };
+  // Lexikon „Etwas nachschlagen“: Die KI fragt, wonach sie suchen soll, sucht überall und zeigt das passende Ergebnis.
+  // Ohne KI-Schlüssel (oder wenn die KI nicht startet) bleibt es bei der Tastatur.
+  var _lexAsk = ACT.lexAsk; ACT.lexAsk = function () {
+    var ok = false; try { ok = window.kiErzaehle("(Sie hat im Lexikon auf „Etwas nachschlagen“ getippt. Frag sie jetzt kurz und freundlich, wonach du für sie suchen sollst. " +
+      "Sobald sie es sagt: Überleg, was sie meint, und such dort, wo es am besten passt – Wissen und Erklärungen im Lexikon, Lieder und Interpreten in der Musik, Filme, Gedichte und Märchen, Fernsehsender und Programm, Radio, Orte auf der Weltkarte, Wetter, Flugzeuge am Himmel. " +
+      "Zeig das passendste Ergebnis sofort mit deinen Funktionen auf dem Bildschirm an und sag in ein bis zwei Sätzen, was du gefunden hast. Ist es eine Wissensfrage, nimm lexikon_zeigen. Ist unklar, was sie meint, frag einmal kurz nach. Findest du nichts, sag das ehrlich und schlag etwas Ähnliches vor.)"); } catch (e) {}
+    if (!ok && _lexAsk) _lexAsk();
+  };
   /* ---------- Hilfe-Wächter: merkt, wenn etwas nicht klappt, und die KI bietet von sich aus Hilfe an ----------
      Anzeichen: mehrmals hintereinander ins Leere getippt · schnell hin und her gewechselt, ohne irgendwo zu bleiben ·
      (auf Wunsch) das erste Tippen nach langer Ruhe. Die KI startet direkt aus dem Tippen heraus (das erlaubt das iPad),
