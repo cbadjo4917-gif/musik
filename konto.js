@@ -52,6 +52,44 @@
     return l;
   }
 
+  /* ---------- Geheimzahl: nur zur Anschauung, jede Eingabe ist richtig ----------
+     Beim Öffnen des Kontos erscheint ein PIN-Feld wie bei der Bank. Die KI sagt dazu, dass es keine Begrenzung der Versuche gibt. */
+  var pcss = document.createElement("style");
+  pcss.textContent =
+    "#kPin{max-width:560px;margin:6px auto 0;text-align:center;font-family:Figtree,system-ui,sans-serif;color:#1f2937}" +
+    "#kPin .kpk{background:#fff;border:1px solid #e5e7eb;border-radius:20px;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.1)}" +
+    "#kPin .kpt{font-size:24px;font-weight:800;margin:18px 16px 4px}#kPin .kpu{font-size:18px;color:#4b5563;margin:0 16px 14px;line-height:1.35}" +
+    "#kPin .kpp{display:flex;justify-content:center;gap:18px;margin:6px 0 18px}#kPin .kpp i{width:24px;height:24px;border-radius:50%;border:3px solid #b3121b;transition:background .15s,transform .15s}" +
+    "#kPin .kpp i.v{background:#b3121b;transform:scale(1.1)}#kPin .kpp.ok i{border-color:#15803d;background:#15803d}" +
+    "#kPin .kpg{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 18px 18px}" +
+    "#kPin .kpg div{height:min(82px,9vh);min-height:58px;border-radius:16px;background:#f3f4f6;border:1px solid #e5e7eb;font-size:34px;font-weight:800;display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none}" +
+    "#kPin .kpg div:active{background:#e5e7eb;transform:scale(.97)}#kPin .kpg .kpx{font-size:22px;background:#fff}#kPin .kpg .kpl{visibility:hidden}" +
+    "#kPin .kpm{font-size:20px;font-weight:800;color:#15803d;min-height:28px;margin:-6px 0 14px}";
+  document.head.appendChild(pcss);
+  var pinZahl = 0, pinOffen = false;
+  function pinZeigen() {
+    var sec = $("geld"), p = $("kPin"); pinZahl = 0; pinOffen = false;
+    if (!p) { p = el("div"); p.id = "kPin"; sec.insertBefore(p, $("geldBox")); }
+    p.innerHTML = '<div class="kpk"><div class="kbar" style="border-radius:0"><span class="kic">' + HAUS + '</span><b>Anmelden</b><small>Konto</small></div>' +
+      '<div class="kpt">Bitte Geheimzahl eingeben</div><div class="kpu">Vier Ziffern antippen. Sie können es so oft versuchen, wie Sie möchten.</div>' +
+      '<div class="kpp"><i></i><i></i><i></i><i></i></div><div class="kpm" id="kPinMsg"></div><div class="kpg">' +
+      [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (n) { return '<div data-act="pinTaste" data-a="' + n + '">' + n + "</div>"; }).join("") +
+      '<div class="kpl"></div><div data-act="pinTaste" data-a="0">0</div><div class="kpx" data-act="pinTaste" data-a="x">⌫</div></div></div>';
+    p.style.display = ""; $("geldBox").style.display = "none";
+    var satz = "Bitte gib deine Geheimzahl ein. Keine Sorge: Du kannst es so oft versuchen, wie du möchtest – es gibt keine Höchstzahl an Versuchen, gesperrt wird nichts.";
+    setTimeout(function () { if (cur === "geld" && !pinOffen && window.kiVorlesen) kiVorlesen(satz); }, 500);
+  }
+  ACT.pinTaste = function (d) {
+    if (pinOffen) return;
+    if (d === "x") pinZahl = Math.max(0, pinZahl - 1); else pinZahl = Math.min(4, pinZahl + 1);
+    var pp = document.querySelectorAll("#kPin .kpp i"); for (var i = 0; i < pp.length; i++) pp[i].className = i < pinZahl ? "v" : "";
+    if (pinZahl < 4) return;
+    pinOffen = true; $("kPinMsg").textContent = "Wird geprüft …";
+    setTimeout(function () { document.querySelector("#kPin .kpp").className = "kpp ok"; $("kPinMsg").textContent = "✓ Richtig – willkommen!"; }, 700);
+    setTimeout(function () { try { speechSynthesis.cancel(); } catch (e) {} $("kPin").style.display = "none"; $("geldBox").style.display = ""; window.scrollTo(0, 0); }, 1500);
+  };
+  var _showK = show; show = function (id) { _showK(id); if (id === "geld") pinZeigen(); };
+
   window.loadGeld = loadGeld = function () {
     var box = $("geldBox");
     raw("geld.json").then(function (r) { return r.json(); }).then(function (g) {
