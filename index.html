@@ -331,7 +331,7 @@
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Figtree:wght@500;600;700;800;900&display=swap" rel="stylesheet">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<script src="siegel.js?v=121"></script>
+<script src="siegel.js?v=122"></script>
 </head>
 <body>
 
@@ -644,7 +644,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "121";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "122";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -2217,10 +2217,11 @@ function fernRun(c) {
     if (c.c === "go" && GO_OK.indexOf(c.a) > -1) show(c.a);
     else if (c.c === "act" && ACT[c.n] && !FERN_NO[c.n]) ACT[c.n](c.a === undefined ? null : c.a, c.b === undefined ? null : c.b);
     else if (c.c === "neu") location.reload();
+    else if (c.c === "ansicht") { ansichtHolen = true; fernNaechst = 0; }   // Cockpit hat gerade die Ansicht gespeichert: sofort abholen
   } catch (e) {}
 }
 var fernBusy = false, fernTick = 0;
-var fernAktiv = Date.now(), fernNaechst = 0;   // nach einem Fernbefehl 3 Minuten lang schnell abfragen, sonst gemächlich
+var fernAktiv = Date.now(), fernNaechst = 0, ansichtHolen = true, ansichtZuletzt = 0;   // nach einem Fernbefehl 3 Minuten lang schnell abfragen, sonst gemächlich
 function fernPoll() {
   if (VORSCHAU || document.hidden || fernBusy) return;
   var fj = Date.now(); if (fj < fernNaechst) return; fernNaechst = fj + (fj - fernAktiv < 180000 ? 0 : 4400);
@@ -2234,12 +2235,12 @@ function fernPoll() {
           if (!v) return; var wann = v.echt ? v.ts : new Date(x.created_at).getTime();
           if (Date.now() - wann > 6 * 3600000 || (v.echt && !siegelNeu(v.sig))) return;
           var m = v.m; if (m && m.t) bandNeu(String(m.t).slice(0, 300), m.vor === false ? "" : String(m.t).slice(0, 300), m.h || 12); }); }); }).catch(function () {}); }
-  if (fernTick % 6 === 1) fetch(SUPA_URL + "/rest/v1/antworten?select=id,text&an=eq._ansicht&order=id.desc&limit=6", { headers: { apikey: SUPA_KEY } })
+  if (ansichtHolen || fj - ansichtZuletzt > 10000) { ansichtHolen = false; ansichtZuletzt = fj; fetch(SUPA_URL + "/rest/v1/antworten?select=id,text&an=eq._ansicht&order=id.desc&limit=6", { headers: { apikey: SUPA_KEY } })
     .then(function (r) { return r.ok ? r.json() : []; }).then(function (l) {   // die neueste Ansicht, die wirklich von der Familie stammt
       return Promise.all(l.map(function (x) { return siegelPruefen(postToken, "_ansicht", x.text); })).then(function (vs) {
         var v = vs.filter(Boolean)[0]; if (!v || !v.m || typeof v.m !== "object") return;
         try { if (v.echt) { if (v.ts < (+localStorage.getItem("ansichtTs") || 0)) return; localStorage.setItem("ansichtTs", v.ts); }
-          localStorage.setItem("ansicht", JSON.stringify(v.m)); applyAnsicht(v.m); } catch (e) {} }); }).catch(function () {});
+          var vorher = localStorage.getItem("ansicht"); localStorage.setItem("ansicht", JSON.stringify(v.m)); applyAnsicht(v.m); if (vorher !== JSON.stringify(v.m)) setTimeout(statusSenden, 300); } catch (e) {} }); }).catch(function () {}); }
   var last = null; try { last = localStorage.getItem("fernId"); } catch (e) {}
   fernBusy = true;
   if (last === null) {   // erster Start: nur den Stand merken, nichts Altes ausführen
@@ -2272,7 +2273,7 @@ function statusSenden() {
   if (VORSCHAU || document.hidden) return;
   statusZuletzt = Date.now(); statusZiel = cur;
   fetch(SUPA_URL + "/rest/v1/antworten", { method: "POST", headers: { apikey: SUPA_KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
-    body: JSON.stringify({ an: "_status", text: JSON.stringify({ g: geraetId, n: geraetName, s: cur, v: VERSION, kalt: kaltStart, xp: xpLokal(), sg: siegelFp || "-" }) }) }).catch(function () {});
+    body: JSON.stringify({ an: "_status", text: JSON.stringify({ g: geraetId, n: geraetName, s: cur, v: VERSION, kalt: kaltStart, xp: xpLokal(), sg: siegelFp || "-", st: (function () { try { return localStorage.getItem("kiVoice") || "Aoede"; } catch (e) { return ""; } })() }) }) }).catch(function () {});
 }
 function statusBald() { if (VORSCHAU) return; clearTimeout(statusTimer); statusTimer = setTimeout(function () { if (cur !== statusZiel) statusSenden(); }, 2500); }
 function xpAbgleich() {   // höchster Punktestand aller Geräte gilt, damit iPad und iPhone gleich zählen
@@ -2314,24 +2315,24 @@ setInterval(function () { if (cur === "home" || document.hidden) checkUpdate(); 
     if (dy > 0 && (window.scrollY || document.documentElement.scrollTop) <= 0 && (!innen || innen.scrollTop <= 0)) e.preventDefault(); }, { passive: false });
 })();
 </script>
-<script src="spiele.js?v=121"></script>
-<script src="radio.js?v=121"></script>
-<script src="bedienung.js?v=121"></script>
-<script src="ki.js?v=121"></script>
-<script src="retro.js?v=121"></script>
-<script src="mitte.js?v=121"></script>
-<script src="satellite.min.js?v=121"></script>
-<script src="himmel.js?v=121"></script>
+<script src="spiele.js?v=122"></script>
+<script src="radio.js?v=122"></script>
+<script src="bedienung.js?v=122"></script>
+<script src="ki.js?v=122"></script>
+<script src="retro.js?v=122"></script>
+<script src="mitte.js?v=122"></script>
+<script src="satellite.min.js?v=122"></script>
+<script src="himmel.js?v=122"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="karte.js?v=121"></script>
-<script src="welt.js?v=121"></script>
-<script src="ordnung.js?v=121"></script>
-<script src="bereiche.js?v=121"></script>
-<script src="konto.js?v=121"></script>
-<script src="spulen.js?v=121"></script>
-<script src="lesen.js?v=121"></script>
-<script src="nutzung.js?v=121"></script>
-<script src="fein.js?v=121"></script>
+<script src="karte.js?v=122"></script>
+<script src="welt.js?v=122"></script>
+<script src="ordnung.js?v=122"></script>
+<script src="bereiche.js?v=122"></script>
+<script src="konto.js?v=122"></script>
+<script src="spulen.js?v=122"></script>
+<script src="lesen.js?v=122"></script>
+<script src="nutzung.js?v=122"></script>
+<script src="fein.js?v=122"></script>
 </body>
 </html>
