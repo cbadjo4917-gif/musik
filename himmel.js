@@ -64,7 +64,7 @@
   sec.innerHTML = '<div class="big back" data-act="go" data-a="home">← Zurück zum Start</div><h1>Himmel über Reinbek</h1>' +
     '<div class="hilayout"><div class="hilinks"><div class="hiwrap"><div id="hiKarteLive" class="hilive"></div><div class="kazoom"><div data-act="hiZoom" data-a="1">+</div><div data-act="hiZoom" data-a="-1">−</div></div></div>' +
     '<div class="hilegende"><span><i class="hl1"></i>vom Fenster zu sehen</span><span><i class="hl2"></i>andere</span><span id="hiStat" class="histat">Flugzeuge werden gesucht …</span></div></div>' +
-    '<div class="hirechts"><div id="hiListe" class="hiliste"></div>' +
+    '<div class="hirechts"><div id="hiCount" class="hicount"></div><div id="hiListe" class="hiliste"></div>' +
     '<div class="hiunten"><div class="big green" data-act="hiAlbum" id="hiAlbumBtn">Meine Sammlung</div><div id="hiIss" class="hiiss">Wird berechnet …</div></div></div></div>' +
     '<div class="big back" data-act="go" data-a="home" style="margin-top:20px">← Zurück zum Start</div>';
   var alb = document.createElement("section"); alb.id = "himmelAlbum"; alb.className = "screen";
@@ -108,7 +108,7 @@
     ".hialb{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin:8px 0 18px}.hialb div{background:#fff;border:3px solid #e5dccb;border-radius:16px;padding:10px;font-size:19px;font-weight:800;text-align:center}" +
     "body.retro .hialb div{border-color:#3b2314;background:#fff8e8}.hialb small{display:block;font-weight:600;color:#6b5a4a;font-size:16px}" +
     ".hizahl{text-align:center;font-family:Fraunces,Georgia,serif;font-weight:900;font-size:40px;margin:6px 0 2px;color:#b2462a}.hizahlt{text-align:center;font-size:20px;margin-bottom:14px}";
-  css.textContent += ".hilayout{display:grid;gap:12px}.hilive{height:calc(100vh - 560px)!important;min-height:260px;max-height:620px}" +
+  css.textContent += ".hilayout{display:grid;gap:12px}.hilive{height:calc(100vh - 650px)!important;min-height:260px;max-height:620px}" +
     ".hilegende{margin-top:6px!important;flex-wrap:wrap;font-size:16px!important;gap:6px 14px!important}.histat{margin:0!important;font-size:16px!important;font-weight:600;color:#6b5a4a;flex-basis:100%;text-align:center}" +
     ".hiliste{gap:8px!important}.hizeile{grid-template-columns:46px 1fr!important;padding:7px 12px!important;font-size:17px!important;border-radius:14px!important}.hizeile b{font-size:19px!important}.hizeile small{font-size:15px!important}" +
     ".hizeile .hiflug{width:44px;height:44px;border-radius:12px}.hizeile .hiflug svg{width:30px;height:30px}.hizeile small.hityp{display:none}" +
@@ -116,6 +116,9 @@
     ".hiiss{font-size:15px!important;line-height:1.35!important;padding:8px 12px!important}.hiiss small{display:none}" +
     "@media (orientation:landscape) and (min-width:900px){.hilayout{grid-template-columns:1.35fr 1fr;align-items:start}.hilive{height:calc(100vh - 220px)!important;max-height:none}" +
     ".hirechts{max-height:calc(100vh - 170px);overflow:auto}.hiunten{grid-template-columns:1fr}}";
+  css.textContent += ".hicount{display:grid;grid-template-columns:84px 1fr;gap:12px;align-items:center;background:#123049;color:#fff;border-radius:18px;padding:8px 14px 8px 8px;margin-bottom:10px;border:3px solid #3b2314}" +
+    ".hicount svg{width:84px;height:84px;display:block}.hicount b{display:block;font:900 22px/1.15 Fraunces,Georgia,serif}.hicount small{display:block;font-size:16px;opacity:.85;margin-top:2px}" +
+    ".hicount.jetzt{background:#b45309;animation:hijetzt 1.2s ease-in-out infinite}@keyframes hijetzt{50%{background:#d97706}}";
   document.head.appendChild(css);
 
   var FLUG_SVG = '<svg viewBox="0 0 48 48"><path d="M24 4c2 0 3 2 3 5v9l15 8v4l-15-4v9l5 4v3l-8-2-8 2v-3l5-4v-9l-15 4v-4l15-8V9c0-3 1-5 3-5z" fill="#fff" stroke="#3b2314" stroke-width="2" stroke-linejoin="round"/></svg>';
@@ -165,7 +168,7 @@
     return ueberServer.catch(function () { return direktHolen(direkt > -1 ? direkt : 0); }).then(function (ac) {
       fehler = 0; stand = Date.now();
       flieger = ac.map(function (f) { f.l = lage(f.lat, f.lon, f.alt); f.t0 = Date.now(); return f; }).filter(function (f) { return f.l.km <= MAXKM + 5; });
-      liste(); kartePflegen(); pruefeAnsage(); streckenNachladen();
+      liste(); kartePflegen(); pruefeAnsage(); streckenNachladen(); countdown();
     }).catch(function () { fehler++; direkt = -1; liste(); });
   }
   // zwischen zwei Abrufen weiterfliegen lassen, damit die Flieger sich ruhig bewegen
@@ -223,9 +226,44 @@
     if (!stand && fehler) { st.textContent = "Die Flugdaten kommen gerade nicht an. Es wird weiter versucht (Internet prüfen)."; el.innerHTML = '<div class="hileer">Gerade keine Daten.</div>'; return; }
     if (!stand) return;
     var s = flieger.filter(sichtbar).sort(function (a, b) { return a.l.schraeg - b.l.schraeg; });
-    st.textContent = flieger.length + " Flugzeuge in der Nähe, " + (s.length ? s.length + " vom Fenster zu sehen" : "gerade keins vor dem Fenster") + (fehler ? " (Daten etwas älter)" : "");
+    st.textContent = flieger.length + (flieger.length === 1 ? " Flugzeug" : " Flugzeuge") + " in der Nähe, " + (s.length ? s.length + " vom Fenster zu sehen" : "gerade keins vor dem Fenster") + (fehler ? " (Daten etwas älter)" : "");
     el.innerHTML = s.length ? s.slice(0, innerWidth > innerHeight ? 6 : 4).map(zeile).join("") : '<div class="hileer">Gerade fliegt keins vor deinem Fenster vorbei. Die Liste füllt sich von selbst.</div>';
   }
+
+  /* ---------- Countdown: wann kommt das nächste Flugzeug am Fenster vorbei? ----------
+     Jeder Flieger wird auf seinem Kurs bis 15 Minuten weitergerechnet (Geschwindigkeit, Richtung, Steigen/Sinken). */
+  var HORIZONT = 15 * 60;
+  function prognose() {
+    var best = null, jetzt = Date.now();
+    flieger.forEach(function (f) {
+      if (f.kmh == null || f.track == null || f.alt == null || f.kmh < 80) return;
+      var s0 = (jetzt - f.t0) / 1000, br = f.track * RAD, v = f.kmh / 3600, steig = (f.steig || 0) * 0.3048 / 60;
+      for (var t = 0; t <= HORIZONT; t += 10) {
+        var d = v * (s0 + t), lat = f.lat + d / 111.2 * Math.cos(br), lon = f.lon + d / (111.2 * Math.cos(f.lat * RAD)) * Math.sin(br), alt = Math.max(0, f.alt + steig * (s0 + t));
+        if (nah({ alt: alt, l: lage(lat, lon, alt) })) { if (!best || t < best.t) best = { t: t, f: f }; return; }
+      }
+    });
+    return best;
+  }
+  var RING = 2 * Math.PI * 34;
+  function countdown() {
+    var el = document.getElementById("hiCount"); if (!el || cur !== "himmel") return;
+    if (!stand) { el.style.display = "none"; return; } el.style.display = "";
+    var p = prognose(), min = p ? Math.ceil(p.t / 60) : null, anteil = p ? 1 - p.t / HORIZONT : 0;
+    var zahl = !p ? "–" : p.t < 30 ? "!" : String(min);
+    var svg = '<svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="34" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="9"/>' +
+      '<circle cx="42" cy="42" r="34" fill="none" stroke="#ff9f1c" stroke-width="9" stroke-linecap="round" stroke-dasharray="' + (RING * anteil).toFixed(1) + " " + RING.toFixed(1) + '" transform="rotate(-90 42 42)"/>' +
+      '<text x="42" y="' + (p && p.t >= 30 ? 44 : 52) + '" text-anchor="middle" font-family="Fraunces,Georgia,serif" font-weight="900" font-size="' + (p && p.t >= 30 ? 30 : 34) + '" fill="#fff">' + zahl + "</text>" +
+      (p && p.t >= 30 ? '<text x="42" y="62" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="700" font-size="12" fill="#fff">Min.</text>' : "") + "</svg>";
+    var txt;
+    if (!p) txt = "<b>Gerade ist keins auf dem Weg zu deinem Fenster</b><small>Sobald eins kommt, zählt die Uhr herunter.</small>";
+    else { var n = airlineVon(p.f), z = zielText(p.f);
+      txt = (p.t < 30 ? "<b>Jetzt! Schau aus dem Fenster</b>" : "<b>Nächstes Flugzeug am Fenster: in ca. " + min + (min === 1 ? " Minute" : " Minuten") + "</b>") +
+        "<small>" + esc((n || "Ein Flugzeug") + (z ? ", " + z : "")) + "</small>"; }
+    el.className = "hicount" + (p && p.t < 30 ? " jetzt" : "");
+    el.innerHTML = svg + "<div>" + txt + "</div>";
+  }
+  setInterval(countdown, 1000);
 
   /* ---------- Große Karte: „Gerade über dir!“ ---------- */
   var kartenFlug = null, kartenTimer = 0;
