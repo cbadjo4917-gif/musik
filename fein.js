@@ -5,10 +5,13 @@
   var css = document.createElement("style");
   css.textContent =
     /* 1 KI-Kachel: klar als Knopf erkennbar, Schrift immer lesbar */
-    "body.retro:not(.mitte) #home .ht.c13{background:#fff8e8!important;border:4px solid #3b2314!important;box-shadow:0 6px 0 #3b2314!important;border-radius:22px!important;overflow:hidden!important}" +
-    "body.minimal #home .ht.c13{background:#fff!important;border:3px solid #17201d!important;box-shadow:0 4px 0 #17201d!important;border-radius:22px!important;overflow:hidden!important}body.minimal #home .ht.c13 .kt{color:#3b1d6e!important;font-size:clamp(24px,3.6vw,34px)!important}body.minimal #home .ht.c13 .ks{color:#333!important;font-size:clamp(19px,2.4vw,22px)!important}" +
-    "body.retro:not(.mitte) #home .ht.c13 .kt{color:#3b1d6e!important;text-shadow:none!important;font-size:clamp(24px,3.6vw,34px)!important}body.retro:not(.mitte) #home .ht.c13 .ks{color:#3b2314!important;text-shadow:none!important;font-size:clamp(19px,2.4vw,22px)!important}" +
-    "#home .ht.c13.sagt .kt{color:#b3121b!important}" +
+    "body:not(.mitte) #home .ht.c13{background:radial-gradient(120% 140% at 18% 45%,#27407a 0%,#16264d 45%,#0a1128 100%)!important;border:none!important;border-radius:28px!important;overflow:hidden!important;" +
+    "box-shadow:0 10px 26px rgba(10,17,40,.45),0 0 0 3px rgba(125,211,252,.35) inset!important;animation:kiglanz 4.5s ease-in-out infinite}" +
+    "@keyframes kiglanz{0%,100%{box-shadow:0 10px 26px rgba(10,17,40,.45),0 0 0 3px rgba(125,211,252,.30) inset}50%{box-shadow:0 12px 34px rgba(56,189,248,.45),0 0 0 4px rgba(125,211,252,.75) inset}}" +
+    "body:not(.mitte) #home .ht.c13 .kt{color:#fff!important;text-shadow:0 2px 6px rgba(0,0,0,.5)!important;font-size:clamp(26px,4.2vw,40px)!important;line-height:1.1}" +
+    "body:not(.mitte) #home .ht.c13 .ks{color:#cfe6ff!important;text-shadow:none!important;font-size:clamp(17px,2.5vw,23px)!important;max-height:none!important;white-space:normal!important;overflow:visible!important;line-height:1.2}" +
+    "body:not(.mitte) #home .ht.c13 .ic canvas{width:calc(var(--rh,100px)*1.15)!important;height:calc(var(--rh,100px)*1.15)!important;max-width:44vw;max-height:44vw}" +
+    "body:not(.mitte) #home .ht.c13.sagt .kt{color:#ffd400!important}" +
     /* 4 Startseite: Bilder und Schrift in den Kacheln größer (der Platz ist da) */
     "@media (min-width:700px){#home .ht:not(.c13){font-size:clamp(22px,calc(var(--rh,100px)*.1),30px)!important;-webkit-hyphens:auto;hyphens:auto;line-height:1.1}#home .ht:not(.c13) .ic{width:clamp(60px,calc(var(--rh,100px)*.46),150px)!important;height:clamp(60px,calc(var(--rh,100px)*.46),150px)!important}}" +
     /* 5 Fernsehen: Sender und laufende Sendung groß */
