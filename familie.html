@@ -166,6 +166,7 @@
         <div class="row"><span>Größere Schrift</span><button id="bGross" onclick="toggleGross()">Aus</button></div>
         <div class="row"><span>So spricht die KI sie an</span><input id="aName" type="text" placeholder="z. B. Mutti" maxlength="40" style="width:150px;margin:0" oninput="ansicht.anrede=this.value"></div>
         <div class="row"><span>Anrede</span><span style="display:flex;gap:6px"><button id="aDu" onclick="ansicht.du=true;buildTiles()">Du</button><button id="aSie" onclick="ansicht.du=false;buildTiles()">Sie</button></span></div>
+        <div class="row"><span>Nur einfache Spiele zeigen (ohne Tetris, Sudoku, Schiebepuzzle, Buchstabensalat, Kopfrechnen, Englisch)</span><button id="bSpE" onclick="ansicht.spieleEinfach=!ansicht.spieleEinfach;buildTiles()">Aus</button></div>
         <div class="row"><span>KI bietet von sich aus Hilfe an</span><span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button id="hAus" onclick="ansicht.kiHilfe='aus';buildTiles()">Aus</button><button id="hProb" onclick="ansicht.kiHilfe='probleme';buildTiles()">Wenn es hakt</button><button id="hImmer" onclick="ansicht.kiHilfe='immer';buildTiles()">Auch beim ersten Tippen</button></span></div>
         <div class="row"><span>Charakter der KI</span><span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button id="cWitzig" onclick="ansicht.kiCharakter='witzig';buildTiles()">Frech &amp; witzig</button><button id="cHerzlich" onclick="ansicht.kiCharakter='herzlich';buildTiles()">Herzlich</button><button id="cRuhig" onclick="ansicht.kiCharakter='ruhig';buildTiles()">Ruhig</button></span></div>
         <div class="row" style="display:block"><span>Eigene Wünsche an den Charakter (wird dauerhaft gespeichert)</span><textarea id="cText" maxlength="500" rows="3" placeholder="z. B. Erzähl gern Witze über Fußball. Nenn den HSV nie einen Absteiger." style="width:100%;box-sizing:border-box;margin-top:6px" oninput="ansicht.kiCharakterText=this.value"></textarea></div>
@@ -596,6 +597,7 @@ function buildTiles() {
   $("mNormal").className = ansicht.modus === "einfach" ? "" : "on"; $("mEinfach").className = ansicht.modus === "einfach" ? "on" : "";
   if (document.activeElement !== $("aName")) $("aName").value = ansicht.anrede || ""; $("aDu").className = ansicht.du ? "on" : ""; $("aSie").className = ansicht.du ? "" : "on";
   $("bNacht").textContent = ansicht.nacht === false ? "Aus" : "An"; $("bNacht").className = ansicht.nacht === false ? "" : "on";
+  $("bSpE").textContent = ansicht.spieleEinfach ? "An" : "Aus"; $("bSpE").className = ansicht.spieleEinfach ? "on" : "";
   var kh = ansicht.kiHilfe || "probleme"; $("hAus").className = kh === "aus" ? "on" : ""; $("hProb").className = kh === "probleme" ? "on" : ""; $("hImmer").className = kh === "immer" ? "on" : "";
   var kc = ansicht.kiCharakter || "witzig"; $("cWitzig").className = kc === "witzig" ? "on" : ""; $("cHerzlich").className = kc === "herzlich" ? "on" : ""; $("cRuhig").className = kc === "ruhig" ? "on" : "";
   if (document.activeElement !== $("cText")) $("cText").value = ansicht.kiCharakterText || "";
@@ -706,7 +708,7 @@ function openSteuer() {
     fetch(SUPA_URL + "/rest/v1/antworten?select=text&an=eq._ansicht&order=id.desc&limit=6", { headers: { apikey: SUPA_KEY } }).then(function (r) { return r.ok ? r.json() : []; })
       .then(function (l) { return Promise.all(l.map(function (x) { return siegelPruefen(token, "_ansicht", x.text); })).then(function (vs) { var v = vs.filter(Boolean)[0];
         return v ? [v.m] : Promise.all(l.slice(0, 1).map(function (x) { return siegelPruefen("", "_ansicht", x.text); })).then(function (u) { return u[0] ? [u[0].m] : []; }); }); })
-      .then(function (l) { if (l[0]) { try { var a = l[0]; ansicht = { aus: a.aus || [], gross: !!a.gross, hinweis: a.hinweis || "", design: a.design || "retro", tvbilder: a.tvbilder !== false, nacht: a.nacht !== false, anrede: typeof a.anrede === "string" ? a.anrede : "", du: !!a.du, modus: a.modus === "einfach" ? "einfach" : "normal" }; } catch (e) {} }
+      .then(function (l) { if (l[0]) { try { var a = l[0]; var nrm = { aus: a.aus || [], gross: !!a.gross, hinweis: a.hinweis || "", design: a.design || "retro", tvbilder: a.tvbilder !== false, nacht: a.nacht !== false, anrede: typeof a.anrede === "string" ? a.anrede : "", du: !!a.du, modus: a.modus === "einfach" ? "einfach" : "normal" }; ansicht = {}; for (var ak in a) ansicht[ak] = a[ak]; for (var nk in nrm) ansicht[nk] = nrm[nk];   /* alle übrigen Einstellungen (KI-Charakter, Hilfe, Bilderrahmen …) behalten */ } catch (e) {} }
         $("hinweis").value = ansicht.hinweis; buildTiles(); previewApply(); }).catch(function () { buildTiles(); });
   }
   fitFrame();

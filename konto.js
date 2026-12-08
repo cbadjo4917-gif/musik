@@ -71,7 +71,7 @@
     var sec = $("geld"), p = $("kPin"); pinZahl = 0; pinOffen = false;
     if (!p) { p = el("div"); p.id = "kPin"; sec.insertBefore(p, $("geldBox")); }
     p.innerHTML = '<div class="kpk"><div class="kbar" style="border-radius:0"><span class="kic">' + HAUS + '</span><b>Anmelden</b><small>Konto</small></div>' +
-      '<div class="kpt">Bitte Geheimzahl eingeben</div><div class="kpu">Vier Ziffern antippen. Sie können es so oft versuchen, wie Sie möchten.</div>' +
+      '<div class="kpt">Bitte Geheimzahl eingeben</div><div class="kpu">' + (window.anr ? anr("Vier Ziffern antippen. Sie können es so oft versuchen, wie Sie möchten.", "Vier Ziffern antippen. Du kannst es so oft versuchen, wie du möchtest.") : "Vier Ziffern antippen.") + '</div>' +
       '<div class="kpp"><i></i><i></i><i></i><i></i></div><div class="kpm" id="kPinMsg"></div><div class="kpg">' +
       [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (n) { return '<div data-act="pinTaste" data-a="' + n + '">' + n + "</div>"; }).join("") +
       '<div class="kpl"></div><div data-act="pinTaste" data-a="0">0</div><div class="kpx" data-act="pinTaste" data-a="x">⌫</div></div></div>';

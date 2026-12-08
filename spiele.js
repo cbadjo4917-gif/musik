@@ -308,7 +308,7 @@
     name: "Vier gewinnt", icon: "🔴",
     start: function () { c4.b = []; for (var r = 0; r < 6; r++) c4.b.push([0, 0, 0, 0, 0, 0, 0]); c4.over = ""; c4.busy = false; this.draw(); },
     draw: function () {
-      var h = '<div class="gmsg">' + (c4.over || "Sie sind 🔴 – Spalte antippen") + '</div><div class="c4">';
+      var h = '<div class="gmsg">' + (c4.over || (window.anr ? anr("Sie sind 🔴 – Spalte antippen", "Du bist 🔴 – Spalte antippen") : "Spalte antippen")) + '</div><div class="c4">';
       for (var r = 0; r < 6; r++) for (var c = 0; c < 7; c++) h += g("c", c, "", c4.b[r][c] === 1 ? "p1" : c4.b[r][c] === 2 ? "p2" : "");
       h += "</div>";
       if (c4.over) h += g("again", 0, "➡ Nochmal spielen", "gopt");
@@ -318,7 +318,7 @@
       if (a === "again") { this.start(); return; }
       if (c4.over || c4.busy) return;
       if (c4Drop(c4.b, +b, 1) < 0) return;
-      if (c4Win(c4.b, 1)) { c4.over = "🎉 Sie haben gewonnen!"; this.draw(); return; }
+      if (c4Win(c4.b, 1)) { c4.over = (window.anr ? anr("🎉 Sie haben gewonnen!", "🎉 Du hast gewonnen!") : "🎉 Gewonnen!"); this.draw(); return; }
       c4.busy = true; this.draw(); var self = this;
       setTimeout(function () {
         var free = [0, 1, 2, 3, 4, 5, 6].filter(function (c) { return !c4.b[0][c]; });
@@ -344,7 +344,7 @@
     name: "Drei gewinnt", icon: "⭕",
     start: function () { tt.b = ["", "", "", "", "", "", "", "", ""]; tt.over = ""; this.draw(); },
     draw: function () {
-      var h = '<div class="gmsg">' + (tt.over || "Sie sind ❌ – ein Feld antippen") + '</div><div class="ttt">';
+      var h = '<div class="gmsg">' + (tt.over || (window.anr ? anr("Sie sind ❌ – ein Feld antippen", "Du bist ❌ – ein Feld antippen") : "Ein Feld antippen")) + '</div><div class="ttt">';
       tt.b.forEach(function (v, i) { h += g("t", i, v === "X" ? "❌" : v === "O" ? "⭕" : ""); });
       h += "</div>" + (tt.over ? g("again", 0, "➡ Nochmal spielen", "gopt") : "");
       area().innerHTML = h;
@@ -353,7 +353,7 @@
       if (a === "again") { this.start(); return; }
       b = +b; if (tt.over || tt.b[b]) return;
       tt.b[b] = "X";
-      if (ttWin(tt.b, "X")) { tt.over = "🎉 Sie haben gewonnen!"; this.draw(); return; }
+      if (ttWin(tt.b, "X")) { tt.over = (window.anr ? anr("🎉 Sie haben gewonnen!", "🎉 Du hast gewonnen!") : "🎉 Gewonnen!"); this.draw(); return; }
       var free = tt.b.map(function (v, i) { return v ? -1 : i; }).filter(function (i) { return i >= 0; });
       if (!free.length) { tt.over = "Unentschieden!"; this.draw(); return; }
       var pick = -1;
@@ -413,7 +413,7 @@
     var vor = stufeVon(xpGet()), xp = xpGet() + n; try { localStorage.setItem("spielXP", xp); } catch (e) {}
     var t = document.createElement("div"); t.className = "xptoast"; t.textContent = "+" + n; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 1300);
     if (stufeVon(xp) > vor) { var u = document.createElement("div"); u.className = "xpup"; u.innerHTML = "Neue Stufe!<b>" + stufeVon(xp) + "</b>"; document.body.appendChild(u); setTimeout(function () { u.remove(); }, 2800);
-      try { if (window.gong) window.gong(); if (window.sag) setTimeout(function () { window.sag("Glückwunsch! Sie haben Stufe " + stufeVon(xp) + " erreicht."); }, 1200); } catch (e) {} }
+      try { if (window.gong) window.gong(); if (window.sag) setTimeout(function () { window.sag((window.anr ? anr("Glückwunsch! Sie haben Stufe ", "Glückwunsch! Du hast Stufe ") : "Glückwunsch! Stufe ") + stufeVon(xp) + " erreicht."); }, 1200); } catch (e) {} }
     xpShow();
   }
   window.spielXP = xpAdd; window.xpNeuZeigen = xpShow;

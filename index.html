@@ -331,7 +331,7 @@
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Figtree:wght@500;600;700;800;900&display=swap" rel="stylesheet">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<script src="siegel.js?v=110"></script>
+<script src="siegel.js?v=111"></script>
 </head>
 <body>
 
@@ -644,7 +644,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "110";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "111";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -770,6 +770,7 @@ function fire(el) {
   var now = Date.now();
   var fa = el.getAttribute("data-act"), fast = fa === "key" || fa === "verTap" || fa === "sugg" || fa === "g" || fa === "calc";
   if (now - lastShow < 600) return;                                  // Tipp, der noch zum vorigen Bildschirm gehörte
+  if (now < (window.tippSperreBis || 0)) return;                     // Tipp, der nur das automatische Blättern angehalten hat
   if (el === lastEl && now - lastFire < (fast ? 150 : 700)) return;  // Doppeltippen auf dasselbe Feld
   lastFire = now; lastEl = el;
   var f = ACT[fa];
@@ -1075,7 +1076,7 @@ ACT.openKb = function (mode) {
   kbMode = mode;
   $("kblabel").textContent = mode === "search" ? "Im Suchfeld steht:" : "Nachricht an Jo:";
   $("kbaction").innerHTML = mode === "search" ? (lexMode ? "Im Lexikon nachschlagen" : "🔍 Suchen") : "📨 Fertig – abschicken";
-  if (mode === "search" && lexMode) $("kblabel").textContent = "Was möchten Sie wissen?";
+  if (mode === "search" && lexMode) $("kblabel").textContent = anr("Was möchten Sie wissen?", "Was möchtest du wissen?");
   if (mode === "search" && wsMode && !lexMode) { $("kblabel").textContent = "Gedicht, Märchen oder Dichter:"; $("kbaction").innerHTML = "Text suchen"; }
   $("kbMic").style.display = mode === "search" ? "" : "none";
   show("kbs"); updateKb();
@@ -2191,6 +2192,7 @@ ACT.fback = function () { if (!fbTarget) return; var f = ACT[fbTarget.getAttribu
 
 /* ---------- Fernsteuerung und Ansicht aus dem Cockpit ---------- */
 var VORSCHAU = /[?&]vorschau=1/.test(location.search) || window.parent !== window;   // im Cockpit eingebettet = immer Vorschau
+function anr(sie, du) { var d = false; try { d = localStorage.getItem("kiDu") === "1"; } catch (e) {} return d ? du : sie; }   // Anrede wie im Cockpit eingestellt
 var GO_OK = ["home", "wslist", "lvlist", "post", "musik", "tv", "hoeren", "spiele", "lex", "anrufen", "advent", "geld", "heute"];
 function tileEl(k) { return document.querySelector('#home .ht[data-a="' + k + '"]') || (k === "melden" ? document.querySelector('#home .ht[data-act="melden"]') : null); }
 function applyAnsicht(a) {
@@ -2311,23 +2313,24 @@ setInterval(function () { if (cur === "home" || document.hidden) checkUpdate(); 
     if (dy > 0 && (window.scrollY || document.documentElement.scrollTop) <= 0 && (!innen || innen.scrollTop <= 0)) e.preventDefault(); }, { passive: false });
 })();
 </script>
-<script src="spiele.js?v=110"></script>
-<script src="radio.js?v=110"></script>
-<script src="bedienung.js?v=110"></script>
-<script src="ki.js?v=110"></script>
-<script src="retro.js?v=110"></script>
-<script src="mitte.js?v=110"></script>
-<script src="satellite.min.js?v=110"></script>
-<script src="himmel.js?v=110"></script>
+<script src="spiele.js?v=111"></script>
+<script src="radio.js?v=111"></script>
+<script src="bedienung.js?v=111"></script>
+<script src="ki.js?v=111"></script>
+<script src="retro.js?v=111"></script>
+<script src="mitte.js?v=111"></script>
+<script src="satellite.min.js?v=111"></script>
+<script src="himmel.js?v=111"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="karte.js?v=110"></script>
-<script src="welt.js?v=110"></script>
-<script src="ordnung.js?v=110"></script>
-<script src="bereiche.js?v=110"></script>
-<script src="konto.js?v=110"></script>
-<script src="spulen.js?v=110"></script>
-<script src="lesen.js?v=110"></script>
-<script src="nutzung.js?v=110"></script>
+<script src="karte.js?v=111"></script>
+<script src="welt.js?v=111"></script>
+<script src="ordnung.js?v=111"></script>
+<script src="bereiche.js?v=111"></script>
+<script src="konto.js?v=111"></script>
+<script src="spulen.js?v=111"></script>
+<script src="lesen.js?v=111"></script>
+<script src="nutzung.js?v=111"></script>
+<script src="fein.js?v=111"></script>
 </body>
 </html>

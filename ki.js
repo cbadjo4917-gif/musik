@@ -35,7 +35,7 @@
   sec.innerHTML = '<div class="big back" data-act="kiZurueck">← Zurück zum Start</div><h1 style="text-align:center">Künstliche Intelligenz</h1>' +
     '<div id="kiOrb" data-act="kiStart" class="kiorb start"><canvas class="kiswarm" width="600" height="600"></canvas></div><div class="kistat" id="kiStat">Zum Sprechen auf den Kreis tippen</div>' +
     '<div class="kitxt du" id="kiDu" style="display:none"><b>Sie</b><span></span></div><div class="kitxt" id="kiSie" style="display:none"><b>Antwort</b><span></span></div>' +
-    '<div id="kiRec" style="display:none;text-align:center;font-size:22px;font-weight:900;color:#b91c1c;margin:-4px 0 10px">● Ihre Stimme wird aufgenommen</div>' +
+    '<div id="kiRec" style="display:none;text-align:center;font-size:22px;font-weight:900;color:#b91c1c;margin:-4px 0 10px">' + anr("● Ihre Stimme wird aufgenommen", "● Deine Stimme wird aufgenommen") + '</div>' +
     '<div class="big" data-act="go" data-a="erinn" style="background:#5b21b6">Meine Erinnerungen</div>' +
     '<div class="big" data-act="kiAus" id="kiStopBtn" style="background:#b22222;display:none">Künstliche Intelligenz ausschalten</div>' +
     '<div class="hint" style="font-size:19px">Sie können einfach fragen, zum Beispiel:<br>„Spiel mir Heintje.“ · „Lies mir ein Gedicht von Rilke vor.“ · „Schreib Jo, dass ich mich gefreut habe.“ · „Ruf Jo an.“</div>';
@@ -183,7 +183,7 @@
         var sz = q.s * W / 150 * (.85 + .35 * pegel) * (.75 + .35 * blink);
         g.globalAlpha = Math.min(1, a); var sp = sprite(PAL[q.c], (hell ? "h" : "d") + q.c); g.drawImage(sp, x - sz * 2, y - sz * 2, sz * 4, sz * 4); }
       g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
-      if (cv.parentNode === flo || cv.closest && cv.closest("#home")) woerter(g, W, t); }
+      if (cv.parentNode === flo) woerter(g, W, t); }
     requestAnimationFrame(schwarm);
   }
   requestAnimationFrame(schwarm);
@@ -205,12 +205,12 @@
     if (hc && cur === "home") {
       var kt = hc.closest(".ht").getBoundingClientRect(), ic = hc.parentNode.getBoundingClientRect(), mx = ic.left + ic.width / 2;
       var links = Math.max(0, mx - ic.width / 2 - Math.max(4, kt.left - 30)), rechts = Math.max(0, Math.min(innerWidth - 4, kt.right + 30) - (mx + ic.width / 2));
-      var dx = fx < 0 ? fx * links : fx * rechts, dy = fy * Math.min(34, ic.height * .22) - (ruhe.an ? ic.height * .12 : 0) * wand.home;
+      var dx = fx * Math.min(8, links, rechts), dy = fy * 6;   // nur leichtes Schweben auf der Stelle: ein Knopf, der wandert, ist schwer zu treffen
       hc.style.transform = "translate(" + (dx * wand.home).toFixed(1) + "px," + (dy * wand.home).toFixed(1) + "px)";
     }
     if (/on/.test(flo.className)) {
       var fb = document.getElementById("fback"), frei = innerWidth - flo.offsetWidth - 16 - (fb && fb.classList.contains("on") ? fb.getBoundingClientRect().right + 20 : 16);
-      var bx = -(fx * .5 + .5) * Math.max(0, frei), by = fy * 8 - (ruhe.an ? 46 : 0);
+      var bx = fx * 4, by = fy * 4;   // unten: fester Platz, nur leichtes Schweben
       wand.floY = (wand.floY || 0) + (by - (wand.floY || 0)) * .05;
       flo.style.transform = "translate(" + (bx * wand.flo).toFixed(1) + "px," + (wand.floY * wand.flo).toFixed(1) + "px)";
     } else if (flo.style.transform) flo.style.transform = "";
@@ -240,9 +240,9 @@
   function status(t, art) { zustand = art || "start"; $("kiStat").textContent = t; setTimeout(kachel, 0); $("kiOrb").className = "kiorb " + zustand; $("kiStopBtn").style.display = aktiv ? "" : "none"; floAktual(); }
   function zeig(id, t) { var el = $(id); if (!t) { el.style.display = "none"; } else { el.style.display = ""; el.querySelector("span").textContent = t; } kachel(); }
   function kachel() { var k = document.querySelector("#home .ht.c13"); if (!k) return; var an = lauf && cur === "home";
-    k.classList.toggle("laeuft", an); k.querySelector(".kt").textContent = an ? ($("kiStat").textContent || "Ich höre zu …") : "Hier tippen und sprechen";
-    var sie2 = $("kiSie").style.display === "none" ? "" : $("kiSie").querySelector("span").textContent; k.querySelector(".ks").textContent = an ? (sie2 ? sie2.slice(-110) : "Einfach sprechen – ich höre zu.") : "Ihre Künstliche Intelligenz hilft"; }
-  setInterval(kachel, 500);
+    k.classList.toggle("laeuft", an); k.querySelector(".kt").textContent = an ? ($("kiStat").textContent || "Ich höre zu …") : (ruhe.an && ruhe.wort ? ruhe.wort.replace(/!$/, "") : "Hier tippen und sprechen"); k.classList.toggle("sagt", !an && ruhe.an);
+    var sie2 = $("kiSie").style.display === "none" ? "" : $("kiSie").querySelector("span").textContent; k.querySelector(".ks").textContent = an ? (sie2 ? sie2.slice(-110) : "Einfach sprechen – ich höre zu.") : (ls("kiDu", "0") === "1" ? "Deine" : "Ihre") + " Künstliche Intelligenz hilft"; }
+  setInterval(kachel, 250);
 
   /* ---------- Was die KI in der App tun darf ---------- */
   var S = "STRING";
@@ -556,7 +556,7 @@
     clearInterval(timer);
     timer = setInterval(function () {
       if (!lauf) return;
-      if (Date.now() - start > (aufn ? 20 : MAX_MIN_GESPRAECH) * 60000) { zeig("kiSie", "Wir machen eine kleine Pause. Tippen Sie einfach wieder auf den Kreis."); beenden(); }
+      if (Date.now() - start > (aufn ? 20 : MAX_MIN_GESPRAECH) * 60000) { zeig("kiSie", anr("Wir machen eine kleine Pause. Tippen Sie einfach wieder auf den Kreis.", "Wir machen eine kleine Pause. Tipp einfach wieder auf den Kreis.")); beenden(); }
       else if (!spieltNoch() && Date.now() - letzteSprache > STILLE_ENDE * 1000) beenden();
     }, 2000);
   };
@@ -616,7 +616,7 @@
   setInterval(function () { if (cur === "ki" || cur === "watch" || cur === "tvwatch") ans.classList.remove("on"); }, 800);
   window.kiNeuePost = function (id, name, j) {
     name = name || "der Familie"; var inhalt = j && j.text ? "„" + j.text.slice(0, 400) + "“" : j && j.type === "foto" ? "ein Foto" : j && j.type === "video" ? "ein Video: " + (j.vtitle || "") : "eine Nachricht";
-    anstoss("Neue Nachricht von " + name, "Antippen – ich lese sie Ihnen vor",
+    anstoss("Neue Nachricht von " + name, anr("Antippen – ich lese sie Ihnen vor", "Antippen – ich lese sie dir vor"),
       "(Gerade ist eine neue Nachricht von " + name + " gekommen: " + inhalt + ". Sag: „Hallo, es ist eine neue Nachricht von " + name + " da.“ " +
       (j && j.text ? "Lies sie langsam vor und frag dann, ob sie " + name + " antworten möchte. Wenn ja: frag, was du schreiben sollst, lies es vor, frag ob du es so schicken sollst, und schicke es nach ihrem Ja mit nachricht_senden an " + name + "." : "Frag, ob du die Post öffnen sollst, und öffne sie bei Ja mit app_oeffnen post.") + ")");
   };
@@ -638,7 +638,7 @@
         var vorher = hinweise.map(function (h) { return h.id; });
         hinweise = neu.filter(function (h) { return weg.indexOf(h.nr) < 0 && (!h.ts || wegTs.indexOf(h.ts) < 0) && (!h.tage || jetzt - h.am < h.tage * 86400000); });
         var g = gesagt(), frisch = hinweise.filter(function (h) { return h.sagen && g.indexOf(h.id) < 0 && vorher.indexOf(h.id) < 0; });
-        if (frisch.length && hinweiseGeladen) { var h = frisch[0]; anstoss((h.von ? cname(h.von) : "Die Familie") + " hat mir etwas für Sie mitgegeben", "Antippen – ich sage es Ihnen", ""); }
+        if (frisch.length && hinweiseGeladen) { var h = frisch[0]; anstoss((h.von ? cname(h.von) : "Die Familie") + anr(" hat mir etwas für Sie mitgegeben", " hat mir etwas für dich mitgegeben"), anr("Antippen – ich sage es Ihnen", "Antippen – ich sage es dir"), ""); }
         hinweiseGeladen = true;
       }).catch(function () {});
   }
@@ -674,7 +674,7 @@
   document.head.appendChild(hbc);
   // eigener Hilfe-Knopf entfällt: der schwebende Schwarm ist die Hilfe
   var hs = document.createElement("section"); hs.id = "hilfe"; hs.className = "screen";
-  hs.innerHTML = '<div class="big back" data-act="go" data-a="home">← Zurück zum Start</div><h1>Hilfe</h1><div class="hint" style="font-size:22px">Was möchten Sie tun?</div>' +
+  hs.innerHTML = '<div class="big back" data-act="go" data-a="home">← Zurück zum Start</div><h1>Hilfe</h1><div class="hint" style="font-size:22px">' + anr("Was möchten Sie tun?", "Was möchtest du tun?") + '</div>' +
     '<div class="big green" data-act="go" data-a="home">Zum Startbildschirm</div><div class="big" data-act="go" data-a="anrufen" style="background:#2f7f7a">Jemanden anrufen</div>' +
     '<div class="big" data-act="melden">Familie bitten, sich zu melden</div>';
   home.parentNode.insertBefore(hs, sec.nextSibling);
@@ -831,7 +831,7 @@
   function erinnListe() {
     memLaden().then(function () {
       var L = $("erListe"); L.innerHTML = "";
-      if (!mem.erinn.length) L.innerHTML = '<div class="msg">Noch keine Erinnerungen. Erzählen Sie der KI einfach etwas von früher, sie fragt, ob sie es festhalten soll.</div>';
+      if (!mem.erinn.length) L.innerHTML = '<div class="msg">' + anr("Noch keine Erinnerungen. Erzählen Sie der KI einfach etwas von früher, sie fragt, ob sie es festhalten soll.", "Noch keine Erinnerungen. Erzähl der KI einfach etwas von früher, sie fragt, ob sie es festhalten soll.") + '</div>';
       mem.erinn.forEach(function (e) { var d = document.createElement("div"); d.className = "lexhit"; d.setAttribute("data-act", "erOpen"); d.setAttribute("data-a", e.id);
         d.textContent = (e.ton ? "🎙 " : "") + e.titel; var sm = document.createElement("small"); sm.textContent = datumTxt(e.d) + " · " + (e.text || "").slice(0, 90) + "…"; d.appendChild(sm); L.appendChild(d); });
       var F = $("erFakten"); F.innerHTML = "";

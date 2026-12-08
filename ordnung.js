@@ -74,7 +74,9 @@
   var NICHT = ["home", "watch", "tvwatch", "lvplay", "kbs", "chat", "game", "door", "ki", "karte", "confirm", "sent", "callok", "photo", "setup"];
   var ruhe = Date.now(), phase = "warten", phaseSeit = 0, letzt = 0, pos = 0;
   function an() { var a = {}; try { a = JSON.parse(localStorage.getItem("ansicht") || "{}"); } catch (e) {} return a.blaettern !== false; }
-  function anfassen() { ruhe = Date.now(); phase = "warten"; }
+  function anfassen(ev) {   // Berührung stoppt das Blättern sofort; der Tipp, der es stoppt, löst nichts aus (die Seite stand ja noch nicht still)
+    if (ev && ev.type && (phase === "runter" || phase === "hoch")) window.tippSperreBis = Date.now() + 900;
+    ruhe = Date.now(); phase = "warten"; }
   ["touchstart", "pointerdown", "wheel", "keydown"].forEach(function (e) { document.addEventListener(e, anfassen, { passive: true, capture: true }); });
   var _sh = show; show = function (id) { _sh(id); anfassen();
     if (id === "lex") { var w = document.getElementById("lexWahlBox"), f = document.getElementById("lexFactBtn"); if (w && f) { w.style.display = "none"; f.style.display = ""; } } };
@@ -98,7 +100,7 @@
     if (typeof cur === "undefined" || NICHT.indexOf(cur) > -1 || !an() || document.hidden || offenesFenster() || document.body.classList.contains("fsan")) { phase = "warten"; return; }
     var max = verdeckt(); if (max < 40) { if (phase !== "warten" && window.scrollY > 0 && phase !== "hoch") phase = "hoch"; else if (phase !== "hoch") phase = "warten"; if (phase !== "hoch") return; }
     var jetzt = Date.now(), y = window.scrollY;
-    if (phase === "warten") { if (jetzt - ruhe > 7000) { phase = "runter"; phaseSeit = jetzt; pos = y; } return; }
+    if (phase === "warten") { if (jetzt - ruhe > 20000) { phase = "runter"; phaseSeit = jetzt; pos = y; } return; }
     if (phase === "runter") { if (y >= max - 1 || y >= document.documentElement.scrollHeight - innerHeight - 1) { phase = "unten"; phaseSeit = jetzt; return; } if (Math.abs(pos - y) > 3) pos = y; pos += 28 * dt / 1000; window.scrollTo(0, Math.round(pos)); return; }   // 28 Pixel pro Sekunde (Bruchteile mitzählen)
     if (phase === "unten") { if (jetzt - phaseSeit > 6000) { phase = "hoch"; } return; }
     if (phase === "hoch") { if (y <= 0) { phase = "oben"; phaseSeit = jetzt; return; } window.scrollTo(0, Math.max(0, y - Math.max(60, y * 0.06) * dt / 16)); return; }
