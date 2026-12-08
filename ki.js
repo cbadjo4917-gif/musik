@@ -710,7 +710,7 @@
     ACT.kiStart(); bleib = true; try { kachel(); } catch (e) {}
     return true;
   }
-  function istZiel(el) { return !!(el && el.closest && el.closest("[data-act], a, button, input, textarea, select, label, video, iframe, .leaflet-container, .kzbox, .hikbox, #diashow, .chatbar, .kbs, canvas")); }
+  function istZiel(el) { return !!(el && el.closest && el.closest("[data-act], a, button, input, textarea, select, label, video, iframe, .leaflet-container, .kzbox, .hikbox, #diashow, .spul, .chatbar, .kbs, canvas")); }
   document.addEventListener("pointerdown", function (e) {
     var jetzt = Date.now(), lange = jetzt - wache.letzteBeruehrung > 10 * 60000; wache.letzteBeruehrung = jetzt;
     wache.runter = { x: e.clientX, y: e.clientY, t: jetzt, el: e.target };
