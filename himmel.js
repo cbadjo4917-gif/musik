@@ -98,6 +98,12 @@
     ".hikarteover.unten .hikbox img.hifoto{max-height:150px}.hikarteover.unten .hiohne{width:110px;height:110px}.hikarteover.unten .hiktop{font-size:26px}.hikarteover.unten .hiname{font-size:24px}" +
     ".hiwahl{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;border:5px solid #e11d48;box-shadow:0 0 0 4px rgba(255,255,255,.8);animation:hiblink 1s ease-in-out infinite;pointer-events:none}" +
     "@keyframes hiblink{0%,100%{transform:scale(.75);opacity:1}50%{transform:scale(1.15);opacity:.35}}" +
+    ".hikquer{display:grid!important;grid-template-columns:minmax(110px,34%) 1fr;gap:8px 14px;text-align:left!important;overflow:visible!important;max-height:none!important;padding:12px 14px!important}" +
+    ".hikquer .hiktop{grid-column:1/-1;text-align:center;margin:0!important}.hikquer .hikbild{align-self:start}.hikquer .hikbild img.hifoto{width:100%;height:auto;max-height:170px!important;aspect-ratio:4/3;object-fit:cover}" +
+    ".hikquer .hiohne{width:100%!important;height:auto!important;aspect-ratio:1}.hikquer .hivon{font-size:11px!important;margin:2px 0 0!important}.hikquer .hiname{margin:0 0 2px!important;font-size:25px!important;line-height:1.1}" +
+    ".hikquer .hidet{margin:2px 0!important;font-size:18px}.hikquer .hidet.klein{font-size:15px;color:#6b5a4a}.hikquer .hiricht{margin:6px 0 0!important;font-size:18px!important;padding:7px 10px!important}" +
+    ".hikknoepfe{grid-column:1/-1;display:grid;grid-template-columns:1.4fr 1fr;gap:10px;align-items:center}.hikknoepfe .big{margin:0!important;padding:13px 8px!important;font-size:20px!important}" +
+    ".hikarteover.unten .hikquer .hiktop{display:none}" +
     ".hikbox .big{margin:10px 0 0}.hikbox .hiohne{width:180px;height:180px;margin:0 auto}" +
     ".hialb{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin:8px 0 18px}.hialb div{background:#fff;border:3px solid #e5dccb;border-radius:16px;padding:10px;font-size:19px;font-weight:800;text-align:center}" +
     "body.retro .hialb div{border-color:#3b2314;background:#fff8e8}.hialb small{display:block;font-weight:600;color:#6b5a4a;font-size:16px}" +
@@ -231,20 +237,24 @@
     karte.classList.toggle("unten", unten);
     if (cur === "himmel" && lk) { var pp = jetztPos(f); if (unten) window.scrollTo({ top: 0, behavior: "smooth" }); lk.panTo([pp.lat, pp.lon], { animate: true, duration: 0.8 }); kartePflegen(); }
     var a = airlineVon(f), ty = typVon(f), z = zielText(f), p = jetztPos(f);
-    karte.innerHTML = '<div class="hikbox"><div class="hiktop">' + (ansage ? "Gerade über dir!" : "Dieses Flugzeug") + '</div><div id="hiFotoBox">' + (window.retroBild ? '<div class="hiohne">' + retroBild("plane") + "</div>" : "") + "</div>" +
-      '<div class="hiname">' + esc(a || "Ein Flugzeug") + "</div>" + (z ? '<div class="hidet">' + esc(z.charAt(0).toUpperCase() + z.slice(1)) + "</div>" : "") +
-      '<div class="hidet">' + esc([ty, hoehe(f.alt), f.kmh ? f.kmh + " km/h schnell" : ""].filter(Boolean).join(" · ")) + "</div>" +
-      '<div class="hiricht">Schau ' + esc(richtungText(p.l.az, p.l.el)) + "</div>" +
-      (schonGesammelt(f) ? '<div class="hidet"><b>Das hast du heute schon gesammelt.</b></div>' : '<div class="big green" data-act="hiGesehen">Gesehen! In die Sammlung</div>') +
-      '<div class="big" data-act="hiZu" style="background:#7a6a5a">Schließen</div></div>';
+    // kompakt nebeneinander: Bild links, Infos rechts, Knöpfe in einer Reihe – passt ohne Scrollen
+    karte.innerHTML = '<div class="hikbox hikquer">' + (ansage ? '<div class="hiktop">Gerade über dir!</div>' : "") +
+      '<div class="hikbild" id="hiFotoBox">' + (window.retroBild ? '<div class="hiohne">' + retroBild("plane") + "</div>" : "") + "</div>" +
+      '<div class="hikinfo"><div class="hiname">' + esc(a || "Ein Flugzeug") + "</div>" + (z ? '<div class="hidet">' + esc(z.charAt(0).toUpperCase() + z.slice(1)) + "</div>" : "") +
+      '<div class="hidet klein">' + esc([ty, hoehe(f.alt), f.kmh ? f.kmh + " km/h" : ""].filter(Boolean).join(" · ")) + "</div>" +
+      '<div class="hiricht">Schau ' + esc(richtungText(p.l.az, p.l.el)) + "</div></div>" +
+      '<div class="hikknoepfe">' + (schonGesammelt(f) ? '<div class="hidet"><b>Heute schon gesammelt</b></div>' : '<div class="big green" data-act="hiGesehen">Gesehen! Sammeln</div>') +
+      '<div class="big" data-act="hiZu" style="background:#7a6a5a">Schließen</div></div></div>';
     karte.classList.add("on");
     fetch(URLH + "?foto=" + encodeURIComponent(f.hex)).then(function (r) { return r.json(); }).then(function (d) {
       if (!d || !d.src || kartenFlug !== f) return; var b = document.getElementById("hiFotoBox"); if (!b) return;
-      b.innerHTML = '<img class="hifoto" alt="" src="' + esc(d.src) + '"><div class="hivon">Foto: ' + esc(d.von || "planespotters.net") + " / planespotters.net</div>"; }).catch(function () {});
+      b.innerHTML = '<img class="hifoto" alt="" src="' + esc(d.src) + '"><div class="hivon">Foto: ' + esc(d.von || "planespotters.net") + "</div>"; }).catch(function () {});
     kartenTimer = setTimeout(function () { if (kartenFlug === f) zu(); }, ansage ? 120000 : 300000);
   }
   function zu() { karte.classList.remove("on"); kartenFlug = null; gewaehlt = ""; kartePflegen(); }
   ACT.hiZu = zu;
+  // irgendwo anders hintippen: Fenster verschwindet (ein anderes Flugzeug öffnet danach gleich sein eigenes)
+  document.addEventListener("pointerdown", function (e) { if (karte.classList.contains("on") && !e.target.closest(".hikbox")) zu(); }, true);
   ACT.hiFlug = function (hex) { var f = flieger.filter(function (x) { return x.hex === hex; })[0]; if (f) zeigeFlug(f, false); };
 
   /* ---------- Sammlung ---------- */
