@@ -240,6 +240,7 @@
   .hdate { flex: none; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 2px 6px 8px; font-weight: 800; }
   .hdate span { font-size: clamp(19px, 5.6vw, 24px); } .hdate b { font-size: clamp(30px, 9vw, 40px); font-weight: 900; line-height: 1; }
   .lexchips { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 16px; }
+  .lexgross div { padding: 16px 22px !important; font-size: 23px !important; }
   .lexchips div { padding: 10px 14px; border-radius: 99px; border: 3px solid #1f7a3a; font-size: 19px; font-weight: 800; background: #fff; color: #1f7a3a; }
   .lexchips div.on { background: #1f7a3a; color: #fff; }
   .leximg { display: block; width: 100%; max-height: 52vh; object-fit: contain; background: #fff; border: 3px solid #d9c9a8; border-radius: 18px; margin: 0 0 12px; }
@@ -540,9 +541,9 @@
 <section id="lex" class="screen">
   <div class="big back" data-act="go" data-a="home">← Zurück zum Start</div>
   <h1>Lexikon</h1>
-  <div class="hint center"><b>Zufälliger Fakt – aus welchem Bereich?</b></div>
-  <div class="lexchips" id="lexChips"></div>
-  <div class="big green" data-act="lexFact" id="lexFactBtn">Zufälliger Fakt</div>
+  <div class="big green" data-act="lexWahl" id="lexFactBtn">Zufälliger Fakt</div>
+  <div id="lexWahlBox" style="display:none"><div class="hint center lexfrage"><b>Aus welchem Bereich?</b></div>
+  <div class="lexchips lexgross" id="lexChips"></div></div>
   <div class="big" data-act="lexAsk" style="background:#1d4f91;color:#fff">Etwas nachschlagen</div>
 </section>
 <section id="lexlist" class="screen">
@@ -641,7 +642,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "93";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "94";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -1953,10 +1954,13 @@ var lexCur = { title: "", full: false, fact: false }, lexFrom = "lex", lexSeen =
 function lexTopicName() { for (var i = 0; i < LEX_T.length; i++) if (LEX_T[i][1] === lexTopic) return LEX_T[i][0]; return "Alles"; }
 function buildLexChips() { var h = ""; LEX_T.forEach(function (t, i) { h += '<div data-act="lexTopic" data-a="' + i + '"' + (t[1] === lexTopic ? ' class="on"' : "") + ">" + t[0] + "</div>"; });
   $("lexChips").innerHTML = h; $("lexChips2").innerHTML = h;
-  var n = lexTopicName(); $("lexFactBtn").textContent = n === "Alles" ? "Zufälliger Fakt" : "Zufälliger Fakt: " + n;
+  var n = lexTopicName();
   $("lexNext").textContent = n === "Alles" ? "Noch ein Fakt" : "Noch ein Fakt: " + n; }
 ACT.lexTopic = function (i) { lexTopic = LEX_T[+i][1]; try { localStorage.setItem("lexTopic", lexTopic); } catch (e) {} buildLexChips();
-  if (cur === "lexart" && lexCur.fact) ACT.lexFact(); };   // im Artikel: gleich einen Fakt aus dem neuen Bereich zeigen
+  if ((cur === "lexart" && lexCur.fact) || cur === "lex") ACT.lexFact(); };   // auf der Startseite des Lexikons: Bereich gewählt = Fakt kommt
+/* Erst „Zufälliger Fakt“ tippen, dann den Bereich wählen */
+ACT.lexWahl = function () { $("lexWahlBox").style.display = ""; $("lexFactBtn").style.display = "none";
+  [].forEach.call(document.querySelectorAll("#lexChips div"), function (d) { d.classList.remove("on"); }); };   // im Artikel: gleich einen Fakt aus dem neuen Bereich zeigen
 ACT.lexAsk = function () { searchText = ""; ACT.openKb("search"); };
 function wiki(q) { return fetch(WIKI + q).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
 function lexBild(src) { var im = $("lexImg"); if (src) { im.src = src; im.style.display = ""; } else { im.removeAttribute("src"); im.style.display = "none"; } }
@@ -2298,6 +2302,6 @@ setInterval(function () { if (cur === "home" || document.hidden) checkUpdate(); 
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
 <script src="karte.js?v=92"></script>
-<script src="ordnung.js?v=93"></script>
+<script src="ordnung.js?v=94"></script>
 </body>
 </html>

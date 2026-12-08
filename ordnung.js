@@ -76,7 +76,8 @@
   function an() { var a = {}; try { a = JSON.parse(localStorage.getItem("ansicht") || "{}"); } catch (e) {} return a.blaettern !== false; }
   function anfassen() { ruhe = Date.now(); phase = "warten"; }
   ["touchstart", "pointerdown", "wheel", "keydown"].forEach(function (e) { document.addEventListener(e, anfassen, { passive: true, capture: true }); });
-  var _sh = show; show = function (id) { _sh(id); anfassen(); };
+  var _sh = show; show = function (id) { _sh(id); anfassen();
+    if (id === "lex") { var w = document.getElementById("lexWahlBox"), f = document.getElementById("lexFactBtn"); if (w && f) { w.style.display = "none"; f.style.display = ""; } } };
   function offenesFenster() { return [].some.call(document.querySelectorAll("#hiKarte.on, #kaZiel.on, .kazielover.on, #nachtruhe.on, #lpHint.on"), function () { return true; }); }
   function schritt(t) {
     requestAnimationFrame(schritt);
