@@ -106,7 +106,7 @@
       var s = el("div", "ksal"); s.appendChild(el("span", "", "Kontostand")); var bb = el("b", Number(g.kontostand) < 0 ? "neg" : "", euro(g.kontostand)); s.appendChild(bb); k.appendChild(s);
       var d = new Date(g.stand), alt = isNaN(d) ? true : Date.now() - d > 10 * 864e5;
       var st = el("div", "kstand" + (alt ? " alt" : "")); st.appendChild(el("i", "", alt ? "🕰" : "✓"));
-      st.appendChild(el("span", "", isNaN(d) ? "Stand unbekannt" : "Stand: " + d.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" }) + ", " + d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) + " Uhr" + (g.von ? " – übertragen von " + g.von : "")));
+      st.appendChild(el("span", "", isNaN(d) ? "Stand unbekannt" : "Stand: " + d.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" }) + ", " + d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) + " Uhr"));
       k.appendChild(st); w.appendChild(k);
       // Umsätze mit Saldo nach jeder Buchung (rückwärts vom heutigen Kontostand gerechnet)
       var l = umsaetze(g).sort(function (a, b) { return b.d - a.d; });
