@@ -142,7 +142,7 @@
         h += "<div>" + uhrzeit(d.hourly.time[j]) + wBild(wInfo(d.hourly.weather_code[j])[1], !d.hourly.is_day[j]) + "<b>" + Math.round(d.hourly.temperature_2m[j]) + "°</b></div>"; } h += "</div>"; }
       h += '<div class="wtage">'; for (var t = 1; t <= 3; t++) { var tag = new Date(dd.time[t] + "T12:00"), wi = wInfo(dd.weather_code[t]);
         h += '<div class="wtag"><b>' + (t === 1 ? "Morgen" : tag.toLocaleDateString("de-DE", { weekday: "long" })) + "</b>" + wBild(wi[1]) + '<div class="wt">' + Math.round(dd.temperature_2m_max[t]) + "° / " + Math.round(dd.temperature_2m_min[t]) + "°</div><div>" + wi[0] + '</div><div class="wr">Regen ' + dd.precipitation_probability_max[t] + " %</div></div>"; }
-      h += '</div><div class="big" data-act="wetterVorlesen" style="background:#6b3fa0;margin-top:12px">Wetter vorlesen</div>' +
+      h += '</div><div class="big" data-act="wetterVorlesen" style="background:#6b3fa0;margin-top:12px">Die KI erzählt das Wetter</div>' +
         '<div class="kahint">Sonnenaufgang ' + uhrzeit(dd.sunrise[0]) + " Uhr · Sonnenuntergang " + uhrzeit(dd.sunset[0]) + " Uhr</div>";
       $("wInhalt").innerHTML = h;
     }).catch(function () { $("wInhalt").innerHTML = '<div class="hileer">Das Wetter kommt gerade nicht an. Bitte später noch einmal.</div>'; });
@@ -152,7 +152,12 @@
     return "Jetzt sind es " + Math.round(c.temperature_2m) + " Grad in Reinbek, " + wInfo(c.weather_code)[0].toLowerCase() + ". Heute höchstens " + Math.round(dd.temperature_2m_max[0]) + " Grad. " +
       "Morgen: " + wInfo(dd.weather_code[1])[0].toLowerCase() + ", bis " + Math.round(dd.temperature_2m_max[1]) + " Grad. " + tipp(c, dd);
   }
-  ACT.wetterVorlesen = function () { if (window.kiVorlesen) kiVorlesen(wetterSatz()); };
+  // die KI erzählt das Wetter selbst (ihre Stimme, ihr Charakter); nur wenn sie nicht kann, wird vorgelesen
+  ACT.wetterVorlesen = function () {
+    var satz = wetterSatz(); if (!satz) return;
+    if (window.kiErzaehle && kiErzaehle("(Sie hat auf „Wetter vorlesen“ getippt. Erzähl ihr jetzt das Wetter in Reinbek, kurz, lebendig und in deiner Art, mit dem Kleidungs-Tipp: " + satz + " Frag danach, ob sie noch etwas wissen möchte.)")) return;
+    if (window.kiVorlesen) kiVorlesen(satz);
+  };
   window.wetterJetzt = function () { return wetterHolen().then(function () { return wetterSatz(); }); };
   setTimeout(function () { wetterHolen().catch(function () {}); }, 2500);
   setInterval(function () { if (!document.hidden) wetterHolen().catch(function () {}); }, 30 * 60000);

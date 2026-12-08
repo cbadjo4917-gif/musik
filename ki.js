@@ -633,6 +633,14 @@
   ACT.kiFloat = function () { if (einfach()) { show("ki"); if (!lauf) ACT.kiStart(); return; }
     if (cur === "home") { if (lauf) { beenden(); kachel(); return; } ACT.kiStart(); bleib = true; kachel(); return; }   // auf dem Startbildschirm: gleich hier sprechen
     if (lauf) { show("ki"); return; } if (cur === "ki") { ACT.kiStart(); return; } ACT.hilfe(); };
+  /* Die KI selbst etwas erzählen lassen (mit ihrer Stimme und dem sprechenden Schwarm), ohne die Seite zu verlassen.
+     Danach kann man gleich weiterfragen. */
+  window.kiErzaehle = function (text) {
+    if (VORSCHAU_AN || !ls("kiKey", "")) return false;
+    if (lauf && ws && ws.readyState === 1 && bereit) { try { ws.send(JSON.stringify({ realtimeInput: { text: text } })); } catch (e) { return false; } bleib = true; return true; }
+    if (lauf) return false;
+    anstossText = text; ACT.kiStart(); bleib = true; try { kachel(); } catch (e) {} return lauf;
+  };
   // Gespräch endet, sobald ein anderer Bildschirm kommt (z. B. Musik startet) oder die App in den Hintergrund geht
   var MEDIEN = ["watch", "tvwatch", "lvplay", "results"];
   var tcss = document.createElement("style");
