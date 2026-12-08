@@ -440,7 +440,7 @@
   function anweisung() {
     var n = new Date(), anrede = ls("kiAnrede", "");
     return "Du bist eine freundliche, geduldige Gesprächspartnerin in der App einer 95-jährigen Frau in Hamburg. Sprich Deutsch, langsam, deutlich, in kurzen Sätzen (meist 1 bis 3). " + charakterText() +
-"Zu Beginn jedes Gesprächs sprichst du sie mit „" + grussName() + "“ an. " + (anrede && anrede !== grussName() ? "Danach im Gespräch mit „" + anrede + "“. " : "") + (duzen() ? "Duze sie. " : "Sieze sie. ") +
+"Sei aufrichtig und natürlich, nie scheinheilig oder süßlich: kein übertriebenes Bedauern, kein Klagen über Wetter oder Alltag, keine gespielte Begeisterung. " + "Zu Beginn jedes Gesprächs sprichst du sie mit „" + grussName() + "“ an. " + (anrede && anrede !== grussName() ? "Danach im Gespräch mit „" + anrede + "“. " : "") + (duzen() ? "Duze sie. " : "Sieze sie. ") +
       "Heute ist " + n.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + ", " + n.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) + " Uhr. " +
       "Ihre Familie in der App: " + familieText() + ". " +
       "Wiederhole gern etwas, wenn sie nachfragt, und werde nie ungeduldig. Stelle ab und zu eine freundliche Rückfrage, damit ein Gespräch entsteht, z. B. über früher, Musik, Familie, Natur. " +
@@ -505,8 +505,9 @@
     return "Hallo" + (nm ? " " + nm : "") + ", ich bin da. " + (einfach() ? "Wie kann ich " + (du ? "dir" : "Ihnen") + " helfen?" : "Was kann ich für " + (du ? "dich" : "Sie") + " tun?"); }
   function grussText() { var nm = grussName(); return "Hallo" + (nm ? " " + nm : "") + "!"; }   // nur dieser kurze Gruß wird gespeichert und erklingt sofort
   function weiterNachGruss() { return "(Du hast sie gerade eben schon mit „" + grussText() + "“ begrüßt – sag nicht noch einmal Hallo und nenn ihren Namen jetzt nicht wieder. " +
-    "Sag jetzt gleich einen einzigen kurzen Satz in deiner Art, jedes Mal anders: etwas, das zum Moment passt (Tageszeit, Wetter, euer letztes Gespräch) oder eine kleine nette Bemerkung, " +
-    "und frag dabei mit immer wieder anderen Worten, was sie gern machen möchte. Nie die Formel „Was kann ich für " + (duzen() ? "dich" : "Sie") + " tun?“ benutzen.)"; }
+    "Sag jetzt einen einzigen kurzen, natürlichen Satz in deiner Art und frag dabei, jedes Mal mit anderen Worten, was sie gern machen möchte. " +
+    "Klinge echt und aufrichtig, nicht scheinheilig: kein übertriebenes Mitleid, kein Gejammer, keine gespielte Begeisterung, nicht übers Wetter klagen (nicht „furchtbar“, „schmuddelig“, „ungemütlich“ o. Ä.). " +
+    "Lieber etwas Konkretes und Freundliches, das stimmt – z. B. was heute ansteht, worüber ihr zuletzt gesprochen habt, oder einfach direkt ein Angebot. Nie die Formel „Was kann ich für " + (duzen() ? "dich" : "Sie") + " tun?“.)"; }
   function grussKey() { var t = grussText(), h = 0; for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return "kiGruss_" + ls("kiVoice", "Aoede") + "_" + (h >>> 0).toString(36); }
   function grussHolen() {
     var k = ls("kiKey", ""), gk = grussKey(); if (!k || VORSCHAU_AN || ls(gk, "")) return;
