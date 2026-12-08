@@ -22,6 +22,13 @@ struct WebAnsicht: UIViewRepresentable {
         // Die Web-App erfährt, dass sie in der nahbei-App läuft
         let skript = WKUserScript(source: "window.NAHBEI_APP = true;", injectionTime: .atDocumentStart, forMainFrameOnly: true)
         konf.userContentController.addUserScript(skript)
+        // Werbung in eingebetteten YouTube-Videos: „Überspringen“ antippen, sobald YouTube es anbietet
+        let werbung = WKUserScript(source: """
+        (function () { if (!/(^|\\.)youtube(-nocookie)?\\.com$/.test(location.hostname)) return;
+          setInterval(function () { var b = document.querySelector('.ytp-skip-ad-button, .ytp-ad-skip-button, .ytp-ad-skip-button-modern, .ytp-ad-overlay-close-button');
+            if (b && b.offsetParent !== null) b.click(); }, 500); })();
+        """, injectionTime: .atDocumentEnd, forMainFrameOnly: false)
+        konf.userContentController.addUserScript(werbung)
 
         let web = WKWebView(frame: .zero, configuration: konf)
         web.navigationDelegate = context.coordinator
