@@ -34,6 +34,8 @@
   if (rs) [].forEach.call(rs.querySelectorAll(".big.back"), function (b) { b.setAttribute("data-a", "musik"); b.innerHTML = b.innerHTML.replace(/Zurück zum Start/, "Zurück zur Musik"); });
   // Kachel „Radio“ auf dem Startbildschirm entfällt
   var rt = document.querySelector('#home .ht[data-a="radio"]'); if (rt) rt.parentNode.removeChild(rt);
+  // „Bitte melden“ steckt jetzt in jeder Unterhaltung der Post: eigene Kachel auf dem Start entfällt
+  var mk = document.querySelector('#home .ht[data-act="melden"]'); if (mk) mk.parentNode.removeChild(mk);
 
   /* Fernsehen: die zwei großen Knöpfe nebeneinander */
   var tv = document.getElementById("tv");
