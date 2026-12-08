@@ -6,7 +6,7 @@
 //   GET /himmel?iss=1      -> { tle: "Zeile0\nZeile1\nZeile2" }
 //   GET /himmel?foto=HEX   -> { src, von } oder {}
 
-const LAT = 53.5123, LON = 10.2525, NM = 25;
+const LAT = 53.5123, LON = 10.2525, NM = 40;   // 40 Seemeilen ≈ 74 km Umkreis
 const QUELLEN = [
   `https://api.adsb.lol/v2/lat/${LAT}/lon/${LON}/dist/${NM}`,
   `https://opendata.adsb.fi/api/v2/lat/${LAT}/lon/${LON}/dist/${NM}`,
@@ -54,7 +54,7 @@ async function flugzeuge() {
   if (!roh) throw new Error("keine Quelle erreichbar");
   const liste = (roh.ac || roh.aircraft || []).filter((a: any) => a.lat != null && a.lon != null && a.alt_baro !== "ground");
   // Strecken nur für neue Rufzeichen, höchstens 8 pro Abruf, damit niemand überlastet wird
-  const neu = liste.map((a: any) => (a.flight || "").trim()).filter((c: string) => c && !strecken.has(c)).slice(0, 8);
+  const neu = liste.map((a: any) => (a.flight || "").trim()).filter((c: string) => c && !strecken.has(c)).slice(0, 12);
   await Promise.all(neu.map(strecke));
   const ac = liste.map((a: any) => {
     const cs = (a.flight || "").trim();

@@ -6,7 +6,7 @@
   var ORT = { lat: 53.5123, lon: 10.2525 },          // Kursana Villa, Am Rosenplatz 12, Reinbek
       FENSTER = 285,                                  // Blickrichtung des Fensters (Grad, 0 = Norden)
       SEKTOR = [195, 30],                             // was man von Fenster und Balkon aus sieht: von Südwest im Uhrzeigersinn bis Nordnordost
-      MAXKM = 40,
+      MAXKM = 75,
       URLH = (typeof SUPA_URL !== "undefined" ? SUPA_URL : "") + "/functions/v1/himmel",
       ORTE = [["Flughafen", 53.6304, 9.9882, -18], ["Hamburg", 53.5503, 9.9930, 30]];
 
@@ -108,7 +108,7 @@
     ".hialb{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin:8px 0 18px}.hialb div{background:#fff;border:3px solid #e5dccb;border-radius:16px;padding:10px;font-size:19px;font-weight:800;text-align:center}" +
     "body.retro .hialb div{border-color:#3b2314;background:#fff8e8}.hialb small{display:block;font-weight:600;color:#6b5a4a;font-size:16px}" +
     ".hizahl{text-align:center;font-family:Fraunces,Georgia,serif;font-weight:900;font-size:40px;margin:6px 0 2px;color:#b2462a}.hizahlt{text-align:center;font-size:20px;margin-bottom:14px}";
-  css.textContent += ".hilayout{display:grid;gap:12px}.hilive{height:calc(100vh - 650px)!important;min-height:260px;max-height:620px}" +
+  css.textContent += ".hilayout{display:grid;gap:12px}.hilive{height:calc(100vh - 600px)!important;min-height:260px;max-height:620px}" +
     ".hilegende{margin-top:6px!important;flex-wrap:wrap;font-size:16px!important;gap:6px 14px!important}.histat{margin:0!important;font-size:16px!important;font-weight:600;color:#6b5a4a;flex-basis:100%;text-align:center}" +
     ".hiliste{gap:8px!important}.hizeile{grid-template-columns:46px 1fr!important;padding:7px 12px!important;font-size:17px!important;border-radius:14px!important}.hizeile b{font-size:19px!important}.hizeile small{font-size:15px!important}" +
     ".hizeile .hiflug{width:44px;height:44px;border-radius:12px}.hizeile .hiflug svg{width:30px;height:30px}.hizeile small.hityp{display:none}" +
@@ -116,8 +116,8 @@
     ".hiiss{font-size:15px!important;line-height:1.35!important;padding:8px 12px!important}.hiiss small{display:none}" +
     "@media (orientation:landscape) and (min-width:900px){.hilayout{grid-template-columns:1.35fr 1fr;align-items:start}.hilive{height:calc(100vh - 220px)!important;max-height:none}" +
     ".hirechts{max-height:calc(100vh - 170px);overflow:auto}.hiunten{grid-template-columns:1fr}}";
-  css.textContent += ".hicount{display:grid;grid-template-columns:84px 1fr;gap:12px;align-items:center;background:#123049;color:#fff;border-radius:18px;padding:8px 14px 8px 8px;margin-bottom:10px;border:3px solid #3b2314}" +
-    ".hicount svg{width:84px;height:84px;display:block}.hicount b{display:block;font:900 22px/1.15 Fraunces,Georgia,serif}.hicount small{display:block;font-size:16px;opacity:.85;margin-top:2px}" +
+  css.textContent += ".hicount{display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:center;background:#123049;color:#fff;border-radius:14px;padding:5px 12px 5px 5px;margin-bottom:8px;border:2px solid #3b2314}" +
+    ".hicount svg{width:44px;height:44px;display:block}.hicount b{display:block;font:800 17px/1.2 Figtree,sans-serif}.hicount small{display:block;font-size:14px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
     ".hicount.jetzt{background:#b45309;animation:hijetzt 1.2s ease-in-out infinite}@keyframes hijetzt{50%{background:#d97706}}";
   document.head.appendChild(css);
 
@@ -135,9 +135,9 @@
   var flieger = [], stand = 0, fehler = 0, quelle = "", direkt = -1;
   // Solange der eigene Zwischenserver noch nicht läuft: direkt bei offenen Flugdaten-Netzen fragen (gleiches Format)
   var DIREKT = [
-    "https://opendata.adsb.fi/api/v2/lat/" + ORT.lat + "/lon/" + ORT.lon + "/dist/25",
+    "https://opendata.adsb.fi/api/v2/lat/" + ORT.lat + "/lon/" + ORT.lon + "/dist/40",
     "https://api.airplanes.live/v2/point/" + ORT.lat + "/" + ORT.lon + "/25",
-    "https://api.adsb.lol/v2/lat/" + ORT.lat + "/lon/" + ORT.lon + "/dist/25",
+    "https://api.adsb.lol/v2/lat/" + ORT.lat + "/lon/" + ORT.lon + "/dist/40",
     "opensky"
   ];
   function ausV2(d) { return (d.ac || d.aircraft || []).filter(function (a) { return a.lat != null && a.alt_baro !== "ground"; }).map(function (a) { var cs = (a.flight || "").trim();
@@ -232,15 +232,16 @@
 
   /* ---------- Countdown: wann kommt das nächste Flugzeug am Fenster vorbei? ----------
      Jeder Flieger wird auf seinem Kurs bis 15 Minuten weitergerechnet (Geschwindigkeit, Richtung, Steigen/Sinken). */
-  var HORIZONT = 15 * 60;
+  var HORIZONT = 30 * 60;
+  function vorbei(f) { return sichtbar(f) && f.l.schraeg <= 25; }   // für den Countdown etwas großzügiger als die Ansage
   function prognose() {
     var best = null, jetzt = Date.now();
     flieger.forEach(function (f) {
       if (f.kmh == null || f.track == null || f.alt == null || f.kmh < 80) return;
       var s0 = (jetzt - f.t0) / 1000, br = f.track * RAD, v = f.kmh / 3600, steig = (f.steig || 0) * 0.3048 / 60;
-      for (var t = 0; t <= HORIZONT; t += 10) {
+      for (var t = 0; t <= HORIZONT; t += 15) {
         var d = v * (s0 + t), lat = f.lat + d / 111.2 * Math.cos(br), lon = f.lon + d / (111.2 * Math.cos(f.lat * RAD)) * Math.sin(br), alt = Math.max(0, f.alt + steig * (s0 + t));
-        if (nah({ alt: alt, l: lage(lat, lon, alt) })) { if (!best || t < best.t) best = { t: t, f: f }; return; }
+        if (vorbei({ alt: alt, l: lage(lat, lon, alt) })) { if (!best || t < best.t) best = { t: t, f: f }; return; }
       }
     });
     return best;
@@ -256,9 +257,9 @@
       '<text x="42" y="' + (p && p.t >= 30 ? 44 : 52) + '" text-anchor="middle" font-family="Fraunces,Georgia,serif" font-weight="900" font-size="' + (p && p.t >= 30 ? 30 : 34) + '" fill="#fff">' + zahl + "</text>" +
       (p && p.t >= 30 ? '<text x="42" y="62" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="700" font-size="12" fill="#fff">Min.</text>' : "") + "</svg>";
     var txt;
-    if (!p) txt = "<b>Gerade ist keins auf dem Weg zu deinem Fenster</b><small>Sobald eins kommt, zählt die Uhr herunter.</small>";
+    if (!p) txt = "<b>Gerade keins auf dem Weg zum Fenster</b>";
     else { var n = airlineVon(p.f), z = zielText(p.f);
-      txt = (p.t < 30 ? "<b>Jetzt! Schau aus dem Fenster</b>" : "<b>Nächstes Flugzeug am Fenster: in ca. " + min + (min === 1 ? " Minute" : " Minuten") + "</b>") +
+      txt = (p.t < 30 ? "<b>Jetzt! Schau aus dem Fenster</b>" : "<b>Nächstes am Fenster: in ca. " + min + " Min.</b>") +
         "<small>" + esc((n || "Ein Flugzeug") + (z ? ", " + z : "")) + "</small>"; }
     el.className = "hicount" + (p && p.t < 30 ? " jetzt" : "");
     el.innerHTML = svg + "<div>" + txt + "</div>";
