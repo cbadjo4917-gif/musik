@@ -345,7 +345,7 @@
 } catch (e) {} })();
 </script>
 
-<script src="siegel.js?v=159"></script>
+<script src="siegel.js?v=160"></script>
 </head>
 <body>
 
@@ -658,7 +658,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "159";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "160";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 try { document.getElementById("hVersion").textContent = "Version " + VERSION; } catch (e) {}
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
@@ -1448,7 +1448,8 @@ var idxPromise = null, idxTime = 0;
 function getIndex() {
   if (idxPromise && Date.now() - idxTime < 60000) return idxPromise;
   idxTime = Date.now();
-  idxPromise = fetch("https://raw.githubusercontent.com/" + DATA_REPO + "/main/index.json?t=" + Date.now())
+  // mit Zugangscode direkt von GitHub (sofort aktuell); ohne: öffentliche Kopie, die bis zu 5 Minuten nachhängt
+  idxPromise = (postToken ? gh("index.json", { headers: { Accept: "application/vnd.github.raw" }, cache: "no-store" }) : fetch("https://raw.githubusercontent.com/" + DATA_REPO + "/main/index.json?t=" + Date.now()))
     .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
     .catch(function () { idxPromise = null; return null; });
   return idxPromise;
@@ -1475,7 +1476,16 @@ var blobCache = {};
 function imgUrl(path) {
   if (/^https?:/.test(path)) return Promise.resolve(path);
   if (blobCache[path]) return Promise.resolve(blobCache[path]);
-  return raw(path).then(function (r) { return r.blob(); }).then(function (b) { return (blobCache[path] = URL.createObjectURL(b)); });
+  // höchstens 3 Bilder gleichzeitig laden, und bei einem Fehler bis zu dreimal neu versuchen – sonst bleiben bei vielen Fotos Felder leer
+  return new Promise(function (ok, no) { bildSchlange.push({ p: path, ok: ok, no: no, n: 0 }); bildWeiter(); });
+}
+var bildSchlange = [], bildLaeuft = 0;
+function bildWeiter() {
+  while (bildLaeuft < 3 && bildSchlange.length) { (function (a) { bildLaeuft++;
+    if (blobCache[a.p]) { bildLaeuft--; a.ok(blobCache[a.p]); return; }
+    raw(a.p).then(function (r) { return r.blob(); }).then(function (b) { bildLaeuft--; a.ok(blobCache[a.p] = URL.createObjectURL(b)); bildWeiter(); },
+      function (e) { bildLaeuft--; if (++a.n < 4) setTimeout(function () { bildSchlange.push(a); bildWeiter(); }, 1500 * a.n); else a.no(e); bildWeiter(); });
+  })(bildSchlange.shift()); }
 }
 var MONTHS = ["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
 function niceDate(name) {
@@ -2385,29 +2395,29 @@ setInterval(function () { if (cur === "home" || document.hidden) checkUpdate(); 
     if (dy > 0 && (window.scrollY || document.documentElement.scrollTop) <= 0 && (!innen || innen.scrollTop <= 0)) e.preventDefault(); }, { passive: false });
 })();
 </script>
-<script src="spiele.js?v=159"></script>
-<script src="radio.js?v=159"></script>
-<script src="bedienung.js?v=159"></script>
-<script src="ki.js?v=159"></script>
-<script src="retro.js?v=159"></script>
-<script src="mitte.js?v=159"></script>
-<script src="satellite.min.js?v=159"></script>
-<script src="himmel.js?v=159"></script>
+<script src="spiele.js?v=160"></script>
+<script src="radio.js?v=160"></script>
+<script src="bedienung.js?v=160"></script>
+<script src="ki.js?v=160"></script>
+<script src="retro.js?v=160"></script>
+<script src="mitte.js?v=160"></script>
+<script src="satellite.min.js?v=160"></script>
+<script src="himmel.js?v=160"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="karte.js?v=159"></script>
-<script src="welt.js?v=159"></script>
-<script src="ordnung.js?v=159"></script>
-<script src="bereiche.js?v=159"></script>
-<script src="konto.js?v=159"></script>
-<script src="spulen.js?v=159"></script>
-<script src="lesen.js?v=159"></script>
-<script src="nutzung.js?v=159"></script>
-<script src="akku.js?v=159"></script>
-<script src="fein.js?v=159"></script>
-<script src="hoerbuch.js?v=159"></script>
-<script src="werbung.js?v=159"></script>
-<script src="zurueck.js?v=159"></script>
-<script src="ytersatz.js?v=159"></script>
+<script src="karte.js?v=160"></script>
+<script src="welt.js?v=160"></script>
+<script src="ordnung.js?v=160"></script>
+<script src="bereiche.js?v=160"></script>
+<script src="konto.js?v=160"></script>
+<script src="spulen.js?v=160"></script>
+<script src="lesen.js?v=160"></script>
+<script src="nutzung.js?v=160"></script>
+<script src="akku.js?v=160"></script>
+<script src="fein.js?v=160"></script>
+<script src="hoerbuch.js?v=160"></script>
+<script src="werbung.js?v=160"></script>
+<script src="zurueck.js?v=160"></script>
+<script src="ytersatz.js?v=160"></script>
 </body>
 </html>
