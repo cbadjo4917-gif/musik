@@ -1056,12 +1056,34 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
     { name: "ki_mitgeben", description: "Die KI auf Muttis Gerät weiß es für spätere Gespräche (z. B. Besuch, Termine, Neuigkeiten). Optional sagt sie es beim nächsten Gespräch von sich aus.", parameters: { type: "OBJECT", properties: { text: { type: S }, von_sich_aus: { type: "BOOLEAN" }, tage: { type: "NUMBER", description: "Wie viele Tage gültig, Standard 7" } }, required: ["text"] } },
     { name: "erinnerung", description: "Wiederkehrende oder einmalige Erinnerung zu einer festen Uhrzeit: Ton, Laufband und auf Wunsch Ansage der KI.", parameters: { type: "OBJECT", properties: { text: { type: S }, zeit: { type: S, description: "HH:MM, 24 Stunden" }, wochentage: { type: "ARRAY", items: { type: S, enum: ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"] }, description: "leer = täglich" }, datum: { type: S, description: "YYYY-MM-DD nur für eine einmalige Erinnerung" }, ansage: { type: "BOOLEAN", description: "Standard true" } }, required: ["text", "zeit"] } },
     { name: "besuch", description: "Kündigt einen Besuch des Absenders an: es klingelt bei Mutti und die KI sagt es an.", parameters: { type: "OBJECT", properties: { in_minuten: { type: "NUMBER" }, datum: { type: S, description: "YYYY-MM-DD, wenn an einem anderen Tag" }, uhrzeit: { type: S, description: "HH:MM, optional" } } } },
-    { name: "text_zeigen", description: "Zeigt einen kurzen Text sofort groß auf Muttis Bildschirm.", parameters: { type: "OBJECT", properties: { text: { type: S } }, required: ["text"] } }
+    { name: "text_zeigen", description: "Zeigt einen kurzen Text sofort groß auf Muttis Bildschirm.", parameters: { type: "OBJECT", properties: { text: { type: S } }, required: ["text"] } },
+    { name: "plan_abfragen", description: "Liest Veranstaltungen und Speiseplan im Heim für einen Tag (Kalender und Essen). Ohne Rückfrage aufrufen.", parameters: { type: "OBJECT", properties: { datum: { type: S, description: "YYYY-MM-DD, Standard heute" } } } },
+    { name: "status_abfragen", description: "Was Mutti gerade auf dem iPad offen hat, wann sie zuletzt aktiv war, Akku und KI-Minuten heute. Ohne Rückfrage aufrufen." , parameters: { type: "OBJECT", properties: {} } },
+    { name: "erinnerungen_abfragen", description: "Liste der eingestellten Erinnerungen. Ohne Rückfrage aufrufen.", parameters: { type: "OBJECT", properties: {} } }
   ];
+  var ABFRAGE = { plan_abfragen: 1, status_abfragen: 1, erinnerungen_abfragen: 1 };
+  var heim = null; fetch("heim.json?t=" + Math.floor(Date.now() / 3600000)).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { heim = d; }).catch(function () {});
+  function isoTag(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  function planFuer(datum) { if (!heim) return { hinweis: "Plan noch nicht geladen" };
+    var t = (heim.activities_by_day || []).filter(function (x) { return x.date === datum; })[0], e = ((heim.meal_plan || {}).days || []).filter(function (x) { return x.date === datum; })[0], R = heim.rooms || {};
+    return { datum: datum, besonders: (t && t.special_label) || (e && e.special_label) || "", veranstaltungen: t ? t.events.map(function (v) { return v.time + " " + v.title + (R[v.location] ? " (" + R[v.location] + ")" : "") + (v.requires_registration ? " – mit Anmeldung" : ""); }) : [],
+      essen: e ? { mittag: [e.lunch.starter, e.lunch.main_1, e.lunch.main_2, e.lunch.dessert], abend: e.dinner && e.dinner.evening_special } : "für diesen Tag kein Speiseplan vorhanden" }; }
+  function statusHolen() { return fetch(SUPA_URL + "/rest/v1/antworten?select=text,created_at&an=eq._status&order=id.desc&limit=30", { headers: { apikey: SUPA_KEY } }).then(function (r) { return r.json(); }).then(function (l) {
+      for (var i = 0; i < l.length; i++) { var m = {}; try { m = JSON.parse(l[i].text); } catch (e) { continue; } if (m.app !== 1) continue;
+        var alt = Math.round((Date.now() - new Date(l[i].created_at).getTime()) / 60000);
+        return { geraet: m.n, seite: (typeof STATUS_NAMEN !== "undefined" && STATUS_NAMEN[m.s]) || m.s, vor_minuten: alt, akku: m.ak ? m.ak.p + " %" + (m.ak.l ? " (lädt)" : "") : "unbekannt", ki_minuten_heute: m.km, version: m.v }; }
+      return { hinweis: "Keine Rückmeldung von Muttis iPad" }; }); }
+  function abfrage(f) { var a = f.args || {};
+    if (f.name === "plan_abfragen") return Promise.resolve(planFuer(a.datum || isoTag(new Date())));
+    if (f.name === "status_abfragen") return statusHolen();
+    if (f.name === "erinnerungen_abfragen") return (erGeladen ? Promise.resolve() : erLaden()).then(function () { return { erinnerungen: erList.map(function (r) { return r.text + " – " + erText(r); }) }; });
+    return Promise.resolve({}); }
   function anweisung() { var d = new Date();
     return "Du bist der Assistent im Familien-Cockpit einer App für Frau Thies (95, genannt Mutti, lebt im Seniorenheim). Gerade schreibt dir " + ich() + " aus der Familie. Heute ist " + d.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + ", " + d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) + " Uhr. " +
       "Finde heraus, was Mutti erfahren soll und auf welchem Weg: sofort ansagen, Laufband, der KI für später mitgeben, Erinnerung (wiederkehrend oder einmalig), Besuch ankündigen oder Text groß zeigen. Ist der Weg oder eine Angabe (Uhrzeit, wie oft) unklar, frag kurz nach – höchstens eine Frage auf einmal, auf Deutsch, locker und knapp. " +
-      "Wenn alles klar ist, ruf genau die passende Funktion auf; formuliere Texte für Mutti warm und einfach. Es wird vor dem Ausführen noch einmal bestätigt.";
+      "Wenn alles klar ist, ruf genau die passende Funktion auf; formuliere Texte für Mutti warm und einfach. Es wird vor dem Ausführen noch einmal bestätigt. " +
+      "Fragen zu Kalender, Veranstaltungen, Essen, Erinnerungen oder wie es Mutti am iPad gerade geht beantwortest du mit plan_abfragen, erinnerungen_abfragen oder status_abfragen (ohne Rückfrage). " +
+      (heim ? "Zur Orientierung – heute: " + JSON.stringify(planFuer(isoTag(d))) + " Morgen: " + JSON.stringify(planFuer(isoTag(new Date(d.getTime() + 864e5)))) : "");
   }
   var serverGeht = true;
   function ueberGeraet(anfrage) {   // Ersatzweg: Schlüssel auf diesem Gerät
@@ -1078,7 +1100,9 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
       st("kiStatus", "", true);
       if (d.error) { if (/not found|model/i.test(d.error.message || "")) try { localStorage.removeItem("cockpitModell"); modell = ""; } catch (e) {} throw new Error(d.error.message); }
       var parts = (((d.candidates || [])[0] || {}).content || {}).parts || []; verlauf.push({ role: "model", parts: parts });
-      parts.forEach(function (p) { if (p.text) chat("k", esc(p.text)); if (p.functionCall) vorschlag(p.functionCall); });
+      var abfr = [];
+      parts.forEach(function (p) { if (p.text) chat("k", esc(p.text)); if (p.functionCall) { if (ABFRAGE[p.functionCall.name]) abfr.push(p.functionCall); else vorschlag(p.functionCall); } });
+      if (abfr.length) Promise.all(abfr.map(function (f) { return abfrage(f).then(function (r) { return { functionResponse: { name: f.name, response: r } }; }); })).then(function (antw) { verlauf.push({ role: "user", parts: antw }); fragen(null); });
     }).catch(function (e) { st("kiStatus", "Ging nicht: " + String(e.message || e).slice(0, 160), false); });
   }
   function beschreib(f) { var a = f.args || {};
@@ -1142,6 +1166,7 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
       ws.onmessage = function (ev) { var t = typeof ev.data === "string" ? ev.data : new TextDecoder().decode(new Uint8Array(ev.data)), m; try { m = JSON.parse(t); } catch (e) { return; }
         if (m.setupComplete) { liveStatus("Ich höre zu … (⏹ zum Beenden)"); mikro(l); ws.send(JSON.stringify({ realtimeInput: { text: "(Gespräch beginnt.)" } })); return; }
         if (m.toolCall) { (m.toolCall.functionCalls || []).forEach(function (f) {
+          if (ABFRAGE[f.name]) { abfrage(f).then(function (r) { try { ws.send(JSON.stringify({ toolResponse: { functionResponses: [{ id: f.id, name: f.name, response: r }] } })); } catch (e) {} }); return; }
           chat("vorschlag", beschreib(f));
           ausfuehren(f).then(function () { chat("k", "✓ Erledigt."); return { ok: true }; }, function (e) { chat("k", "✗ Ging nicht: " + esc(e.message)); return { ok: false, fehler: e.message }; })
             .then(function (res) { try { ws.send(JSON.stringify({ toolResponse: { functionResponses: [{ id: f.id, name: f.name, response: res }] } })); } catch (e) {} }); }); return; }
