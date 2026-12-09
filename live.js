@@ -1,0 +1,81 @@
+/* ---------- Aus dem Cockpit: sofort etwas zeigen, ansagen lassen, wiederkehrende Erinnerungen ----------
+   Fernbefehle (unterschrieben): { c: "zeigen", art: "foto"|"text"|"video", pfad, text, video, wer }
+                                 { c: "ansage", t, wer }
+                                 { c: "erinnerungen" }  → Liste sofort neu holen
+   Erinnerungen liegen unterschrieben im Postfach _erinnerungen: { liste: [{ id, text, zeit: "HH:MM", tage: [0..6], datum: "YYYY-MM-DD", ansage }] } */
+(function () {
+  var css = document.createElement("style");
+  css.textContent = "#liveZeig{position:fixed;inset:0;z-index:95;background:#111;display:none;flex-direction:column;align-items:center;justify-content:center;padding:18px;gap:14px}" +
+    "#liveZeig.on{display:flex}#liveZeig .lzi{width:100%;display:flex;justify-content:center}#liveZeig .lzv{color:#ffd400;font:800 clamp(22px,3.4vw,32px)/1.2 Figtree,system-ui,sans-serif;text-align:center}" +
+    "#liveZeig img{max-width:100%;max-height:calc(100vh - 230px);border-radius:16px;object-fit:contain;box-shadow:0 8px 30px rgba(0,0,0,.6)}" +
+    "#liveZeig .lzt{color:#fff;font:700 clamp(28px,5vw,54px)/1.3 Figtree,system-ui,sans-serif;text-align:center;max-width:92%;white-space:pre-wrap}" +
+    "#liveZeig .lzk{color:#e5e5e5;font:600 clamp(20px,2.8vw,26px)/1.3 Figtree,system-ui,sans-serif;text-align:center;max-width:92%}" +
+    "#liveZeig .lzx{flex:none;background:#ffd400;color:#111;font:900 clamp(24px,3.4vw,32px)/1 Figtree,system-ui,sans-serif;padding:20px 44px;border-radius:18px;border:0}";
+  document.head.appendChild(css);
+  var box = document.createElement("div"); box.id = "liveZeig"; box.innerHTML = '<div class="lzv"></div><div class="lzi"></div><div class="lzk"></div><div class="lzx" data-act="liveZu">Schließen</div>';
+  document.body.appendChild(box);
+  var zuT = 0;
+  ACT.liveZu = function () { box.classList.remove("on"); clearTimeout(zuT); box.querySelector(".lzi").innerHTML = ""; };
+  function wecken() { var nr = document.getElementById("nachtruhe"); if (nr) nr.classList.remove("on"); }
+  function sprich(auftrag, satz) { var ok = false; try { ok = window.kiErzaehle && kiErzaehle(auftrag); } catch (e) {} if (!ok && window.kiAnsage) kiAnsage(satz); }
+
+  window.liveZeigen = function (c) {
+    var wer = String(c.wer || "Die Familie").slice(0, 40); wecken();
+    if (c.art === "video" && c.video) {
+      try { items = [{ id: String(c.video), title: c.text || "Video" }]; watchBack = "home"; play(0); } catch (e) {}
+      sprich("(" + wer + " hat dir gerade ein Video auf den Bildschirm geschickt" + (c.text ? ": „" + c.text + "“" : "") + ". Sag es ihr kurz und fröhlich in einem Satz.)", wer + " schickt Ihnen ein Video.");
+      return;
+    }
+    try { if (typeof player !== "undefined" && player && player.pauseVideo && (cur === "watch" || cur === "tvwatch")) player.pauseVideo(); } catch (e) {}
+    var i = box.querySelector(".lzi"), k = box.querySelector(".lzk"); i.innerHTML = ""; k.textContent = "";
+    box.querySelector(".lzv").textContent = wer + " zeigt " + (window.anr ? anr("Ihnen", "dir") : "Ihnen") + (c.art === "foto" ? " ein Foto" : " etwas");
+    if (c.art === "foto" && c.pfad) { var im = document.createElement("img"); im.alt = ""; i.appendChild(im);
+      (window.imgUrl ? imgUrl(c.pfad) : Promise.resolve(c.pfad)).then(function (u) { im.src = u; }).catch(function () {}); if (c.text) k.textContent = c.text; }
+    else { var t = document.createElement("div"); t.className = "lzt"; t.textContent = c.text || ""; i.appendChild(t); }
+    box.classList.add("on"); clearTimeout(zuT); zuT = setTimeout(ACT.liveZu, 15 * 60000);
+    try { gong(); } catch (e) {}
+    setTimeout(function () { sprich("(" + wer + " zeigt dir gerade " + (c.art === "foto" ? "ein Foto" : "etwas") + " auf dem Bildschirm" + (c.text ? ", dazu steht: „" + c.text + "“" : "") +
+      ". Du siehst es selbst nicht. Sag ihr kurz und herzlich in ein, zwei Sätzen, dass " + wer + " ihr das gerade zeigt" + (c.art !== "foto" && c.text ? ", und lies den Text vor" : "") + ".)",
+      wer + " zeigt Ihnen " + (c.art === "foto" ? "ein Foto." : "etwas: " + (c.text || ""))); }, 1500);
+  };
+  window.liveAnsage = function (c) {
+    if (!c.t) return; wecken(); try { gong(); } catch (e) {}
+    var wer = String(c.wer || "die Familie").slice(0, 40);
+    setTimeout(function () { sprich("(Nachricht von " + wer + ", sag sie ihr jetzt von dir aus, freundlich und in deinen Worten: „" + String(c.t).slice(0, 500) + "“ Danach kurz abwarten, ob sie etwas dazu sagen möchte.)", String(c.t)); }, 1400);
+  };
+
+  /* ---------- Erinnerungen ---------- */
+  function lesen() { try { return JSON.parse(localStorage.getItem("erinnerungen") || "[]") || []; } catch (e) { return []; } }
+  function holen() {
+    if (typeof SUPA_URL === "undefined" || (typeof VORSCHAU !== "undefined" && VORSCHAU)) return;
+    fetch(SUPA_URL + "/rest/v1/antworten?select=id,text&an=eq._erinnerungen&order=id.desc&limit=5", { headers: { apikey: SUPA_KEY } })
+      .then(function (r) { return r.ok ? r.json() : []; }).then(function (l) {
+        return Promise.all(l.map(function (x) { return window.siegelPruefen ? siegelPruefen(postToken, "_erinnerungen", x.text) : null; })).then(function (vs) {
+          var v = vs.filter(function (x) { return x && x.m && Array.isArray(x.m.liste); })[0]; if (!v) return;
+          if (v.echt) { var alt = +localStorage.getItem("erinnerungenTs") || 0; if (v.ts < alt) return; localStorage.setItem("erinnerungenTs", v.ts); }
+          localStorage.setItem("erinnerungen", JSON.stringify(v.m.liste.slice(0, 60)));
+        }); }).catch(function () {});
+  }
+  window.erinnerungenHolen = holen;
+  setTimeout(holen, 4000); setInterval(holen, 10 * 60000);
+  function iso(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  function pruefen() {
+    var n = new Date(), hm = ("0" + n.getHours()).slice(-2) + ":" + ("0" + n.getMinutes()).slice(-2), heute = iso(n), schon = {};
+    try { schon = JSON.parse(localStorage.getItem("erinnertAm") || "{}") || {}; } catch (e) {}
+    lesen().forEach(function (r) {
+      if (!r || !r.text || r.zeit !== hm) return;
+      if (r.datum ? r.datum !== heute : (r.tage && r.tage.length && r.tage.indexOf(n.getDay()) < 0)) return;
+      var k = heute + " " + r.id; if (schon[k]) return; schon[k] = 1;
+      wecken(); try { gong(); } catch (e) {}
+      try { band.push({ t: "⏰ " + r.text, bis: Date.now() + 3600000 }); bandSave(); lastTick = ""; tickClock(); } catch (e) {}
+      if (r.ansage !== false) setTimeout(function () { sprich("(Erinnerung, die die Familie für sie eingestellt hat – sag sie ihr jetzt freundlich und deutlich in deinen Worten: „" + r.text + "“)", r.text); }, 1400);
+    });
+    Object.keys(schon).forEach(function (k) { if (k.slice(0, 10) < heute) delete schon[k]; });
+    try { localStorage.setItem("erinnertAm", JSON.stringify(schon)); } catch (e) {}
+  }
+  setInterval(pruefen, 20000);
+  window.erinnerungWissen = function () { var l = lesen(); if (!l.length) return "";
+    var WT = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+    return "Feste Erinnerungen, die die Familie eingestellt hat: " + l.slice(0, 15).map(function (r) { return r.text + " (" + (r.datum ? r.datum : r.tage && r.tage.length ? r.tage.map(function (t) { return WT[t]; }).join(", ") : "täglich") + " " + r.zeit + " Uhr)"; }).join("; ") + ". ";
+  };
+})();
