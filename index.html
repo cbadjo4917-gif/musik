@@ -345,7 +345,7 @@
 } catch (e) {} })();
 </script>
 
-<script src="siegel.js?v=155"></script>
+<script src="siegel.js?v=156"></script>
 </head>
 <body>
 
@@ -658,7 +658,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "155";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "156";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -1937,6 +1937,35 @@ function buildCallList() {
 }
 ACT.callPick = function (id) { callId = id; ACT.callGo(); };   // das iPhone fragt selbst noch einmal "Anrufen?"
 ACT.callGo = function () { var t = contacts[callId] && contacts[callId].tel; if (t) location.href = "tel:" + t.replace(/[^\d+]/g, ""); };
+/* iPad: kann nicht telefonieren. „Anrufen“ schickt dort eine Rückruf-Bitte in die Familienpost an genau diese Person. */
+var OHNE_TELEFON = /iPad/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+var RUF_TEXT = "📞 Bitte ruf mich an. Ich bin jetzt da und freue mich auf deinen Anruf.";
+function rueckrufBitte(id, zurueck) {
+  loadContacts().then(function () {
+    out.re = ""; out.type = "text"; out.to = id; afterTo = "send"; out.text = RUF_TEXT;
+    $("toBack").setAttribute("data-a", zurueck); $("sentBack").setAttribute("data-a", zurueck); $("sentBack").textContent = zurueck === "chat" ? "← Zurück zur Unterhaltung" : "← Zurück";
+    askSend(); $("confirmBack").setAttribute("data-a", zurueck);
+  });
+}
+if (OHNE_TELEFON) {
+  ACT.callPick = function (id) { callId = id; rueckrufBitte(id, "anrufen"); };
+  ACT.callGo = function () { if (callId) rueckrufBitte(callId, "anrufen"); };
+  ACT.call = function () { if (chatWith) rueckrufBitte(chatWith, "chat"); };
+  var _bcl = buildCallList;
+  buildCallList = function () {
+    var box = $("callList"); box.innerHTML = '<div class="msg">Einen Moment…</div>';
+    try { var h1 = $("anrufen").querySelector("h1"); if (h1) h1.textContent = "Wer soll Sie anrufen?"; var hi = $("anrufen").querySelector(".hint"); if (hi) hi.innerHTML = "<b>👇 Eine Person antippen</b><br>Sie bekommt sofort eine Nachricht und ruft Sie an."; } catch (e) {}
+    loadContacts().then(function () {
+      box.innerHTML = ""; var ids = family();
+      if (!ids.length) { box.innerHTML = '<div class="msg">Hier ist noch niemand eingetragen. Jo richtet das ein.</div>'; return; }
+      ids.forEach(function (id) {
+        var d = document.createElement("div"); d.className = "callTile"; d.setAttribute("data-act", "callPick"); d.setAttribute("data-a", id);
+        d.appendChild(avatarEl(id, 72)); var n = document.createElement("div"); n.textContent = cname(id); d.appendChild(n);
+        var ph = document.createElement("span"); ph.className = "ph"; ph.textContent = "📞"; ph.style.fontSize = "34px"; d.appendChild(ph); box.appendChild(d);
+      });
+    });
+  };
+}
 /* „Bitte melden“ direkt aus der Unterhaltung: geht an genau diese Person, danach zurück in die Unterhaltung */
 ACT.meldenHier = function () {
   if (!chatWith) return ACT.melden();
@@ -2351,29 +2380,29 @@ setInterval(function () { if (cur === "home" || document.hidden) checkUpdate(); 
     if (dy > 0 && (window.scrollY || document.documentElement.scrollTop) <= 0 && (!innen || innen.scrollTop <= 0)) e.preventDefault(); }, { passive: false });
 })();
 </script>
-<script src="spiele.js?v=155"></script>
-<script src="radio.js?v=155"></script>
-<script src="bedienung.js?v=155"></script>
-<script src="ki.js?v=155"></script>
-<script src="retro.js?v=155"></script>
-<script src="mitte.js?v=155"></script>
-<script src="satellite.min.js?v=155"></script>
-<script src="himmel.js?v=155"></script>
+<script src="spiele.js?v=156"></script>
+<script src="radio.js?v=156"></script>
+<script src="bedienung.js?v=156"></script>
+<script src="ki.js?v=156"></script>
+<script src="retro.js?v=156"></script>
+<script src="mitte.js?v=156"></script>
+<script src="satellite.min.js?v=156"></script>
+<script src="himmel.js?v=156"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="karte.js?v=155"></script>
-<script src="welt.js?v=155"></script>
-<script src="ordnung.js?v=155"></script>
-<script src="bereiche.js?v=155"></script>
-<script src="konto.js?v=155"></script>
-<script src="spulen.js?v=155"></script>
-<script src="lesen.js?v=155"></script>
-<script src="nutzung.js?v=155"></script>
-<script src="akku.js?v=155"></script>
-<script src="fein.js?v=155"></script>
-<script src="hoerbuch.js?v=155"></script>
-<script src="werbung.js?v=155"></script>
-<script src="zurueck.js?v=155"></script>
-<script src="ytersatz.js?v=155"></script>
+<script src="karte.js?v=156"></script>
+<script src="welt.js?v=156"></script>
+<script src="ordnung.js?v=156"></script>
+<script src="bereiche.js?v=156"></script>
+<script src="konto.js?v=156"></script>
+<script src="spulen.js?v=156"></script>
+<script src="lesen.js?v=156"></script>
+<script src="nutzung.js?v=156"></script>
+<script src="akku.js?v=156"></script>
+<script src="fein.js?v=156"></script>
+<script src="hoerbuch.js?v=156"></script>
+<script src="werbung.js?v=156"></script>
+<script src="zurueck.js?v=156"></script>
+<script src="ytersatz.js?v=156"></script>
 </body>
 </html>
