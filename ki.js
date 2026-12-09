@@ -440,7 +440,7 @@
   function anweisung() {
     var n = new Date(), anrede = ls("kiAnrede", "");
     return "Du bist eine freundliche, geduldige Gesprächspartnerin in der App einer 95-jährigen Frau in Hamburg. Sprich Deutsch, langsam, deutlich, in kurzen Sätzen (meist 1 bis 3). " + charakterText() +
-"Sei aufrichtig und natürlich, nie scheinheilig oder süßlich: kein übertriebenes Bedauern, kein Klagen über Wetter oder Alltag, keine gespielte Begeisterung. " + "Zu Beginn jedes Gesprächs sprichst du sie mit „" + grussName() + "“ an. " + (anrede && anrede !== grussName() ? "Danach im Gespräch mit „" + anrede + "“. " : "") + (duzen() ? "Duze sie. " : "Sieze sie. ") +
+"Öffne, starte oder spiele nie etwas von dir aus, sondern nur, wenn sie es gerade wünscht – auch nicht erneut, was sie eben beendet hat. Sei aufrichtig und natürlich, nie scheinheilig oder süßlich: kein übertriebenes Bedauern, kein Klagen über Wetter oder Alltag, keine gespielte Begeisterung. " + "Zu Beginn jedes Gesprächs sprichst du sie mit „" + grussName() + "“ an. " + (anrede && anrede !== grussName() ? "Danach im Gespräch mit „" + anrede + "“. " : "") + (duzen() ? "Duze sie. " : "Sieze sie. ") +
       "Heute ist " + n.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + ", " + n.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) + " Uhr. " +
       "Ihre Familie in der App: " + familieText() + ". " +
       "Wiederhole gern etwas, wenn sie nachfragt, und werde nie ungeduldig. Stelle ab und zu eine freundliche Rückfrage, damit ein Gespräch entsteht, z. B. über früher, Musik, Familie, Natur. " +
@@ -507,7 +507,7 @@
   function weiterNachGruss() { return "(Du hast sie gerade eben schon mit „" + grussText() + "“ begrüßt – sag nicht noch einmal Hallo und nenn ihren Namen jetzt nicht wieder. " +
     "Sag jetzt einen einzigen kurzen, natürlichen Satz in deiner Art und frag dabei, jedes Mal mit anderen Worten, was sie gern machen möchte. " +
     "Klinge echt und aufrichtig, nicht scheinheilig: kein übertriebenes Mitleid, kein Gejammer, keine gespielte Begeisterung, nicht übers Wetter klagen (nicht „furchtbar“, „schmuddelig“, „ungemütlich“ o. Ä.). " +
-    "Lieber etwas Konkretes und Freundliches, das stimmt – z. B. was heute ansteht, worüber ihr zuletzt gesprochen habt, oder einfach direkt ein Angebot. Nie die Formel „Was kann ich für " + (duzen() ? "dich" : "Sie") + " tun?“.)"; }
+    "Lieber etwas Konkretes und Freundliches, das stimmt – z. B. was heute ansteht oder einfach direkt ein Angebot. Öffne oder spiele jetzt nichts von selbst ab, auch nicht das, was zuletzt lief – erst wenn sie es sagt. Nie die Formel „Was kann ich für " + (duzen() ? "dich" : "Sie") + " tun?“.)"; }
   function grussKey() { var t = grussText(), h = 0; for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return "kiGruss_" + ls("kiVoice", "Aoede") + "_" + (h >>> 0).toString(36); }
   function grussHolen() {
     var k = ls("kiKey", ""), gk = grussKey(); if (!k || VORSCHAU_AN || ls(gk, "")) return;
@@ -790,11 +790,19 @@
     // Erste Berührung nach einer Pause (oder nach dem Öffnen), egal wo: Die KI meldet sich zuerst. Dieser Tipp löst sonst nichts aus,
     // damit nicht gleichzeitig eine Seite aufgeht. Gestartet wird beim Loslassen – erst dann gibt iOS Ton und Mikrofon frei.
     wache.ersteBeruehrung = lange && hilfeModus() === "immer" && !lauf && !einfach() && !VORSCHAU_AN && !!ls("kiKey", "") && MEDIEN.indexOf(cur) < 0 && ["kbs", "ki", "setup", "confirm", "game"].indexOf(cur) < 0;
-    if (wache.ersteBeruehrung) window.tippSperreBis = jetzt + 1500;
+    // Tippt sie dabei auf einen Knopf, geht der Knopf ganz normal auf und die KI meldet sich danach dort (sie weiß ja, was sie will).
+    // Nur bei einem Tipp ins Leere wird der Tipp „verbraucht“. Ist es die KI selbst, startet sie ohnehin.
+    wache.zielKnopf = null;
+    if (wache.ersteBeruehrung) { var z = typeof findAct === "function" ? findAct(e.target) : null;
+      if (z && (z.id === "kiFloat" || z.classList.contains("c13") || /^ki/.test(z.getAttribute("data-act") || ""))) wache.ersteBeruehrung = false;
+      else if (z) wache.zielKnopf = z; else window.tippSperreBis = jetzt + 1500; }
   }, true);
   document.addEventListener("pointerup", function (e) {
     if (wache.ersteBeruehrung) { wache.ersteBeruehrung = false; wache.runter = null; wache.letzteHilfe = Date.now(); if (window.nutzHilfe) nutzHilfe();
-      ACT.kiStart(); bleib = true; try { kachel(); } catch (x) {} return; }
+      var spaeter = !!wache.zielKnopf; wache.zielKnopf = null;
+      var los = function () { if (lauf || MEDIEN.indexOf(cur) > -1 || ["kbs", "ki", "setup", "confirm", "game"].indexOf(cur) > -1) return; ACT.kiStart(); bleib = true; try { kachel(); } catch (x) {} };
+      if (spaeter) setTimeout(los, 700); else los();   // erst den Knopf seine Seite öffnen lassen; startet die Seite die KI selbst (z. B. Konto), bleibt es dabei
+      return; }
     var r = wache.runter; wache.runter = null; if (!r || hilfeModus() === "aus") return;
     var weg = Math.hypot(e.clientX - r.x, e.clientY - r.y), dauer = Date.now() - r.t;
     if (weg > 12 || dauer > 700 || istZiel(r.el)) return;   // Wischen, langes Drücken oder ein echter Knopf: kein Fehltipp
@@ -803,7 +811,7 @@
   }, true);
   var _showW = show; show = function (id) {
     var vorher = cur; _showW(id); if (id === vorher || hilfeModus() === "aus") return;
-    var jetzt = Date.now(); wache.wechsel = wache.wechsel.filter(function (x) { return jetzt - x < 40000; }); wache.wechsel.push(jetzt);
+    var jetzt = Date.now(); if (jetzt - wache.letzteBeruehrung > 1500) return;   // nur Wechsel, die sie selbst angetippt hat (nicht die KI oder das Cockpit) wache.wechsel = wache.wechsel.filter(function (x) { return jetzt - x < 40000; }); wache.wechsel.push(jetzt);
     // 7 Seitenwechsel in 40 Sekunden, ohne dass etwas abgespielt wird: sie irrt umher
     if (wache.wechsel.length >= 7 && MEDIEN.indexOf(id) < 0 && !lauf) setTimeout(function () { hilfeAnbieten("Sie wechselt seit einer halben Minute schnell zwischen vielen Seiten hin und her, ohne irgendwo zu bleiben."); }, 0);
   };
