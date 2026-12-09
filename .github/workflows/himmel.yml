@@ -1,4 +1,4 @@
-name: Himmel-Server und Vorführ-KI veröffentlichen
+name: Himmel-Server, Vorführ-KI und Assistent veröffentlichen
 # Spielt die kleine Supabase-Funktion „himmel“ ein (Flugzeuge, ISS, Fotos für die Himmel-Seite).
 # Benötigt das Geheimnis SUPABASE_ACCESS_TOKEN (Settings → Secrets and variables → Actions).
 # Den Schlüssel gibt es unter supabase.com → Account → Access Tokens.
@@ -35,6 +35,14 @@ jobs:
         run: |
           if [ -n "$DEMO_KI_KEY" ]; then supabase secrets set DEMO_KI_KEY="$DEMO_KI_KEY" --project-ref hvksearynieycgjjehmo; else echo "::warning::Geheimnis DEMO_KI_KEY fehlt noch – Vorführ-KI bleibt aus"; fi
           supabase functions deploy kidemo --project-ref hvksearynieycgjjehmo --no-verify-jwt --yes
+      - name: Cockpit-Assistent veröffentlichen
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          ASSIST_KI_KEY: ${{ secrets.ASSIST_KI_KEY }}
+          FAM_HASH: ${{ secrets.FAM_HASH }}
+        run: |
+          if [ -n "$ASSIST_KI_KEY" ] && [ -n "$FAM_HASH" ]; then supabase secrets set ASSIST_KI_KEY="$ASSIST_KI_KEY" FAM_HASH="$FAM_HASH" --project-ref hvksearynieycgjjehmo; else echo "::warning::ASSIST_KI_KEY oder FAM_HASH fehlt noch – Assistent nutzt dann den Schlüssel auf dem Gerät"; fi
+          supabase functions deploy kiassist --project-ref hvksearynieycgjjehmo --no-verify-jwt --yes
       - name: Kurz prüfen
         run: |
           sleep 5

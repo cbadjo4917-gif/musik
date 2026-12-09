@@ -1063,14 +1063,18 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
       "Finde heraus, was Mutti erfahren soll und auf welchem Weg: sofort ansagen, Laufband, der KI für später mitgeben, Erinnerung (wiederkehrend oder einmalig), Besuch ankündigen oder Text groß zeigen. Ist der Weg oder eine Angabe (Uhrzeit, wie oft) unklar, frag kurz nach – höchstens eine Frage auf einmal, auf Deutsch, locker und knapp. " +
       "Wenn alles klar ist, ruf genau die passende Funktion auf; formuliere Texte für Mutti warm und einfach. Es wird vor dem Ausführen noch einmal bestätigt.";
   }
+  var serverGeht = true;
+  function ueberGeraet(anfrage) {   // Ersatzweg: Schlüssel auf diesem Gerät
+    var key = kiSchluessel(); if (!key) return Promise.reject(new Error("Ohne Schlüssel geht der Assistent nicht."));
+    return modellFinden(key).then(function (m) { return fetch("https://generativelanguage.googleapis.com/v1beta/" + m + ":generateContent?key=" + encodeURIComponent(key), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(anfrage) }).then(function (r) { return r.json(); }); }); }
   function fragen(text) {
-    var key = kiSchluessel(); if (!key) { st("kiStatus", "Ohne Schlüssel geht der Assistent nicht.", false); return; }
     if (text) { verlauf.push({ role: "user", parts: [{ text: text }] }); chat("u", esc(text)); }
     st("kiStatus", "Denkt nach …", true);
-    modellFinden(key).then(function (m) {
-      return fetch("https://generativelanguage.googleapis.com/v1beta/" + m + ":generateContent?key=" + encodeURIComponent(key), { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ systemInstruction: { parts: [{ text: anweisung() }] }, contents: verlauf, tools: [{ functionDeclarations: FUNK }] }) }).then(function (r) { return r.json(); });
-    }).then(function (d) {
+    var anfrage = { systemInstruction: { parts: [{ text: anweisung() }] }, contents: verlauf, tools: [{ functionDeclarations: FUNK }] };
+    (serverGeht ? fetch(SUPA_URL + "/functions/v1/kiassist", { method: "POST", headers: { "Content-Type": "application/json", "x-fam": token }, body: JSON.stringify(anfrage) })
+        .then(function (r) { if (r.status === 503 || r.status === 404) { serverGeht = false; return ueberGeraet(anfrage); } return r.json().then(function (d) { if (d && d.fehler) throw new Error(d.fehler); return d; }); })
+        .catch(function (e) { if (/Failed to fetch|NetworkError|Load failed/i.test(String(e.message))) { serverGeht = false; return ueberGeraet(anfrage); } throw e; })
+      : ueberGeraet(anfrage)).then(function (d) {
       st("kiStatus", "", true);
       if (d.error) { if (/not found|model/i.test(d.error.message || "")) try { localStorage.removeItem("cockpitModell"); modell = ""; } catch (e) {} throw new Error(d.error.message); }
       var parts = (((d.candidates || [])[0] || {}).content || {}).parts || []; verlauf.push({ role: "model", parts: parts });
@@ -1145,6 +1149,10 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
   function tabsAdmin() { var o = adminOffen(); ["vSet", "vAusw", "vMenu"].forEach(function (v) { var b = $("t_" + v); if (!b) return; b.classList.toggle("admin", !o); b.textContent = b.textContent.replace(/^🔒 /, ""); if (!o) b.textContent = "🔒 " + b.textContent; }); }
   tabsAdmin();
   var vMenu = $("vMenu"); if (vMenu) { var sp = el("button", "sec", "Admin-Bereich wieder sperren"); sp.onclick = adminSperren; vMenu.appendChild(sp); }
+  if (vMenu) { var fh = el("div", "card", '<h2>🔐 Prüfsumme für den Assistenten-Server</h2><p class="muted" style="margin-top:0">Bei GitHub als Geheimnis <b>FAM_HASH</b> hinterlegen. Sie verrät den Zugangscode nicht.</p><code id="famHash" style="word-break:break-all;font-size:13px">…</code><button class="sec" id="famHashKopie" style="margin-top:8px">Kopieren</button>');
+    vMenu.insertBefore(fh, sp);
+    crypto.subtle.digest("SHA-256", new TextEncoder().encode("nahbei-fam:" + token)).then(function (h) { $("famHash").textContent = Array.from(new Uint8Array(h)).map(function (x) { return x.toString(16).padStart(2, "0"); }).join(""); });
+    $("famHashKopie").onclick = function () { try { navigator.clipboard.writeText($("famHash").textContent); this.textContent = "✓ Kopiert"; } catch (e) {} }; }
 
   var _show2 = show;
   show = function (v) {
