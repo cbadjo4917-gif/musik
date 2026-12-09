@@ -49,6 +49,9 @@
       fetch("https://dns.google/resolve?name=www.youtube.com&type=A", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (d) { H.dns = d.Status + ":" + ((d.Answer || []).slice(-1)[0] || {}).data; }, function () { H.dns = "E"; });
       fetch("https://ipapi.co/json/", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (d) { H.netz = String(d.org || "").slice(0, 40) + "/" + (d.asn || ""); }, function () { H.netz = "E"; });
       var t2 = Date.now(); fetch("version.txt?gross=" + t2, { cache: "no-store" }).then(function () { H.wir = Date.now() - t2; }, function () { H.wir = "E"; });
+      [["g1", "https://redirector.googlevideo.com/generate_204"], ["g2", "https://manifest.googlevideo.com/generate_204"], ["g3", "https://www.youtube.com/generate_204"], ["g4", "https://www.google.com/generate_204"]].forEach(function (x) { var t3 = Date.now();
+        fetch(x[1], { mode: "no-cors", cache: "no-store" }).then(function () { H[x[0]] = "ok/" + (Date.now() - t3); }, function () { H[x[0]] = "E/" + (Date.now() - t3); }); });
+      try { var vv = document.createElement("video"); H.hls = vv.canPlayType("application/vnd.apple.mpegurl") ? 1 : 0; H.mse = window.ManagedMediaSource ? "m" : (window.MediaSource ? "s" : 0); H.ua = (navigator.userAgent.match(/OS ([\d_]+)/) || [])[1] || ""; } catch (e) {}
       H.on = navigator.onLine ? 1 : 0; try { H.net = (navigator.connection || {}).effectiveType || ""; } catch (e) {} }
     if ((d > 10000 && diagGesendet < 1) || (d > 20000 && diagGesendet < 2)) { diagGesendet++;
       var g = { api: typeof YT, rdy: apiReady ? 1 : 0, pl: player ? 1 : 0, lf: window.ytLadeFehler || 0, err: window.ytFehler || 0, app: window.NAHBEI_APP ? 1 : 0, ers: window.ytErsatz || 0, h: window.ytHosts };
