@@ -107,6 +107,17 @@
   flo.innerHTML = '<canvas class="kiswarm" width="272" height="272"></canvas>'; document.body.appendChild(flo);
   var zustand = "start";   // start | hoert | spricht | denkt | aus
   var floTxt = document.createElement("span"); floTxt.className = "kfl"; flo.appendChild(floTxt);
+  // Läuft die KI, sieht man es überall: grün leuchtender Rahmen um den ganzen Bildschirm und oben ein Schild „KI ist an“
+  var liveCss = document.createElement("style");
+  liveCss.textContent = "#kiLive{position:fixed;inset:0;z-index:60;pointer-events:none;display:none;border:7px solid #22c55e;box-shadow:inset 0 0 22px rgba(34,197,94,.55);animation:kilp 1.8s ease-in-out infinite}" +
+    "body.kilive #kiLive{display:block}body.kilive .screen.active:not(#home){padding-top:46px!important}@keyframes kilp{0%,100%{border-color:#22c55e}50%{border-color:#86efac}}" +
+    "#kiLive b{position:absolute;top:calc(env(safe-area-inset-top) + 4px);left:50%;transform:translateX(-50%);background:#15803d;color:#fff;font:800 clamp(17px,2.6vw,22px)/1 Figtree,system-ui,sans-serif;padding:8px 16px 9px;border-radius:0 0 14px 14px;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.3)}" +
+    "#kiLive b i{display:inline-block;width:12px;height:12px;border-radius:50%;background:#fff;margin-right:9px;vertical-align:1px;animation:kilpp 1s ease-in-out infinite}@keyframes kilpp{50%{opacity:.25}}" +
+    "body.fsan #kiLive{display:none!important}#kiLive.unten b{top:auto;bottom:calc(env(safe-area-inset-bottom) + 0px);border-radius:14px 14px 0 0}";
+  document.head.appendChild(liveCss);
+  var live = document.createElement("div"); live.id = "kiLive"; live.innerHTML = "<b><i></i><span>KI ist an – sie hört zu</span></b>"; document.body.appendChild(live);
+  function liveAktual() { document.body.classList.toggle("kilive", !!lauf); live.classList.toggle("unten", cur === "home");
+    var t = zustand === "spricht" ? "KI ist an – sie spricht" : zustand === "denkt" ? "KI ist an – sie überlegt" : "KI ist an – sie hört zu", sp = live.querySelector("span"); if (sp.textContent !== t) sp.textContent = t; }
   function floAktual() { if (einfach()) { var z2 = cur !== "ki" && cur !== "kbs" && cur !== "setup"; flo.className = z2 ? "on gross" + (lauf ? "" : " ruht") : ""; return; }
     // auf jeder Unterseite unten rechts: Mund + „Hier tippen zum Sprechen“; läuft die KI, deutlich grün mit „Ich höre zu“
     var nie = ["home", "ki", "kbs", "setup", "confirm", "game"], video = ["watch", "tvwatch", "lvplay"];
@@ -115,7 +126,7 @@
     var t = lauf ? (zustand === "spricht" ? "Ich spreche …" : zustand === "denkt" ? "Ich überlege …" : "Ich höre zu …") : "Hier tippen";
     var u = lauf ? "Tippen zum Beenden" : "zum Sprechen";
     var h = "<b>" + t + "</b><small>" + u + "</small>"; if (floTxt.innerHTML !== h) floTxt.innerHTML = h; }
-  setInterval(floAktual, 400);
+  setInterval(function () { floAktual(); liveAktual(); }, 400);
   var fcss = document.createElement("style");
   fcss.textContent = "body:not(.einfach) #kiFloat.on{display:flex!important;align-items:center;gap:6px;width:auto!important;height:96px!important;max-width:calc(100vw - 215px);padding:0 18px 0 4px;border-radius:50px;background:#16264d;border:4px solid #7dd3fc;box-shadow:0 5px 14px rgba(0,0,0,.35);opacity:1!important;bottom:calc(env(safe-area-inset-bottom) + 7px)}" +
     "body:not(.einfach) #kiFloat canvas{position:static!important;width:84px!important;height:84px!important;flex:none;pointer-events:none}" +
