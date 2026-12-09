@@ -110,7 +110,7 @@
   function floAktual() { if (einfach()) { var z2 = cur !== "ki" && cur !== "kbs" && cur !== "setup"; flo.className = z2 ? "on gross" + (lauf ? "" : " ruht") : ""; return; }
     // auf jeder Unterseite unten rechts: Mund + „Hier tippen zum Sprechen“; läuft die KI, deutlich grün mit „Ich höre zu“
     var nie = ["home", "ki", "kbs", "setup", "confirm", "game"], video = ["watch", "tvwatch", "lvplay"];
-    var zeigen = nie.indexOf(cur) < 0 && (lauf || video.indexOf(cur) < 0) && !!ls("kiKey", "");
+    var zeigen = nie.indexOf(cur) < 0 && !!ls("kiKey", "");
     flo.className = zeigen ? "on" + (lauf ? " aktiv" : " ruht") : "";
     var t = lauf ? (zustand === "spricht" ? "Ich spreche …" : zustand === "denkt" ? "Ich überlege …" : "Ich höre zu …") : "Hier tippen";
     var u = lauf ? "Tippen zum Beenden" : "zum Sprechen";
