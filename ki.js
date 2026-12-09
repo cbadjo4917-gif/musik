@@ -15,7 +15,7 @@
   function einfach() { try { return localStorage.getItem("modus") === "einfach" && (!!localStorage.getItem("kiKey") || VORSCHAU_AN); } catch (e) { return false; } }
 
   var ws = null, ctx = null, stream = null, src = null, proc = null, playT = 0, quellen = [], start = 0, letzteSprache = 0,
-    bereit = false, versuch = 0, endeNachAntwort = false, timer = null, ich = "", sie = "", lauf = false, nachher = null, notT = null, bleib = false, aktiv = false, verlauf = [], ichLetzt = "", sieLetzt = "";
+    bereit = false, versuch = 0, endeNachAntwort = false, timer = null, ich = "", sie = "", lauf = false, sieSprach = false, nachher = null, notT = null, bleib = false, aktiv = false, verlauf = [], ichLetzt = "", sieLetzt = "";
   // App-Aktion erst ausführen, wenn die KI ausgesprochen hat (sonst redet sie über die Musik)
   // Nicht-Medien (Programm, Lexikon, Post …): sofort öffnen, die KI redet weiter
   function offen(fn) { bleib = true; try { fn(); } catch (e) {} }
@@ -306,7 +306,7 @@
     if (mem.fakten.length) t += "Was du dir über sie gemerkt hast (sie hat zugestimmt): " + mem.fakten.slice(-50).map(function (f) { return f.t; }).join("; ") + ". ";
     if (mem.erinn.length) t += "Erinnerungen, die ihr schon festgehalten habt: " + mem.erinn.slice(0, 15).map(function (e) { return "„" + e.titel + "“ (" + datumTxt(e.d) + "): " + (e.text || "").slice(0, 160); }).join(" | ") + ". ";
     var l = null; try { l = JSON.parse(ls("kiLetztes", "null")); } catch (e) {}
-    if (l && l.v && l.v.length && !verlauf.length) t += "Euer letztes Gespräch war am " + datumTxt(l.d) + ": " + l.v.join(" | ") + ". Du kannst später daran anknüpfen, wenn es passt. ";
+    if (l && l.v && l.v.length && !verlauf.length) t += "Euer letztes Gespräch war am " + datumTxt(l.d) + ": " + l.v.join(" | ") + ". Du kannst im Gespräch daran anknüpfen, wenn es passt – aber nichts daraus von selbst abspielen oder öffnen. ";
     return t;
   }
 
@@ -357,8 +357,11 @@
     try { setKbText(q.charAt(0).toUpperCase() + q.slice(1)); $("kblabel").textContent = "Die KI sucht nach:"; } catch (e) {}
     return new Promise(function (fertig) { setTimeout(function () { nachschlag = false; fertig(ausfuehrenJetzt(f)); }, 1600); });
   }
+  // Abspielen und Öffnen nur, wenn sie in DIESEM Gespräch etwas gesagt hat – nie aus einem früheren Gespräch oder einer Ansage heraus
+  var NUR_AUF_WUNSCH = ["musik_abspielen", "film_abspielen", "fernsehen_einschalten", "radio_einschalten", "gedicht_oeffnen", "app_oeffnen", "lexikon_zeigen", "himmel_zeigen", "karte_zeigen", "welt_hinfliegen", "fernsehprogramm_zeigen", "erinnerungen_zeigen", "anrufen"];
   function ausfuehrenJetzt(f) {
     var a = f.args || {};
+    if (!sieSprach && NUR_AUF_WUNSCH.indexOf(f.name) > -1) return { ok: false, fehler: "Sie hat in diesem Gespräch noch nichts gesagt. Nichts öffnen oder abspielen, auch nicht aus einem früheren Gespräch heraus. Frag sie freundlich, was sie möchte, und warte auf ihre Antwort." };
     try {
       if (f.name === "musik_abspielen") {
         var w = (a.suche || "").toLowerCase().trim();
@@ -487,7 +490,7 @@
       gedaechtnisText() + hinweisWissen() + (window.heimWissen ? heimWissen() : "") + (tvJetzt ? "Gerade im Fernsehen: " + tvJetzt + ". Wünscht sie einen Krimi und läuft gerade einer, schalte den Sender ein; sonst film_abspielen. " : "") +
       "Wenn du etwas öffnest, sag kurz „Ich öffne jetzt …“ und beantworte ihre Frage trotzdem selbst mündlich; das Gespräch geht danach weiter. Nur bei Musik, Filmen, Fernsehen und Radio endet das Gespräch, sobald es losgeht. " +
       "Funktionen nur aufrufen, wenn sie es selbst gewünscht hat. Wenn du eine Rückfrage stellst, warte auf ihre Antwort, bevor du etwas tust. " +
-      (verlauf.length ? "Ihr habt eben schon gesprochen, danach war etwas anderes in der App offen. Bisher: " + verlauf.join(" | ") + " . Mach dort weiter, ohne neue Begrüßung." : "");
+      (verlauf.length ? "Ihr habt eben schon gesprochen, danach war etwas anderes in der App offen. Bisher: " + verlauf.join(" | ") + " . Knüpf freundlich daran an, ohne neue Begrüßung. Was dabei schon abgespielt oder geöffnet wurde, ist erledigt: nichts davon noch einmal starten. Frag sie, was sie jetzt möchte." : "");
   }
 
   /* ---------- Audio ---------- */
@@ -597,7 +600,7 @@
     }
     var sc = m.serverContent; if (!sc) { if (m.goAway) beenden(); return; }
     if (sc.interrupted) stumm();
-    if (sc.inputTranscription && sc.inputTranscription.text) { if (sie) { sieLetzt = sie; ich = ""; sie = ""; zeig("kiSie", ""); } ich += sc.inputTranscription.text; zeig("kiDu", ich); letzteSprache = Date.now();
+    if (sc.inputTranscription && sc.inputTranscription.text) { if (sie) { sieLetzt = sie; ich = ""; sie = ""; zeig("kiSie", ""); } ich += sc.inputTranscription.text; zeig("kiDu", ich); letzteSprache = Date.now(); if (/[a-zäöüß]{3,}/i.test(ich)) sieSprach = true;
       if (STOPP.test(ich.trim()) && ich.trim().split(/\s+/).length <= 8) { nachher = null; beenden(); if (cur === "ki") status("Zum Sprechen auf den Kreis tippen", "start"); return; } }
     if (sc.outputTranscription && sc.outputTranscription.text) { sie += sc.outputTranscription.text; zeig("kiSie", sie); folgen(); }
     if (sc.modelTurn && sc.modelTurn.parts) sc.modelTurn.parts.forEach(function (p) {
@@ -621,7 +624,7 @@
     try { speechSynthesis.cancel(); } catch (e) {}
     status("Einen Moment …", "denkt");
     try { ctx = new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); ana = ctx.createAnalyser(); ana.fftSize = 512; ana.smoothingTimeConstant = .5; ana.connect(ctx.destination); anaBuf = new Uint8Array(ana.fftSize); } catch (e) { ana = null; }
-    playT = 0; start = Date.now(); letzteSprache = Date.now(); kiFertig = 0; grussGespielt = false; micBereit = 0; grussLief = false; grussAbgesagt = false;
+    playT = 0; start = Date.now(); letzteSprache = Date.now(); kiFertig = 0; sieSprach = false; ichLetzt = ""; sieLetzt = ""; grussGespielt = false; micBereit = 0; grussLief = false; grussAbgesagt = false;
     var gr = null; try { gr = JSON.parse(ls(grussKey(), "null")); } catch (e) {}
     var grussJetzt = function () { if (!lauf || !gr || grussAbgesagt) return; grussLief = true;
       try { var rm = /rate=(\d+)/.exec(gr.m); status("Ich spreche …", "spricht"); abspielen(gr.d, rm ? +rm[1] : 24000); } catch (e) {} };
