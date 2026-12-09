@@ -13,19 +13,25 @@
   document.head.appendChild(css);
   var o = document.createElement("div"); o.id = "werbung"; o.innerHTML = "<i></i><b>Kurz die Werbung abwarten …</b><small>Der Ton ist so lange aus. Gleich geht es weiter.</small>"; box.appendChild(o);
 
-  var letzteZeit = -1, seitStill = Date.now(), aktiv = false, wirStumm = false;
-  function an() { if (aktiv) return; aktiv = true; o.classList.add("an");
+  var letzteZeit = -1, seitStill = Date.now(), seitStart = Date.now(), aktiv = false, wirStumm = false, angezeigtSeit = 0, gemeldet = false;
+  function an() { if (aktiv) return; aktiv = true; angezeigtSeit = Date.now(); o.classList.add("an");
     try { if (!player.isMuted()) { player.mute(); wirStumm = true; } } catch (e) {} }
   function aus() { if (!aktiv) return; aktiv = false; o.classList.remove("an");
     try { if (wirStumm) player.unMute(); } catch (e) {} wirStumm = false; }
   window.werbungAktiv = function () { return aktiv; };
+  o.addEventListener("click", function () { try { player.playVideo(); } catch (e) {} });   // Antippen hilft, falls das Video nur angehalten wartet
   setInterval(function () {
-    if (typeof cur === "undefined" || cur !== "watch" || typeof player === "undefined" || !player || !player.getPlayerState) { aus(); letzteZeit = -1; seitStill = Date.now(); return; }
-    var st = -1, t = 0; try { st = player.getPlayerState(); t = player.getCurrentTime() || 0; } catch (e) { return; }
-    if (st === 2 || st === 0 || st === 5) { aus(); seitStill = Date.now(); letzteZeit = t; return; }   // Pause, Ende, noch nichts geladen: keine Werbung
-    if (Math.abs(t - letzteZeit) > 0.2) { letzteZeit = t; seitStill = Date.now(); if (st === 1) aus(); return; }   // Film läuft
-    if (Date.now() - seitStill > 2500) an();   // will laufen, aber die Filmzeit steht: Werbung (oder sehr langsames Laden)
+    if (typeof cur === "undefined" || cur !== "watch" || typeof player === "undefined" || !player || !player.getPlayerState) { aus(); letzteZeit = -1; seitStill = seitStart = Date.now(); gemeldet = false; return; }
+    var st = -1, t = 0, j = Date.now(); try { st = player.getPlayerState(); t = player.getCurrentTime() || 0; } catch (e) { return; }
+    if (Math.abs(t - letzteZeit) > 0.2) { letzteZeit = t; seitStill = j; if (st === 1) { aus(); gemeldet = false; angezeigtSeit = 0; } return; }   // Film läuft
+    // Werbung nur annehmen, wenn der Player „spielt“ oder „lädt“ – nicht, wenn das Video gar nicht startet oder angehalten ist
+    if ((st === 1 || st === 3) && j - seitStill > 2500 && (!angezeigtSeit || j - angezeigtSeit < 90000)) { an(); return; }   // höchstens 90 Sekunden, dann lieber zeigen, was YouTube zeigt
+    aus();
+    // startet seit 15 Sekunden gar nicht: das Video lässt sich hier vermutlich nicht abspielen
+    if (st === -1 && j - seitStart > 15000 && !gemeldet) { gemeldet = true;
+      $("nowTitle").textContent = "Dieses Video lässt sich hier leider nicht abspielen" + (items.length > 1 ? " – das nächste kommt." : ". Bitte etwas anderes aussuchen.");
+      if (items.length > 1) setTimeout(playNext, 2500); }
   }, 500);
   // neues Video: Zähler zurück
-  var _load = window.load; if (typeof _load === "function") window.load = load = function (id, ab) { letzteZeit = -1; seitStill = Date.now(); return _load(id, ab); };
+  var _load = window.load; if (typeof _load === "function") window.load = load = function (id, ab) { letzteZeit = -1; seitStill = seitStart = Date.now(); angezeigtSeit = 0; gemeldet = false; return _load(id, ab); };
 })();
