@@ -345,7 +345,7 @@
 } catch (e) {} })();
 </script>
 
-<script src="siegel.js?v=162"></script>
+<script src="siegel.js?v=163"></script>
 </head>
 <body>
 
@@ -658,7 +658,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "162";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "163";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 try { document.getElementById("hVersion").textContent = "Version " + VERSION; } catch (e) {}
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
@@ -1953,7 +1953,7 @@ function buildCallList() {
 ACT.callPick = function (id) { callId = id; ACT.callGo(); };   // das iPhone fragt selbst noch einmal "Anrufen?"
 ACT.callGo = function () { var t = contacts[callId] && contacts[callId].tel; if (t) location.href = "tel:" + t.replace(/[^\d+]/g, ""); };
 /* iPad und iPhone (Geführter Zugriff): kein direkter Anruf möglich. „Anrufen“ schickt dort eine Rückruf-Bitte in die Familienpost an genau diese Person. */
-var OHNE_TELEFON = true;   // iPad kann nicht telefonieren, iPhone im Geführten Zugriff darf das Telefon nicht öffnen: überall Rückruf-Bitte
+var OHNE_TELEFON = /iPad/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);   // nur das iPad kann nicht telefonieren
 var RUF_TEXT = "📞 Bitte ruf mich an. Ich bin jetzt da und freue mich auf deinen Anruf.";
 function rueckrufBitte(id, zurueck) {
   loadContacts().then(function () {
@@ -2395,29 +2395,29 @@ setInterval(function () { if (cur === "home" || document.hidden) checkUpdate(); 
     if (dy > 0 && (window.scrollY || document.documentElement.scrollTop) <= 0 && (!innen || innen.scrollTop <= 0)) e.preventDefault(); }, { passive: false });
 })();
 </script>
-<script src="spiele.js?v=162"></script>
-<script src="radio.js?v=162"></script>
-<script src="bedienung.js?v=162"></script>
-<script src="ki.js?v=162"></script>
-<script src="retro.js?v=162"></script>
-<script src="mitte.js?v=162"></script>
-<script src="satellite.min.js?v=162"></script>
-<script src="himmel.js?v=162"></script>
+<script src="spiele.js?v=163"></script>
+<script src="radio.js?v=163"></script>
+<script src="bedienung.js?v=163"></script>
+<script src="ki.js?v=163"></script>
+<script src="retro.js?v=163"></script>
+<script src="mitte.js?v=163"></script>
+<script src="satellite.min.js?v=163"></script>
+<script src="himmel.js?v=163"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="karte.js?v=162"></script>
-<script src="welt.js?v=162"></script>
-<script src="ordnung.js?v=162"></script>
-<script src="bereiche.js?v=162"></script>
-<script src="konto.js?v=162"></script>
-<script src="spulen.js?v=162"></script>
-<script src="lesen.js?v=162"></script>
-<script src="nutzung.js?v=162"></script>
-<script src="akku.js?v=162"></script>
-<script src="fein.js?v=162"></script>
-<script src="hoerbuch.js?v=162"></script>
-<script src="werbung.js?v=162"></script>
-<script src="zurueck.js?v=162"></script>
-<script src="ytersatz.js?v=162"></script>
+<script src="karte.js?v=163"></script>
+<script src="welt.js?v=163"></script>
+<script src="ordnung.js?v=163"></script>
+<script src="bereiche.js?v=163"></script>
+<script src="konto.js?v=163"></script>
+<script src="spulen.js?v=163"></script>
+<script src="lesen.js?v=163"></script>
+<script src="nutzung.js?v=163"></script>
+<script src="akku.js?v=163"></script>
+<script src="fein.js?v=163"></script>
+<script src="hoerbuch.js?v=163"></script>
+<script src="werbung.js?v=163"></script>
+<script src="zurueck.js?v=163"></script>
+<script src="ytersatz.js?v=163"></script>
 </body>
 </html>
