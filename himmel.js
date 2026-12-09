@@ -288,7 +288,8 @@
     fetch(URLH + "?foto=" + encodeURIComponent(f.hex)).then(function (r) { return r.json(); }).then(function (d) {
       if (!d || !d.src || kartenFlug !== f) return; var b = document.getElementById("hiFotoBox"); if (!b) return;
       b.innerHTML = '<img class="hifoto" alt="" src="' + esc(d.src) + '"><div class="hivon">Foto: ' + esc(d.von || "planespotters.net") + "</div>"; }).catch(function () {});
-    kartenTimer = setTimeout(function () { if (kartenFlug === f) zu(); }, ansage ? 120000 : 300000);
+    kartenTimer = setTimeout(function () { if (kartenFlug === f) zu(); }, ansage ? 8000 : 300000);   // Meldung „Gerade über dir“: nur 8 Sekunden
+    if (ansage) karte.addEventListener("touchstart", function halt() { karte.removeEventListener("touchstart", halt); if (kartenFlug === f) { clearTimeout(kartenTimer); kartenTimer = setTimeout(function () { if (kartenFlug === f) zu(); }, 60000); } }, { passive: true });   // angetippt: bleibt eine Minute zum Lesen/Sammeln
   }
   function zu() { karte.classList.remove("on"); kartenFlug = null; gewaehlt = ""; kartePflegen(); }
   ACT.hiZu = zu;
