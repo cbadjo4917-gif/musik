@@ -83,6 +83,8 @@
   .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); } .row:first-of-type { border-top: none; }
   .row button { width: auto; margin: 0; padding: 7px 12px; font-size: 14px; background: #fff; color: var(--ink); border-color: var(--line); } .row button.on { background: var(--acc2); color: var(--acc); border-color: var(--acc); }
   details summary { font-weight: 700; cursor: pointer; padding: 4px 0; } details p { margin: 8px 0 4px; } .card > details { border-top: 1px solid var(--line); padding: 8px 0; } .card > details:first-of-type { border-top: none; }
+  .bchips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .bchips button { margin: 0; padding: 13px 4px; font-size: 16px; font-weight: 800; }
+  .banders { margin-top: 10px; } .banders summary { cursor: pointer; font-weight: 700; color: var(--acc); } .brow { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; } .brow input { flex: 1 1 130px; margin: 0; } .brow button { width: auto; margin: 0; padding: 10px 16px; }
 </style>
 <script src="siegel.js?v=109"></script>
 </head>
@@ -124,6 +126,13 @@
 <!-- Hauptansicht -->
 <div id="vMain" class="hidden">
   <div class="top"><span id="meAv"></span><div class="who">Post an Mutti</div></div>
+  <div class="card" id="besuchCard">
+    <h2>🔔 Ich komme vorbei</h2>
+    <div class="bchips"><button onclick="besuchSenden(15)">in 15 Min.</button><button onclick="besuchSenden(30)">in 30 Min.</button><button onclick="besuchSenden(60)">in 1 Std.</button><button onclick="besuchSenden(120)">in 2 Std.</button><button onclick="besuchSenden('morgen')">morgen</button><button onclick="besuchSenden('uebermorgen')">übermorgen</button></div>
+    <details class="banders"><summary>Andere Zeit …</summary><div class="brow"><input type="date" id="bDatum"><input type="time" id="bZeit" placeholder="Uhrzeit (optional)"><button onclick="besuchSenden('frei')">Ankündigen</button></div></details>
+    <div class="muted" style="font-size:13px;margin-top:6px">Ein Tipp genügt: Bei Mutti klingelt es, die KI sagt an, wann du kommst, und es steht im Laufband.</div>
+    <div class="status" id="bStatus"></div>
+  </div>
   <div class="card">
     <h2>Unterhaltung mit Mutti</h2>
     <div class="thread" id="thread"><div class="muted">Lädt…</div></div>
@@ -596,6 +605,19 @@ function previewApply() { var w = frameWin(); try { if (w && w.applyAnsicht) w.a
 // wird von Muttis App in der Vorschau bei jedem Tipp aufgerufen: denselben Schritt an Muttis Gerät schicken
 var NO_MIRROR = { kiStart: 1, kiSave: 1, kiStop: 1, kiAus: 1, kiFloat: 1, lvTrack: 1, lvToggle: 1, lvNext: 1, lvPick: 1, gedSay: 1, sendReply: 1, callGo: 1, callPick: 1, saveTels: 1, saveSetup: 1, verTap: 1, melden: 1, quickReply: 1, pickTo: 1, key: 1, sugg: 1, kbDo: 1, voice: 1, stopListen: 1, g: 1, gNew: 1, calc: 1, sayToday: 1, lexSay: 1 };
 var sendQ = Promise.resolve();
+/* „Ich komme vorbei“: ein Tipp → bei Mutti klingelt es und die KI sagt den Besuch an */
+function besuchSenden(w) {
+  var wer = (contacts[me] && contacts[me].name) || "Jemand aus der Familie", jetzt = new Date(), ab, tag = false, txt = "";
+  if (typeof w === "number") { ab = Date.now() + w * 60000; txt = "in " + (w < 60 ? w + " Minuten" : w === 60 ? "einer Stunde" : (w / 60) + " Stunden"); }
+  else if (w === "morgen" || w === "uebermorgen") { var d = new Date(); d.setDate(d.getDate() + (w === "morgen" ? 1 : 2)); d.setHours(12, 0, 0, 0); ab = d.getTime(); tag = true; txt = w === "morgen" ? "morgen" : "übermorgen"; }
+  else { var dv = $("bDatum").value, zv = $("bZeit").value; if (!dv && !zv) { st("bStatus", "Bitte einen Tag oder eine Uhrzeit wählen.", false); return; }
+    var dd = dv ? new Date(dv + "T" + (zv || "12:00")) : new Date(jetzt.toDateString() + " " + zv); if (!dv && dd < jetzt) dd.setDate(dd.getDate() + 1);
+    ab = dd.getTime(); tag = !zv; txt = dd.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" }) + (zv ? " um " + zv + " Uhr" : ""); }
+  st("bStatus", "Wird gesendet …", true);
+  supaSiegel("_steuerung", { c: "besuch", wer: wer, ab: ab, tag: tag })
+    .then(function () { st("bStatus", "✓ Bei Mutti klingelt es gleich: „" + wer + " kommt " + txt + "“", true); })
+    .catch(function (e) { st("bStatus", "Ging nicht: " + e.message, false); });
+}
 function sendCmd(c, okText) { st("goStatus", "Sende …", true);
   sendQ = sendQ.then(function () { return supaSiegel("_steuerung", c); })   // der Reihe nach, damit die Schritte in derselben Folge ankommen
     .then(function () { st("goStatus", okText, true); }).catch(function (e) { st("goStatus", e.message, false); });
