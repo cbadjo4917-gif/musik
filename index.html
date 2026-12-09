@@ -331,7 +331,7 @@
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Figtree:wght@500;600;700;800;900&display=swap" rel="stylesheet">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<script src="siegel.js?v=152"></script>
+<script src="siegel.js?v=153"></script>
 </head>
 <body>
 
@@ -644,7 +644,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "152";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "153";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -786,27 +786,42 @@ function unterMund(el, x, y) {
   for (var i = 0; i < l.length; i++) { if (l[i] === el || el.contains(l[i])) continue; var z = findAct(l[i]); if (z && z !== el) return z; }
   return el;
 }
-/* Tippen – jeder Finger für sich: Hält sie das iPad und ein Finger liegt am Rand, zählt der andere Tipp trotzdem.
-   Ein Finger, der länger als 1,5 Sekunden liegen bleibt, ist ein Festhalten und löst nichts aus (auch nicht die KI unten rechts). */
-var finger = {}, GRIFF_MS = 1500, GRIFF_KI_MS = 700;
+/* Tippen – jeder Finger für sich. Kurz oder lang gedrückt: beides zählt als Tippen.
+   – Ganz kurz: zählt sofort beim Loslassen.
+   – Lang gedrückt: zählt schon nach 0,9 Sekunden, auch ohne Loslassen (viele drücken, bis etwas passiert).
+   – Zittern/leichtes Verrutschen zählt, solange der Finger auf demselben Knopf bleibt und die Seite nicht rollt.
+   – Festhalten des iPads: Ein Finger am Rand, während ein anderer tippt, löst nichts aus; die KI unten rechts nur bei kurzem Tipp. */
+var finger = {}, GRIFF_MS = 1500, GRIFF_KI_MS = 700, LANG_MS = 900, RAND = 64, rollZeit = 0;
+document.addEventListener("scroll", function () { rollZeit = Date.now(); }, true);
+function amRand(x, y) { return x < RAND || y < RAND || x > innerWidth - RAND || y > innerHeight - RAND; }
+function fingerWeg(id) { var f = finger[id]; if (!f) return null; clearTimeout(f.zeit); if (f.el) f.el.classList.remove("pressed"); delete finger[id]; return f; }
 document.addEventListener("touchstart", function (e) {
-  for (var i = 0; i < e.changedTouches.length; i++) { var p = e.changedTouches[i], el = unterMund(findAct(p.target), p.clientX, p.clientY);
-    finger[p.identifier] = { x: p.clientX, y: p.clientY, t: Date.now(), el: el, moved: false }; if (el) el.classList.add("pressed"); }
+  var k; for (k in finger) finger[k].mehr = true;                    // ein weiterer Finger kommt dazu: der liegende ist vielleicht ein Festhalten
+  for (var i = 0; i < e.changedTouches.length; i++) { (function (p) { var el = unterMund(findAct(p.target), p.clientX, p.clientY);
+    var f = finger[p.identifier] = { x: p.clientX, y: p.clientY, t: Date.now(), el: el, moved: false, mehr: e.touches.length > 1, rand: amRand(p.clientX, p.clientY) };
+    if (!el) return; el.classList.add("pressed");
+    if (el.id !== "kiFloat" && !f.rand) f.zeit = setTimeout(function () {   // lang gedrückt: jetzt schon auslösen
+      if (finger[p.identifier] !== f || f.moved || f.mehr || rollZeit > f.t) return;
+      f.fertig = true; el.classList.remove("pressed"); lastTouch = Date.now(); fire(el); }, LANG_MS);
+  })(e.changedTouches[i]); }
   tEl = null;
 }, { passive: true });
 document.addEventListener("touchmove", function (e) {
   for (var i = 0; i < e.changedTouches.length; i++) { var p = e.changedTouches[i], f = finger[p.identifier]; if (!f || f.moved) continue;
-    if (Math.abs(p.clientX - f.x) > 18 || Math.abs(p.clientY - f.y) > 18) { f.moved = true; if (f.el) f.el.classList.remove("pressed"); } }
+    if (Math.abs(p.clientX - f.x) > 70 || Math.abs(p.clientY - f.y) > 70) { f.moved = true; if (f.el) f.el.classList.remove("pressed"); } }
 }, { passive: true });
 document.addEventListener("touchend", function (e) {
   lastTouch = Date.now(); var ausgeloest = false;
-  for (var i = 0; i < e.changedTouches.length; i++) { var p = e.changedTouches[i], f = finger[p.identifier]; delete finger[p.identifier]; if (!f || !f.el) continue;
-    f.el.classList.remove("pressed");
-    var dauer = Date.now() - f.t, griff = dauer > (f.el.id === "kiFloat" ? GRIFF_KI_MS : GRIFF_MS);
-    if (!f.moved && !griff && !ausgeloest) { ausgeloest = true; fire(f.el); } }
+  for (var i = 0; i < e.changedTouches.length; i++) { var p = e.changedTouches[i], f = fingerWeg(p.identifier); if (!f || !f.el) continue;
+    if (f.fertig) { ausgeloest = true; continue; }                   // hat beim langen Drücken schon ausgelöst
+    var dauer = Date.now() - f.t, ki = f.el.id === "kiFloat";
+    var griff = ki ? dauer > GRIFF_KI_MS : (dauer > GRIFF_MS && (f.mehr || f.rand && dauer > 4000));
+    var gerollt = rollZeit > f.t;                                    // die Seite wurde geschoben: kein Tipp
+    var drauf = unterMund(findAct(document.elementFromPoint(p.clientX, p.clientY)), p.clientX, p.clientY) === f.el;   // Finger noch auf demselben Knopf
+    if (!f.moved && !gerollt && drauf && !griff && !ausgeloest) { ausgeloest = true; fire(f.el); } }
   if (ausgeloest) e.preventDefault();
 }, { passive: false });
-document.addEventListener("touchcancel", function (e) { for (var i = 0; i < e.changedTouches.length; i++) { var f = finger[e.changedTouches[i].identifier]; if (f && f.el) f.el.classList.remove("pressed"); delete finger[e.changedTouches[i].identifier]; } });
+document.addEventListener("touchcancel", function (e) { for (var i = 0; i < e.changedTouches.length; i++) fingerWeg(e.changedTouches[i].identifier); });
 document.addEventListener("click", function (e) {      // für Computer / Fallback
   if (Date.now() - lastTouch < 800) return;
   var el = unterMund(findAct(e.target), e.clientX, e.clientY); if (el) fire(el);
@@ -2322,29 +2337,29 @@ setInterval(function () { if (cur === "home" || document.hidden) checkUpdate(); 
     if (dy > 0 && (window.scrollY || document.documentElement.scrollTop) <= 0 && (!innen || innen.scrollTop <= 0)) e.preventDefault(); }, { passive: false });
 })();
 </script>
-<script src="spiele.js?v=152"></script>
-<script src="radio.js?v=152"></script>
-<script src="bedienung.js?v=152"></script>
-<script src="ki.js?v=152"></script>
-<script src="retro.js?v=152"></script>
-<script src="mitte.js?v=152"></script>
-<script src="satellite.min.js?v=152"></script>
-<script src="himmel.js?v=152"></script>
+<script src="spiele.js?v=153"></script>
+<script src="radio.js?v=153"></script>
+<script src="bedienung.js?v=153"></script>
+<script src="ki.js?v=153"></script>
+<script src="retro.js?v=153"></script>
+<script src="mitte.js?v=153"></script>
+<script src="satellite.min.js?v=153"></script>
+<script src="himmel.js?v=153"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="karte.js?v=152"></script>
-<script src="welt.js?v=152"></script>
-<script src="ordnung.js?v=152"></script>
-<script src="bereiche.js?v=152"></script>
-<script src="konto.js?v=152"></script>
-<script src="spulen.js?v=152"></script>
-<script src="lesen.js?v=152"></script>
-<script src="nutzung.js?v=152"></script>
-<script src="akku.js?v=152"></script>
-<script src="fein.js?v=152"></script>
-<script src="hoerbuch.js?v=152"></script>
-<script src="werbung.js?v=152"></script>
-<script src="zurueck.js?v=152"></script>
-<script src="ytersatz.js?v=152"></script>
+<script src="karte.js?v=153"></script>
+<script src="welt.js?v=153"></script>
+<script src="ordnung.js?v=153"></script>
+<script src="bereiche.js?v=153"></script>
+<script src="konto.js?v=153"></script>
+<script src="spulen.js?v=153"></script>
+<script src="lesen.js?v=153"></script>
+<script src="nutzung.js?v=153"></script>
+<script src="akku.js?v=153"></script>
+<script src="fein.js?v=153"></script>
+<script src="hoerbuch.js?v=153"></script>
+<script src="werbung.js?v=153"></script>
+<script src="zurueck.js?v=153"></script>
+<script src="ytersatz.js?v=153"></script>
 </body>
 </html>

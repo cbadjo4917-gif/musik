@@ -33,6 +33,7 @@
     var t = e.target; if (t.closest && t.closest("input,textarea,canvas,.kb,#kbs,.tet,.tetpad,.sud,#gameArea .gopts")) return;
     if (typeof cur !== "undefined" && (cur === "watch" || cur === "tvwatch" || cur === "kbs" || cur === "game")) return;
     x0 = e.touches[0].clientX; y0 = e.touches[0].clientY;
+    if (typeof findAct === "function" && findAct(t)) return;   // auf einem Knopf zählt langes Drücken jetzt als Tippen – kein Hinweis nötig
     tm = setTimeout(function () { if (Date.now() - zuletzt < 15000) return; zuletzt = Date.now(); zeigen(x0, y0); }, 750);
   }, { passive: true });
   document.addEventListener("touchmove", function (e) { if (!tm) return; var t = e.touches[0]; if (Math.abs(t.clientX - x0) > 12 || Math.abs(t.clientY - y0) > 12) { clearTimeout(tm); tm = null; ring.style.display = "none"; } }, { passive: true });
