@@ -31,6 +31,7 @@ struct WebAnsicht: UIViewRepresentable {
         konf.userContentController.addUserScript(werbung)
 
         let web = WKWebView(frame: .zero, configuration: konf)
+        if #available(iOS 16.4, *) { web.isInspectable = true }   // Fehlersuche: am Mac in Safari → Entwickler → iPad
         web.navigationDelegate = context.coordinator
         web.uiDelegate = context.coordinator
         web.allowsLinkPreview = false

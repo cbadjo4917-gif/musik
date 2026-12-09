@@ -331,7 +331,7 @@
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Figtree:wght@500;600;700;800;900&display=swap" rel="stylesheet">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<script src="siegel.js?v=141"></script>
+<script src="siegel.js?v=142"></script>
 </head>
 <body>
 
@@ -644,7 +644,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "141";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "142";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -1344,11 +1344,11 @@ function load(id, ab) {
   if (!apiReady) { pendingId = id; pendingStart = ab; return; }
   if (player && player.loadVideoById) { player.loadVideoById({ videoId: id, startSeconds: ab }); return; }
   player = new YT.Player("player", { videoId: id,
-    playerVars: { start: ab, playsinline: 1, autoplay: 1, rel: 0, modestbranding: 1, fs: 0, hl: "de", controls: 0, disablekb: 1, iv_load_policy: 3 },
+    playerVars: { start: ab, playsinline: 1, autoplay: 1, rel: 0, modestbranding: 1, fs: 0, hl: "de", controls: 0, disablekb: 1, iv_load_policy: 3, enablejsapi: 1, origin: location.origin, widget_referrer: location.href },
     events: {
       onReady: function (e) { e.target.playVideo(); },
       onStateChange: function (e) { if (e.data === 1) setPlayLabel(true); if (e.data === 2) setPlayLabel(false); if (e.data === 0) playNext(); },
-      onError: function () { $("nowTitle").textContent = "Dieses Video geht leider nicht – das nächste kommt."; setTimeout(playNext, 2500); }
+      onError: function (e) { window.ytFehler = e && e.data; $("nowTitle").textContent = "Dieses Video geht leider nicht" + (items.length > 1 ? " – das nächste kommt." : ".") + " (Fehler " + (e && e.data) + ")"; setTimeout(playNext, 2500); }
     } });
 }
 function setPlayLabel(p) { $("btnPlay").innerHTML = p ? "⏸ Pause" : "▶ Weiter"; }
@@ -2280,7 +2280,7 @@ function statusSenden() {
   if (VORSCHAU || document.hidden) return;
   statusZuletzt = Date.now(); statusZiel = cur;
   fetch(SUPA_URL + "/rest/v1/antworten", { method: "POST", headers: { apikey: SUPA_KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
-    body: JSON.stringify({ an: "_status", text: JSON.stringify({ g: geraetId, n: geraetName, s: cur, v: VERSION, kalt: kaltStart, xp: xpLokal(), sg: siegelFp || "-", km: window.kiHeuteMin ? kiHeuteMin() : 0, ak: window.akkuInfo ? akkuInfo() : null, ks: (function () { try { return [localStorage.getItem("kiStufe") || "", localStorage.getItem("kiAbgelehnt") || ""]; } catch (e) { return []; } })(), st: (function () { try { return localStorage.getItem("kiVoice") || "Aoede"; } catch (e) { return ""; } })() }) }) }).catch(function () {});
+    body: JSON.stringify({ an: "_status", text: JSON.stringify({ g: geraetId, n: geraetName, s: cur, v: VERSION, kalt: kaltStart, xp: xpLokal(), sg: siegelFp || "-", km: window.kiHeuteMin ? kiHeuteMin() : 0, ak: window.akkuInfo ? akkuInfo() : null, yt: window.ytFehler || null, ks: (function () { try { return [localStorage.getItem("kiStufe") || "", localStorage.getItem("kiAbgelehnt") || ""]; } catch (e) { return []; } })(), st: (function () { try { return localStorage.getItem("kiVoice") || "Aoede"; } catch (e) { return ""; } })() }) }) }).catch(function () {});
 }
 function statusBald() { if (VORSCHAU) return; clearTimeout(statusTimer); statusTimer = setTimeout(function () { if (cur !== statusZiel) statusSenden(); }, 2500); }
 function xpAbgleich() {   // höchster Punktestand aller Geräte gilt, damit iPad und iPhone gleich zählen
@@ -2322,28 +2322,28 @@ setInterval(function () { if (cur === "home" || document.hidden) checkUpdate(); 
     if (dy > 0 && (window.scrollY || document.documentElement.scrollTop) <= 0 && (!innen || innen.scrollTop <= 0)) e.preventDefault(); }, { passive: false });
 })();
 </script>
-<script src="spiele.js?v=141"></script>
-<script src="radio.js?v=141"></script>
-<script src="bedienung.js?v=141"></script>
-<script src="ki.js?v=141"></script>
-<script src="retro.js?v=141"></script>
-<script src="mitte.js?v=141"></script>
-<script src="satellite.min.js?v=141"></script>
-<script src="himmel.js?v=141"></script>
+<script src="spiele.js?v=142"></script>
+<script src="radio.js?v=142"></script>
+<script src="bedienung.js?v=142"></script>
+<script src="ki.js?v=142"></script>
+<script src="retro.js?v=142"></script>
+<script src="mitte.js?v=142"></script>
+<script src="satellite.min.js?v=142"></script>
+<script src="himmel.js?v=142"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="karte.js?v=141"></script>
-<script src="welt.js?v=141"></script>
-<script src="ordnung.js?v=141"></script>
-<script src="bereiche.js?v=141"></script>
-<script src="konto.js?v=141"></script>
-<script src="spulen.js?v=141"></script>
-<script src="lesen.js?v=141"></script>
-<script src="nutzung.js?v=141"></script>
-<script src="akku.js?v=141"></script>
-<script src="fein.js?v=141"></script>
-<script src="hoerbuch.js?v=141"></script>
-<script src="werbung.js?v=141"></script>
-<script src="zurueck.js?v=141"></script>
+<script src="karte.js?v=142"></script>
+<script src="welt.js?v=142"></script>
+<script src="ordnung.js?v=142"></script>
+<script src="bereiche.js?v=142"></script>
+<script src="konto.js?v=142"></script>
+<script src="spulen.js?v=142"></script>
+<script src="lesen.js?v=142"></script>
+<script src="nutzung.js?v=142"></script>
+<script src="akku.js?v=142"></script>
+<script src="fein.js?v=142"></script>
+<script src="hoerbuch.js?v=142"></script>
+<script src="werbung.js?v=142"></script>
+<script src="zurueck.js?v=142"></script>
 </body>
 </html>
