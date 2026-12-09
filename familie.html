@@ -129,13 +129,13 @@
     <div class="thread" id="thread"><div class="muted">Lädt…</div></div>
     <div class="send"><textarea id="tText" placeholder="Nachricht schreiben…"></textarea><button onclick="sendText()">Senden</button></div>
     <div class="status" id="tStatus"></div>
-    <div class="more2"><button class="sec" onclick="openPanel('pFoto')">Foto schicken</button><button class="sec" onclick="openPanel('pVideo')">Video oder Musik teilen</button></div>
+    <div class="more2"><button class="sec" onclick="openPanel('pFoto')">📷 Fotos hochladen</button><button class="sec" onclick="openPanel('pVideo')">Video oder Musik teilen</button></div>
   </div>
 
   <div id="pFoto" class="card panel hidden">
-    <h2>Foto an Mutti</h2>
-    <label class="btn sec" for="fFile">📷 Foto auswählen</label>
-    <input type="file" id="fFile" accept="image/*" class="hidden" onchange="pickFoto()">
+    <h2>Fotos an Mutti</h2>
+    <label class="btn sec" for="fFile">📷 Fotos auswählen (auch mehrere)</label>
+    <input type="file" id="fFile" accept="image/*" multiple class="hidden" onchange="pickFoto()">
     <img id="fPrev" class="preview hidden" alt="">
     <input type="text" id="fCap" placeholder="Was ist auf dem Foto? (optional)">
     <button id="fSend" onclick="sendFoto()" disabled>Foto abschicken</button>
@@ -471,16 +471,23 @@ function sendText() {
   post({ type: "text", text: t }, "Nachricht").then(function () { $("tText").value = ""; st("tStatus", "✓ Gesendet!", true); })
     .catch(function (e) { st("tStatus", "Fehler: " + e.message, false); });
 }
-var fotoUrl = null;
-function pickFoto() { var f = $("fFile").files[0]; if (!f) return; st("fStatus", "Wird vorbereitet…", true);
-  resize(f, 1600).then(function (u) { fotoUrl = u; $("fPrev").src = u; $("fPrev").classList.remove("hidden"); $("fSend").disabled = false; st("fStatus", "", true); })
+var fotoUrls = [];
+function pickFoto() { var fs = [].slice.call($("fFile").files || []).slice(0, 20); if (!fs.length) return; st("fStatus", "Wird vorbereitet…", true); fotoUrls = []; $("fSend").disabled = true;
+  var kette = Promise.resolve();
+  fs.forEach(function (f) { kette = kette.then(function () { return resize(f, 1600).then(function (u) { fotoUrls.push(u); }); }); });
+  kette.then(function () { $("fPrev").src = fotoUrls[0]; $("fPrev").classList.remove("hidden"); $("fSend").disabled = false; $("fSend").textContent = fotoUrls.length > 1 ? fotoUrls.length + " Fotos abschicken" : "Foto abschicken";
+    st("fStatus", fotoUrls.length > 1 ? fotoUrls.length + " Fotos ausgewählt (das erste siehst du oben)." : "", true); })
     .catch(function (e) { st("fStatus", e.message, false); }); }
 function sendFoto() {
-  if (!fotoUrl) return; $("fSend").disabled = true; st("fStatus", "Wird hochgeladen…", true);
-  var path = "bilder/" + stamp() + " " + me + "-" + rnd() + ".jpg";
-  put(path, fotoUrl.split(",")[1], "Foto").then(function () { return post({ type: "foto", foto: path, text: $("fCap").value.trim() }, "Foto"); })
-    .then(function () { fotoUrl = null; $("fPrev").classList.add("hidden"); $("fCap").value = ""; $("fFile").value = ""; st("fStatus", "✓ Gesendet!", true); })
-    .catch(function (e) { st("fStatus", "Fehler: " + e.message, false); $("fSend").disabled = false; });
+  if (!fotoUrls.length) return; $("fSend").disabled = true; var alle = fotoUrls.slice(), n = alle.length, text = $("fCap").value.trim(), i = 0;
+  function eins() {
+    if (i >= n) { fotoUrls = []; $("fPrev").classList.add("hidden"); $("fCap").value = ""; $("fFile").value = ""; $("fSend").textContent = "Foto abschicken"; st("fStatus", n > 1 ? "✓ " + n + " Fotos gesendet!" : "✓ Gesendet!", true); return; }
+    st("fStatus", n > 1 ? "Foto " + (i + 1) + " von " + n + " wird hochgeladen…" : "Wird hochgeladen…", true);
+    var path = "bilder/" + stamp() + " " + me + "-" + rnd() + ".jpg";
+    return put(path, alle[i].split(",")[1], "Foto").then(function () { return post({ type: "foto", foto: path, text: text }, "Foto"); })
+      .then(function () { i++; fotoUrls = alle.slice(i); return eins(); });
+  }
+  Promise.resolve().then(eins).catch(function (e) { st("fStatus", "Fehler bei Foto " + (i + 1) + ": " + e.message + (i ? " (" + i + " sind schon angekommen)" : ""), false); $("fSend").disabled = false; });
 }
 var vid = null, vtitle = "";
 function ytId(s) { var m = /(?:youtu\.be\/|v=|shorts\/|embed\/|live\/)([\w-]{11})/.exec(s || ""); return m ? m[1] : null; }
