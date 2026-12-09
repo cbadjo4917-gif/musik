@@ -776,6 +776,7 @@ function ladeNutzung() {
     .then(function (r) { return r.ok ? r.json() : []; }).then(function (l) {
       var seit = Date.now() - 14 * 86400000, da = {}, sum = {}, tage = {};
       l.forEach(function (x) { var m = null; try { m = JSON.parse(x.text); } catch (e) { return; } if (!m || !m.tag || !m.s || new Date(m.tag).getTime() < seit) return;
+        if (/^(Android|Computer)$/.test(m.n || "")) return;   // nur Muttis Geräte (iPad, iPhone) zählen, nicht Testhandy oder Rechner der Familie
         var k = (m.g || "") + "|" + m.tag; if (da[k]) return; da[k] = 1; tage[m.tag] = 1;   // neuester Stand je Gerät und Tag (Liste ist absteigend)
         Object.keys(m.s).forEach(function (id) { var a = m.s[id], b = sum[id] || (sum[id] = { n: 0, t: 0, kurz: 0, tk: 0, leer: 0, hek: 0, hilfe: 0 });
           ["n", "t", "kurz", "tk", "leer", "hek", "hilfe"].forEach(function (f) { b[f] += +a[f] || 0; });
