@@ -1037,8 +1037,8 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
     erinnerungNeu({ text: t, zeit: z, tage: d ? [] : tageWahl.slice(), datum: d || "", ansage: erAnsage }).then(function () { $("erText").value = ""; }); };
 
   /* ---------- Cockpit-KI ---------- */
-  var kiCard = el("div", "card", '<h2>💬 Was soll Mutti erfahren?</h2><div id="kiChat"><div class="k">Sag oder schreib mir einfach, was du Mutti mitteilen willst – ich frage nach, ob ich es ihr jetzt ansagen, ins Laufband setzen, der KI für später mitgeben oder als Erinnerung einstellen soll.</div></div>' +
-    '<div class="kieing"><button id="kiMic" title="Sprechen">🎤</button><input type="text" id="kiIn" placeholder="z. B. Sag Mutti, dass ich morgen um 15 Uhr komme"><button id="kiGo">Senden</button></div><div class="status" id="kiStatus"></div>');
+  var kiCard = el("div", "card", '<h2>💬 Was soll Mutti erfahren?</h2><div id="kiChat"><div class="k">Tipp auf 🎤 und sprich einfach mit mir – oder schreib. Sag mir, was Mutti erfahren soll; ich frage nach, ob ich es ihr jetzt ansagen, ins Laufband setzen, der KI für später mitgeben oder als Erinnerung einstellen soll.</div></div>' +
+    '<div class="kieing"><button id="kiMic" title="Gespräch mit Stimme starten">🎤</button><input type="text" id="kiIn" placeholder="z. B. Sag Mutti, dass ich morgen um 15 Uhr komme"><button id="kiGo">Senden</button></div><div class="status" id="kiStatus"></div>');
   var verlauf = [], modell = "";
   function chat(cls, html) { var d = el("div", cls, html); $("kiChat").appendChild(d); $("kiChat").scrollTop = 1e6; return d; }
   function kiSchluessel() { var k = ""; try { k = localStorage.getItem("hoerKey") || ""; } catch (e) {}
@@ -1108,15 +1108,68 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
   }
   kiCard.querySelector("#kiGo").onclick = function () { var t = $("kiIn").value.trim(); if (!t) return; $("kiIn").value = ""; fragen(t); };
   kiCard.querySelector("#kiIn").addEventListener("keydown", function (e) { if (e.key === "Enter") kiCard.querySelector("#kiGo").click(); });
-  var SR = window.SpeechRecognition || window.webkitSpeechRecognition, rec = null;
-  kiCard.querySelector("#kiMic").onclick = function () { var mic = this;
-    if (!SR) { st("kiStatus", "Sprechen geht in diesem Browser nicht – bitte tippen oder die Diktierfunktion der Tastatur nutzen.", false); return; }
-    if (rec) { rec.stop(); return; }
-    rec = new SR(); rec.lang = "de-DE"; rec.interimResults = true; rec.continuous = false; mic.classList.add("an"); st("kiStatus", "Ich höre zu …", true);
-    rec.onresult = function (e) { var t = ""; for (var i = 0; i < e.results.length; i++) t += e.results[i][0].transcript; $("kiIn").value = t; };
-    rec.onend = function () { mic.classList.remove("an"); rec = null; st("kiStatus", "", true); if ($("kiIn").value.trim()) kiCard.querySelector("#kiGo").click(); };
-    rec.onerror = function (e) { st("kiStatus", "Mikrofon: " + e.error, false); };
-    try { rec.start(); } catch (e) { rec = null; mic.classList.remove("an"); } };
+  /* ---------- Gespräch mit Stimme (wie in Muttis App): Sprach-KI über einen kurzlebigen Zugang ---------- */
+  var live = null;   // { ws, ctx, stream, proc, playT, quellen, ich, sie, letzte }
+  function pcm64(buf) { var s = "", b = new Uint8Array(buf); for (var i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); }
+  function liveStatus(t) { st("kiStatus", t, true); }
+  function liveEnde(grund) { if (!live) return; var l = live; live = null;
+    try { l.ws.close(); } catch (e) {} try { l.proc.disconnect(); l.src.disconnect(); } catch (e) {} try { l.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+    try { l.ctx.close(); } catch (e) {} clearInterval(l.uhr);
+    var m = $("kiMic"); m.classList.remove("an"); m.textContent = "🎤"; liveStatus(grund || ""); }
+  function abspielen(l, data) {
+    var bin = atob(data), n = bin.length >> 1, f = new Float32Array(n);
+    for (var i = 0; i < n; i++) { var v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); if (v >= 32768) v -= 65536; f[i] = v / 32768; }
+    var b = l.ctx.createBuffer(1, n, 24000); b.getChannelData(0).set(f); var q = l.ctx.createBufferSource(); q.buffer = b; q.connect(l.ctx.destination);
+    l.playT = Math.max(l.playT, l.ctx.currentTime + 0.08); q.start(l.playT); l.playT += b.duration; l.quellen.push(q);
+    q.onended = function () { var k = l.quellen.indexOf(q); if (k > -1) l.quellen.splice(k, 1); }; }
+  function zeile(l, wer, text) { var key = wer === "u" ? "eu" : "ek";
+    if (!l[key] || !l[key].isConnected) l[key] = chat(wer, ""); l[key].textContent += text; $("kiChat").scrollTop = 1e6; }
+  function liveStart() {
+    var mic = $("kiMic"); mic.classList.add("an"); mic.textContent = "⏹"; liveStatus("Verbinde …");
+    var l = live = { playT: 0, quellen: [], letzte: Date.now() };
+    var A = window.AudioContext || window.webkitAudioContext; l.ctx = new A();
+    Promise.all([
+      fetch(SUPA_URL + "/functions/v1/kiassist?live=1", { method: "POST", headers: { "x-fam": token } }).then(function (r) { return r.json(); }),
+      navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
+    ]).then(function (r) {
+      if (live !== l) { r[1].getTracks().forEach(function (t) { t.stop(); }); return; }
+      var d = r[0]; l.stream = r[1]; if (!d || !d.token) throw new Error((d && d.fehler) || "Kein Zugang");
+      var ws = l.ws = new WebSocket("wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=" + encodeURIComponent(d.token));
+      ws.binaryType = "arraybuffer";
+      ws.onopen = function () { ws.send(JSON.stringify({ setup: { model: "models/" + d.model, generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Puck" } } } },
+        systemInstruction: { parts: [{ text: anweisung() + " Ihr sprecht miteinander (Sprachgespräch): antworte kurz und natürlich. Bevor du eine Funktion aufrufst, sag in einem Satz, was du machen wirst, und frag „Passt das?“. Erst nach einem Ja aufrufen, danach kurz bestätigen. Begrüße zu Beginn knapp mit dem Vornamen und frag, was Mutti erfahren soll." }] },
+        tools: [{ functionDeclarations: FUNK }], inputAudioTranscription: {}, outputAudioTranscription: {} } })); };
+      ws.onmessage = function (ev) { var t = typeof ev.data === "string" ? ev.data : new TextDecoder().decode(new Uint8Array(ev.data)), m; try { m = JSON.parse(t); } catch (e) { return; }
+        if (m.setupComplete) { liveStatus("Ich höre zu … (⏹ zum Beenden)"); mikro(l); ws.send(JSON.stringify({ realtimeInput: { text: "(Gespräch beginnt.)" } })); return; }
+        if (m.toolCall) { (m.toolCall.functionCalls || []).forEach(function (f) {
+          chat("vorschlag", beschreib(f));
+          ausfuehren(f).then(function () { chat("k", "✓ Erledigt."); return { ok: true }; }, function (e) { chat("k", "✗ Ging nicht: " + esc(e.message)); return { ok: false, fehler: e.message }; })
+            .then(function (res) { try { ws.send(JSON.stringify({ toolResponse: { functionResponses: [{ id: f.id, name: f.name, response: res }] } })); } catch (e) {} }); }); return; }
+        var sc = m.serverContent; if (!sc) { if (m.goAway) liveEnde("Gespräch beendet."); return; }
+        if (sc.interrupted) { l.quellen.forEach(function (q) { try { q.stop(); } catch (e) {} }); l.quellen = []; l.playT = 0; }
+        if (sc.inputTranscription && sc.inputTranscription.text) { l.ek = null; zeile(l, "u", sc.inputTranscription.text); l.letzte = Date.now(); }
+        if (sc.outputTranscription && sc.outputTranscription.text) { l.eu = null; zeile(l, "k", sc.outputTranscription.text); l.letzte = Date.now(); }
+        (sc.modelTurn && sc.modelTurn.parts || []).forEach(function (p) { if (p.inlineData && /audio/.test(p.inlineData.mimeType || "audio")) abspielen(l, p.inlineData.data); });
+        if (sc.turnComplete) { l.eu = l.ek = null; }
+      };
+      ws.onclose = function (ev) { if (live === l) liveEnde(ev.code === 1000 ? "Gespräch beendet." : "Verbindung zu: " + (ev.reason || ev.code)); };
+      l.uhr = setInterval(function () { if (live === l && Date.now() - l.letzte > 60000 && !l.quellen.length) liveEnde("Gespräch beendet (eine Minute Stille)."); }, 3000);
+    }).catch(function (e) { if (live === l) liveEnde("Ging nicht: " + String(e.message || e).slice(0, 140)); });
+  }
+  function mikro(l) {
+    l.src = l.ctx.createMediaStreamSource(l.stream); l.proc = l.ctx.createScriptProcessor(4096, 1, 1);
+    var faktor = l.ctx.sampleRate / 16000;
+    l.proc.onaudioprocess = function (e) { if (live !== l || !l.ws || l.ws.readyState !== 1) return;
+      var inp = e.inputBuffer.getChannelData(0), n = Math.floor(inp.length / faktor), o = new Int16Array(n);
+      for (var i = 0; i < n; i++) { var v = inp[Math.floor(i * faktor)]; o[i] = Math.max(-1, Math.min(1, v)) * 32767; }
+      l.ws.send(JSON.stringify({ realtimeInput: { audio: { data: pcm64(o.buffer), mimeType: "audio/pcm;rate=16000" } } })); };
+    var stumm = l.ctx.createGain(); stumm.gain.value = 0; l.src.connect(l.proc); l.proc.connect(stumm); stumm.connect(l.ctx.destination);
+  }
+  kiCard.querySelector("#kiMic").onclick = function () { if (live) liveEnde("Gespräch beendet."); else liveStart(); };
+  var _go = kiCard.querySelector("#kiGo").onclick;
+  kiCard.querySelector("#kiGo").onclick = function () { var t = $("kiIn").value.trim(); if (!t) return;
+    if (live && live.ws && live.ws.readyState === 1) { $("kiIn").value = ""; chat("u", esc(t)); live.ws.send(JSON.stringify({ realtimeInput: { text: t } })); return; }
+    _go(); };
 
   // in die Übersicht: Assistent ganz oben, Erinnerungen und „Ich komme vorbei“ dazu
   var vH = $("vHome"); var nachTitel = vH.querySelector(".top"); vH.insertBefore(kiCard, nachTitel.nextSibling);
