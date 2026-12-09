@@ -12,7 +12,7 @@
   var MAPPEN = {
     familie: { titel: "Familie", teile: [["post", "📮", "Post", "Nachrichten lesen und antworten"], ["anrufen", "📞", "Anrufen", ""], ["fotos", "📷", "Alle Fotos", "Was die Familie geschickt hat"]] },
     welt: { titel: "Himmel & Welt", teile: [["himmel", "✈", "Himmel über Reinbek", "Flugzeuge live"], ["karte", "🗺", "Karte", "Zuhause und die ganze Welt"]] },
-    zeit: { titel: "Zeitvertreib", teile: [["advent", "🎁", "Adventskalender", ""], ["hoeren", "📖", "Gedichte & Geschichten", ""], ["lex", "🌍", "Lexikon", ""], ["spiele", "🎲", "Spiele", ""]] }
+    zeit: { titel: "Zeitvertreib", teile: [["heim", "🗓", "Heute im Haus", "Veranstaltungen und Essen"], ["advent", "🎁", "Adventskalender", ""], ["hoeren", "📖", "Gedichte & Geschichten", ""], ["lex", "🌍", "Lexikon", ""], ["spiele", "🎲", "Spiele", ""]] }
   };
   var css = document.createElement("style");
   css.textContent = ".mappe{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.mappe .tile{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:150px;font-size:24px;font-weight:800}" +
@@ -47,7 +47,7 @@
     m.teile.forEach(function (t) {
       if (aus.indexOf(t[0]) > -1) return;
       if (t[0] === "advent" && new Date().getMonth() !== 11) return;                // Adventskalender nur im Dezember
-      var ziel = t[0] === "fotos" ? 'data-act="fotosZeigen"' : 'data-act="go" data-a="' + t[0] + '"';
+      var ziel = t[0] === "heim" ? 'data-act="heimZeigen"' : t[0] === "fotos" ? 'data-act="fotosZeigen"' : 'data-act="go" data-a="' + t[0] + '"';
       var neuDa = t[0] === "post" && badge && badge.style.display === "block";
       h += '<div class="tile" ' + ziel + ' style="position:relative">' + "<span>" + t[1] + "</span>" + (neuDa ? '<b class="badge" style="display:block;font-size:18px">NEU</b>' : "") + t[2] + (t[3] ? "<small>" + t[3] + "</small>" : "") + "</div>";
     });

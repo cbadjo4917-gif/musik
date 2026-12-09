@@ -1,0 +1,1091 @@
+{
+ "facility": "Kursana Residenz",
+ "title": "Aktivitätenplan für Dezember 2026",
+ "rooms": {
+  "RE": "Restaurant (EG)",
+  "BI": "Bistro (EG)",
+  "KA": "Kaminzimmer (EG)",
+  "AK": "Aktivitätsraum (1. OG)",
+  "WK": "Wohnküche (2. OG)",
+  "WZ": "Wohnzimmer / Aufenthaltsbereich (laut Plan)",
+  "PA": "Bereich PA (laut Plan)"
+ },
+ "general_info": [
+  "Einzelbetreuungen finden täglich von 09:00–10:30 Uhr, 14:00–16:30 Uhr und 18:30–19:30 Uhr statt.",
+  "Täglich außer mittwochs können Bewohner den Abend gemütlich im Kaminzimmer (KA) ausklingen lassen (19:00–19:30 Uhr).",
+  "Einträge mit * erfordern eine Anmeldung.",
+  "Rot markierte Einträge kennzeichnen Ausflüge oder besondere Veranstaltungen."
+ ],
+ "activities_by_day": [
+  {
+   "date": "2026-12-01",
+   "weekday": "Dienstag",
+   "week": 1,
+   "special_label": null,
+   "events": [
+    {
+     "time": "09:15",
+     "title": "Zeitungsrunde",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "10:30",
+     "title": "Sturzprävention Power",
+     "location": "WZ",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "10:30",
+     "title": "Arbeiten mit Farben",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "16:30",
+     "title": "Quizrunde",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    }
+   ]
+  },
+  {
+   "date": "2026-12-02",
+   "weekday": "Mittwoch",
+   "week": 1,
+   "special_label": null,
+   "events": [
+    {
+     "time": "09:15",
+     "title": "Zeitungsrunde",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "10:30",
+     "title": "Chor mit Frau Poppe",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "16:30",
+     "title": "Sitzgymnastik",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "19:00",
+     "title": "Abendrunde",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    }
+   ]
+  },
+  {
+   "date": "2026-12-03",
+   "weekday": "Donnerstag",
+   "week": 1,
+   "special_label": null,
+   "events": [
+    {
+     "time": "09:15",
+     "title": "Zeitungsrunde",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "10:00",
+     "title": "Einkaufsfahrt mit Anmeldung",
+     "location": null,
+     "requires_registration": true,
+     "is_highlight": true
+    },
+    {
+     "time": "10:30",
+     "title": "Gedächtnistraining Power",
+     "location": "BI",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "16:30",
+     "title": "Do you speak English",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    }
+   ]
+  },
+  {
+   "date": "2026-12-04",
+   "weekday": "Freitag",
+   "week": 1,
+   "special_label": null,
+   "events": [
+    {
+     "time": "09:15",
+     "title": "Zeitungsrunde",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "11:00",
+     "title": "Evangelischer Gottesdienst",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "16:30",
+     "title": "Spielerunde",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    }
+   ]
+  },
+  {
+   "date": "2026-12-05",
+   "weekday": "Samstag",
+   "week": 1,
+   "special_label": null,
+   "events": [
+    {
+     "time": "10:30",
+     "title": "Rhythmische Gymnastik",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "16:30",
+     "title": "Erzählcafé",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    }
+   ]
+  },
+  {
+   "date": "2026-12-06",
+   "weekday": "Sonntag",
+   "week": 1,
+   "special_label": "2. Advent",
+   "events": [
+    {
+     "time": "10:30",
+     "title": "Bingo",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "15:00",
+     "title": "Nikolausbasar mit Weihnachtsmusik von Frau Zwicke",
+     "location": "BI",
+     "requires_registration": false,
+     "is_highlight": true
+    }
+   ]
+  },
+  {
+   "date": "2026-12-07",
+   "weekday": "Montag",
+   "week": 2,
+   "special_label": null,
+   "events": [
+    {
+     "time": "09:15",
+     "title": "Zeitungsrunde",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "10:00",
+     "title": "Meditation mit Frau Barenz",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "16:30",
+     "title": "Musikalischer Nachmittag",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    }
+   ]
+  },
+  {
+   "date": "2026-12-08",
+   "weekday": "Dienstag",
+   "week": 2,
+   "special_label": null,
+   "events": [
+    {
+     "time": "09:15",
+     "title": "Zeitungsrunde",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "10:30",
+     "title": "Sturzprävention Power",
+     "location": "WZ",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "10:30",
+     "title": "Arbeiten mit Farben",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "16:00",
+     "title": "Frau Ohle liest Gedichte mit Akkordeon-Begleitung",
+     "location": "WZ",
+     "requires_registration": false,
+     "is_highlight": true
+    }
+   ]
+  },
+  {
+   "date": "2026-12-09",
+   "weekday": "Mittwoch",
+   "week": 2,
+   "special_label": null,
+   "events": [
+    {
+     "time": "09:15",
+     "title": "Zeitungsrunde",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "10:30",
+     "title": "Chor mit Frau Poppe",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "10:30",
+     "title": "Menüplanbesprechung",
+     "location": "WZ",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "16:30",
+     "title": "Sitzgymnastik",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "19:00",
+     "title": "Abendrunde",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    }
+   ]
+  },
+  {
+   "date": "2026-12-10",
+   "weekday": "Donnerstag",
+   "week": 2,
+   "special_label": null,
+   "events": [
+    {
+     "time": "09:15",
+     "title": "Zeitungsrunde",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "10:30",
+     "title": "Gedächtnistraining Power",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "16:30",
+     "title": "Kreativer Nachmittag",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    }
+   ]
+  },
+  {
+   "date": "2026-12-11",
+   "weekday": "Freitag",
+   "week": 2,
+   "special_label": null,
+   "events": [
+    {
+     "time": "09:15",
+     "title": "Zeitungsrunde",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "10:30",
+     "title": "Entspannung leicht gemacht",
+     "location": "AK",
+     "requires_registration": true,
+     "is_highlight": false
+    },
+    {
+     "time": "16:30",
+     "title": "Wellness",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    }
+   ]
+  },
+  {
+   "date": "2026-12-12",
+   "weekday": "Samstag",
+   "week": 2,
+   "special_label": null,
+   "events": [
+    {
+     "time": "10:30",
+     "title": "Golfen",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "15:30",
+     "title": "Schrottwichteln mit Glühwein (mit Anmeldung)",
+     "location": "AK",
+     "requires_registration": true,
+     "is_highlight": true
+    }
+   ]
+  },
+  {
+   "date": "2026-12-13",
+   "weekday": "Sonntag",
+   "week": 2,
+   "special_label": "3. Advent",
+   "events": [
+    {
+     "time": "10:30",
+     "title": "Bingo",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "16:00",
+     "title": "Adventskonzert mit Herrn Leichsenring",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": true
+    }
+   ]
+  },
+  {
+   "date": "2026-12-14",
+   "weekday": "Montag",
+   "week": 3,
+   "special_label": null,
+   "events": [
+    {
+     "time": "09:15",
+     "title": "Zeitungsrunde",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "10:30",
+     "title": "Yoga auf dem Stuhl",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": true
+    },
+    {
+     "time": "16:30",
+     "title": "Musikalischer Nachmittag",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    }
+   ]
+  },
+  {
+   "date": "2026-12-15",
+   "weekday": "Dienstag",
+   "week": 3,
+   "special_label": null,
+   "events": [
+    {
+     "time": "09:15",
+     "title": "Zeitungsrunde",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "10:30",
+     "title": "Sturzprävention Power",
+     "location": "WZ",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "10:30",
+     "title": "Arbeiten mit Farben",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "15:00",
+     "title": "Biograf. Gesprächskreis",
+     "location": "PA",
+     "requires_registration": false,
+     "is_highlight": true
+    },
+    {
+     "time": "16:30",
+     "title": "Quizrunde",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    }
+   ]
+  },
+  {
+   "date": "2026-12-16",
+   "weekday": "Mittwoch",
+   "week": 3,
+   "special_label": null,
+   "events": [
+    {
+     "time": "09:15",
+     "title": "Zeitungsrunde",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "10:30",
+     "title": "Chor mit Frau Poppe",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "15:00",
+     "title": "Geburtstagskaffee",
+     "location": "WZ",
+     "requires_registration": false,
+     "is_highlight": true
+    },
+    {
+     "time": "16:30",
+     "title": "Sitzgymnastik",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "19:00",
+     "title": "Abendrunde",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    }
+   ]
+  },
+  {
+   "date": "2026-12-17",
+   "weekday": "Donnerstag",
+   "week": 3,
+   "special_label": null,
+   "events": [
+    {
+     "time": "09:15",
+     "title": "Zeitungsrunde",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "10:00",
+     "title": "Einkaufsfahrt mit Anmeldung",
+     "location": null,
+     "requires_registration": true,
+     "is_highlight": true
+    },
+    {
+     "time": "10:30",
+     "title": "Gedächtnistraining Power",
+     "location": "WZ",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "16:30",
+     "title": "Katholischer Gottesdienst",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": true
+    }
+   ]
+  },
+  {
+   "date": "2026-12-18",
+   "weekday": "Freitag",
+   "week": 3,
+   "special_label": null,
+   "events": [
+    {
+     "time": "09:15",
+     "title": "Zeitungsrunde",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "10:30",
+     "title": "Entspannung leicht gemacht",
+     "location": "BI",
+     "requires_registration": true,
+     "is_highlight": false
+    },
+    {
+     "time": "16:30",
+     "title": "Spielerunde",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    }
+   ]
+  },
+  {
+   "date": "2026-12-19",
+   "weekday": "Samstag",
+   "week": 3,
+   "special_label": null,
+   "events": [
+    {
+     "time": "10:30",
+     "title": "Rhythmische Gymnastik",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "15:00",
+     "title": "Familie Schäfer singt Weihnachtslieder mit Klaviermusik",
+     "location": "RE",
+     "requires_registration": false,
+     "is_highlight": true
+    }
+   ]
+  },
+  {
+   "date": "2026-12-20",
+   "weekday": "Sonntag",
+   "week": 3,
+   "special_label": "4. Advent",
+   "events": [
+    {
+     "time": "10:30",
+     "title": "Frühschoppen",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": true
+    },
+    {
+     "time": "16:00",
+     "title": "Lesung mit Herrn Schrader",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": true
+    }
+   ]
+  },
+  {
+   "date": "2026-12-21",
+   "weekday": "Montag",
+   "week": 4,
+   "special_label": null,
+   "events": [
+    {
+     "time": "09:15",
+     "title": "Zeitungsrunde",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "10:30",
+     "title": "Sitzgymnastik",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "15:00",
+     "title": "Weihnachtsfeier mit Herr Jan Jahn",
+     "location": "RE",
+     "requires_registration": false,
+     "is_highlight": true
+    }
+   ]
+  },
+  {
+   "date": "2026-12-22",
+   "weekday": "Dienstag",
+   "week": 4,
+   "special_label": null,
+   "events": [
+    {
+     "time": "09:15",
+     "title": "Zeitungsrunde",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "10:30",
+     "title": "Sturzprävention Power",
+     "location": "WZ",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "10:30",
+     "title": "Arbeiten mit Farben",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "16:30",
+     "title": "Quizrunde",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    }
+   ]
+  },
+  {
+   "date": "2026-12-23",
+   "weekday": "Mittwoch",
+   "week": 4,
+   "special_label": null,
+   "events": [
+    {
+     "time": "09:15",
+     "title": "Zeitungsrunde",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "10:30",
+     "title": "Liederkreis Chor",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "10:30",
+     "title": "Menüplanbesprechung",
+     "location": "WZ",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "16:30",
+     "title": "Sitzgymnastik",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "19:00",
+     "title": "Abendrunde",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    }
+   ]
+  },
+  {
+   "date": "2026-12-24",
+   "weekday": "Donnerstag",
+   "week": 4,
+   "special_label": "Heiligabend",
+   "events": [
+    {
+     "time": "09:15",
+     "title": "Zeitungsrunde",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "10:30",
+     "title": "Gedächtnistraining Power",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "15:00",
+     "title": "Gemütliches Kaffeetrinken mit Weihnachtsliedern",
+     "location": "RE",
+     "requires_registration": false,
+     "is_highlight": true
+    }
+   ]
+  },
+  {
+   "date": "2026-12-25",
+   "weekday": "Freitag",
+   "week": 4,
+   "special_label": "1. Weihnachtsfeiertag",
+   "events": [
+    {
+     "time": "10:30",
+     "title": "Entspannung leicht gemacht",
+     "location": "AK",
+     "requires_registration": true,
+     "is_highlight": false
+    },
+    {
+     "time": "16:00",
+     "title": "Glühwein- und Bratapfel-Nachmittag",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": true
+    }
+   ]
+  },
+  {
+   "date": "2026-12-26",
+   "weekday": "Samstag",
+   "week": 4,
+   "special_label": "2. Weihnachtsfeiertag",
+   "events": [
+    {
+     "time": "10:30",
+     "title": "Golfen",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "16:00",
+     "title": "Weihnachtlicher Kinonachmittag",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": true
+    }
+   ]
+  },
+  {
+   "date": "2026-12-27",
+   "weekday": "Sonntag",
+   "week": 4,
+   "special_label": null,
+   "events": [
+    {
+     "time": "10:30",
+     "title": "Bingo",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "15:30",
+     "title": "Klönschnack",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    }
+   ]
+  },
+  {
+   "date": "2026-12-28",
+   "weekday": "Montag",
+   "week": 5,
+   "special_label": null,
+   "events": [
+    {
+     "time": "09:15",
+     "title": "Zeitungsrunde",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "10:30",
+     "title": "Sitzgymnastik",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "16:30",
+     "title": "Musikalischer Nachmittag",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    }
+   ]
+  },
+  {
+   "date": "2026-12-29",
+   "weekday": "Dienstag",
+   "week": 5,
+   "special_label": null,
+   "events": [
+    {
+     "time": "09:15",
+     "title": "Zeitungsrunde",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "10:30",
+     "title": "Sturzprävention Power",
+     "location": "WZ",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "10:30",
+     "title": "Arbeiten mit Farben",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "16:30",
+     "title": "Quizrunde",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    }
+   ]
+  },
+  {
+   "date": "2026-12-30",
+   "weekday": "Mittwoch",
+   "week": 5,
+   "special_label": null,
+   "events": [
+    {
+     "time": "09:15",
+     "title": "Zeitungsrunde",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "10:00",
+     "title": "Gemeinsam Kochen und Mittagessen mit Anmeldung",
+     "location": "AK",
+     "requires_registration": true,
+     "is_highlight": true
+    },
+    {
+     "time": "16:30",
+     "title": "Sitzgymnastik",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "19:00",
+     "title": "Abendrunde",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    }
+   ]
+  },
+  {
+   "date": "2026-12-31",
+   "weekday": "Donnerstag",
+   "week": 5,
+   "special_label": "Silvester",
+   "events": [
+    {
+     "time": "09:15",
+     "title": "Zeitungsrunde",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "10:30",
+     "title": "Dinner for One",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": false
+    },
+    {
+     "time": "16:00",
+     "title": "Silvester Pub-Quiz",
+     "location": "AK",
+     "requires_registration": false,
+     "is_highlight": true
+    },
+    {
+     "time": "17:30",
+     "title": "Feuerwerk",
+     "location": "RE",
+     "requires_registration": false,
+     "is_highlight": true
+    }
+   ]
+  }
+ ],
+ "meal_plan": {
+  "period": "07.12.2026 – 13.12.2026",
+  "daily_notes": {
+   "breakfast": "Reichhaltiges Frühstücksbuffet",
+   "salad_bar": "Tägliches Angebot eines hausgemachten Salatbuffets mit verschiedenen Hausdressings zur Wahl",
+   "dinner_base": "Wechselndes Buffetangebot + Tagessuppe"
+  },
+  "days": [
+   {
+    "date": "2026-12-07",
+    "weekday": "Montag",
+    "special_label": null,
+    "lunch": {
+     "starter": "Tomatencremesuppe",
+     "main_1": "Hähnchenbrustfilet mit Broccoli, dazu Ofenkartoffel mit Kräuterquark",
+     "main_2": "Gnocchi mit gebratenen frischen Champignons, dazu herzhafte Käsesauce",
+     "dessert": "Schokoladenpudding mit Sahne (oder Fruchtdessert / Eisdessert)"
+    },
+    "dinner": {
+     "daily_soup_and_buffet": "Wechselndes Buffetangebot + Tagessuppe",
+     "evening_special": "Bratwurst mit Senf"
+    }
+   },
+   {
+    "date": "2026-12-08",
+    "weekday": "Dienstag",
+    "special_label": null,
+    "lunch": {
+     "starter": "Spinatcremesuppe",
+     "main_1": "Paniertes Seehechtfilet, dazu cremiges Risotto Milanese und ein Winterlicher Salat",
+     "main_2": "Mandel-Grieß-Auflauf, dazu Orangersauce",
+     "dessert": "Apfelbeignets mit Vanillesauce (oder Fruchtdessert / Eisdessert)"
+    },
+    "dinner": {
+     "daily_soup_and_buffet": "Wechselndes Buffetangebot + Tagessuppe",
+     "evening_special": "Schinken-Käse-Croissant"
+    }
+   },
+   {
+    "date": "2026-12-09",
+    "weekday": "Mittwoch",
+    "special_label": null,
+    "lunch": {
+     "starter": "Rindfleischsuppe mit Markklößchen",
+     "main_1": "Kohlroulade mit Kümmelsauce, Kohlgemüse, dazu Salzkartoffeln",
+     "main_2": "Penne mit geschmortem Spitzkohl, dazu Rahmsauce",
+     "dessert": "Zimtjoghurt mit Birnenkompott und Nusscrumble (oder Fruchtdessert / Eisdessert)"
+    },
+    "dinner": {
+     "daily_soup_and_buffet": "Wechselndes Buffetangebot + Tagessuppe",
+     "evening_special": "Räucherlachs auf Röstie mit Schmand"
+    }
+   },
+   {
+    "date": "2026-12-10",
+    "weekday": "Donnerstag",
+    "special_label": null,
+    "lunch": {
+     "starter": "Pikante rote Linsensuppe",
+     "main_1": "Grünkohl mit Kohlwurst, Kasseler und Senf, dazu Röstkartoffeln",
+     "main_2": "Gemüse-Quiche mit Brokkoli, Karotten und Lauchzwiebeln, dazu Kressesauce",
+     "dessert": "Mandarinenterrine mit Zitronenmoussenocke (oder Fruchtdessert / Eisdessert)"
+    },
+    "dinner": {
+     "daily_soup_and_buffet": "Wechselndes Buffetangebot + Tagessuppe",
+     "evening_special": "Leckereien aus der Küche"
+    }
+   },
+   {
+    "date": "2026-12-11",
+    "weekday": "Freitag",
+    "special_label": null,
+    "lunch": {
+     "starter": "Glasnudelsuppe",
+     "main_1": "Matjeshappen \"Hausfrauen Art\" mit saurer Gurke und Apfel, dazu Salzkartoffeln",
+     "main_2": "Karotten-Kartoffeluntereinander mit zwei Spiegeleiern",
+     "dessert": "Panacotta mit Himbeere (oder Fruchtdessert / Eisdessert)"
+    },
+    "dinner": {
+     "daily_soup_and_buffet": "Wechselndes Buffetangebot + Tagessuppe",
+     "evening_special": "Burgunder Braten mit Weißkraut Salat"
+    }
+   },
+   {
+    "date": "2026-12-12",
+    "weekday": "Samstag",
+    "special_label": null,
+    "lunch": {
+     "starter": "Grillgemüse",
+     "main_1": "Weißer Bohneneintopf mit Gemüse und Rauchfleisch, dazu rustikales Baguette",
+     "main_2": "Tortellini mit Spinatfüllung, dazu Tomatenrahmsauce mit Basilikum und Salat",
+     "dessert": "Grießpudding mit Preiselbeeren (oder Fruchtdessert / Eisdessert)"
+    },
+    "dinner": {
+     "daily_soup_and_buffet": "Wechselndes Buffetangebot + Tagessuppe",
+     "evening_special": "Rettich-Salat mit Apfel, Walnüssen und Joghurtdressing"
+    }
+   },
+   {
+    "date": "2026-12-13",
+    "weekday": "Sonntag",
+    "special_label": "3. ADVENT",
+    "lunch": {
+     "starter": "Champignoncremesuppe",
+     "main_1": "Hirschgulasch mit Preiselbeerbirne, dazu Apfelrotkohl und Kartoffelknödel",
+     "main_2": "Kaiserschmarrn mit Kirschen und Vanillesauce",
+     "dessert": "Bratapfelcrumble mit Vanilleeis (oder Fruchtdessert / Eisdessert)"
+    },
+    "dinner": {
+     "daily_soup_and_buffet": "Wechselndes Buffetangebot + Tagessuppe",
+     "evening_special": "Gebratene Champignons dazu Cocktailsauce"
+    }
+   }
+  ]
+ }
+}

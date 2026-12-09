@@ -333,7 +333,7 @@
     { name: "film_abspielen", description: "Sucht einen ganzen Film und spielt ihn ab, z. B. einen Krimi, Edgar Wallace, Heinz Rühmann, Heimatfilm, Western oder einen bestimmten Filmtitel. Für 'mach mir einen Krimi an' ohne passenden Krimi gerade im Fernsehen.", parameters: { type: "OBJECT", properties: { suche: { type: S, description: "z. B. 'Edgar Wallace' oder 'Krimi Klassiker' oder ein Filmtitel" } }, required: ["suche"] } },
     { name: "fernsehprogramm_zeigen", description: "Öffnet das Fernsehprogramm auf dem Bildschirm: jetzt, heute Abend, morgen Abend oder Krimis heute. Das Gespräch läuft weiter.", parameters: { type: "OBJECT", properties: { was: { type: S, enum: ["jetzt", "abend", "morgen", "krimi"] } }, required: ["was"] } },
     { name: "fernsehprogramm_abfragen", description: "Liefert, was zu einer Zeit im Fernsehen läuft, damit du es ihr vorlesen kannst.", parameters: { type: "OBJECT", properties: { tag: { type: S, enum: ["heute", "morgen", "übermorgen"] }, zeit: { type: S, enum: ["jetzt", "vormittag", "nachmittag", "abend", "nacht"] }, sender: { type: S } }, required: ["tag", "zeit"] } },
-    { name: "app_oeffnen", description: "Öffnet einen Bereich der App.", parameters: { type: "OBJECT", properties: { bereich: { type: S, enum: ["start", "post", "musik", "radio", "fernsehen", "gedichte", "spiele", "lexikon", "anrufen", "adventskalender", "himmel", "umgebung", "wetter", "fotos", "familie", "zeitvertreib"] } }, required: ["bereich"] } }
+    { name: "app_oeffnen", description: "Öffnet einen Bereich der App.", parameters: { type: "OBJECT", properties: { bereich: { type: S, enum: ["start", "post", "musik", "radio", "fernsehen", "gedichte", "spiele", "lexikon", "anrufen", "adventskalender", "himmel", "umgebung", "wetter", "fotos", "familie", "zeitvertreib", "heute_im_haus"] } }, required: ["bereich"] } }
   ];
   function finde(name) {
     var n = (name || "").toLowerCase().replace(/[^a-zäöüß ]/g, "").trim(), ids = family(), best = null;
@@ -344,7 +344,7 @@
   var FUELL = /\b(bitte|musik|spiel|spiele|spielen|abspielen|mal|mir|mich|uns|was|etwas|irgendwas|ich|möchte|möchten|will|würde|gern|gerne|hören|anhören|kannst|könntest|du|sie|mach|mache|an|eine|einen|ein|schöne|schönes|lied|lieder|songs?|jetzt|doch|noch|und|oder|vielleicht|so|na|ja|oh|hallo|danke)\b/g;
   function wunschDa(t) { return /[a-zäöüß]{3,}/.test((t || "").toLowerCase().replace(FUELL, " ")); }
   function familieText() { return family().map(function (id) { return cname(id); }).join(", ") || "(noch niemand eingetragen)"; }
-  var BEREICH = { start: "home", post: "post", musik: "musik", fernsehen: "tv", gedichte: "hoeren", spiele: "spiele", lexikon: "lex", anrufen: "anrufen", adventskalender: "advent", radio: "radio", himmel: "himmel", umgebung: "karte", wetter: "wetter", fotos: "fotos", familie: "m_familie", zeitvertreib: "m_zeit" };
+  var BEREICH = { start: "home", post: "post", musik: "musik", fernsehen: "tv", gedichte: "hoeren", spiele: "spiele", lexikon: "lex", anrufen: "anrufen", adventskalender: "advent", radio: "radio", himmel: "himmel", umgebung: "karte", wetter: "wetter", fotos: "fotos", familie: "m_familie", zeitvertreib: "m_zeit", heute_im_haus: "heim" };
   // Nachschlagen mit offenem Suchfeld: Was die KI sucht, erscheint zuerst gut lesbar im Feld, dann kommt das Ergebnis
   var nachschlag = false;
   function ausfuehren(f) {
@@ -481,7 +481,7 @@
       "Schwere Themen wie Krieg, Flucht, Verluste nie von dir aus ansprechen; erzählt sie selbst davon, hör einfühlsam zu. " +
       (grussGespielt ? "Du hast sie gerade schon mit „" + grussText() + "“ begrüßt. Begrüße sie nicht noch einmal. " : "") +
       (einfach() ? "Sie kann das Gerät nicht selbst bedienen. Erkläre nie Knöpfe oder Wege, sondern erledige alles selbst mit deinen Funktionen. Wenn Musik, ein Film, Radio oder Fernsehen startet, sag vorher: „Wenn Sie mich wieder brauchen, tippen Sie einfach auf die leuchtende Wolke.“ " : "") +
-      gedaechtnisText() + hinweisWissen() + (tvJetzt ? "Gerade im Fernsehen: " + tvJetzt + ". Wünscht sie einen Krimi und läuft gerade einer, schalte den Sender ein; sonst film_abspielen. " : "") +
+      gedaechtnisText() + hinweisWissen() + (window.heimWissen ? heimWissen() : "") + (tvJetzt ? "Gerade im Fernsehen: " + tvJetzt + ". Wünscht sie einen Krimi und läuft gerade einer, schalte den Sender ein; sonst film_abspielen. " : "") +
       "Wenn du etwas öffnest, sag kurz „Ich öffne jetzt …“ und beantworte ihre Frage trotzdem selbst mündlich; das Gespräch geht danach weiter. Nur bei Musik, Filmen, Fernsehen und Radio endet das Gespräch, sobald es losgeht. " +
       "Funktionen nur aufrufen, wenn sie es selbst gewünscht hat. Wenn du eine Rückfrage stellst, warte auf ihre Antwort, bevor du etwas tust. " +
       (verlauf.length ? "Ihr habt eben schon gesprochen, danach war etwas anderes in der App offen. Bisher: " + verlauf.join(" | ") + " . Mach dort weiter, ohne neue Begrüßung." : "");
@@ -739,7 +739,7 @@
   ACT.kiHier = function () { ACT.hilfe(); };
   /* ---------- Hilfe-Knopf: überall sichtbar, die KI hilft sofort ---------- */
   var hilfeVon = null;
-  var ORTE = { weltAlbum: "ihre Entdeckungen auf der Weltkarte", wetter: "Wetter in Reinbek", fotos: "alle Fotos der Familie", m_familie: "Familie (Post, Anrufen, Fotos)", m_welt: "Himmel & Welt", m_zeit: "Zeitvertreib (Gedichte, Lexikon, Spiele, Adventskalender)", karte: "Weltkarte mit ihrer Umgebung und bekannten Sehenswürdigkeiten", himmel: "Himmel über Reinbek (Flugzeuge live)", himmelAlbum: "ihre Flugzeug-Sammlung", home: "Startbildschirm", post: "Post", chat: "Unterhaltung mit der Familie", musik: "Musik", results: "Musik-Suchergebnisse", watch: "Video", tv: "Fernsehen", tvwatch: "Fernsehen läuft", tvguide: "Fernsehprogramm",
+  var ORTE = { heim: "Heute im Haus (Veranstaltungen und Essen im Heim)", weltAlbum: "ihre Entdeckungen auf der Weltkarte", wetter: "Wetter in Reinbek", fotos: "alle Fotos der Familie", m_familie: "Familie (Post, Anrufen, Fotos)", m_welt: "Himmel & Welt", m_zeit: "Zeitvertreib (Gedichte, Lexikon, Spiele, Adventskalender)", karte: "Weltkarte mit ihrer Umgebung und bekannten Sehenswürdigkeiten", himmel: "Himmel über Reinbek (Flugzeuge live)", himmelAlbum: "ihre Flugzeug-Sammlung", home: "Startbildschirm", post: "Post", chat: "Unterhaltung mit der Familie", musik: "Musik", results: "Musik-Suchergebnisse", watch: "Video", tv: "Fernsehen", tvwatch: "Fernsehen läuft", tvguide: "Fernsehprogramm",
     hoeren: "Gedichte und Geschichten", gedicht: "ein Gedicht", wslist: "Gedichte-Liste", lvlist: "Hörbücher", lvplay: "Hörbuch (läuft)", spiele: "Spiele", game: "ein Spiel", lex: "Lexikon", lexlist: "Lexikon-Suche", lexart: "Lexikon-Artikel",
     anrufen: "Anrufen", radio: "Radio", advent: "Adventskalender", geld: "Konto", kbs: "Tastatur", reply: "Antwort schreiben", confirm: "Nachricht prüfen", erinn: "Erinnerungen" };
   var hbc = document.createElement("style");
