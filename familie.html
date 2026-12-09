@@ -765,7 +765,7 @@ function nutzVorschlaege(sum, tageN) {
 }
 function ladeNutzung() {
   var box = $("nutzStand");
-  fetch(SUPA_URL + "/rest/v1/antworten?select=text,created_at&an=eq._log&order=id.desc&limit=600", { headers: { apikey: SUPA_KEY } })
+  fetch(SUPA_URL + "/rest/v1/antworten?select=text,created_at&an=eq._log&created_at=gte.2026-12-09T13:55:00Z&order=id.desc&limit=600", { headers: { apikey: SUPA_KEY } })
     .then(function (r) { return r.ok ? r.json() : []; }).then(function (l) {
       var seit = Date.now() - 14 * 86400000, da = {}, sum = {}, tage = {};
       l.forEach(function (x) { var m = null; try { m = JSON.parse(x.text); } catch (e) { return; } if (!m || !m.tag || !m.s || new Date(m.tag).getTime() < seit) return;

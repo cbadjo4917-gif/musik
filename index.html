@@ -331,7 +331,21 @@
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Figtree:wght@500;600;700;800;900&display=swap" rel="stylesheet">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<script src="siegel.js?v=153"></script>
+<script>
+/* Einmaliger Neustart am 9.12.2026 (Übergabe): Testdaten weg – Nutzungs-Log, Spielstände, KI-Gespräche und Erinnerungen,
+   Merklisten, Weiterschauen. Zugänge, Schlüssel und Einstellungen bleiben. Läuft auf jedem Gerät genau einmal. */
+(function () { var M = "20261209"; try {
+  if (localStorage.getItem("datenReset") === M) return;
+  var weg = ["nutzLog", "spielXP", "engLv", "engMd", "vgLv", "vgMd", "weltEntdeckt", "himmelAlbum", "kiLetztes", "kiGesagt", "kiSek", "kiTag", "kiAbgelehnt", "hoerbuchStand", "zuletzt", "lesenLieb", "advOpened", "kbText", "lexTopic", "replyText"];
+  var pre = ["vb_", "vs2_", "pos_"], alle = [];
+  for (var i = 0; i < localStorage.length; i++) alle.push(localStorage.key(i));
+  alle.forEach(function (k) { if (weg.indexOf(k) >= 0 || pre.some(function (p) { return k.indexOf(p) === 0; })) localStorage.removeItem(k); });
+  try { indexedDB.deleteDatabase("nahbei-ki"); } catch (e) {}
+  localStorage.setItem("datenReset", M);
+} catch (e) {} })();
+</script>
+
+<script src="siegel.js?v=154"></script>
 </head>
 <body>
 
@@ -644,7 +658,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "153";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "154";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -2302,7 +2316,7 @@ function xpAbgleich() {   // höchster Punktestand aller Geräte gilt, damit iPa
   if (VORSCHAU) return;
   fetch(SUPA_URL + "/rest/v1/antworten?select=text&an=eq._status&order=id.desc&limit=30", { headers: { apikey: SUPA_KEY } })
     .then(function (r) { return r.ok ? r.json() : []; }).then(function (l) { var max = xpLokal();
-      l.forEach(function (x) { try { var m = JSON.parse(x.text); if (+m.xp > max) max = +m.xp; } catch (e) {} });
+      l.forEach(function (x) { try { var m = JSON.parse(x.text); if (+m.v >= 154 && +m.xp > max) max = +m.xp; } catch (e) {} });
       if (max > xpLokal()) { try { localStorage.setItem("spielXP", max); } catch (e) {} if (window.xpNeuZeigen) window.xpNeuZeigen(); }
     }).catch(function () {});
 }
@@ -2337,29 +2351,29 @@ setInterval(function () { if (cur === "home" || document.hidden) checkUpdate(); 
     if (dy > 0 && (window.scrollY || document.documentElement.scrollTop) <= 0 && (!innen || innen.scrollTop <= 0)) e.preventDefault(); }, { passive: false });
 })();
 </script>
-<script src="spiele.js?v=153"></script>
-<script src="radio.js?v=153"></script>
-<script src="bedienung.js?v=153"></script>
-<script src="ki.js?v=153"></script>
-<script src="retro.js?v=153"></script>
-<script src="mitte.js?v=153"></script>
-<script src="satellite.min.js?v=153"></script>
-<script src="himmel.js?v=153"></script>
+<script src="spiele.js?v=154"></script>
+<script src="radio.js?v=154"></script>
+<script src="bedienung.js?v=154"></script>
+<script src="ki.js?v=154"></script>
+<script src="retro.js?v=154"></script>
+<script src="mitte.js?v=154"></script>
+<script src="satellite.min.js?v=154"></script>
+<script src="himmel.js?v=154"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="karte.js?v=153"></script>
-<script src="welt.js?v=153"></script>
-<script src="ordnung.js?v=153"></script>
-<script src="bereiche.js?v=153"></script>
-<script src="konto.js?v=153"></script>
-<script src="spulen.js?v=153"></script>
-<script src="lesen.js?v=153"></script>
-<script src="nutzung.js?v=153"></script>
-<script src="akku.js?v=153"></script>
-<script src="fein.js?v=153"></script>
-<script src="hoerbuch.js?v=153"></script>
-<script src="werbung.js?v=153"></script>
-<script src="zurueck.js?v=153"></script>
-<script src="ytersatz.js?v=153"></script>
+<script src="karte.js?v=154"></script>
+<script src="welt.js?v=154"></script>
+<script src="ordnung.js?v=154"></script>
+<script src="bereiche.js?v=154"></script>
+<script src="konto.js?v=154"></script>
+<script src="spulen.js?v=154"></script>
+<script src="lesen.js?v=154"></script>
+<script src="nutzung.js?v=154"></script>
+<script src="akku.js?v=154"></script>
+<script src="fein.js?v=154"></script>
+<script src="hoerbuch.js?v=154"></script>
+<script src="werbung.js?v=154"></script>
+<script src="zurueck.js?v=154"></script>
+<script src="ytersatz.js?v=154"></script>
 </body>
 </html>
