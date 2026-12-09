@@ -34,4 +34,17 @@
   }, 500);
   // neues Video: Zähler zurück
   var _load = window.load; if (typeof _load === "function") window.load = load = function (id, ab) { letzteZeit = -1; seitStill = seitStart = Date.now(); angezeigtSeit = 0; gemeldet = false; return _load(id, ab); };
+  // Diagnose + Selbsthilfe: Lädt YouTubes Abspiel-Baustein nicht, noch einmal holen; Zustand ans Cockpit melden
+  var seitWatch = 0, diagGesendet = 0, neuGeholt = false;
+  setInterval(function () {
+    if (typeof cur === "undefined" || cur !== "watch") { seitWatch = 0; diagGesendet = 0; neuGeholt = false; return; }
+    if (!seitWatch) seitWatch = Date.now(); var d = Date.now() - seitWatch;
+    if (d > 5000 && !apiReady && !neuGeholt) { neuGeholt = true; var sc = document.createElement("script"); sc.src = "https://www.youtube.com/iframe_api?n=" + Date.now();
+      sc.onerror = function () { window.ytLadeFehler = 1; $("nowTitle").textContent = "YouTube ist gerade nicht erreichbar. Bitte später noch einmal versuchen."; }; document.head.appendChild(sc); }
+    if ((d > 9000 && diagGesendet < 1) || (d > 25000 && diagGesendet < 2)) { diagGesendet++;
+      var g = { api: typeof YT, rdy: apiReady ? 1 : 0, pl: player ? 1 : 0, lf: window.ytLadeFehler || 0, err: window.ytFehler || 0, app: window.NAHBEI_APP ? 1 : 0, w: aktiv ? 1 : 0 };
+      try { g.st = player.getPlayerState(); g.t = Math.round(player.getCurrentTime()); g.m = player.isMuted() ? 1 : 0; g.vol = player.getVolume(); } catch (e) { g.st = "x"; }
+      var f = document.querySelector("#watch iframe"); g.fr = f ? (f.offsetWidth + "x" + f.offsetHeight) : 0;
+      window.ytDiag = g; try { statusSenden(); } catch (e) {} }
+  }, 1000);
 })();
