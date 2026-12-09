@@ -4,6 +4,9 @@
    und ruft bei Bedarf Funktionen der App auf (Musik, Gedicht, Lexikon, Nachricht, Anrufen). */
 (function () {
   var MAX_MIN_GESPRAECH = 10, STILLE_ENDE = 70;   // Kostenbremse
+  var ANTWORT_WARTEN = 25, kiFertig = 0;   // hat die KI ausgeredet und sie sagt 25 Sekunden lang nichts, hört die KI von selbst auf
+  // „Stopp“, „sei still“, „hör auf“ … beendet sofort
+  var STOPP = /(^|[^a-zäöüß])(stopp?|halt stopp?|sei (doch |jetzt |mal |bitte )*(still|ruhig)|ruhe( jetzt| bitte| da)?|hör(en sie)? (jetzt |mal |bitte )*auf|aufhören|schluss jetzt|jetzt ist schluss|schluss für heute|genug jetzt|jetzt reicht( e|'|s)?s?|es reicht|halt (die|deine|ihre) (klappe|mund|schnauze)|tschüss|auf wiedersehen|ich will nicht mehr (reden|sprechen)|lass mich (in ruhe|jetzt)|sei leise)([^a-zäöüß]|$)/i;
   var WS_URL = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=";
   function ls(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -501,7 +504,7 @@
     if (neuerSatz) { playT = Math.max(ctx.currentTime + 0.18, micBereit ? micBereit + 0.8 : ctx.currentTime + 0.6);   /* kurz nach dem Einschalten des Mikrofons schaltet iOS den Ton um: erst danach anfangen */ var fd = Math.min(n, Math.round((rate || 24000) * 0.012)); for (var k = 0; k < fd; k++) f[k] *= k / fd; b.getChannelData(0).set(f); }
     else playT = Math.max(playT, ctx.currentTime + 0.04);
     s.start(playT); playT += b.duration;
-    quellen.push(s); s.onended = function () { var i = quellen.indexOf(s); if (i > -1) quellen.splice(i, 1); if (!spieltNoch() && lauf) { if (endeNachAntwort) setTimeout(beenden, 400); else status("Ich höre zu …", "hoert"); } };
+    quellen.push(s); s.onended = function () { var i = quellen.indexOf(s); if (i > -1) quellen.splice(i, 1); if (!spieltNoch() && lauf) { if (endeNachAntwort) setTimeout(beenden, 400); else { kiFertig = Date.now(); status("Ich höre zu …", "hoert"); } } };
   }
   function stumm() { quellen.forEach(function (s) { try { s.stop(); } catch (e) {} }); quellen = []; if (ctx) playT = ctx.currentTime; }
   function mikro() {
@@ -594,7 +597,8 @@
     }
     var sc = m.serverContent; if (!sc) { if (m.goAway) beenden(); return; }
     if (sc.interrupted) stumm();
-    if (sc.inputTranscription && sc.inputTranscription.text) { if (sie) { sieLetzt = sie; ich = ""; sie = ""; zeig("kiSie", ""); } ich += sc.inputTranscription.text; zeig("kiDu", ich); letzteSprache = Date.now(); }
+    if (sc.inputTranscription && sc.inputTranscription.text) { if (sie) { sieLetzt = sie; ich = ""; sie = ""; zeig("kiSie", ""); } ich += sc.inputTranscription.text; zeig("kiDu", ich); letzteSprache = Date.now();
+      if (STOPP.test(ich.trim()) && ich.trim().split(/\s+/).length <= 8) { nachher = null; beenden(); if (cur === "ki") status("Zum Sprechen auf den Kreis tippen", "start"); return; } }
     if (sc.outputTranscription && sc.outputTranscription.text) { sie += sc.outputTranscription.text; zeig("kiSie", sie); folgen(); }
     if (sc.modelTurn && sc.modelTurn.parts) sc.modelTurn.parts.forEach(function (p) {
       if (p.inlineData && p.inlineData.data && /audio/.test(p.inlineData.mimeType || "audio")) { var r = /rate=(\d+)/.exec(p.inlineData.mimeType || ""); status("Ich spreche …", "spricht"); abspielen(p.inlineData.data, r ? +r[1] : 24000); if (grussMit) { grussMit.teile.push(p.inlineData.data); if (r) grussMit.rate = +r[1]; } }
@@ -617,7 +621,7 @@
     try { speechSynthesis.cancel(); } catch (e) {}
     status("Einen Moment …", "denkt");
     try { ctx = new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); ana = ctx.createAnalyser(); ana.fftSize = 512; ana.smoothingTimeConstant = .5; ana.connect(ctx.destination); anaBuf = new Uint8Array(ana.fftSize); } catch (e) { ana = null; }
-    playT = 0; start = Date.now(); letzteSprache = Date.now(); grussGespielt = false; micBereit = 0; grussLief = false; grussAbgesagt = false;
+    playT = 0; start = Date.now(); letzteSprache = Date.now(); kiFertig = 0; grussGespielt = false; micBereit = 0; grussLief = false; grussAbgesagt = false;
     var gr = null; try { gr = JSON.parse(ls(grussKey(), "null")); } catch (e) {}
     var grussJetzt = function () { if (!lauf || !gr || grussAbgesagt) return; grussLief = true;
       try { var rm = /rate=(\d+)/.exec(gr.m); status("Ich spreche …", "spricht"); abspielen(gr.d, rm ? +rm[1] : 24000); } catch (e) {} };
@@ -632,6 +636,7 @@
       if (!lauf) return;
       if (Date.now() - start > (aufn ? 20 : MAX_MIN_GESPRAECH) * 60000) { zeig("kiSie", anr("Wir machen eine kleine Pause. Tippen Sie einfach wieder auf den Kreis.", "Wir machen eine kleine Pause. Tipp einfach wieder auf den Kreis.")); beenden(); }
       else if (!spieltNoch() && Date.now() - letzteSprache > STILLE_ENDE * 1000) beenden();
+      else if (!spieltNoch() && kiFertig && letzteSprache < kiFertig && Date.now() - kiFertig > ANTWORT_WARTEN * 1000) beenden();   // keine Antwort auf das, was die KI gesagt hat
     }, 2000);
   };
   /* Was die KI gerade nennt, wird auf dem offenen Bildschirm gezeigt: hinscrollen und gelb hervorheben – zeitgleich mit der Stimme */
