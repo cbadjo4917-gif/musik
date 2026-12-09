@@ -113,21 +113,21 @@
   // Läuft die KI, sieht man es überall: grün leuchtender Rahmen um den ganzen Bildschirm und oben ein Schild „KI ist an“
   var liveCss = document.createElement("style");
   liveCss.textContent = "#kiLive{position:fixed;inset:0;z-index:60;pointer-events:none;display:none;border:7px solid #22c55e;box-shadow:inset 0 0 22px rgba(34,197,94,.55);animation:kilp 1.8s ease-in-out infinite}" +
-    "body.kilive #kiLive{display:block}body.kilive .screen.active:not(#home){padding-top:46px!important}@keyframes kilp{0%,100%{border-color:#22c55e}50%{border-color:#86efac}}" +
-    "#kiLive b{position:absolute;top:calc(env(safe-area-inset-top) + 4px);left:50%;transform:translateX(-50%);background:#15803d;color:#fff;font:800 clamp(17px,2.6vw,22px)/1 Figtree,system-ui,sans-serif;padding:8px 16px 9px;border-radius:0 0 14px 14px;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.3)}" +
+    "body.kilive #kiLive{display:block}body.kilive .screen.active{padding-top:62px!important}@keyframes kilp{0%,100%{border-color:#22c55e}50%{border-color:#86efac}}" +
+    "#kiLive b{position:absolute;top:0;left:0;right:0;background:#15803d;color:#fff;font:900 clamp(22px,3.6vw,32px)/1.1 Figtree,system-ui,sans-serif;padding:calc(env(safe-area-inset-top) + 12px) 16px 12px;text-align:center;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.35)}" +
     "#kiLive b i{display:inline-block;width:12px;height:12px;border-radius:50%;background:#fff;margin-right:9px;vertical-align:1px;animation:kilpp 1s ease-in-out infinite}@keyframes kilpp{50%{opacity:.25}}" +
-    "body.fsan #kiLive{display:none!important}#kiLive.unten b{top:auto;bottom:calc(env(safe-area-inset-bottom) + 0px);border-radius:14px 14px 0 0}";
+    "body.fsan #kiLive{display:none!important}";
   document.head.appendChild(liveCss);
-  var live = document.createElement("div"); live.id = "kiLive"; live.innerHTML = "<b><i></i><span>KI ist an – sie hört zu</span></b>"; document.body.appendChild(live);
-  function liveAktual() { document.body.classList.toggle("kilive", !!lauf); live.classList.toggle("unten", cur === "home");
-    var t = zustand === "spricht" ? "KI ist an – sie spricht" : zustand === "denkt" ? "KI ist an – sie überlegt" : "KI ist an – sie hört zu", sp = live.querySelector("span"); if (sp.textContent !== t) sp.textContent = t; }
+  var live = document.createElement("div"); live.id = "kiLive"; live.innerHTML = "<b><i></i><span>Die KI ist AN – sie hört zu</span></b>"; document.body.appendChild(live);
+  function liveAktual() { document.body.classList.toggle("kilive", !!lauf);
+    var t = zustand === "spricht" ? "Die KI ist AN – sie spricht" : zustand === "denkt" ? "Die KI ist AN – sie überlegt" : "Die KI ist AN – sie hört zu", sp = live.querySelector("span"); if (sp.textContent !== t) sp.textContent = t; }
   function floAktual() { if (einfach()) { var z2 = cur !== "ki" && cur !== "kbs" && cur !== "setup"; flo.className = z2 ? "on gross" + (lauf ? "" : " ruht") : ""; return; }
     // auf jeder Unterseite unten rechts: Mund + „Hier tippen zum Sprechen“; läuft die KI, deutlich grün mit „Ich höre zu“
     var nie = ["home", "ki", "kbs", "setup", "confirm", "game"], video = ["watch", "tvwatch", "lvplay"];
     var zeigen = nie.indexOf(cur) < 0 && !!ls("kiKey", "");
     flo.className = zeigen ? "on" + (lauf ? " aktiv" : " ruht") : "";
-    var t = lauf ? (zustand === "spricht" ? "Ich spreche …" : zustand === "denkt" ? "Ich überlege …" : "Ich höre zu …") : "Hier tippen";
-    var u = lauf ? "✋ Hier tippen = Ende" : "zum Sprechen";
+    var t = lauf ? "KI ausschalten" : "Hier tippen";
+    var u = lauf ? "hier tippen" : "zum Sprechen";
     var h = "<b>" + t + "</b><small>" + u + "</small>"; if (floTxt.innerHTML !== h) floTxt.innerHTML = h; }
   setInterval(function () { floAktual(); liveAktual(); }, 400);
   var fcss = document.createElement("style");
@@ -135,8 +135,11 @@
     "body:not(.einfach) #kiFloat canvas{position:static!important;width:84px!important;height:84px!important;flex:none;pointer-events:none}" +
     "#kiFloat .kfl{display:none}body:not(.einfach) #kiFloat .kfl{display:block;color:#fff;font-family:Figtree,system-ui,sans-serif;line-height:1.12;text-align:left;min-width:0;pointer-events:none}" +
     "#kiFloat .kfl b{position:static!important;transform:none!important;display:block;font-size:clamp(18px,2.6vw,24px)!important;font-weight:800;color:#fff!important;letter-spacing:0!important;text-align:left!important;text-shadow:none!important}#kiFloat .kfl small{display:block;font-size:clamp(15px,2vw,18px);font-weight:600;color:#cfe6ff}" +
-    "body:not(.einfach) #kiFloat.aktiv{background:#15803d;border-color:#bbf7d0;animation:kflp 1.6s ease-in-out infinite}@keyframes kflp{0%,100%{box-shadow:0 5px 14px rgba(0,0,0,.35),0 0 0 0 rgba(34,197,94,.7)}50%{box-shadow:0 5px 14px rgba(0,0,0,.35),0 0 0 12px rgba(34,197,94,0)}}" +
-    "body:not(.einfach) #kiFloat.aktiv .kfl small{color:#14532d;background:#fff;border-radius:10px;padding:3px 9px;margin-top:4px;font-weight:900;font-size:clamp(17px,2.4vw,21px);display:inline-block}@media (max-width:520px){body:not(.einfach) #kiFloat canvas{width:56px!important;height:56px!important}body:not(.einfach) #kiFloat.on{padding-right:12px}}";
+    "body:not(.einfach) #kiFloat.aktiv{background:#dc2626;border-color:#fff;padding-left:12px!important;animation:kflp 1.6s ease-in-out infinite}@keyframes kflp{0%,100%{box-shadow:0 5px 14px rgba(0,0,0,.35),0 0 0 0 rgba(220,38,38,.7)}50%{box-shadow:0 5px 14px rgba(0,0,0,.35),0 0 0 14px rgba(220,38,38,0)}}" +
+    "body:not(.einfach) #kiFloat.aktiv canvas{display:none!important}body:not(.einfach) #kiFloat.aktiv::before{content:'✕';flex:none;width:62px;height:62px;border-radius:50%;background:#fff;color:#dc2626;font:900 40px/62px Figtree,system-ui,sans-serif;text-align:center}" +
+    "body:not(.einfach) #kiFloat.aktiv .kfl b{font-size:clamp(22px,3vw,28px)!important;font-weight:900}" +
+    "@media (max-width:520px){body:not(.einfach) #kiFloat.aktiv::before{width:42px;height:42px;font-size:28px;line-height:42px}body:not(.einfach) #kiFloat.aktiv .kfl b{font-size:16px!important}body:not(.einfach) #kiFloat.aktiv .kfl small{font-size:15px}body:not(.einfach) #kiFloat.aktiv{max-width:calc(100vw - 200px);padding-left:6px!important;padding-right:10px!important;gap:6px!important}body:not(.einfach) #kiFloat.aktiv .kfl{overflow:hidden}}" +
+    "body:not(.einfach) #kiFloat.aktiv .kfl small{color:#fee2e2;font-weight:800;font-size:clamp(17px,2.4vw,21px)}@media (max-width:520px){body:not(.einfach) #kiFloat canvas{width:56px!important;height:56px!important}body:not(.einfach) #kiFloat.on{padding-right:12px}}";
   document.head.appendChild(fcss);
 
   /* Schwarm, freigestellt: viele Lichtpunkte bilden eine lebendige, atmende Wolke ohne Hintergrund.
@@ -274,8 +277,8 @@
     if (r.length > max) { r = r.slice(-max); var i = r.indexOf(" "); r = "… " + (i > -1 && i < 20 ? r.slice(i + 1) : r); } return r; }
   window.kiLetzterSatz = letzterSatz;
   var endeCss = document.createElement("style");
-  endeCss.textContent = "#home .ht.c13.laeuft::after{content:'✋ Zum Beenden hier tippen';position:absolute;right:14px;bottom:12px;z-index:6;background:#fff;color:#14532d;font:900 clamp(17px,2.4vw,22px)/1 Figtree,system-ui,sans-serif;padding:9px 14px;border-radius:12px;box-shadow:0 3px 10px rgba(0,0,0,.3)}" +
-    "body:not(.mitte) #home .ht.c13.laeuft .ks{font-size:clamp(21px,3.1vw,30px)!important;font-weight:700!important;color:#fff!important;padding-bottom:44px}";
+  endeCss.textContent = "#home .ht.c13.laeuft{box-shadow:0 0 0 6px #22c55e!important}#home .ht.c13.laeuft::after{content:'✕  KI ausschalten';position:absolute;right:14px;bottom:14px;z-index:6;background:#dc2626;color:#fff;border:4px solid #fff;font:900 clamp(22px,3.2vw,30px)/1 Figtree,system-ui,sans-serif;padding:14px 22px;border-radius:16px;box-shadow:0 4px 14px rgba(0,0,0,.4)}" +
+    "body:not(.mitte) #home .ht.c13.laeuft .ks{font-size:clamp(21px,3.1vw,30px)!important;font-weight:700!important;color:#fff!important;padding-bottom:70px}";
   document.head.appendChild(endeCss);
   function zeig(id, t) { var el = $(id); if (!t) { el.style.display = "none"; } else { el.style.display = ""; el.querySelector("span").textContent = letzterSatz(t, 160); } kachel(); }
   function kachel() { var k = document.querySelector("#home .ht.c13"); if (!k) return; var an = lauf && cur === "home";
