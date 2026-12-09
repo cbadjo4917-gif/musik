@@ -25,6 +25,7 @@
     var st = -1, t = 0, j = Date.now(); try { st = player.getPlayerState(); t = player.getCurrentTime() || 0; } catch (e) { return; }
     if (Math.abs(t - letzteZeit) > 0.2) { letzteZeit = t; seitStill = j; if (st === 1) { aus(); gemeldet = false; angezeigtSeit = 0; } return; }   // Film läuft
     // Werbung nur annehmen, wenn der Player „spielt“ oder „lädt“ – nicht, wenn das Video gar nicht startet oder angehalten ist
+    if (window.ytFehler) { aus(); return; }   // YouTube hat das Video abgelehnt: nicht so tun, als liefe Werbung
     if ((st === 1 || st === 3) && j - seitStill > 2500 && (!angezeigtSeit || j - angezeigtSeit < 90000)) { an(); return; }   // höchstens 90 Sekunden, dann lieber zeigen, was YouTube zeigt
     aus();
     // startet seit 15 Sekunden gar nicht: das Video lässt sich hier vermutlich nicht abspielen
@@ -33,18 +34,21 @@
       if (items.length > 1) setTimeout(playNext, 2500); }
   }, 500);
   // neues Video: Zähler zurück
-  var _load = window.load; if (typeof _load === "function") window.load = load = function (id, ab) { letzteZeit = -1; seitStill = seitStart = Date.now(); angezeigtSeit = 0; gemeldet = false; return _load(id, ab); };
+  var _load = window.load; if (typeof _load === "function") window.load = load = function (id, ab) { window.ytFehler = 0; letzteZeit = -1; seitStill = seitStart = Date.now(); angezeigtSeit = 0; gemeldet = false; return _load(id, ab); };
   // Diagnose + Selbsthilfe: Lädt YouTubes Abspiel-Baustein nicht, noch einmal holen; Zustand ans Cockpit melden
   var seitWatch = 0, diagGesendet = 0, neuGeholt = false;
   setInterval(function () {
-    if (typeof cur === "undefined" || cur !== "watch") { seitWatch = 0; diagGesendet = 0; neuGeholt = false; return; }
+    if (typeof cur === "undefined" || cur !== "watch") { seitWatch = 0; diagGesendet = 0; neuGeholt = false; window.ytHosts = null; return; }
     if (!seitWatch) seitWatch = Date.now(); var d = Date.now() - seitWatch;
     if (d > 5000 && !apiReady && !neuGeholt && !window.ytErsatz) { neuGeholt = true; var sc = document.createElement("script"); sc.src = "https://www.youtube.com/iframe_api?n=" + Date.now();
       sc.onerror = function () { window.ytLadeFehler = 1; $("nowTitle").textContent = "YouTube ist gerade nicht erreichbar. Bitte später noch einmal versuchen."; }; document.head.appendChild(sc); }
     if (d > 4000 && !window.ytHosts) { var H = window.ytHosts = {};   // welche Adressen sind von diesem Gerät aus erreichbar?
-      [["yt", "https://www.youtube.com/favicon.ico"], ["nc", "https://www.youtube-nocookie.com/favicon.ico"], ["img", "https://i.ytimg.com/vi/e68h3Qwm2OA/default.jpg"], ["go", "https://www.google.com/favicon.ico"], ["s", "https://www.youtube.com/s/player/x.png"]].forEach(function (x) {
+      [["yt", "https://www.youtube.com/favicon.ico"], ["nc", "https://www.youtube-nocookie.com/favicon.ico"], ["img", "https://i.ytimg.com/vi/e68h3Qwm2OA/default.jpg"], ["go", "https://www.google.com/favicon.ico"], ["y2", "https://youtube.com/favicon.ico"], ["m", "https://m.youtube.com/favicon.ico"], ["gv", "https://redirector.googlevideo.com/favicon.ico"], ["gs", "https://www.gstatic.com/images/branding/product/1x/youtube_32dp.png"]].forEach(function (x) {
         var im = new Image(), t0 = Date.now(); im.onload = function () { H[x[0]] = 1; }; im.onerror = function () { H[x[0]] = "0/" + (Date.now() - t0); }; im.src = x[1] + "?n=" + Date.now(); });
       var t1 = Date.now(); fetch("https://www.youtube.com/iframe_api", { mode: "no-cors", cache: "no-store", redirect: "manual" }).then(function (r) { H.f = r.type + "/" + (Date.now() - t1); }, function (e) { H.f = "E:" + String(e && e.message).slice(0, 50) + "/" + (Date.now() - t1); });
+      fetch("https://dns.google/resolve?name=www.youtube.com&type=A", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (d) { H.dns = d.Status + ":" + ((d.Answer || []).slice(-1)[0] || {}).data; }, function () { H.dns = "E"; });
+      fetch("https://ipapi.co/json/", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (d) { H.netz = String(d.org || "").slice(0, 40) + "/" + (d.asn || ""); }, function () { H.netz = "E"; });
+      var t2 = Date.now(); fetch("version.txt?gross=" + t2, { cache: "no-store" }).then(function () { H.wir = Date.now() - t2; }, function () { H.wir = "E"; });
       H.on = navigator.onLine ? 1 : 0; try { H.net = (navigator.connection || {}).effectiveType || ""; } catch (e) {} }
     if ((d > 10000 && diagGesendet < 1) || (d > 20000 && diagGesendet < 2)) { diagGesendet++;
       var g = { api: typeof YT, rdy: apiReady ? 1 : 0, pl: player ? 1 : 0, lf: window.ytLadeFehler || 0, err: window.ytFehler || 0, app: window.NAHBEI_APP ? 1 : 0, ers: window.ytErsatz || 0, h: window.ytHosts };
