@@ -331,7 +331,7 @@
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Figtree:wght@500;600;700;800;900&display=swap" rel="stylesheet">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<script src="siegel.js?v=138"></script>
+<script src="siegel.js?v=139"></script>
 </head>
 <body>
 
@@ -644,7 +644,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "138";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "139";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -786,23 +786,27 @@ function unterMund(el, x, y) {
   for (var i = 0; i < l.length; i++) { if (l[i] === el || el.contains(l[i])) continue; var z = findAct(l[i]); if (z && z !== el) return z; }
   return el;
 }
+/* Tippen – jeder Finger für sich: Hält sie das iPad und ein Finger liegt am Rand, zählt der andere Tipp trotzdem.
+   Ein Finger, der länger als 1,5 Sekunden liegen bleibt, ist ein Festhalten und löst nichts aus (auch nicht die KI unten rechts). */
+var finger = {}, GRIFF_MS = 1500, GRIFF_KI_MS = 700;
 document.addEventListener("touchstart", function (e) {
-  var p = e.touches[0]; tX = p.clientX; tY = p.clientY;
-  tEl = unterMund(findAct(e.target), tX, tY); moved = false;
-  if (tEl) tEl.classList.add("pressed");
+  for (var i = 0; i < e.changedTouches.length; i++) { var p = e.changedTouches[i], el = unterMund(findAct(p.target), p.clientX, p.clientY);
+    finger[p.identifier] = { x: p.clientX, y: p.clientY, t: Date.now(), el: el, moved: false }; if (el) el.classList.add("pressed"); }
+  tEl = null;
 }, { passive: true });
 document.addEventListener("touchmove", function (e) {
-  var p = e.touches[0];
-  if (Math.abs(p.clientX - tX) > 18 || Math.abs(p.clientY - tY) > 18) { moved = true; if (tEl) tEl.classList.remove("pressed"); }
+  for (var i = 0; i < e.changedTouches.length; i++) { var p = e.changedTouches[i], f = finger[p.identifier]; if (!f || f.moved) continue;
+    if (Math.abs(p.clientX - f.x) > 18 || Math.abs(p.clientY - f.y) > 18) { f.moved = true; if (f.el) f.el.classList.remove("pressed"); } }
 }, { passive: true });
 document.addEventListener("touchend", function (e) {
-  lastTouch = Date.now();
-  if (!tEl) return;
-  tEl.classList.remove("pressed");
-  if (!moved) { e.preventDefault(); fire(tEl); }   // egal wie lange gedrückt
-  tEl = null;
+  lastTouch = Date.now(); var ausgeloest = false;
+  for (var i = 0; i < e.changedTouches.length; i++) { var p = e.changedTouches[i], f = finger[p.identifier]; delete finger[p.identifier]; if (!f || !f.el) continue;
+    f.el.classList.remove("pressed");
+    var dauer = Date.now() - f.t, griff = dauer > (f.el.id === "kiFloat" ? GRIFF_KI_MS : GRIFF_MS);
+    if (!f.moved && !griff && !ausgeloest) { ausgeloest = true; fire(f.el); } }
+  if (ausgeloest) e.preventDefault();
 }, { passive: false });
-document.addEventListener("touchcancel", function () { if (tEl) tEl.classList.remove("pressed"); tEl = null; });
+document.addEventListener("touchcancel", function (e) { for (var i = 0; i < e.changedTouches.length; i++) { var f = finger[e.changedTouches[i].identifier]; if (f && f.el) f.el.classList.remove("pressed"); delete finger[e.changedTouches[i].identifier]; } });
 document.addEventListener("click", function (e) {      // für Computer / Fallback
   if (Date.now() - lastTouch < 800) return;
   var el = unterMund(findAct(e.target), e.clientX, e.clientY); if (el) fire(el);
@@ -2318,27 +2322,27 @@ setInterval(function () { if (cur === "home" || document.hidden) checkUpdate(); 
     if (dy > 0 && (window.scrollY || document.documentElement.scrollTop) <= 0 && (!innen || innen.scrollTop <= 0)) e.preventDefault(); }, { passive: false });
 })();
 </script>
-<script src="spiele.js?v=138"></script>
-<script src="radio.js?v=138"></script>
-<script src="bedienung.js?v=138"></script>
-<script src="ki.js?v=138"></script>
-<script src="retro.js?v=138"></script>
-<script src="mitte.js?v=138"></script>
-<script src="satellite.min.js?v=138"></script>
-<script src="himmel.js?v=138"></script>
+<script src="spiele.js?v=139"></script>
+<script src="radio.js?v=139"></script>
+<script src="bedienung.js?v=139"></script>
+<script src="ki.js?v=139"></script>
+<script src="retro.js?v=139"></script>
+<script src="mitte.js?v=139"></script>
+<script src="satellite.min.js?v=139"></script>
+<script src="himmel.js?v=139"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="karte.js?v=138"></script>
-<script src="welt.js?v=138"></script>
-<script src="ordnung.js?v=138"></script>
-<script src="bereiche.js?v=138"></script>
-<script src="konto.js?v=138"></script>
-<script src="spulen.js?v=138"></script>
-<script src="lesen.js?v=138"></script>
-<script src="nutzung.js?v=138"></script>
-<script src="akku.js?v=138"></script>
-<script src="fein.js?v=138"></script>
-<script src="hoerbuch.js?v=138"></script>
-<script src="werbung.js?v=138"></script>
+<script src="karte.js?v=139"></script>
+<script src="welt.js?v=139"></script>
+<script src="ordnung.js?v=139"></script>
+<script src="bereiche.js?v=139"></script>
+<script src="konto.js?v=139"></script>
+<script src="spulen.js?v=139"></script>
+<script src="lesen.js?v=139"></script>
+<script src="nutzung.js?v=139"></script>
+<script src="akku.js?v=139"></script>
+<script src="fein.js?v=139"></script>
+<script src="hoerbuch.js?v=139"></script>
+<script src="werbung.js?v=139"></script>
 </body>
 </html>
