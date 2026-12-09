@@ -4,11 +4,12 @@
    und ruft bei Bedarf Funktionen der App auf (Musik, Gedicht, Lexikon, Nachricht, Anrufen). */
 (function () {
   var MAX_MIN_GESPRAECH = 10, STILLE_ENDE = 70;   // Kostenbremse
+  var demoZugang = "", demoVersuch = 0;
   var ANTWORT_WARTEN = 25, kiFertig = 0;   // hat die KI ausgeredet und sie sagt 25 Sekunden lang nichts, hört die KI von selbst auf
   // „Stopp“, „sei still“, „hör auf“ … beendet sofort
   var STOPP = /(^|[^a-zäöüß])(stopp?|halt stopp?|sei (doch |jetzt |mal |bitte )*(still|ruhig)|ruhe( jetzt| bitte| da)?|hör(en sie)? (jetzt |mal |bitte )*auf|aufhören|schluss jetzt|jetzt ist schluss|schluss für heute|genug jetzt|jetzt reicht( e|'|s)?s?|es reicht|halt (die|deine|ihre) (klappe|mund|schnauze)|tschüss|auf wiedersehen|ich will nicht mehr (reden|sprechen)|lass mich (in ruhe|jetzt)|sei leise)([^a-zäöüß]|$)/i;
   var WS_URL = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=";
-  function ls(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
+  function ls(k, d) { if (k === "kiKey" && window.DEMO) return "DEMO"; try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }   // Vorführversion: KI über kurzlebige Zugänge
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   var VORSCHAU_AN = typeof VORSCHAU !== "undefined" && VORSCHAU;
   // „Nur Sprechen“: für Menschen, die ein Gerät nicht mehr selbst bedienen können. Die KI ist der Startbildschirm.
@@ -566,7 +567,7 @@
   // Tageslimit (Kostenbremse): im Cockpit einstellbar, Standard 120 Minuten, 0 = ohne Grenze. Gezählt wird sekundengenau.
   function heuteSek() { var d = new Date().toDateString(); if (ls("kiTag", "") !== d) { lsSet("kiTag", d); lsSet("kiSek", "0"); } return +ls("kiSek", "0") || 0; }
   function heuteMin() { return heuteSek() / 60; }
-  function maxTag() { var a = {}; try { a = JSON.parse(ls("ansicht", "{}")); } catch (e) {} return a.kiMinTag === 0 ? 1e9 : (+a.kiMinTag || 120); }
+  function maxTag() { if (window.DEMO) return 3; var a = {}; try { a = JSON.parse(ls("ansicht", "{}")); } catch (e) {} return a.kiMinTag === 0 ? 1e9 : (+a.kiMinTag || 120); }
   window.kiHeuteMin = function () { return Math.round(heuteMin()); };
   window.kiMinutenNull = function () { lsSet("kiSek", "0"); };
   var kachelMeldung = null;   // kurze Meldung auf der KI-Kachel, wenn die KI gerade nicht starten kann
@@ -580,7 +581,19 @@
       systemInstruction: { parts: [{ text: anweisung() }] }, tools: [{ functionDeclarations: FUNKTIONEN }], inputAudioTranscription: {}, outputAudioTranscription: {} };
     if (stufe < 2) setup.generationConfig.speechConfig = { voiceConfig: { prebuiltVoiceConfig: { voiceName: ls("kiVoice", "Aoede") } } };
     if (stufe < 1) setup.tools.push({ googleSearch: {} });
+    if (key === "DEMO" && stufe === 0) { stufe = 1; setup.tools = setup.tools.filter(function (t) { return !t.googleSearch; }); }   // Vorführung ohne Websuche: spart Zugänge
+    if (key === "DEMO") {   // Vorführversion: erst einen kurzlebigen Zugang holen (der echte Schlüssel bleibt auf dem Server)
+      if (!demoZugang) { var stNow = stufe;
+        fetch(SUPA_URL + "/functions/v1/kidemo", { method: "POST" }).then(function (r) { return r.json(); }).then(function (d) {
+          if (!d || !d.token) throw new Error((d && d.fehler) || "Gerade nicht verfügbar.");
+          demoZugang = d.token; if (lauf) verbinden(stNow);
+        }).catch(function (e) { if (!lauf) return; lauf = false; aufraeumen(); status("Vorführung gerade nicht möglich", "aus"); zeig("kiSie", String(e.message || e)); meldenKachel("Vorführung pausiert", String(e.message || "").slice(0, 60)); });
+        return; }
+      var dz = demoZugang; demoZugang = ""; demoVersuch++;
+      bereit = false; ws = new WebSocket("wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage." + (demoVersuch % 2 ? "v1beta" : "v1alpha") + ".GenerativeService.BidiGenerateContentConstrained?access_token=" + encodeURIComponent(dz)); ws.binaryType = "arraybuffer";
+    } else {
     bereit = false; ws = new WebSocket(WS_URL + encodeURIComponent(key)); ws.binaryType = "arraybuffer";
+    }
     ws.onopen = function () { ws.send(JSON.stringify({ setup: setup })); };
     ws.onmessage = function (ev) {
       var go = function (txt) { var m; try { m = JSON.parse(txt); } catch (e) { return; } nachricht(m); };
@@ -655,6 +668,7 @@
     timer = setInterval(function () {
       if (!lauf) return;
       if (Date.now() - start > (aufn ? 20 : MAX_MIN_GESPRAECH) * 60000) { zeig("kiSie", anr("Wir machen eine kleine Pause. Tippen Sie einfach wieder auf den Kreis.", "Wir machen eine kleine Pause. Tipp einfach wieder auf den Kreis.")); beenden(); }
+      else if (window.DEMO && Date.now() - start > 180000) { zeig("kiSie", "Das war die Vorführung – drei Minuten sind um. Schön, dass Sie es ausprobiert haben!"); beenden(); }
       else if (!spieltNoch() && Date.now() - letzteSprache > STILLE_ENDE * 1000) beenden();
       else if (!spieltNoch() && kiFertig && letzteSprache < kiFertig && Date.now() - kiFertig > ANTWORT_WARTEN * 1000) beenden();   // keine Antwort auf das, was die KI gesagt hat
     }, 2000);
@@ -798,6 +812,7 @@
      Danach kann man gleich weiterfragen. */
   window.kiErzaehle = function (text) {
     if (VORSCHAU_AN || !ls("kiKey", "")) return false;
+    if (window.DEMO && !lauf) return false;   // Vorführung: die KI startet nie von selbst (Ansagen kommen dann mit der Vorlesestimme)
     if (lauf && ws && ws.readyState === 1 && bereit) { try { ws.send(JSON.stringify({ realtimeInput: { text: text } })); } catch (e) { return false; } bleib = true; return true; }
     if (lauf) return false;
     anstossText = text; ACT.kiStart(); bleib = true; try { kachel(); } catch (e) {} return lauf;
@@ -824,7 +839,7 @@
      sagt kurz, was sie bemerkt hat, und fragt, wobei sie helfen kann. Im Cockpit: aus / bei Schwierigkeiten / auch beim ersten Tippen. */
   var wache = { leer: [], wechsel: [], letzteHilfe: 0, letzteBeruehrung: 0, runter: null, ersteBeruehrung: false };   // 0: auch die erste Berührung nach dem Öffnen zählt
   var NAMEN_ORT = { home: "auf dem Startbildschirm" };
-  function hilfeModus() { var a = {}; try { a = JSON.parse(ls("ansicht", "{}")); } catch (e) {} return a.kiHilfe || "immer"; }
+  function hilfeModus() { if (window.DEMO) return "aus"; var a = {}; try { a = JSON.parse(ls("ansicht", "{}")); } catch (e) {} return a.kiHilfe || "immer"; }
   function hilfeAnbieten(grund) {
     if (VORSCHAU_AN || !ls("kiKey", "") || lauf || einfach()) return false;
     if (MEDIEN.indexOf(cur) > -1 || ["kbs", "ki", "setup", "confirm"].indexOf(cur) > -1) return false;

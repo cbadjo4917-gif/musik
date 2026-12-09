@@ -1,4 +1,4 @@
-name: Himmel-Server veröffentlichen
+name: Himmel-Server und Vorführ-KI veröffentlichen
 # Spielt die kleine Supabase-Funktion „himmel“ ein (Flugzeuge, ISS, Fotos für die Himmel-Seite).
 # Benötigt das Geheimnis SUPABASE_ACCESS_TOKEN (Settings → Secrets and variables → Actions).
 # Den Schlüssel gibt es unter supabase.com → Account → Access Tokens.
@@ -28,9 +28,17 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: supabase functions deploy himmel --project-ref hvksearynieycgjjehmo --no-verify-jwt --yes
+      - name: Vorführ-KI veröffentlichen
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          DEMO_KI_KEY: ${{ secrets.DEMO_KI_KEY }}
+        run: |
+          if [ -n "$DEMO_KI_KEY" ]; then supabase secrets set DEMO_KI_KEY="$DEMO_KI_KEY" --project-ref hvksearynieycgjjehmo; else echo "::warning::Geheimnis DEMO_KI_KEY fehlt noch – Vorführ-KI bleibt aus"; fi
+          supabase functions deploy kidemo --project-ref hvksearynieycgjjehmo --no-verify-jwt --yes
       - name: Kurz prüfen
         run: |
           sleep 5
           curl -s -m 20 "https://hvksearynieycgjjehmo.supabase.co/functions/v1/himmel" | head -c 600; echo
           curl -s -m 20 "https://hvksearynieycgjjehmo.supabase.co/functions/v1/himmel?iss=1" | head -c 300; echo
           curl -s -m 20 "https://hvksearynieycgjjehmo.supabase.co/functions/v1/himmel?akku=100&laedt=1"; echo
+          curl -s -m 20 -o /dev/null -w "kidemo: %{http_code}\n" -X OPTIONS "https://hvksearynieycgjjehmo.supabase.co/functions/v1/kidemo"
