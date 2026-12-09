@@ -198,7 +198,9 @@
     var n = new Date(); $("nrUhr").textContent = n.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }); $("nrTag").textContent = n.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
     var still = Date.now() - zuletztBeruehrt;
     if (nachtZeit() && still > 120000 && !laeuftEtwas()) nr.classList.add("on"); else if (!nachtZeit()) nr.classList.remove("on");
-    // tagsüber: nach 10 Minuten ohne Berührung zurück zur Startseite (nicht während Film, Fernsehen, Radio oder Gespräch)
-    if (!nachtZeit() && still > 600000 && cur !== "home" && cur !== "ki" && !laeuftEtwas()) { show("home"); zuletztBeruehrt = Date.now(); }
+    // tagsüber: nach 3 Minuten ohne Berührung zurück zur Startseite – nicht bei Spielen, Filmen, Fernsehen, Radio, Hörbuch, Vorlesen oder Gespräch
+    var bleiben = ["home", "ki", "game", "watch", "tvwatch", "lvplay"].indexOf(cur) > -1;
+    var liest = (window.vorleseLaeuft && vorleseLaeuft()); try { liest = liest || speechSynthesis.speaking; } catch (e) {}
+    if (!nachtZeit() && still > 180000 && !bleiben && !liest && !laeuftEtwas()) { show("home"); zuletztBeruehrt = Date.now(); }
   }, 5000);
 })();

@@ -902,6 +902,7 @@
   function vorleseStop() { vToken++; vAn = false; vQ.forEach(function (x) { try { x.stop(); } catch (e) {} }); vQ = []; try { speechSynthesis.cancel(); } catch (e) {} }
   function teile(t) { var out = [], cur = ""; t.split(/\n\s*\n/).forEach(function (abs) { if ((cur + "\n\n" + abs).length > 900 && cur) { out.push(cur); cur = abs; } else cur = cur ? cur + "\n\n" + abs : abs; }); if (cur) out.push(cur); return out; }
   // liest Text mit natürlicher Stimme; ende() wird am Schluss aufgerufen; gibt false zurück, wenn kein Schlüssel da ist
+  window.vorleseLaeuft = function () { return vAn || vQ.length > 0; };
   window.kiVorlesen = function (text, ende) {
     var k = ls("kiKey", ""); if (!k || VORSCHAU_AN || lauf) return false;
     vorleseStop(); var tok = vToken; vAn = true;
