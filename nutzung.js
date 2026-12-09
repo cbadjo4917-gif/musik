@@ -41,6 +41,12 @@
       if (window.kiHilfe && kiHilfe.modus() !== "aus") kiHilfe.anbieten("Sie hat gerade sehr schnell und oft hintereinander auf den Bildschirm getippt – vermutlich reagiert etwas nicht so, wie sie es erwartet, oder sie ist ungeduldig.");
     }
   }, true);
+  // welche Knöpfe pro Seite benutzt werden – nur Knopf-Art und kurze Kennung (keine Suchwörter, keine Texte)
+  var OHNE = { key: 1, sugg: 1, kbDo: 1, g: 1, gNew: 1, calc: 1, pinTaste: 1, lesenAuf: 1, lvPick: 1, lvTrack: 1, playId: 1, wsPick: 1, gedOpen: 1, chatSend: 1 };
+  if (typeof fire === "function") { var _fire = fire; fire = function (el) {
+    try { var a = el.getAttribute("data-act") || "", z = el.getAttribute("data-a") || "", k = a + (z && z.length < 20 && !OHNE[a] ? ":" + z : "");
+      if (a && !OHNE[a]) { var f = feld(cur); f.k = f.k || {}; if (f.k[k] || Object.keys(f.k).length < 40) { f.k[k] = (f.k[k] || 0) + 1; sichern(); } } } catch (e) {}
+    return _fire.apply(this, arguments); }; }
   window.nutzHilfe = function () { feld(cur).hilfe++; sichern(); };   // von der KI gemeldet, wenn sie von sich aus Hilfe anbietet
 
   function senden() {

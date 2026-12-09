@@ -846,7 +846,12 @@
   // nach 3 Minuten ohne Berührung (und ohne laufende Musik/Film) zurück zur Wolke
   var beruehrt = Date.now(); document.addEventListener("touchstart", function () { beruehrt = Date.now(); }, { passive: true }); document.addEventListener("click", function () { beruehrt = Date.now(); });
   setInterval(function () { if (!einfach() || lauf || cur === "ki" || MEDIEN.indexOf(cur) > -1 || cur === "radio" || Date.now() - beruehrt < 180000) return; show("ki"); }, 20000);
-  var _show = show; show = function (id) { if (id === "home" && einfach()) id = "ki"; vorleseStop(); if (id !== "ki" && lauf && (!bleib || MEDIEN.indexOf(id) > -1)) { nachher = null; beenden(); } if (id === "setup") setupFuellen(); _show(id); if (id === "ki" && !lauf) status(einfach() ? "Einfach antippen und sprechen" : "Zum Sprechen auf den Kreis tippen", "start"); };
+  // Läuft das Gespräch weiter und sie wechselt selbst die Seite (z. B. „Zurück“), erfährt die KI still, wo sie jetzt ist –
+  // ohne dass sie deshalb von sich aus zu reden anfängt (turnComplete: false = nur zur Kenntnis).
+  function ortMelden(id) { if (!lauf || !ws || ws.readyState !== 1 || !bereit) return;
+    var wo = id === "home" ? "auf dem Startbildschirm" : ORTE[id] ? "auf der Seite „" + ORTE[id] + "“" : "auf einer anderen Seite";
+    try { ws.send(JSON.stringify({ clientContent: { turns: [{ role: "user", parts: [{ text: "(Nur zur Info, nicht antworten: Sie ist jetzt " + wo + ". Wenn sie gleich etwas sagt, bezieh dich darauf. Öffne nichts von selbst.)" }] }], turnComplete: false } })); } catch (e) {} }
+  var _show = show; show = function (id) { if (id === "home" && einfach()) id = "ki"; vorleseStop(); if (id !== "ki" && lauf && (!bleib || MEDIEN.indexOf(id) > -1)) { nachher = null; beenden(); } if (id === "setup") setupFuellen(); var warAuf = cur; _show(id); if (id !== warAuf && id !== "ki") ortMelden(id); if (id === "ki" && !lauf) status(einfach() ? "Einfach antippen und sprechen" : "Zum Sprechen auf den Kreis tippen", "start"); };
   document.addEventListener("visibilitychange", function () { if (document.hidden) beenden(); });
   setTimeout(function () { verlauf = []; }, 0);
   /* ---------- Vorlesen mit Gemini-Stimme (statt Computerstimme), wenn ein Schlüssel da ist ---------- */

@@ -208,7 +208,7 @@
     <button onclick="saveGeld()">Speichern</button>
     <div class="status" id="gStatus"></div>
   </div>
-      <div class="card wpanel hidden" id="wp_nutz"><h2>Nutzung: Wo bricht sie ab, wo hakt es?</h2><p class="muted" style="margin:0 0 8px">Aus den letzten 14 Tagen. Gezählt wird nur die Bedienung, nie Inhalte.</p><div id="nutzStand" class="muted">Wird geladen …</div></div>
+      <div class="card wpanel hidden" id="wp_nutz"><h2>Nutzung: Wo bricht sie ab, wo hakt es?</h2><p class="muted" style="margin:0 0 8px">Aus den letzten 14 Tagen. Gezählt wird nur die Bedienung, nie Inhalte.</p><div id="nutzVor"></div><div id="nutzStand" class="muted">Wird geladen …</div></div>
       <div class="card wpanel hidden" id="wp_welt"><h2>Weltreise auf der Karte</h2><div id="weltStand" class="muted">Wird geladen …</div></div>
       <div class="card wpanel hidden" id="wp_flug"><h2>Flugzeug-Sammlung</h2><div id="himmelSamml" class="muted">Wird geladen …</div></div>
       <div class="status" id="aStatus"></div>
@@ -731,6 +731,38 @@ function ladeHimmel() {
 }
 var meinFinger = ""; siegelFinger(token).then(function (f) { meinFinger = f; });
 /* Nutzungs-Auswertung: Tagesstände aller Geräte zusammenzählen, dann Abbruch- und Schwierigkeits-Rangliste */
+/* Verbesserungsvorschläge: einfache Regeln über die Nutzung der letzten 14 Tage, jeweils mit Knopf zum direkten Umsetzen */
+var SEITE_KACHEL = { musik: "musik", tv: "tv", m_familie: "post", post: "post", anrufen: "anrufen", geld: "geld", wetter: "wetter", fotos: "fotos", himmel: "himmel", karte: "karte", hoeren: "hoeren", spiele: "spiele", lex: "lex", advent: "advent", ki: "ki" };
+function nutzVorschlaege(sum, tageN) {
+  var box = $("nutzVor"); box.innerHTML = ""; var V = [];
+  var name = function (id) { return STATUS_NAMEN[id] || id; };
+  var tile = function (id) { for (var i = 0; i < TILES.length; i++) if (TILES[i][0] === id) return TILES[i][1]; return id; };
+  var add = function (gewicht, titel, text, knopf, aktion) { V.push({ g: gewicht, t: titel, x: text, k: knopf, a: aktion }); };
+  var ausblenden = function (id) { return function () { if (ansicht.aus.indexOf(id) < 0) ansicht.aus.push(id); buildTiles(); saveAnsicht(); }; };
+  // nie genutzte Bereiche (erst ab 4 Tagen Daten)
+  if (tageN >= 4) TILES.forEach(function (t) { if (ansicht.aus.indexOf(t[0]) > -1 || t[0] === "ki" || t[0] === "advent") return;
+    var besuche = 0; for (var sid in SEITE_KACHEL) if (SEITE_KACHEL[sid] === t[0] && sum[sid]) besuche += sum[sid].n;
+    if (!besuche) add(2, "„" + t[1] + "“ wird nicht genutzt", "In " + tageN + " Tagen kein einziges Mal geöffnet. Weniger Kacheln machen den Startbildschirm übersichtlicher.", "Ausblenden", ausblenden(t[0])); });
+  Object.keys(sum).forEach(function (id) { var x = sum[id]; if (id === "home" || x.n < 3) return;
+    var ab = x.kurz / x.n, fehl = x.leer / x.n;
+    if (ab >= 0.4) add(3 + ab, "„" + name(id) + "“ wird oft gleich wieder verlassen", Math.round(ab * 100) + " % der Besuche endeten nach wenigen Sekunden ohne Auswahl. Vermutlich ist nicht klar, was man dort tun kann – oder sie kommt aus Versehen hin." +
+      (SEITE_KACHEL[id] && SEITE_KACHEL[id] !== "ki" ? " Wenn das so bleibt: Kachel ausblenden oder die KI dorthin führen lassen." : ""), SEITE_KACHEL[id] && SEITE_KACHEL[id] !== "ki" ? "Ausblenden" : "", SEITE_KACHEL[id] ? ausblenden(SEITE_KACHEL[id]) : null);
+    if (fehl >= 1) add(3 + fehl / 2, "Auf „" + name(id) + "“ wird oft daneben getippt", "Im Schnitt " + fehl.toFixed(1).replace(".", ",") + "-mal pro Besuch auf eine Stelle ohne Knopf. Meist wirkt etwas wie ein Knopf, ist aber keiner, oder die Knöpfe sind zu klein." +
+      (ansicht.gross ? "" : " Größere Schrift und Knöpfe könnten helfen."), ansicht.gross ? "" : "Größer stellen", function () { ansicht.gross = true; buildTiles(); saveAnsicht(); });
+    if (x.hek >= 2) add(3, "Hektisches Tippen auf „" + name(id) + "“", x.hek + "-mal sehr schnell hintereinander getippt. Oft reagiert dort etwas zu langsam (Laden, Video startet nicht) – bitte selbst einmal ausprobieren.", "", null);
+    if (x.hilfe >= 2) add(2.5, "Die KI musste auf „" + name(id) + "“ oft helfen", x.hilfe + "-mal hat die KI dort von sich aus Hilfe angeboten. Vielleicht der KI für diese Seite einen Hinweis mitgeben.", "", null);
+  });
+  // innerhalb der Musik: viel geblättert, aber wenig gewählt?
+  var mu = sum.musik; if (mu && mu.k) { var bl = (mu.k["buchBl:musik"] || 0), wahl = 0; for (var kk in mu.k) if (/^(quick|kind|play|radio)/.test(kk)) wahl += mu.k[kk];
+    if (bl >= 10 && bl > wahl * 3) add(2.5, "Bei Musik wird viel geblättert, aber selten etwas gewählt", bl + "-mal geblättert, " + wahl + "-mal etwas ausgewählt. Vielleicht passt die Auswahl nicht – Lieblingslieder über die KI oder die Suche anbieten.", "", null); }
+  var ki = sum.ki; if (ki && ki.n >= 5 && ki.t / ki.n < 15) add(2, "KI-Gespräche sind sehr kurz", "Im Schnitt " + Math.round(ki.t / ki.n) + " Sekunden. Vielleicht startet die KI oft aus Versehen oder die Antworten passen nicht.", "", null);
+  if (!V.length) { box.innerHTML = '<div class="muted" style="margin-bottom:8px">' + (tageN < 2 ? "Für Vorschläge braucht es noch ein paar Tage Nutzung." : "✓ Keine Auffälligkeiten – so lassen.") + "</div>"; return; }
+  var h = document.createElement("div"); h.style.cssText = "font-weight:800;font-size:16px;margin:4px 0 8px"; h.textContent = "Vorschläge"; box.appendChild(h);
+  V.sort(function (a, b) { return b.g - a.g; }).slice(0, 6).forEach(function (v) { var c = document.createElement("div"); c.style.cssText = "border:1px solid var(--line);border-left:5px solid #d97706;border-radius:10px;padding:10px 12px;margin-bottom:8px";
+    var t = document.createElement("b"); t.textContent = v.t; t.style.display = "block"; c.appendChild(t); var x = document.createElement("div"); x.className = "muted"; x.style.cssText = "font-size:14px;margin-top:3px"; x.textContent = v.x; c.appendChild(x);
+    if (v.k && v.a) { var b = document.createElement("button"); b.className = "sec"; b.style.cssText = "width:auto;margin:8px 0 0;padding:7px 12px;font-size:14px"; b.textContent = v.k; b.onclick = function () { v.a(); b.textContent = "✓ Erledigt"; b.disabled = true; }; c.appendChild(b); }
+    box.appendChild(c); });
+}
 function ladeNutzung() {
   var box = $("nutzStand");
   fetch(SUPA_URL + "/rest/v1/antworten?select=text,created_at&an=eq._log&order=id.desc&limit=600", { headers: { apikey: SUPA_KEY } })
@@ -739,7 +771,8 @@ function ladeNutzung() {
       l.forEach(function (x) { var m = null; try { m = JSON.parse(x.text); } catch (e) { return; } if (!m || !m.tag || !m.s || new Date(m.tag).getTime() < seit) return;
         var k = (m.g || "") + "|" + m.tag; if (da[k]) return; da[k] = 1; tage[m.tag] = 1;   // neuester Stand je Gerät und Tag (Liste ist absteigend)
         Object.keys(m.s).forEach(function (id) { var a = m.s[id], b = sum[id] || (sum[id] = { n: 0, t: 0, kurz: 0, tk: 0, leer: 0, hek: 0, hilfe: 0 });
-          ["n", "t", "kurz", "tk", "leer", "hek", "hilfe"].forEach(function (f) { b[f] += +a[f] || 0; }); }); });
+          ["n", "t", "kurz", "tk", "leer", "hek", "hilfe"].forEach(function (f) { b[f] += +a[f] || 0; });
+          if (a.k) { b.k = b.k || {}; for (var kk in a.k) b.k[kk] = (b.k[kk] || 0) + (+a.k[kk] || 0); } }); });
       var ids = Object.keys(sum); box.innerHTML = "";
       if (!ids.length) { box.textContent = "Noch keine Daten. Sobald Mutti die App mit Version 110 benutzt, erscheint hier die Auswertung."; return; }
       var name = function (id) { return STATUS_NAMEN[id] || id; }, dauer = function (s) { return s < 90 ? Math.round(s) + " Sek." : Math.round(s / 60) + " Min."; };
@@ -763,6 +796,8 @@ function ladeNutzung() {
       if (!sw.length) leer("Bisher nichts Auffälliges.");
       sw.forEach(function (id) { var x = sum[id], g = []; if (x.leer) g.push(x.leer + "× ins Leere getippt"); if (x.hek) g.push(x.hek + "× hektisch getippt"); if (x.hilfe) g.push(x.hilfe + "× hat die KI Hilfe angeboten");
         zeile(name(id), g.join(" · ") + " (bei " + x.n + " Besuchen)", punkt(x) / max, "#b91c1c"); });
+      // 0) Vorschläge, abgeleitet aus dem Klickverhalten
+      nutzVorschlaege(sum, Object.keys(tage).length);
       // 3) Was sie am meisten nutzt
       kopf("Das nutzt sie am meisten");
       var top = ids.filter(function (id) { return id !== "home"; }).sort(function (a, b) { return sum[b].t - sum[a].t; }).slice(0, 6), mt = top.length ? sum[top[0]].t : 1;
