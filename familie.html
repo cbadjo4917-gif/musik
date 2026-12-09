@@ -799,7 +799,7 @@ function ladeNutzung() {
     .then(function (r) { return r.ok ? r.json() : []; }).then(function (l) {
       var seit = Date.now() - 14 * 86400000, da = {}, sum = {}, tage = {};
       l.forEach(function (x) { var m = null; try { m = JSON.parse(x.text); } catch (e) { return; } if (!m || !m.tag || !m.s || new Date(m.tag).getTime() < seit) return;
-        if (/^(Android|Computer)$/.test(m.n || "")) return;   // nur Muttis Geräte (iPad, iPhone) zählen, nicht Testhandy oder Rechner der Familie
+        if (m.app !== 1) return;   // nur Muttis iPad (nahbei-App) zählt – nicht Testgeräte, Rechner oder Leute mit dem Vorführlink
         var k = (m.g || "") + "|" + m.tag; if (da[k]) return; da[k] = 1; tage[m.tag] = 1;   // neuester Stand je Gerät und Tag (Liste ist absteigend)
         Object.keys(m.s).forEach(function (id) { var a = m.s[id], b = sum[id] || (sum[id] = { n: 0, t: 0, kurz: 0, tk: 0, leer: 0, hek: 0, hilfe: 0 });
           ["n", "t", "kurz", "tk", "leer", "hek", "hilfe"].forEach(function (f) { b[f] += +a[f] || 0; });
@@ -841,7 +841,7 @@ function ladeGeraete() {
   fetch(SUPA_URL + "/rest/v1/antworten?select=text,created_at&an=eq._status&order=id.desc&limit=40", { headers: { apikey: SUPA_KEY } })
     .then(function (r) { return r.ok ? r.json() : []; }).then(function (l) {
       var seen = {}, out = [];
-      l.forEach(function (x) { var m = {}; try { m = JSON.parse(x.text); } catch (e) { return; } if (!m.g || seen[m.g]) return; seen[m.g] = 1; m.t = new Date(x.created_at).getTime(); out.push(m); });
+      l.forEach(function (x) { var m = {}; try { m = JSON.parse(x.text); } catch (e) { return; } if (!m.g || seen[m.g] || m.app !== 1) return; seen[m.g] = 1; m.t = new Date(x.created_at).getTime(); out.push(m); });
       var el = $("geraete"); if (!out.length) { el.textContent = "Noch keine Rückmeldung. Sobald die App bei Mutti offen ist, steht hier, was sie gerade sieht."; return; }
       el.innerHTML = "";
       var k0 = out[0], kz = $("geraeteKurz"); if (kz && k0) { var a0 = Date.now() - k0.t; kz.textContent = "– " + (a0 < 6 * 60000 ? (STATUS_NAMEN[k0.s] || k0.s) : "zuletzt " + vorWann(a0)) + (k0.ak ? " · Akku " + k0.ak.p + " %" + (k0.ak.l ? " ⚡" : "") : "");

@@ -52,7 +52,7 @@
   function senden() {
     if (!geaendert || typeof SUPA_URL === "undefined") return; geaendert = false;
     try { fetch(SUPA_URL + "/rest/v1/antworten", { method: "POST", keepalive: true, headers: { apikey: SUPA_KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
-      body: JSON.stringify({ an: "_log", text: JSON.stringify({ g: typeof geraetId !== "undefined" ? geraetId : "", n: typeof geraetName !== "undefined" ? geraetName : "", tag: log.tag, s: log.s }) }) }).catch(function () { geaendert = true; }); } catch (e) {}
+      body: JSON.stringify({ an: "_log", text: JSON.stringify({ g: typeof geraetId !== "undefined" ? geraetId : "", n: typeof geraetName !== "undefined" ? geraetName : "", tag: log.tag, s: log.s, app: window.ECHT_GERAET ? 1 : 0 }) }) }).catch(function () { geaendert = true; }); } catch (e) {}
   }
   setInterval(senden, 10 * 60000);
   document.addEventListener("visibilitychange", function () { if (document.hidden) { abschliessen(cur); senden(); } else besuch.seit = Date.now(); });
