@@ -978,7 +978,7 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
     '<input type="text" id="lzText" placeholder="Text groß zeigen, z. B. „Wir denken an dich!“ – oder einen YouTube-Link"><button class="sec" id="lzSend">Text oder Video jetzt zeigen</button><div class="status" id="lzStatus"></div>');
   vF.appendChild(live);
   var alle = el("div", "card", '<h2>Alle Fotos</h2><div class="muted" id="fInfo">Wird geladen …</div><div class="fgrid" id="fGrid"></div>'); vF.appendChild(alle);
-  var big = el("div", "", '<img alt=""><div class="fbt"></div><div class="fbk"><button id="fbZeig">📺 Jetzt bei Mutti zeigen</button><button class="sec" id="fbZu">Schließen</button></div><div class="status" id="fbStatus" style="color:#fff"></div>'); big.id = "fBig"; document.body.appendChild(big);
+  var big = el("div", "", '<img alt=""><div class="fbt"></div><div class="fbk"><button id="fbZeig">📺 Jetzt bei Mutti zeigen</button><button class="sec" id="fbWeg" style="color:#b42318">🗑 Löschen</button><button class="sec" id="fbZu">Schließen</button></div><div class="status" id="fbStatus" style="color:#fff"></div>'); big.id = "fBig"; document.body.appendChild(big);
   var fotoListe = [], aktFoto = null;
   function ytId(s) { var m = /(?:youtu\.be\/|v=|shorts\/|embed\/|live\/)([\w-]{11})/.exec(s || ""); return m ? m[1] : null; }
   window.zeigenSenden = function (c, statusId) { c.c = "zeigen"; c.wer = ich(); st(statusId, "Wird gezeigt …", true);
@@ -990,14 +990,29 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
   $("lzSend").onclick = function () { var t = $("lzText").value.trim(); if (!t) { st("lzStatus", "Bitte Text oder Link eingeben.", false); return; }
     var v = ytId(t); zeigenSenden(v ? { art: "video", video: v } : { art: "text", text: t }, "lzStatus").then(function () { $("lzText").value = ""; }); };
   $("fbZu").onclick = function () { big.classList.remove("on"); };
+  // Löschen: Familienfotos ganz aus dem Postfach; Muttis eigene Fotos werden ausgeblendet (überall, auch bei ihr)
+  var wegIds = [];
+  function wegLaden() { return fetch(SUPA_URL + "/rest/v1/antworten?select=text&an=eq._fotoweg&order=id.desc&limit=5", { headers: { apikey: SUPA_KEY } }).then(function (r) { return r.ok ? r.json() : []; })
+    .then(function (l) { return Promise.all(l.map(function (x) { return siegelPruefen(token, "_fotoweg", x.text); })); })
+    .then(function (vs) { var v = vs.filter(function (x) { return x && x.m && Array.isArray(x.m.ids); })[0]; wegIds = v ? v.m.ids : []; return wegIds; }).catch(function () { return wegIds; }); }
+  function supaId(j) { var m = /supa-(\d+)/.exec(j.file && j.file.name || ""); return m ? +m[1] : 0; }
+  $("fbWeg").onclick = function () { var j = aktFoto; if (!j) return;
+    if (!confirm("Dieses Foto wirklich löschen? Es verschwindet für alle, auch bei Mutti.")) return;
+    st("fbStatus", "Wird gelöscht …", true); var sid = supaId(j), weg;
+    if (sid) weg = wegLaden().then(function (ids) { if (ids.indexOf(sid) < 0) ids = ids.concat([sid]); return supaSiegel("_fotoweg", { ids: ids.slice(-500) }); });
+    else weg = gh(j.file.path, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: "Foto löschen", sha: j.file.sha }) })
+      .then(function (r) { if (!r.ok && r.status !== 404) throw new Error("Fehler " + r.status); return gh(j.foto); }).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (m) { if (m && m.sha) return gh(j.foto, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: "Foto löschen", sha: m.sha }) }); })
+      .then(function () { try { localStorage.removeItem("pj_" + j.file.name); } catch (e) {} return rebuildIndex(); });
+    weg.then(function () { big.classList.remove("on"); fotosLaden(); }).catch(function (e) { st("fbStatus", "Ging nicht: " + e.message, false); }); };
   $("fbZeig").onclick = function () { if (aktFoto) zeigenSenden({ art: "foto", pfad: aktFoto.foto, text: aktFoto.text || "" }, "fbStatus"); };
   function wann(n) { var m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2})-(\d{2})/.exec(n || ""); return m ? (+m[3]) + "." + (+m[2]) + "." : ""; }
   function fotosLaden() {
     $("fInfo").textContent = "Wird geladen …";
     Promise.all([listDir("post").then(function (files) { files = files.filter(function (f) { return /\.json$/.test(f.name); });
         return Promise.all(files.map(function (f) { return jsonCached(f).then(function (j) { j.file = f; return j; }).catch(function () { return null; }); })); }),
-      supaRows("&foto=not.is.null")]).then(function (r) {
-      fotoListe = r[0].concat(r[1]).filter(function (j) { return j && j.type === "foto" && j.foto; }).sort(function (a, b) { return a.file.name < b.file.name ? 1 : -1; });
+      supaRows("&foto=not.is.null"), wegLaden()]).then(function (r) {
+      fotoListe = r[0].concat(r[1]).filter(function (j) { return j && j.type === "foto" && j.foto && r[2].indexOf(supaId(j)) < 0; }).sort(function (a, b) { return a.file.name < b.file.name ? 1 : -1; });
       $("fInfo").textContent = fotoListe.length ? fotoListe.length + " Fotos von allen – antippen zum Vergrößern und Zeigen." : "Noch keine Fotos.";
       var g = $("fGrid"); g.innerHTML = "";
       fotoListe.forEach(function (j) { var d = el("div"), im = el("img"); im.alt = ""; d.appendChild(im); d.appendChild(el("small", "", esc((j.from === "mutti" ? "Mutti" : (contacts[j.from] && contacts[j.from].name) || j.from) + " · " + wann(j.file.name))));
