@@ -345,7 +345,7 @@
 } catch (e) {} })();
 </script>
 
-<script src="siegel.js?v=156"></script>
+<script src="siegel.js?v=157"></script>
 </head>
 <body>
 
@@ -658,7 +658,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "156";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "157";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
 var CACHE_HOURS = 24;
@@ -795,6 +795,7 @@ function fire(el) {
 function findAct(t) { while (t && t !== document) { if (t.getAttribute && t.getAttribute("data-act")) return t; t = t.parentNode; } return null; }
 // Der wandernde KI-Mund darf nie einen Knopf „stehlen“: Liegt unter ihm ein anderer Knopf, gilt der Tipp diesem.
 function unterMund(el, x, y) {
+  return el;   // der KI-Knopf steht jetzt fest unten rechts und gewinnt immer – was darunter durchrollt, wird nicht mehr ausgelöst
   if (!el || el.id !== "kiFloat" || !document.elementsFromPoint) return el;
   var l = document.elementsFromPoint(x, y);
   for (var i = 0; i < l.length; i++) { if (l[i] === el || el.contains(l[i])) continue; var z = findAct(l[i]); if (z && z !== el) return z; }
@@ -2380,29 +2381,29 @@ setInterval(function () { if (cur === "home" || document.hidden) checkUpdate(); 
     if (dy > 0 && (window.scrollY || document.documentElement.scrollTop) <= 0 && (!innen || innen.scrollTop <= 0)) e.preventDefault(); }, { passive: false });
 })();
 </script>
-<script src="spiele.js?v=156"></script>
-<script src="radio.js?v=156"></script>
-<script src="bedienung.js?v=156"></script>
-<script src="ki.js?v=156"></script>
-<script src="retro.js?v=156"></script>
-<script src="mitte.js?v=156"></script>
-<script src="satellite.min.js?v=156"></script>
-<script src="himmel.js?v=156"></script>
+<script src="spiele.js?v=157"></script>
+<script src="radio.js?v=157"></script>
+<script src="bedienung.js?v=157"></script>
+<script src="ki.js?v=157"></script>
+<script src="retro.js?v=157"></script>
+<script src="mitte.js?v=157"></script>
+<script src="satellite.min.js?v=157"></script>
+<script src="himmel.js?v=157"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="karte.js?v=156"></script>
-<script src="welt.js?v=156"></script>
-<script src="ordnung.js?v=156"></script>
-<script src="bereiche.js?v=156"></script>
-<script src="konto.js?v=156"></script>
-<script src="spulen.js?v=156"></script>
-<script src="lesen.js?v=156"></script>
-<script src="nutzung.js?v=156"></script>
-<script src="akku.js?v=156"></script>
-<script src="fein.js?v=156"></script>
-<script src="hoerbuch.js?v=156"></script>
-<script src="werbung.js?v=156"></script>
-<script src="zurueck.js?v=156"></script>
-<script src="ytersatz.js?v=156"></script>
+<script src="karte.js?v=157"></script>
+<script src="welt.js?v=157"></script>
+<script src="ordnung.js?v=157"></script>
+<script src="bereiche.js?v=157"></script>
+<script src="konto.js?v=157"></script>
+<script src="spulen.js?v=157"></script>
+<script src="lesen.js?v=157"></script>
+<script src="nutzung.js?v=157"></script>
+<script src="akku.js?v=157"></script>
+<script src="fein.js?v=157"></script>
+<script src="hoerbuch.js?v=157"></script>
+<script src="werbung.js?v=157"></script>
+<script src="zurueck.js?v=157"></script>
+<script src="ytersatz.js?v=157"></script>
 </body>
 </html>
