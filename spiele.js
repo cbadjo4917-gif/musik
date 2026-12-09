@@ -15,7 +15,7 @@
     ".sud div.br{border-right:2px solid #000}.sud div.bb{border-bottom:2px solid #000}",
     ".pad{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;max-width:420px;margin:0 auto}",
     ".pad div{background:#fff;border:2px solid #999;border-radius:12px;font-size:28px;font-weight:800;text-align:center;padding:12px 0;box-shadow:0 2px 0 #999}",
-    ".mem{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}",
+    ".mem{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0 auto}",
     ".mem div{min-height:36px;aspect-ratio:1;border-radius:16px;background:#0f766e;display:flex;align-items:center;justify-content:center;font-size:48px;box-shadow:0 3px 0 #0a4f4a}",
     ".mem div.up{background:#fff;border:3px solid #0f766e}.mem div.done{background:#d1fae5;border:3px solid #15803d;opacity:.8}",
     ".tiles2{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0}",
@@ -122,6 +122,10 @@
       h += "</div>";
       if (mem.done.length === 12) h += '<div class="gwin">🎉 Alle gefunden! In ' + mem.moves + " Zügen.</div>";
       area().innerHTML = h;
+      // alle 12 Karten passen ohne Rollen auf den Bildschirm: 4 nebeneinander, 3 Reihen, Größe nach dem freien Platz
+      try { var m = area().querySelector(".mem"), oben = m.getBoundingClientRect().top + (window.scrollY || 0), breit = m.parentNode.clientWidth;
+        var frei = window.innerHeight - oben - 130 - (mem.done.length === 12 ? 70 : 0), k = Math.floor(Math.max(48, Math.min((breit - 30) / 4, (frei - 20) / 3)));
+        m.style.width = (k * 4 + 30) + "px"; m.style.fontSize = "0"; var d = m.children; for (var i = 0; i < d.length; i++) { d[i].style.fontSize = Math.round(k * 0.52) + "px"; d[i].style.minHeight = "0"; } } catch (e) {}
     },
     tap: function (a, b) {
       b = +b; if (mem.lock || mem.up.indexOf(b) > -1 || mem.done.indexOf(b) > -1) return;
