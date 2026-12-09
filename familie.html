@@ -977,7 +977,12 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
     '<label class="btn" for="lzFile">📷 Foto auswählen und sofort zeigen</label><input type="file" id="lzFile" accept="image/*" class="hidden">' +
     '<input type="text" id="lzText" placeholder="Text groß zeigen, z. B. „Wir denken an dich!“ – oder einen YouTube-Link"><button class="sec" id="lzSend">Text oder Video jetzt zeigen</button><div class="status" id="lzStatus"></div>');
   vF.appendChild(live);
-  var alle = el("div", "card", '<h2>Alle Fotos</h2><div class="muted" id="fInfo">Wird geladen …</div><div class="fgrid" id="fGrid"></div>'); vF.appendChild(alle);
+  var alle = el("div", "card", '<h2>Alle Fotos</h2><label class="btn sec" for="fUp">➕ Fotos hochladen (ohne sofort zu zeigen)</label><input type="file" id="fUp" accept="image/*" multiple class="hidden"><div class="status" id="fUpSt"></div><div class="muted" id="fInfo">Wird geladen …</div><div class="fgrid" id="fGrid"></div>'); vF.appendChild(alle);
+  $("fUp").addEventListener("change", function () { var fs = [].slice.call($("fUp").files || []).slice(0, 20), n = fs.length, i = 0; if (!n) return;
+    (function weiter() { if (i >= n) { $("fUp").value = ""; st("fUpSt", "✓ " + n + (n > 1 ? " Fotos sind" : " Foto ist") + " im Album – Mutti sieht " + (n > 1 ? "sie" : "es") + " unter Post und „Alle Fotos“.", true); fotosLaden(); return; }
+      st("fUpSt", "Foto " + (i + 1) + " von " + n + " wird hochgeladen …", true);
+      resize(fs[i], 1600).then(function (u) { var path = "bilder/" + stamp() + " " + me + "-" + rnd() + ".jpg"; return put(path, u.split(",")[1], "Foto").then(function () { return post({ type: "foto", foto: path, text: "" }, "Foto"); }); })
+        .then(function () { i++; weiter(); }).catch(function (e) { st("fUpSt", "Ging nicht bei Foto " + (i + 1) + ": " + e.message, false); $("fUp").value = ""; }); })(); });
   var big = el("div", "", '<img alt=""><div class="fbt"></div><div class="fbk"><button id="fbZeig">📺 Jetzt bei Mutti zeigen</button><button class="sec" id="fbWeg" style="color:#b42318">🗑 Löschen</button><button class="sec" id="fbZu">Schließen</button></div><div class="status" id="fbStatus" style="color:#fff"></div>'); big.id = "fBig"; document.body.appendChild(big);
   var fotoListe = [], aktFoto = null;
   function ytId(s) { var m = /(?:youtu\.be\/|v=|shorts\/|embed\/|live\/)([\w-]{11})/.exec(s || ""); return m ? m[1] : null; }
