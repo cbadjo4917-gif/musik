@@ -184,7 +184,7 @@
         <p class="muted" style="margin:10px 0 0">Kommt nach wenigen Sekunden an, wenn die App bei Mutti offen ist. Du kannst auch direkt in der Vorschau tippen.</p></div>
       <div class="card wpanel hidden" id="wp_neu"><h2>App neu laden</h2><p class="muted">Lädt die App auf Muttis Gerät frisch. Ein laufendes Video oder Gespräch wird dabei unterbrochen.</p><button onclick="cmd({c:'neu'},'Neu laden')">Jetzt neu laden lassen</button></div>
       <div class="card wpanel hidden" id="wp_kacheln"><h2>Kacheln: Was Mutti sieht</h2><p class="muted" style="margin:0 0 8px">Antippen blendet aus oder ein. Grün = sichtbar.</p><div id="tiles" class="chips"></div><div class="wsave"><button onclick="saveAnsicht()">Auf Muttis Gerät übernehmen</button><div class="status aStat"></div></div></div>
-      <div class="card wpanel hidden" id="wp_aussehen"><h2>Aussehen</h2><div class="row" style="display:block"><span>Design</span><span style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><button id="dRetro" onclick="setDesign('retro')">70er mit Bildern</button><button id="dMinimal" onclick="setDesign('minimal')">Minimalistisch</button><button id="dMitte" onclick="setDesign('mitte')">KI in der Mitte</button></span></div><div class="row"><span>Größere Schrift</span><button id="bGross" onclick="toggleGross()">Aus</button></div><div class="row"><span>Nachts abdunkeln (22–7 Uhr)</span><button id="bNacht" onclick="ansicht.nacht=ansicht.nacht===false;buildTiles();previewApply()">An</button></div><div class="row"><span>Bilderrahmen: Familienfotos zeigen, wenn das iPad tagsüber 5 Minuten ruht</span><button id="bRahmen" onclick="ansicht.bilderrahmen=ansicht.bilderrahmen!==true;buildTiles();previewApply()">Aus</button></div><div class="row"><span>Live-Bildchen beim Fernsehen</span><button id="bTvB" onclick="ansicht.tvbilder=ansicht.tvbilder===false;buildTiles();previewApply()">An</button></div><div class="row" style="display:block"><span>Hinweis oben auf dem Startbildschirm</span><input type="text" id="hinweis" maxlength="80" placeholder="Hinweis oben auf dem Start, z. B. „Jo kommt um 16 Uhr“" style="margin-top:10px"></div><div class="wsave"><button onclick="saveAnsicht()">Auf Muttis Gerät übernehmen</button><div class="status aStat"></div></div></div>
+      <div class="card wpanel hidden" id="wp_aussehen"><h2>Aussehen</h2><div class="row" style="display:block"><span>Design</span><span style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><button id="dRetro" onclick="setDesign('retro')">70er mit Bildern</button><button id="dMinimal" onclick="setDesign('minimal')">Minimalistisch</button><button id="dMitte" onclick="setDesign('mitte')">KI in der Mitte</button></span></div><div class="row"><span>Größere Schrift</span><button id="bGross" onclick="toggleGross()">Aus</button></div><div class="row"><span>Nachtruhe: Bildschirm dunkel (22:30–6:30 Uhr)</span><button id="bNacht" onclick="ansicht.nacht=ansicht.nacht===false;buildTiles();previewApply()">An</button></div><div class="row"><span>Bilderrahmen: Familienfotos zeigen, wenn das iPad tagsüber 5 Minuten ruht</span><button id="bRahmen" onclick="ansicht.bilderrahmen=ansicht.bilderrahmen!==true;buildTiles();previewApply()">Aus</button></div><div class="row"><span>KI ermuntert 15 Minuten vor Veranstaltungen im Haus zum Hingehen</span><button id="bHeim" onclick="ansicht.heimErinnern=ansicht.heimErinnern===false;buildTiles();previewApply()">An</button></div><div class="row"><span>Live-Bildchen beim Fernsehen</span><button id="bTvB" onclick="ansicht.tvbilder=ansicht.tvbilder===false;buildTiles();previewApply()">An</button></div><div class="row" style="display:block"><span>Hinweis oben auf dem Startbildschirm</span><input type="text" id="hinweis" maxlength="80" placeholder="Hinweis oben auf dem Start, z. B. „Jo kommt um 16 Uhr“" style="margin-top:10px"></div><div class="wsave"><button onclick="saveAnsicht()">Auf Muttis Gerät übernehmen</button><div class="status aStat"></div></div></div>
       <div class="card wpanel hidden" id="wp_kiein"><h2>Die KI</h2><div class="row"><span>Erste Ansprache<small style="display:block;color:var(--mut);font-size:13px">So begrüßt die KI sie zu Beginn jedes Gesprächs</small></span><input id="aGruss" type="text" placeholder="Frau Thies" maxlength="40" style="width:150px;margin:0" oninput="ansicht.grussName=this.value"></div>
         <div class="row"><span>Danach im Gespräch</span><input id="aName" type="text" placeholder="z. B. Mutti" maxlength="40" style="width:150px;margin:0" oninput="ansicht.anrede=this.value"></div><div class="row"><span>Anrede</span><span style="display:flex;gap:6px"><button id="aDu" onclick="ansicht.du=true;buildTiles()">Du</button><button id="aSie" onclick="ansicht.du=false;buildTiles()">Sie</button></span></div><div class="row"><span>Höchstens pro Tag sprechen<small style="display:block;color:var(--mut);font-size:13px">Kostenbremse. Ist sie erreicht, sagt die Kachel „Für heute genug geplaudert“.</small></span><select id="kMinTag" style="width:auto;margin:0" onchange="ansicht.kiMinTag=+this.value"><option value="30">30 Min.</option><option value="60">1 Std.</option><option value="120">2 Std.</option><option value="240">4 Std.</option><option value="0">ohne Grenze</option></select></div>
         <div class="row"><span>Heutige KI-Minuten auf null setzen</span><button onclick="sendCmd({ c: 'kiNull' }, 'Minuten zurückgesetzt ✓')">Zurücksetzen</button></div>
@@ -696,6 +696,7 @@ function buildTiles() {
   var kh = ansicht.kiHilfe || "immer"; $("hAus").className = kh === "aus" ? "on" : ""; $("hProb").className = kh === "probleme" ? "on" : ""; $("hImmer").className = kh === "immer" ? "on" : "";
   var kc = ansicht.kiCharakter || "witzig"; $("cWitzig").className = kc === "witzig" ? "on" : ""; $("cHerzlich").className = kc === "herzlich" ? "on" : ""; $("cRuhig").className = kc === "ruhig" ? "on" : "";
   if (document.activeElement !== $("cText")) $("cText").value = ansicht.kiCharakterText || "";
+  $("bHeim").textContent = ansicht.heimErinnern === false ? "Aus" : "An"; $("bHeim").className = ansicht.heimErinnern === false ? "" : "on";
   $("bRahmen").textContent = ansicht.bilderrahmen === true ? "An" : "Aus"; $("bRahmen").className = ansicht.bilderrahmen === true ? "on" : "";
   $("bBlaettern").textContent = ansicht.blaettern === false ? "Aus" : "An"; $("bBlaettern").className = ansicht.blaettern === false ? "" : "on";
   $("bHimmel").textContent = ansicht.himmelAnsage === false ? "Aus" : "An"; $("bHimmel").className = ansicht.himmelAnsage === false ? "" : "on";
@@ -859,6 +860,76 @@ window.addEventListener("resize", fitFrame);
 
 document.addEventListener("visibilitychange", function () { if (!document.hidden && token && me && !$("vMain").classList.contains("hidden")) loadThread(); });
 setInterval(function () { if (!document.hidden && token && me && !$("vMain").classList.contains("hidden")) loadThread(); }, 60000);
+/* ---------- Neuordnung: Reiter oben, Einstellungen als gruppierte Liste ---------- */
+(function () {
+  var css = document.createElement("style");
+  css.textContent = "nav#nav{display:none!important}body{padding-bottom:calc(env(safe-area-inset-bottom) + 24px)!important;padding-top:0!important}" +
+    "#tabs{position:sticky;top:0;z-index:8;background:var(--bg);margin:0 -14px 14px;padding:calc(env(safe-area-inset-top) + 8px) 10px 8px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px}" +
+    "#tabs.hidden{display:none}#tabs button{width:auto;flex:1 1 auto;margin:0;padding:9px 12px;font-size:15px;font-weight:700;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:10px;white-space:nowrap}" +
+    "#tabs button.on{background:var(--acc);color:#fff;border-color:var(--acc)}" +
+    ".sgt{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:20px 4px 6px}.sgt:first-of-type{margin-top:4px}" +
+    "#vSet .card>h2:first-child{display:none}" +
+    "#vSet .wsave{display:none}#setSave{position:sticky;bottom:calc(env(safe-area-inset-bottom) + 10px);margin-top:16px;z-index:5}#setSave button{margin:0;box-shadow:0 6px 16px rgba(0,0,0,.18)}" +
+    "#vSet .row{padding:11px 0}#vSet .row>span:first-child{font-weight:600}" +
+    "#vHome .schnell{display:grid;grid-template-columns:1fr;gap:0}@media (min-width:760px){#vHome .zwei{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}}";
+  document.head.appendChild(css);
+
+  var nav = $("nav");
+  function view(id, titel) { var d = document.createElement("div"); d.id = id; d.className = "hidden"; d.innerHTML = '<div class="top"><div class="who">' + titel + "</div></div>"; nav.parentNode.insertBefore(d, nav); return d; }
+  function karte(panelId, ziel) { var p = $(panelId); if (!p) return null; p.classList.remove("hidden", "wpanel"); ziel.appendChild(p); return p; }
+  function titel(ziel, t) { var h = document.createElement("div"); h.className = "sgt"; h.textContent = t; ziel.appendChild(h); }
+
+  // Übersicht: Zustand des Geräts und die schnellen Handgriffe
+  var vHome = view("vHome", "Übersicht");
+  var gc = $("geraeteCard"); if (gc) { gc.open = true; gc.style.marginTop = "0"; vHome.appendChild(gc); }
+  titel(vHome, "Jetzt gleich");
+  var zwei = document.createElement("div"); zwei.className = "zwei"; vHome.appendChild(zwei);
+  var li = document.createElement("div"), re = document.createElement("div"); zwei.appendChild(li); zwei.appendChild(re);
+  karte("wp_ki", li); karte("wp_band", re); karte("wp_neu", re);
+
+  // Fernsteuern: Vorschau und „Bei Mutti öffnen“
+  var steuerRechts = $("wKarte") ? $("wKarte").parentNode : null;
+  if (steuerRechts) { karte("wp_go", steuerRechts); }
+  var vS = $("vSteuer"); if (vS) { var w = vS.querySelector(".top .who"); if (w) w.textContent = "Fernsteuern"; }
+
+  // Einstellungen: gruppierte Liste
+  var vSet = view("vSet", "Einstellungen");
+  [["wp_kacheln", "Startseite – Kacheln"], ["wp_aussehen", "Aussehen und Tagesablauf"], ["wp_bedien", "Bedienung"], ["wp_kiein", "Künstliche Intelligenz"]].forEach(function (x) { titel(vSet, x[1]); karte(x[0], vSet); });
+  var sv = document.createElement("div"); sv.id = "setSave"; sv.innerHTML = '<button onclick="saveAnsicht()">Auf Muttis Gerät übernehmen</button><div class="status aStat" style="background:var(--bg);border-radius:8px;padding:0 6px"></div>'; vSet.appendChild(sv);
+  titel(vSet, "Konto-Anzeige"); karte("wp_konto", vSet);
+
+  // Auswertung
+  var vAusw = view("vAusw", "Auswertung");
+  karte("wp_nutz", vAusw); karte("wp_welt", vAusw); karte("wp_flug", vAusw);
+
+  // alte Kachel-Leiste weg
+  if ($("wKarte")) $("wKarte").remove();
+  var vM = $("vMenu"); if (vM) { var w2 = vM.querySelector(".top .who"); if (w2) w2.textContent = "Verwaltung"; }
+
+  // Reiter oben
+  var TABS = [["vHome", "Übersicht"], ["vMain", "Post"], ["vSteuer", "Fernsteuern"], ["vSet", "Einstellungen"], ["vAusw", "Auswertung"], ["vMenu", "Verwaltung"]];
+  var bar = document.createElement("div"); bar.id = "tabs"; bar.className = "hidden";
+  TABS.forEach(function (t) { var b = document.createElement("button"); b.id = "t_" + t[0]; b.textContent = t[1]; b.onclick = function () { show(t[0]); }; bar.appendChild(b); });
+  document.body.insertBefore(bar, document.body.firstChild);
+
+  var ALT = ["vNoAccess", "vProfile", "vMain", "vSteuer", "vMenu", "vAufbau", "vEinricht"], NEU = ["vHome", "vSet", "vAusw"], erstes = true;
+  var _show = show;
+  show = function (v) {
+    if (erstes && v === "vMain") v = "vHome"; erstes = false;   // nach dem Anmelden mit der Übersicht beginnen
+    if (ALT.indexOf(v) > -1) _show(v); else { ALT.forEach(function (k) { if ($(k)) $(k).classList.add("hidden"); }); window.scrollTo(0, 0); }
+    NEU.forEach(function (k) { $(k).classList.toggle("hidden", k !== v); });
+    var mitTabs = TABS.some(function (t) { return t[0] === v; }) || v === "vAufbau";
+    bar.classList.toggle("hidden", !mitTabs);
+    TABS.forEach(function (t) { $("t_" + t[0]).classList.toggle("on", t[0] === v || (v === "vAufbau" && t[0] === "vMenu")); });
+    if (v === "vHome") { try { ladeGeraete(); kiHLaden(); } catch (e) {} }
+    if (v === "vSet" && !window.geldGeladen) { window.geldGeladen = true; try { geldLaden(); } catch (e) {} }
+    if (v === "vAusw") { try { ladeNutzung(); ladeWelt(); ladeHimmel(); } catch (e) {} }
+  };
+  // ältere Stellen, die ein Widget öffnen wollen (z. B. Vorschläge in der Auswertung)
+  var ORT = { ki: "vHome", band: "vHome", neu: "vHome", go: "vSteuer", kacheln: "vSet", aussehen: "vSet", bedien: "vSet", kiein: "vSet", konto: "vSet", nutz: "vAusw", welt: "vAusw", flug: "vAusw" };
+  widget = function (id) { var v = ORT[id]; if (!v) return; if ($(v).classList.contains("hidden")) show(v); setTimeout(function () { try { $("wp_" + id).scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) {} }, 60); };
+  setInterval(function () { if ($("vHome") && !$("vHome").classList.contains("hidden") && !document.hidden) { try { ladeGeraete(); } catch (e) {} } }, 5000);
+})();
 start();
 </script>
 </body>
