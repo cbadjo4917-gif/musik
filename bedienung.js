@@ -188,7 +188,10 @@
   document.addEventListener("touchstart", beruehrung, { passive: true }); document.addEventListener("mousedown", beruehrung);
   nr.addEventListener("click", function (e) { e.stopPropagation(); nr.classList.remove("on"); zuletztBeruehrt = Date.now(); if (typeof show === "function") show("home"); });
   nr.addEventListener("touchend", function (e) { e.preventDefault(); e.stopPropagation(); nr.classList.remove("on"); zuletztBeruehrt = Date.now(); if (typeof show === "function") show("home"); });
-  function nachtZeit() { var a = {}; try { a = JSON.parse(localStorage.getItem("ansicht") || "{}"); } catch (e) {} if (a.nacht === false) return false; var h = new Date().getHours(); return h >= 22 || h < 7; }
+  function nachtZeit() { var a = {}; try { a = JSON.parse(localStorage.getItem("ansicht") || "{}"); } catch (e) {} if (a.nacht === false) return false; var d = new Date(), m = d.getHours() * 60 + d.getMinutes(); return m >= 22 * 60 + 30 || m < 6 * 60 + 30; }   // Nachtruhe 22:30–6:30
+  // iPad-App: Bildschirm in der Nachtruhe ganz herunterdimmen, beim Aufwecken die vorige Helligkeit zurück
+  var nrWar = false; new MutationObserver(function () { var an = nr.classList.contains("on"); if (an === nrWar) return; nrWar = an;
+    try { window.webkit.messageHandlers.nahbei.postMessage(an ? "dunkel" : "hell"); } catch (e) {} }).observe(nr, { attributes: true, attributeFilter: ["class"] });
   function laeuftEtwas() { var radio = document.getElementById("radioLeiste"), rj = document.getElementById("radioJetzt");
     return ["watch", "tvwatch", "lvplay"].indexOf(cur) > -1 || (window.kiLaeuft && kiLaeuft()) || (rj && rj.style.display !== "none" && document.querySelector("#rjPause") && /Pause/.test(document.querySelector("#rjPause").textContent)); }
   setInterval(function () {

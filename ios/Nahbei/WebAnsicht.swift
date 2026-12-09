@@ -76,6 +76,7 @@ struct WebAnsicht: UIViewRepresentable {
         weak var web: WKWebView?
         var letztesNeuLaden = 0, letzteStartseite = 0
         var wlanBis = Date.distantPast        // kurz erlaubt: Anmeldeseite des Heim-WLANs
+        var helligkeitVorher: CGFloat? = nil  // Helligkeit vor der Nachtruhe
         let wlan = WLANAutomatik()           // meldet das iPad selbst im Heim-WLAN an
 
         init(zustand: AppZustand) { self.zustand = zustand }
@@ -167,6 +168,11 @@ struct WebAnsicht: UIViewRepresentable {
             case "wlan": wlanBis = Date().addingTimeInterval(300)       // 5 Minuten Anmeldeseiten erlauben
             case "admin": DispatchQueue.main.async { self.zustand.adminOffen = true }
             case "netzweg": DispatchQueue.main.async { self.automatischAnmelden() }
+            case "dunkel": DispatchQueue.main.async {                    // Nachtruhe: Bildschirm fast aus
+                if self.helligkeitVorher == nil { self.helligkeitVorher = UIScreen.main.brightness }
+                UIScreen.main.brightness = 0.01 }
+            case "hell": DispatchQueue.main.async {                      // aufgeweckt: vorige Helligkeit zurück
+                if let h = self.helligkeitVorher { UIScreen.main.brightness = h; self.helligkeitVorher = nil } }
             default: break
             }
         }

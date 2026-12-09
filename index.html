@@ -345,7 +345,7 @@
 } catch (e) {} })();
 </script>
 
-<script src="siegel.js?v=163"></script>
+<script src="siegel.js?v=164"></script>
 </head>
 <body>
 
@@ -658,7 +658,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "163";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "164";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 try { document.getElementById("hVersion").textContent = "Version " + VERSION; } catch (e) {}
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
@@ -2300,7 +2300,7 @@ function fernRun(c) {
   } catch (e) {}
 }
 var fernBusy = false, fernTick = 0;
-var TAKT_SCHNELL = true;   // Testphase: immer alle 1,5 s abfragen. Später auf false stellen (Leerlauf dann alle 6 s, spart Akku)
+var TAKT_SCHNELL = false;   // Leerlauf alle 6 s, nach einem Fernbefehl 3 Minuten lang alle 1,5 s (true = immer schnell, nur zum Testen)
 var fernAktiv = Date.now(), fernNaechst = 0, ansichtHolen = true, ansichtZuletzt = 0;   // nach einem Fernbefehl 3 Minuten lang schnell abfragen, sonst gemächlich
 function fernPoll() {
   if (VORSCHAU || document.hidden || fernBusy) return;
@@ -2395,29 +2395,29 @@ setInterval(function () { if (cur === "home" || document.hidden) checkUpdate(); 
     if (dy > 0 && (window.scrollY || document.documentElement.scrollTop) <= 0 && (!innen || innen.scrollTop <= 0)) e.preventDefault(); }, { passive: false });
 })();
 </script>
-<script src="spiele.js?v=163"></script>
-<script src="radio.js?v=163"></script>
-<script src="bedienung.js?v=163"></script>
-<script src="ki.js?v=163"></script>
-<script src="retro.js?v=163"></script>
-<script src="mitte.js?v=163"></script>
-<script src="satellite.min.js?v=163"></script>
-<script src="himmel.js?v=163"></script>
+<script src="spiele.js?v=164"></script>
+<script src="radio.js?v=164"></script>
+<script src="bedienung.js?v=164"></script>
+<script src="ki.js?v=164"></script>
+<script src="retro.js?v=164"></script>
+<script src="mitte.js?v=164"></script>
+<script src="satellite.min.js?v=164"></script>
+<script src="himmel.js?v=164"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="karte.js?v=163"></script>
-<script src="welt.js?v=163"></script>
-<script src="ordnung.js?v=163"></script>
-<script src="bereiche.js?v=163"></script>
-<script src="konto.js?v=163"></script>
-<script src="spulen.js?v=163"></script>
-<script src="lesen.js?v=163"></script>
-<script src="nutzung.js?v=163"></script>
-<script src="akku.js?v=163"></script>
-<script src="fein.js?v=163"></script>
-<script src="hoerbuch.js?v=163"></script>
-<script src="werbung.js?v=163"></script>
-<script src="zurueck.js?v=163"></script>
-<script src="ytersatz.js?v=163"></script>
+<script src="karte.js?v=164"></script>
+<script src="welt.js?v=164"></script>
+<script src="ordnung.js?v=164"></script>
+<script src="bereiche.js?v=164"></script>
+<script src="konto.js?v=164"></script>
+<script src="spulen.js?v=164"></script>
+<script src="lesen.js?v=164"></script>
+<script src="nutzung.js?v=164"></script>
+<script src="akku.js?v=164"></script>
+<script src="fein.js?v=164"></script>
+<script src="hoerbuch.js?v=164"></script>
+<script src="werbung.js?v=164"></script>
+<script src="zurueck.js?v=164"></script>
+<script src="ytersatz.js?v=164"></script>
 </body>
 </html>
