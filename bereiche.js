@@ -212,12 +212,12 @@
   ACT.diashow = function () { diaStart(false); };
   dia.addEventListener("pointerdown", function (e) { e.preventDefault(); e.stopPropagation(); diaStopp(); });
 
-  /* Bilderrahmen: tagsüber nach 5 Minuten ohne Berührung auf der Startseite die Familienfotos zeigen (im Cockpit abschaltbar) */
+  /* Bilderrahmen: tagsüber nach 5 Minuten ohne Berührung auf der Startseite die Familienfotos zeigen – nur wenn im Cockpit eingeschaltet (Standard: aus) */
   var ruhe = Date.now();
   ["pointerdown", "touchstart", "keydown"].forEach(function (e) { document.addEventListener(e, function () { ruhe = Date.now(); }, { capture: true, passive: true }); });
   setInterval(function () {
     var a = ansicht(), h = new Date().getHours(), nacht = $("nachtruhe");
-    if (a.bilderrahmen === false || h < 7 || h >= 22 || document.hidden || dia.classList.contains("on") || cur !== "home") return;
+    if (a.bilderrahmen !== true || h < 7 || h >= 22 || document.hidden || dia.classList.contains("on") || cur !== "home") return;
     if (nacht && nacht.classList.contains("on")) return;
     if (window.kiLaeuft && kiLaeuft()) return;
     if (Date.now() - ruhe > 5 * 60000) diaStart(true);
