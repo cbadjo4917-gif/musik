@@ -76,6 +76,16 @@
   var famK = kachel("familie", "c1", SVG.familie, "Familie"); if (badge) famK.appendChild(badge);
   var neu = [ki, famK, musik, tv, kachel("wetter", "c10", SVG.wetter, "Wetter"), kachel("welt", "c5", SVG.welt, "Himmel &amp; Welt"), kachel("zeit", "c3", SVG.zeit, "Zeitvertreib"), geld];
   neu.forEach(function (e) { if (e) grid.appendChild(e); });   // feste Reihenfolge
+  // Im Dezember: der bunte Adventskalender als eigene Kachel unten rechts neben dem Konto (bedienung.js schmückt ihn aus)
+  if (new Date().getMonth() === 11) { var advK = kachel("advent", "c2", "", "Adventskalender"); grid.appendChild(advK); document.body.classList.add("hatadv");
+    var acss = document.createElement("style");
+    acss.textContent = "body.hatadv:not(.mitte) #home .ht.advw{grid-column:span 1!important;flex-direction:column!important;gap:6px!important;justify-content:center;padding:8px 10px!important}" +
+      "body.hatadv:not(.mitte) #home .ht[data-a=\"geld\"]{grid-column:span 1!important}" +
+      "body.hatadv:not(.mitte) #home .advw .at{text-align:center!important;hyphens:none!important;-webkit-hyphens:none!important;word-break:keep-all;white-space:nowrap;font-size:clamp(13px,calc(var(--rh,100px)*.13),22px)}body.hatadv:not(.mitte) #home .advw .at br{display:none}" +
+      "body.hatadv:not(.mitte) #home .advw .ag{flex:none!important;width:100%;max-width:340px;grid-template-columns:repeat(8,1fr)}" +
+      "body.hatadv:not(.mitte) #home .advw .ag i{font-size:clamp(9px,calc(var(--rh,100px)*.085),15px)!important;aspect-ratio:1.15}" +
+      "@media (max-height:700px){body.hatadv:not(.mitte) #home .advw .ag i:nth-child(n+17){display:none}}";
+    document.head.appendChild(acss); setTimeout(function () { if (cur === "home") show("home"); }, 0); }
   // Zurück aus den Unterseiten führt in die richtige Mappe
   var ZURUECK = { post: "familie", anrufen: "familie", fotos: "familie", himmel: "welt", karte: "welt", hoeren: "zeit", lex: "zeit", spiele: "zeit", advent: "zeit" };
   function zurueckSetzen() {
