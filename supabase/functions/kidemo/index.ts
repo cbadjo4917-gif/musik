@@ -27,8 +27,7 @@ Deno.serve(async (req) => {
   const jetzt = Date.now();
   const r = await fetch("https://generativelanguage.googleapis.com/v1beta/auth_tokens", {
     method: "POST", headers: { "x-goog-api-key": KEY, "Content-Type": "application/json" },
-    body: JSON.stringify({ uses: 1, expireTime: new Date(jetzt + 5 * 60e3).toISOString(), newSessionExpireTime: new Date(jetzt + 60e3).toISOString(),
-      liveConnectConstraints: { model: `models/${MODELL}` } }),
+    body: JSON.stringify({ uses: 1, expireTime: new Date(jetzt + 5 * 60e3).toISOString(), newSessionExpireTime: new Date(jetzt + 60e3).toISOString() }),
   });
   const d = await r.json().catch(() => ({}));
   if (!r.ok || !d.name) return antwort({ fehler: "Gerade nicht verfügbar.", grund: String(d?.error?.message || r.status).slice(0, 160) }, 502);
