@@ -575,9 +575,14 @@
       if (typeof ev.data === "string") go(ev.data); else go(new TextDecoder("utf-8").decode(new Uint8Array(ev.data)));
     };
     ws.onclose = function (ev) {
+      // für die Fehlersuche im Cockpit: warum die Verbindung zu ist
+      try { var kf = { z: new Date().toTimeString().slice(0, 5), c: ev && ev.code, r: String((ev && ev.reason) || "").slice(0, 110), b: bereit ? 1 : 0, s: stufe, l: lauf ? 1 : 0 }; window.kiLetzterFehler = kf; lsSet("kiFehler", JSON.stringify(kf));
+        if (typeof statusSenden === "function") setTimeout(function () { try { statusZuletzt = 0; statusSenden(); } catch (e) {} }, 500); } catch (e) {}
       if (!lauf) return;
       if (!bereit && stufe < 2 && versuch < 2) { versuch++; lsSet("kiAbgelehnt", (stufe === 0 ? "Websuche" : "Stimme") + ": " + ((ev && ev.reason) || "ohne Grund").slice(0, 120)); verbinden(stufe + 1); return; }   // abgelehnt: eine Stufe einfacher
       var grund = (ev && ev.reason) || ""; lauf = false; aufraeumen();
+      if (/quota|exceeded|RESOURCE_EXHAUSTED|rate limit/i.test(grund)) { status("Die KI macht gerade eine Pause.", "aus"); meldenKachel("Macht gerade Pause", "Jo kümmert sich darum.");
+        zeig("kiSie", anr("Ich mache gerade eine kleine Pause. Jo kümmert sich darum.", "Ich mache gerade eine kleine Pause. Jo kümmert sich darum.")); return; }
       status(bereit ? "Gespräch beendet." : "Verbindung ging nicht.", "aus"); if (!bereit) meldenKachel("Gerade keine Verbindung", "Bitte gleich noch einmal tippen.");
       if (!bereit) zeig("kiSie", /key|API|permission|auth/i.test(grund) ? "Der Schlüssel funktioniert nicht. Bitte Jo Bescheid sagen." : "Bitte später noch einmal versuchen." + (grund ? " (" + grund.slice(0, 120) + ")" : ""));
     };
