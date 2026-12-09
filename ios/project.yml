@@ -28,6 +28,7 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight, UIInterfaceOrientationPortraitUpsideDown]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight, UIInterfaceOrientationPortraitUpsideDown]
         NSMicrophoneUsageDescription: "Damit Sie mit der Künstlichen Intelligenz sprechen können."
+        NSCameraUsageDescription: "Damit Sie Ihrer Familie ein Foto schicken können."
         UIBackgroundModes: [audio]
         ITSAppUsesNonExemptEncryption: false
         NSAppTransportSecurity:

@@ -62,3 +62,23 @@
   // im Browser (Android/Chrome) gibt es die Akku-Schnittstelle direkt – Safari hat sie nicht, dort meldet die iPad-App
   try { if (navigator.getBattery) navigator.getBattery().then(function (b) { var f = function () { akkuStand(Math.round(b.level * 100), b.charging); }; f(); b.addEventListener("levelchange", f); b.addEventListener("chargingchange", f); }); } catch (e) {}
 })();
+
+/* ---------- Mobile Daten (nur iPad-App): Zähler seit Neustart → Verbrauch pro Tag und Monat ---------- */
+(function () {
+  var K = "mobilDaten";
+  function lesen() { try { return JSON.parse(localStorage.getItem(K) || "{}") || {}; } catch (e) { return {}; } }
+  function tagKey(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  window.datenStand = function (roh) {
+    roh = +roh; if (!(roh >= 0)) return;
+    var s = lesen(), d = new Date(), t = tagKey(d), m = t.slice(0, 7), dz = 0;
+    if (s.roh != null) { dz = roh - s.roh; if (dz < 0) dz = s.roh > 3.5e9 && roh < 1e9 ? roh + 4294967296 - s.roh : roh; }   // Zähler übergelaufen bzw. iPad neu gestartet
+    if (dz > 5e9) dz = 0;                                                                                                    // Unsinn verwerfen
+    s.roh = roh; s.tag = s.tag || {}; s.monat = s.monat || {};
+    s.tag[t] = (s.tag[t] || 0) + dz; s.monat[m] = (s.monat[m] || 0) + dz;
+    Object.keys(s.tag).sort().slice(0, -40).forEach(function (k) { delete s.tag[k]; });
+    Object.keys(s.monat).sort().slice(0, -13).forEach(function (k) { delete s.monat[k]; });
+    try { localStorage.setItem(K, JSON.stringify(s)); } catch (e) {}
+  };
+  window.datenInfo = function () { var s = lesen(); if (s.roh == null) return null; var d = new Date(), t = tagKey(d);
+    return { h: Math.round((s.tag && s.tag[t] || 0) / 1e5) / 10, m: Math.round((s.monat && s.monat[t.slice(0, 7)] || 0) / 1e5) / 10 }; };   // MB heute / im Monat
+})();

@@ -811,6 +811,8 @@ function ladeNutzung() {
       top.forEach(function (id) { var x = sum[id]; zeile(name(id), dauer(x.t) + " · " + x.n + " Besuche", x.t / Math.max(1, mt), "#0f766e"); });
     }).catch(function () { box.textContent = "Konnte nicht geladen werden."; });
 }
+var MONATE = ["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+function mbText(mb) { return mb >= 1000 ? (Math.round(mb / 100) / 10).toString().replace(".", ",") + " GB" : Math.round(mb) + " MB"; }
 function ladeGeraete() {
   fetch(SUPA_URL + "/rest/v1/antworten?select=text,created_at&an=eq._status&order=id.desc&limit=40", { headers: { apikey: SUPA_KEY } })
     .then(function (r) { return r.ok ? r.json() : []; }).then(function (l) {
@@ -823,7 +825,7 @@ function ladeGeraete() {
       out.forEach(function (m) { var alt = Date.now() - m.t, d = document.createElement("div"); d.style.cssText = "display:flex;gap:10px;align-items:center;padding:6px 0";
         var dot = document.createElement("i"); dot.style.cssText = "width:10px;height:10px;border-radius:50%;flex:none;background:" + (alt < 6 * 60000 ? "#16a34a" : "#9aa5a0");
         var t = document.createElement("span"); t.style.color = "var(--ink, #17201d)";
-        t.textContent = (m.n || "Gerät") + ": " + (alt < 6 * 60000 ? (STATUS_NAMEN[m.s] || m.s) : "zuletzt " + (STATUS_NAMEN[m.s] || m.s)) + " · " + vorWann(alt) + " · Version " + (m.v || "?") + (m.st ? " · Stimme " + m.st : "") + (m.km != null ? " · KI heute " + m.km + " Min." : "") + (m.ak ? " · Akku " + m.ak.p + " %" + (m.ak.l ? " (lädt)" : "") : "") + " · " + (m.xp || 0) + " Spielpunkte";
+        t.textContent = (m.n || "Gerät") + ": " + (alt < 6 * 60000 ? (STATUS_NAMEN[m.s] || m.s) : "zuletzt " + (STATUS_NAMEN[m.s] || m.s)) + " · " + vorWann(alt) + " · Version " + (m.v || "?") + (m.st ? " · Stimme " + m.st : "") + (m.km != null ? " · KI heute " + m.km + " Min." : "") + (m.ak ? " · Akku " + m.ak.p + " %" + (m.ak.l ? " (lädt)" : "") : "") + (m.md ? " · Mobile Daten heute " + mbText(m.md.h) + ", im " + MONATE[new Date().getMonth()] + " " + mbText(m.md.m) : "") + " · " + (m.xp || 0) + " Spielpunkte";
         d.appendChild(dot); d.appendChild(t); el.appendChild(d);
         if (m.ak && !m.ak.l && m.ak.p <= 20) { var aw = document.createElement("div"); aw.style.cssText = "margin:2px 0 8px 20px;padding:8px 10px;border-radius:10px;background:#fee2e2;color:#7f1d1d;font-size:14px;font-weight:700";
           aw.textContent = "🔋 Akku nur noch " + m.ak.p + " % und nicht am Kabel. Wenn es ausgeht, startet es ohne Geführten Zugriff – am besten im Heim anrufen."; el.appendChild(aw); }

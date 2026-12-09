@@ -345,7 +345,7 @@
 } catch (e) {} })();
 </script>
 
-<script src="siegel.js?v=166"></script>
+<script src="siegel.js?v=167"></script>
 </head>
 <body>
 
@@ -519,6 +519,7 @@
   <div class="hint center"><b>👇 Eine Person antippen</b></div>
   <div id="people"><div class="msg">⏳ Einen Moment…</div></div>
   <input type="file" id="mfile" accept="image/*" style="display:none">
+<script>(function () { var f = document.getElementById("mfile"); if (!window.NAHBEI_APP || window.NAHBEI_KAMERA) { f.setAttribute("capture", "user"); } })();</script>
 </section>
 <section id="chat" class="screen">
   <div class="chattop"><div class="cback" data-act="go" data-a="post">←</div><div class="cname" id="chatName"></div><div class="cmelden" data-act="meldenHier">🙋 Bitte melden</div></div>
@@ -658,7 +659,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "166";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "167";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 try { document.getElementById("hVersion").textContent = "Version " + VERSION; } catch (e) {}
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
@@ -2353,7 +2354,7 @@ function statusSenden() {
   if (VORSCHAU || document.hidden) return;
   statusZuletzt = Date.now(); statusZiel = cur;
   fetch(SUPA_URL + "/rest/v1/antworten", { method: "POST", headers: { apikey: SUPA_KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
-    body: JSON.stringify({ an: "_status", text: JSON.stringify({ g: geraetId, n: geraetName, s: cur, v: VERSION, kalt: kaltStart, xp: xpLokal(), sg: siegelFp || "-", km: window.kiHeuteMin ? kiHeuteMin() : 0, ak: window.akkuInfo ? akkuInfo() : null, yt: window.ytDiag || window.ytFehler || null, ks: (function () { try { return [localStorage.getItem("kiStufe") || "", localStorage.getItem("kiAbgelehnt") || ""]; } catch (e) { return []; } })(), st: (function () { try { return localStorage.getItem("kiVoice") || "Aoede"; } catch (e) { return ""; } })() }) }) }).catch(function () {});
+    body: JSON.stringify({ an: "_status", text: JSON.stringify({ g: geraetId, n: geraetName, s: cur, v: VERSION, kalt: kaltStart, xp: xpLokal(), sg: siegelFp || "-", km: window.kiHeuteMin ? kiHeuteMin() : 0, ak: window.akkuInfo ? akkuInfo() : null, md: window.datenInfo ? datenInfo() : null, yt: window.ytDiag || window.ytFehler || null, ks: (function () { try { return [localStorage.getItem("kiStufe") || "", localStorage.getItem("kiAbgelehnt") || ""]; } catch (e) { return []; } })(), st: (function () { try { return localStorage.getItem("kiVoice") || "Aoede"; } catch (e) { return ""; } })() }) }) }).catch(function () {});
 }
 function statusBald() { if (VORSCHAU) return; clearTimeout(statusTimer); statusTimer = setTimeout(function () { if (cur !== statusZiel) statusSenden(); }, 2500); }
 function xpAbgleich() {   // höchster Punktestand aller Geräte gilt, damit iPad und iPhone gleich zählen
@@ -2395,29 +2396,29 @@ setInterval(function () { if (cur === "home" || document.hidden) checkUpdate(); 
     if (dy > 0 && (window.scrollY || document.documentElement.scrollTop) <= 0 && (!innen || innen.scrollTop <= 0)) e.preventDefault(); }, { passive: false });
 })();
 </script>
-<script src="spiele.js?v=166"></script>
-<script src="radio.js?v=166"></script>
-<script src="bedienung.js?v=166"></script>
-<script src="ki.js?v=166"></script>
-<script src="retro.js?v=166"></script>
-<script src="mitte.js?v=166"></script>
-<script src="satellite.min.js?v=166"></script>
-<script src="himmel.js?v=166"></script>
+<script src="spiele.js?v=167"></script>
+<script src="radio.js?v=167"></script>
+<script src="bedienung.js?v=167"></script>
+<script src="ki.js?v=167"></script>
+<script src="retro.js?v=167"></script>
+<script src="mitte.js?v=167"></script>
+<script src="satellite.min.js?v=167"></script>
+<script src="himmel.js?v=167"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="karte.js?v=166"></script>
-<script src="welt.js?v=166"></script>
-<script src="ordnung.js?v=166"></script>
-<script src="bereiche.js?v=166"></script>
-<script src="konto.js?v=166"></script>
-<script src="spulen.js?v=166"></script>
-<script src="lesen.js?v=166"></script>
-<script src="nutzung.js?v=166"></script>
-<script src="akku.js?v=166"></script>
-<script src="fein.js?v=166"></script>
-<script src="hoerbuch.js?v=166"></script>
-<script src="werbung.js?v=166"></script>
-<script src="zurueck.js?v=166"></script>
-<script src="ytersatz.js?v=166"></script>
+<script src="karte.js?v=167"></script>
+<script src="welt.js?v=167"></script>
+<script src="ordnung.js?v=167"></script>
+<script src="bereiche.js?v=167"></script>
+<script src="konto.js?v=167"></script>
+<script src="spulen.js?v=167"></script>
+<script src="lesen.js?v=167"></script>
+<script src="nutzung.js?v=167"></script>
+<script src="akku.js?v=167"></script>
+<script src="fein.js?v=167"></script>
+<script src="hoerbuch.js?v=167"></script>
+<script src="werbung.js?v=167"></script>
+<script src="zurueck.js?v=167"></script>
+<script src="ytersatz.js?v=167"></script>
 </body>
 </html>

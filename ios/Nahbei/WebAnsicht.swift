@@ -20,7 +20,7 @@ struct WebAnsicht: UIViewRepresentable {
         konf.websiteDataStore = .default()                  // dauerhafter Speicher (KI-Schlüssel, Erinnerungen …)
         konf.userContentController.add(context.coordinator, name: "nahbei")
         // Die Web-App erfährt, dass sie in der nahbei-App läuft
-        let skript = WKUserScript(source: "window.NAHBEI_APP = true;", injectionTime: .atDocumentStart, forMainFrameOnly: true)
+        let skript = WKUserScript(source: "window.NAHBEI_APP = true; window.NAHBEI_KAMERA = true;", injectionTime: .atDocumentStart, forMainFrameOnly: true)
         konf.userContentController.addUserScript(skript)
         // Werbung in eingebetteten YouTube-Videos: „Überspringen“ antippen, sobald YouTube es anbietet
         let werbung = WKUserScript(source: """
@@ -112,10 +112,30 @@ struct WebAnsicht: UIViewRepresentable {
             DispatchQueue.main.async { [weak self] in
                 guard let w = self?.web, (w.url?.host ?? "") == Ziel.host else { return }
                 let d = UIDevice.current, level = d.batteryLevel
+                w.evaluateJavaScript("window.datenStand && datenStand(\(Koordinator.mobilBytes()))", completionHandler: nil)
                 guard level >= 0 else { return }                       // unbekannt (z. B. im Simulator)
                 let laedt = d.batteryState == .charging || d.batteryState == .full
                 w.evaluateJavaScript("window.akkuStand && akkuStand(\(Int((level * 100).rounded())), \(laedt ? "true" : "false"))", completionHandler: nil)
             }
+        }
+
+        /// Mobilfunk-Datenzähler seit dem letzten Neustart (Schnittstellen pdp_ip*, empfangen + gesendet).
+        /// Die Web-App rechnet daraus Verbrauch pro Tag und Monat.
+        static func mobilBytes() -> UInt64 {
+            var summe: UInt64 = 0
+            var liste: UnsafeMutablePointer<ifaddrs>? = nil
+            guard getifaddrs(&liste) == 0, let start = liste else { return 0 }
+            defer { freeifaddrs(liste) }
+            var p: UnsafeMutablePointer<ifaddrs>? = start
+            while let a = p {
+                let i = a.pointee
+                if let n = i.ifa_name, String(cString: n).hasPrefix("pdp_ip"), let adr = i.ifa_addr, adr.pointee.sa_family == UInt8(AF_LINK), let d = i.ifa_data {
+                    let daten = d.assumingMemoryBound(to: if_data.self).pointee
+                    summe += UInt64(daten.ifi_ibytes) + UInt64(daten.ifi_obytes)
+                }
+                p = i.ifa_next
+            }
+            return summe
         }
 
         // Seite nicht erreichbar (kein Internet / Anmeldeseite blockiert): nach kurzer Zeit erneut versuchen
