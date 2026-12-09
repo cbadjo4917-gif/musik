@@ -26,7 +26,7 @@
     if (Math.abs(t - letzteZeit) > 0.2) { letzteZeit = t; seitStill = j; if (st === 1) { aus(); gemeldet = false; angezeigtSeit = 0; } return; }   // Film läuft
     // Werbung nur annehmen, wenn der Player „spielt“ oder „lädt“ – nicht, wenn das Video gar nicht startet oder angehalten ist
     if (window.ytFehler) { aus(); return; }   // YouTube hat das Video abgelehnt: nicht so tun, als liefe Werbung
-    if ((st === 1 || st === 3) && j - seitStill > 2500 && (!angezeigtSeit || j - angezeigtSeit < 90000)) { an(); return; }   // höchstens 90 Sekunden, dann lieber zeigen, was YouTube zeigt
+    if ((st === 1 || (st === 3 && t > 1)) && j - seitStill > 2500 && (!angezeigtSeit || j - angezeigtSeit < 90000)) { an(); return; }   // höchstens 90 Sekunden, dann lieber zeigen, was YouTube zeigt
     aus();
     // startet seit 15 Sekunden gar nicht: das Video lässt sich hier vermutlich nicht abspielen
     if (st === -1 && j - seitStart > 15000 && !gemeldet) { gemeldet = true;
@@ -53,6 +53,7 @@
     if ((d > 10000 && diagGesendet < 1) || (d > 20000 && diagGesendet < 2)) { diagGesendet++;
       var g = { api: typeof YT, rdy: apiReady ? 1 : 0, pl: player ? 1 : 0, lf: window.ytLadeFehler || 0, err: window.ytFehler || 0, app: window.NAHBEI_APP ? 1 : 0, ers: window.ytErsatz || 0, h: window.ytHosts };
       try { g.st = player.getPlayerState(); g.t = Math.round(player.getCurrentTime()); } catch (e) { g.st = "x"; }
+      try { g.dau = Math.round(player.getDuration() || 0); g.gel = Math.round((player.getVideoLoadedFraction() || 0) * 100); g.tit = String((player.getVideoData() || {}).title || "").slice(0, 30); g.stumm = player.isMuted() ? 1 : 0; g.w = aktiv ? 1 : 0; } catch (e) {}
       window.ytDiag = g; try { statusZuletzt = 0; statusSenden(); } catch (e) {} }
   }, 1000);
 })();
