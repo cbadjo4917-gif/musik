@@ -45,6 +45,10 @@
       var g = { api: typeof YT, rdy: apiReady ? 1 : 0, pl: player ? 1 : 0, lf: window.ytLadeFehler || 0, err: window.ytFehler || 0, app: window.NAHBEI_APP ? 1 : 0, w: aktiv ? 1 : 0 };
       try { g.st = player.getPlayerState(); g.t = Math.round(player.getCurrentTime()); g.m = player.isMuted() ? 1 : 0; g.vol = player.getVolume(); } catch (e) { g.st = "x"; }
       var f = document.querySelector("#watch iframe"); g.fr = f ? (f.offsetWidth + "x" + f.offsetHeight) : 0;
-      window.ytDiag = g; try { statusSenden(); } catch (e) {} }
+      window.ytDiag = g; try { statusSenden(); } catch (e) {}
+      if (!apiReady && diagGesendet === 1) { g.h = {};   // welche Adressen sind von diesem Gerät aus erreichbar?
+        [["yt", "https://www.youtube.com/favicon.ico"], ["nc", "https://www.youtube-nocookie.com/favicon.ico"], ["img", "https://i.ytimg.com/vi/e68h3Qwm2OA/default.jpg"], ["go", "https://www.google.com/favicon.ico"], ["gs", "https://www.gstatic.com/images/branding/product/1x/youtube_32dp.png"]].forEach(function (x) {
+          var im = new Image(); im.onload = function () { g.h[x[0]] = 1; }; im.onerror = function () { g.h[x[0]] = 0; }; im.src = x[1] + "?n=" + Date.now(); });
+        fetch("https://www.youtube.com/iframe_api", { mode: "no-cors", cache: "no-store" }).then(function () { g.h.f = 1; }, function (e) { g.h.f = String(e && e.message).slice(0, 60); }); } }
   }, 1000);
 })();

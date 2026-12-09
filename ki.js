@@ -106,9 +106,25 @@
   var flo = document.createElement("div"); flo.id = "kiFloat"; flo.setAttribute("data-act", "kiFloat"); flo.setAttribute("aria-label", "Künstliche Intelligenz");
   flo.innerHTML = '<canvas class="kiswarm" width="272" height="272"></canvas>'; document.body.appendChild(flo);
   var zustand = "start";   // start | hoert | spricht | denkt | aus
+  var floTxt = document.createElement("span"); floTxt.className = "kfl"; flo.appendChild(floTxt);
   function floAktual() { if (einfach()) { var z2 = cur !== "ki" && cur !== "kbs" && cur !== "setup"; flo.className = z2 ? "on gross" + (lauf ? "" : " ruht") : ""; return; }
-    var zeigen = lauf ? cur !== "ki" && cur !== "kbs" : ["home", "ki", "kbs", "setup", "hilfe", "tv", "musik", "hoeren", "lex", "spiele", "radio", "watch", "tvwatch"].indexOf(cur) < 0; flo.className = zeigen ? "on" + (lauf ? "" : " ruht") : ""; }
+    // auf jeder Unterseite unten rechts: Mund + „Hier tippen zum Sprechen“; läuft die KI, deutlich grün mit „Ich höre zu“
+    var nie = ["home", "ki", "kbs", "setup", "confirm", "game"], video = ["watch", "tvwatch", "lvplay"];
+    var zeigen = nie.indexOf(cur) < 0 && (lauf || video.indexOf(cur) < 0) && !!ls("kiKey", "");
+    flo.className = zeigen ? "on" + (lauf ? " aktiv" : " ruht") : "";
+    var t = lauf ? (zustand === "spricht" ? "Ich spreche …" : zustand === "denkt" ? "Ich überlege …" : "Ich höre zu …") : "Hier tippen";
+    var u = lauf ? "Tippen zum Beenden" : "zum Sprechen";
+    var h = "<b>" + t + "</b><small>" + u + "</small>"; if (floTxt.innerHTML !== h) floTxt.innerHTML = h; }
   setInterval(floAktual, 400);
+  var fcss = document.createElement("style");
+  fcss.textContent = "body:not(.einfach) #kiFloat.on{display:flex!important;align-items:center;gap:6px;width:auto!important;height:96px!important;max-width:calc(100vw - 215px);padding:0 18px 0 4px;border-radius:50px;background:#16264d;border:4px solid #7dd3fc;box-shadow:0 5px 14px rgba(0,0,0,.35);opacity:1!important;bottom:calc(env(safe-area-inset-bottom) + 7px)}" +
+    "body:not(.einfach) #kiFloat canvas{position:static!important;width:84px!important;height:84px!important;flex:none;pointer-events:none}" +
+    "#kiFloat .kfl{display:none}body:not(.einfach) #kiFloat .kfl{display:block;color:#fff;font-family:Figtree,system-ui,sans-serif;line-height:1.12;text-align:left;min-width:0;pointer-events:none}" +
+    "#kiFloat .kfl b{position:static!important;transform:none!important;display:block;font-size:clamp(18px,2.6vw,24px)!important;font-weight:800;color:#fff!important;letter-spacing:0!important;text-align:left!important;text-shadow:none!important}#kiFloat .kfl small{display:block;font-size:clamp(15px,2vw,18px);font-weight:600;color:#cfe6ff}" +
+    "body:not(.einfach) #kiFloat.aktiv{background:#15803d;border-color:#bbf7d0;animation:kflp 1.6s ease-in-out infinite}@keyframes kflp{0%,100%{box-shadow:0 5px 14px rgba(0,0,0,.35),0 0 0 0 rgba(34,197,94,.7)}50%{box-shadow:0 5px 14px rgba(0,0,0,.35),0 0 0 12px rgba(34,197,94,0)}}" +
+    "body:not(.einfach) #kiFloat.aktiv .kfl small{color:#dcfce7}@media (max-width:520px){body:not(.einfach) #kiFloat canvas{width:56px!important;height:56px!important}body:not(.einfach) #kiFloat.on{padding-right:12px}}";
+  document.head.appendChild(fcss);
+
   /* Schwarm, freigestellt: viele Lichtpunkte bilden eine lebendige, atmende Wolke ohne Hintergrund.
      Ruhe: langsam und klein. Zuhören: atmet. Denken: kreist schneller. Sprechen: dehnt sich und pulsiert. */
   var N = 260, TEILE = [];
@@ -183,7 +199,7 @@
         var sz = q.s * W / 150 * (.85 + .35 * pegel) * (.75 + .35 * blink);
         g.globalAlpha = Math.min(1, a); var sp = sprite(PAL[q.c], (hell ? "h" : "d") + q.c); g.drawImage(sp, x - sz * 2, y - sz * 2, sz * 4, sz * 4); }
       g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
-      if (cv.parentNode === flo) woerter(g, W, t); }
+      }
     requestAnimationFrame(schwarm);
   }
   requestAnimationFrame(schwarm);
@@ -739,7 +755,9 @@
   // schwebende KI antippen: zurück ins KI-Fenster und gleich weiterhören
   ACT.kiFloat = function () { if (einfach()) { show("ki"); if (!lauf) ACT.kiStart(); return; }
     if (cur === "home") { if (lauf) { beenden(); kachel(); return; } ACT.kiStart(); bleib = true; kachel(); return; }   // auf dem Startbildschirm: gleich hier sprechen
-    if (lauf) { show("ki"); return; } if (cur === "ki") { ACT.kiStart(); return; } ACT.hilfe(); };
+    if (lauf) { beenden(); floAktual(); return; } if (cur === "ki") { ACT.kiStart(); return; }
+    anstossText = "(Sie hat unten auf „Hier tippen zum Sprechen“ getippt und ist gerade " + (ORTE[cur] ? "auf der Seite „" + ORTE[cur] + "“" : "in der App") + ". Sag nur ganz kurz, dass du zuhörst, und frag, was sie möchte. Öffne nichts von selbst.)";
+    ACT.kiStart(); bleib = true; floAktual(); };
   /* Die KI selbst etwas erzählen lassen (mit ihrer Stimme und dem sprechenden Schwarm), ohne die Seite zu verlassen.
      Danach kann man gleich weiterfragen. */
   window.kiErzaehle = function (text) {
