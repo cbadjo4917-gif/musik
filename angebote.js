@@ -82,7 +82,7 @@
       return; }
     // Ein Tipp am Tag (10–18 Uhr): die KI zeigt ihr eine Sache, die sie mit ihr machen kann, und probiert es gleich mit ihr aus
     if (A().kennenlernen !== false && m >= 10 * 60 && m <= 18 * 60 && lesen("tippTag", "") !== iso(new Date())) {
-      var TIPPS = [["musik", "dass sie dich einfach bitten kann, Musik zu spielen – zum Beispiel Lieder von Peter Alexander oder Heino. Biete an, gleich ein Lied zu spielen."],
+      var TIPPS = [["musik", "dass sie dich einfach bitten kann, Musik zu spielen – zum Beispiel Lieder von Peter Alexander, Freddy Quinn oder Caterina Valente. Biete an, gleich ein Lied zu spielen."],
         ["fernsehen", "dass sie einfach sagen kann „Mach das Erste an“ oder „Ich möchte fernsehen“, dann schaltest du den Fernseher ein. Biete an, es gleich auszuprobieren."],
         ["post", "dass du ihr die Post von der Familie vorlesen kannst und dass sie einfach sprechen kann, um zu antworten. Biete an, nachzusehen, ob etwas Neues da ist."],
         ["fragen", "dass sie dich alles fragen kann, was sie wissen möchte – wie in einem Lexikon, zum Beispiel über eine Stadt, ein Lied oder früher. Biete an, dass sie gleich etwas fragt."],
