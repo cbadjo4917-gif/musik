@@ -308,6 +308,34 @@
   }
   function c4Drop(b, c, p) { for (var r = 5; r >= 0; r--) if (!b[r][c]) { b[r][c] = p; return r; } return -1; }
   function c4Copy(b) { return b.map(function (r) { return r.slice(); }); }
+  // Computerzug: schaut 5 Züge voraus (Alpha-Beta) und bewertet offene Dreier/Zweier – erkennt Doppel-Drohungen, ist aber nicht unschlagbar
+  function c4Wert(b) {
+    var w = 0, d = [[0, 1], [1, 0], [1, 1], [1, -1]];
+    for (var r = 0; r < 6; r++) if (b[r][3] === 2) w += 3; else if (b[r][3] === 1) w -= 3;
+    for (r = 0; r < 6; r++) for (var c = 0; c < 7; c++) for (var k = 0; k < 4; k++) {
+      var er = r + d[k][0] * 3, ec = c + d[k][1] * 3; if (er < 0 || er > 5 || ec < 0 || ec > 6) continue;
+      var n2 = 0, n1 = 0; for (var s = 0; s < 4; s++) { var v = b[r + d[k][0] * s][c + d[k][1] * s]; if (v === 2) n2++; else if (v === 1) n1++; }
+      if (n2 && n1) continue;
+      if (n2 === 3) w += 50; else if (n2 === 2) w += 6; if (n1 === 3) w -= 60; else if (n1 === 2) w -= 7;
+    }
+    return w;
+  }
+  function c4Such(b, tiefe, al, be, comp) {
+    var frei = [3, 2, 4, 1, 5, 0, 6].filter(function (c) { return !b[0][c]; });
+    if (!frei.length || !tiefe) return c4Wert(b);
+    var best = comp ? -1e9 : 1e9;
+    for (var i = 0; i < frei.length; i++) { var t = c4Copy(b); c4Drop(t, frei[i], comp ? 2 : 1);
+      var v = c4Win(t, comp ? 2 : 1) ? (comp ? 1e6 + tiefe : -1e6 - tiefe) : c4Such(t, tiefe - 1, al, be, !comp);
+      if (comp) { if (v > best) best = v; if (best > al) al = best; } else { if (v < best) best = v; if (best < be) be = best; }
+      if (al >= be) break; }
+    return best;
+  }
+  function c4Zug(b, free) {
+    var werte = free.map(function (c) { var t = c4Copy(b); c4Drop(t, c, 2); return { c: c, v: c4Win(t, 2) ? 1e7 : c4Such(t, 4, -1e9, 1e9, false) }; });
+    var top = Math.max.apply(null, werte.map(function (x) { return x.v; }));
+    var gut = werte.filter(function (x) { return x.v >= top - (Math.abs(top) > 1e5 ? 0 : 4); });   // bei fast gleich guten Zügen etwas Abwechslung
+    return gut[Math.floor(Math.random() * gut.length)].c;
+  }
   var VIER = {
     name: "Vier gewinnt", icon: "🔴",
     start: function () { c4.b = []; for (var r = 0; r < 6; r++) c4.b.push([0, 0, 0, 0, 0, 0, 0]); c4.over = ""; c4.busy = false; this.draw(); },
@@ -327,11 +355,7 @@
       setTimeout(function () {
         var free = [0, 1, 2, 3, 4, 5, 6].filter(function (c) { return !c4.b[0][c]; });
         if (!free.length) { c4.over = "Unentschieden!"; c4.busy = false; self.draw(); return; }
-        var pick = -1;
-        free.forEach(function (c) { if (pick < 0) { var t = c4Copy(c4.b); c4Drop(t, c, 2); if (c4Win(t, 2)) pick = c; } });
-        free.forEach(function (c) { if (pick < 0) { var t = c4Copy(c4.b); c4Drop(t, c, 1); if (c4Win(t, 1)) pick = c; } });
-        if (pick < 0) { var safe = free.filter(function (c) { var t = c4Copy(c4.b); c4Drop(t, c, 2); return !free.some(function (c2) { var t2 = c4Copy(t); return c4Drop(t2, c2, 1) >= 0 && c4Win(t2, 1); }); });
-          var pool = safe.length ? safe : free; pool.sort(function (x, y) { return Math.abs(3 - x) - Math.abs(3 - y) + (Math.random() - .5) * 2.5; }); pick = pool[0]; }
+        var pick = c4Zug(c4.b, free);
         c4Drop(c4.b, pick, 2);
         if (c4Win(c4.b, 2)) c4.over = "Der Computer hat gewonnen.";
         else if (c4.b[0].every(function (x) { return x; })) c4.over = "Unentschieden!";
