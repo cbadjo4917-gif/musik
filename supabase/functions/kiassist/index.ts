@@ -7,18 +7,20 @@ const PRO_TAG = 300;
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-fam", "Content-Type": "application/json; charset=utf-8" };
 const SB = Deno.env.get("SUPABASE_URL") || "", SR = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
 const KEY = Deno.env.get("ASSIST_KI_KEY") || "", FAM = (Deno.env.get("FAM_HASH") || "").trim().toLowerCase();
-let modell = "", modellZeit = 0;
+let modelle: string[] = [], modellZeit = 0;
 
 function antwort(o: unknown, s = 200) { return new Response(JSON.stringify(o), { status: s, headers: CORS }); }
 async function sha(s: string) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)); return Array.from(new Uint8Array(b)).map((x) => x.toString(16).padStart(2, "0")).join(""); }
-async function findeModell() {
-  if (modell && Date.now() - modellZeit < 6 * 3600e3) return modell;
+// Passende schnelle Modelle, bestes zuerst; „lite“ als Ausweichmöglichkeit hinten an
+async function findeModelle() {
+  if (modelle.length && Date.now() - modellZeit < 6 * 3600e3) return modelle;
   const d = await (await fetch(`https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=${KEY}`)).json();
-  const l = (d.models || []).filter((x: any) => (x.supportedGenerationMethods || []).includes("generateContent") && /flash/.test(x.name) && !/lite|live|tts|image|audio|thinking|exp/.test(x.name));
+  const ok = (d.models || []).filter((x: any) => (x.supportedGenerationMethods || []).includes("generateContent") && /flash/.test(x.name) && !/live|tts|image|audio|thinking|exp|preview/.test(x.name));
   const v = (n: string) => +((/(\d+(\.\d+)?)/.exec(n) || [0, 0])[1]);
-  l.sort((a: any, b: any) => v(b.name) - v(a.name));
-  if (!l.length) throw new Error("kein Modell"); modell = l[0].name; modellZeit = Date.now(); return modell;
+  ok.sort((a: any, b: any) => (/lite/.test(a.name) ? 1 : 0) - (/lite/.test(b.name) ? 1 : 0) || v(b.name) - v(a.name));
+  if (!ok.length) throw new Error("kein Modell"); modelle = ok.map((x: any) => x.name).slice(0, 5); modellZeit = Date.now(); return modelle;
 }
+const ueberlastet = (r: Response, d: any) => r.status === 503 || r.status === 429 || /high demand|overloaded|UNAVAILABLE|try again later/i.test(String(d?.error?.message || d?.error?.status || ""));
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
@@ -44,11 +46,16 @@ Deno.serve(async (req) => {
   const nutz = { systemInstruction: body.systemInstruction, contents: (body.contents || []).slice(-30), tools: body.tools };
   if (JSON.stringify(nutz).length > 60000) return antwort({ fehler: "Zu lang" }, 413);
   try {
-    const m = await findeModell();
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/${m}:generateContent?key=${KEY}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(nutz) });
-    const d = await r.json();
-    if (d?.error && /not found/i.test(d.error.message || "")) modell = "";
+    const liste = await findeModelle(); let r: Response | null = null, d: any = null;
+    for (let i = 0; i < liste.length && i < 4; i++) {      // ist ein Modell überlastet, das nächste probieren
+      r = await fetch(`https://generativelanguage.googleapis.com/v1beta/${liste[i]}:generateContent?key=${KEY}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(nutz) });
+      d = await r.json().catch(() => ({}));
+      if (d?.error && /not found/i.test(d.error.message || "")) { modelle = []; continue; }
+      if (!ueberlastet(r, d)) break;
+      await new Promise((ok) => setTimeout(ok, 600));
+    }
     fetch(`${SB}/rest/v1/antworten`, { method: "POST", headers: { apikey: SR, Authorization: `Bearer ${SR}`, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify({ an: "_assist", text: "1" }) }).catch(() => {});
-    return antwort(d, r.ok ? 200 : 502);
+    if (r && ueberlastet(r, d)) return antwort({ fehler: "Die KI ist gerade bei Google überlastet. Bitte gleich noch einmal versuchen." }, 503);
+    return antwort(d, r && r.ok ? 200 : 502);
   } catch (e) { return antwort({ fehler: "Gerade nicht verfügbar: " + String(e).slice(0, 80) }, 502); }
 });

@@ -1134,7 +1134,11 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
     st("kiStatus", "Denkt nach …", true);
     var anfrage = { systemInstruction: { parts: [{ text: anweisung() }] }, contents: verlauf, tools: [{ functionDeclarations: FUNK }] };
     (serverGeht ? fetch(SUPA_URL + "/functions/v1/kiassist", { method: "POST", headers: { "Content-Type": "application/json", "x-fam": token }, body: JSON.stringify(anfrage) })
-        .then(function (r) { if (r.status === 503 || r.status === 404) { serverGeht = false; return ueberGeraet(anfrage); } return r.json().then(function (d) { if (d && d.fehler) throw new Error(d.fehler); return d; }); })
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) {
+          if ((r.status === 503 && /nicht eingerichtet/.test(d.fehler || "")) || r.status === 404) { serverGeht = false; return ueberGeraet(anfrage); }
+          if (r.status === 503 && !anfrage.__nochmal) { anfrage.__nochmal = 1; st("kiStatus", "Google ist gerade voll – ich versuche es gleich noch einmal …", true);
+            return new Promise(function (ok) { setTimeout(ok, 2500); }).then(function () { var a2 = JSON.parse(JSON.stringify(anfrage)); delete a2.__nochmal; return fetch(SUPA_URL + "/functions/v1/kiassist", { method: "POST", headers: { "Content-Type": "application/json", "x-fam": token }, body: JSON.stringify(a2) }).then(function (r2) { return r2.json(); }).then(function (d2) { if (d2 && d2.fehler) throw new Error(d2.fehler); return d2; }); }); }
+          if (d && d.fehler) throw new Error(d.fehler); return d; }); })
         .catch(function (e) { if (/Failed to fetch|NetworkError|Load failed/i.test(String(e.message))) { serverGeht = false; return ueberGeraet(anfrage); } throw e; })
       : ueberGeraet(anfrage)).then(function (d) {
       st("kiStatus", "", true);
