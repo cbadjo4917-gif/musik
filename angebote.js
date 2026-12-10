@@ -67,7 +67,7 @@
     schreiben("angebotLetzt", Date.now());
     // Zwischendurch: Dinge, die die Familie erwähnt haben möchte (erwaehnungen.json), höchstens wie dort eingestellt pro Tag
     var eigene = lesen("erinnerungen", []).filter(function (r) { return r && r.typ === "zwischendurch"; }), weg = lesen("erinnerungenWeg", []), ids = eigene.map(function (r) { return r.id; });
-    var alle = eigene.concat((window.__erwaehnungen || []).filter(function (x) { return ids.indexOf(x.id) < 0 && weg.indexOf(x.id) < 0; }));
+    var alle = eigene.concat((window.__erwaehnungen || []).filter(function (x) { return (!x.typ || x.typ === "zwischendurch") && ids.indexOf(x.id) < 0 && weg.indexOf(x.id) < 0; }));
     var FENSTER = { vormittags: [9 * 60, 12 * 60], mittags: [11 * 60, 15 * 60], nachmittags: [13 * 60, 18 * 60], abends: [17 * 60, 19 * 60 + 50] };
     var heuteIso = iso(new Date()), erw = alle.filter(function (x) { if (!x.text || heuteIso < (x.von || "") || heuteIso > (x.bis || "9999")) return false;
       var f = FENSTER[x.zeiten]; if (f && (m < f[0] || m > f[1])) return false;
@@ -107,5 +107,21 @@
     if (window.kiMessung) kiMessung("mittag");
     var okE = false; try { okE = window.kiErzaehle && kiErzaehle("(Von dir aus, appetitlich und kurz: In einer halben Stunde gibt es Mittagessen. Heute: " + essen + " Sag die Gerichte so, dass man Lust bekommt, und frag, was sie nehmen möchte.)"); } catch (e) {} if (!okE && window.kiMessung) kiMessung(null);
   }
+  // Einmalige Fragen zu einem Zeitfenster (erwaehnungen.json, typ "einmal"): sobald sie im Fenster das iPad berührt – sonst spätestens zur angegebenen Uhrzeit
+  function einmalig() {
+    var heute = iso(new Date()), m = jetztMin();
+    (window.__erwaehnungen || []).forEach(function (x) {
+      if (x.typ !== "einmal" || x.datum !== heute || m < min(x.von) || m > min(x.bis) || lesen("einmal_" + x.id, 0)) return;
+      var beruehrt = window.zuletztBeruehrtMin && zuletztBeruehrtMin() < 1;
+      if (!beruehrt && m < min(x.spaetestens || x.bis)) return;
+      if (window.kiLaeuft && kiLaeuft()) return;
+      var nr = document.getElementById("nachtruhe"); if (nr) nr.classList.remove("on");
+      schreiben("einmal_" + x.id, Date.now());
+      if (window.kiMessung) kiMessung("frage");
+      var ok = false; try { ok = window.kiErzaehle && kiErzaehle("(Von dir aus, jetzt: " + x.auftrag + ")"); } catch (e) {}
+      if (!ok) { if (window.kiMessung) kiMessung(null); if (window.kiAnsage) kiAnsage(x.auftrag); }
+    });
+  }
+  setInterval(function () { try { einmalig(); } catch (e) {} }, 15000);
   setInterval(function () { try { morgen(); mittag(); anbieten(); } catch (e) {} }, 60000);
 })();

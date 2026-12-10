@@ -8,5 +8,23 @@
   "hinweis": "Sag den Satz so, wie er ist, und zieh das „deeeen“ genüsslich in die Länge, so wie Werner es gesagt hat. Danach kurz innehalten und fragen, ob sie sich daran erinnert oder was ihr dazu einfällt.",
   "v": 2,
   "zeiten": "ganztags"
+ },
+ {
+  "id": "zuerich-krimi-frage",
+  "typ": "einmal",
+  "datum": "2026-12-10",
+  "von": "19:20",
+  "bis": "20:08",
+  "spaetestens": "19:50",
+  "auftrag": "Sie ist gerade von der kleinen Runde nach dem Abendessen zurück. Begrüß sie herzlich zurück und frag sie, ob sie heute Abend den Zürich-Krimi schauen möchte: um Viertel nach acht im Ersten, „Borchert und das bedrohte Paradies“. Sagt sie ja, sag ihr, dass du dich kurz vorher meldest und ihn einschaltest. Sagt sie nein, ist das völlig in Ordnung."
+ },
+ {
+  "id": "zuerich-krimi-start",
+  "typ": "einmal",
+  "datum": "2026-12-10",
+  "von": "20:11",
+  "bis": "20:20",
+  "spaetestens": "20:11",
+  "auftrag": "Gleich, um Viertel nach acht, beginnt im Ersten der Zürich-Krimi „Borchert und das bedrohte Paradies“. Frag sie kurz, ob du ihn einschalten sollst. Sagt sie ja, schalte das Erste mit der Fernseh-Funktion ein."
  }
 ]

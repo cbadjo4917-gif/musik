@@ -1060,7 +1060,7 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
         // Erwähnungen, die direkt im Programm hinterlegt sind (erwaehnungen.json), einmalig in die Liste übernehmen – dann sind sie hier zu sehen und zu löschen
         return fetch("erwaehnungen.json?t=" + Date.now()).then(function (r) { return r.ok ? r.json() : []; }).then(function (l) {
           var geaendert = false;
-          (l || []).forEach(function (x) { if (!x.id || erWeg.indexOf(x.id) > -1 || (x.bis || "9999") < isoTag(new Date())) return;
+          (l || []).forEach(function (x) { if (!x.id || (x.typ && x.typ !== "zwischendurch") || erWeg.indexOf(x.id) > -1 || (x.bis || "9999") < isoTag(new Date())) return;
             var y = erList.filter(function (q) { return q.id === x.id; })[0], neu = { id: x.id, typ: "zwischendurch", text: x.text, hinweis: x.hinweis || "", von: x.von || "", bis: x.bis || "", proTag: x.proTag || 1, zeiten: x.zeiten || "ganztags", v: x.v || 1 };
             if (!y) { erList.push(neu); geaendert = true; } else if ((y.v || 1) < (x.v || 1)) { for (var k in neu) y[k] = neu[k]; geaendert = true; } });
           if (geaendert) return erSpeichern("Übernommen ✓"); }).catch(function () {}); })
