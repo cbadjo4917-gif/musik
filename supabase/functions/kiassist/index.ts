@@ -20,7 +20,7 @@ async function findeModelle() {
   ok.sort((a: any, b: any) => (/lite/.test(a.name) ? 1 : 0) - (/lite/.test(b.name) ? 1 : 0) || v(b.name) - v(a.name));
   if (!ok.length) throw new Error("kein Modell"); modelle = ok.map((x: any) => x.name).slice(0, 5); modellZeit = Date.now(); return modelle;
 }
-const ueberlastet = (r: Response, d: any) => r.status === 503 || r.status === 429 || /high demand|overloaded|UNAVAILABLE|try again later/i.test(String(d?.error?.message || d?.error?.status || ""));
+const ueberlastet = (r: Response, d: any) => r.status === 503 || r.status === 429 || /high demand|overloaded|UNAVAILABLE|try again later|timeout/i.test(String(d?.error?.message || d?.error?.status || ""));
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
@@ -47,8 +47,9 @@ Deno.serve(async (req) => {
   if (JSON.stringify(nutz).length > 60000) return antwort({ fehler: "Zu lang" }, 413);
   try {
     const liste = await findeModelle(); let r: Response | null = null, d: any = null;
-    for (let i = 0; i < liste.length && i < 4; i++) {      // ist ein Modell überlastet, das nächste probieren
-      r = await fetch(`https://generativelanguage.googleapis.com/v1beta/${liste[i]}:generateContent?key=${KEY}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(nutz) });
+    for (let i = 0; i < liste.length && i < 3; i++) {      // ist ein Modell überlastet, das nächste probieren
+      try { r = await fetch(`https://generativelanguage.googleapis.com/v1beta/${liste[i]}:generateContent?key=${KEY}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(nutz), signal: AbortSignal.timeout(12000) }); }
+      catch (_) { r = new Response("{}", { status: 503 }); d = { error: { message: "timeout" } }; continue; }   // zu langsam: nächstes Modell
       d = await r.json().catch(() => ({}));
       if (d?.error && /not found/i.test(d.error.message || "")) { modelle = []; continue; }
       if (!ueberlastet(r, d)) break;

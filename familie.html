@@ -1133,13 +1133,14 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
     if (text) { verlauf.push({ role: "user", parts: [{ text: text }] }); chat("u", esc(text)); }
     st("kiStatus", "Denkt nach …", true);
     var anfrage = { systemInstruction: { parts: [{ text: anweisung() }] }, contents: verlauf, tools: [{ functionDeclarations: FUNK }] };
-    (serverGeht ? fetch(SUPA_URL + "/functions/v1/kiassist", { method: "POST", headers: { "Content-Type": "application/json", "x-fam": token }, body: JSON.stringify(anfrage) })
+    var ctl = window.AbortController ? new AbortController() : null, uhr = setTimeout(function () { if (ctl) ctl.abort(); }, 35000);   // nie endlos „denkt nach“
+    (serverGeht ? fetch(SUPA_URL + "/functions/v1/kiassist", { method: "POST", headers: { "Content-Type": "application/json", "x-fam": token }, body: JSON.stringify(anfrage), signal: ctl ? ctl.signal : undefined })
         .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) {
           if ((r.status === 503 && /nicht eingerichtet/.test(d.fehler || "")) || r.status === 404) { serverGeht = false; return ueberGeraet(anfrage); }
           if (r.status === 503 && !anfrage.__nochmal) { anfrage.__nochmal = 1; st("kiStatus", "Google ist gerade voll – ich versuche es gleich noch einmal …", true);
             return new Promise(function (ok) { setTimeout(ok, 2500); }).then(function () { var a2 = JSON.parse(JSON.stringify(anfrage)); delete a2.__nochmal; return fetch(SUPA_URL + "/functions/v1/kiassist", { method: "POST", headers: { "Content-Type": "application/json", "x-fam": token }, body: JSON.stringify(a2) }).then(function (r2) { return r2.json(); }).then(function (d2) { if (d2 && d2.fehler) throw new Error(d2.fehler); return d2; }); }); }
           if (d && d.fehler) throw new Error(d.fehler); return d; }); })
-        .catch(function (e) { if (/Failed to fetch|NetworkError|Load failed/i.test(String(e.message))) { serverGeht = false; return ueberGeraet(anfrage); } throw e; })
+        .catch(function (e) { if (e && e.name === "AbortError") throw new Error("Keine Antwort von der KI (Netz oder Google gerade langsam). Bitte noch einmal senden."); if (/Failed to fetch|NetworkError|Load failed/i.test(String(e.message))) { serverGeht = false; return ueberGeraet(anfrage); } throw e; })
       : ueberGeraet(anfrage)).then(function (d) {
       st("kiStatus", "", true);
       if (d.error) { if (/not found|model/i.test(d.error.message || "")) try { localStorage.removeItem("cockpitModell"); modell = ""; } catch (e) {} throw new Error(d.error.message); }
@@ -1147,7 +1148,7 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
       var abfr = [];
       parts.forEach(function (p) { if (p.text) chat("k", esc(p.text)); if (p.functionCall) { if (ABFRAGE[p.functionCall.name]) abfr.push(p.functionCall); else vorschlag(p.functionCall); } });
       if (abfr.length) Promise.all(abfr.map(function (f) { return abfrage(f).then(function (r) { return { functionResponse: { name: f.name, response: r } }; }); })).then(function (antw) { verlauf.push({ role: "user", parts: antw }); fragen(null); });
-    }).catch(function (e) { st("kiStatus", "Ging nicht: " + String(e.message || e).slice(0, 160), false); });
+    }).catch(function (e) { st("kiStatus", "Ging nicht: " + String(e.message || e).slice(0, 160), false); }).then(function () { clearTimeout(uhr); });
   }
   function beschreib(f) { var a = f.args || {};
     if (f.name === "jetzt_ansagen") return "📢 <b>Jetzt ansagen:</b> „" + esc(a.text) + "“";
