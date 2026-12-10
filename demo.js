@@ -3,11 +3,18 @@
    Alle anderen – etwa wer den Link geschickt bekommen hat – sehen eine Vorführversion mit erfundener Familie,
    und nichts wird an die Familie gesendet (keine Antworten, kein Status, keine Nutzung). */
 (function () {
+  // ?demo=1 erzwingt die Vorführung auch auf Geräten der Familie (bleibt für diesen Tab bestehen).
+  // Dann bekommt die Vorführung einen eigenen Speicherbereich: der Zugangscode und alles Echte auf dem Gerät bleiben unberührt und unsichtbar.
+  var erzwungen = false; try { if (/[?&]demo=1/.test(location.search)) sessionStorage.setItem("nahbeiDemo", "1"); if (/[?&]demo=0/.test(location.search)) sessionStorage.removeItem("nahbeiDemo"); erzwungen = sessionStorage.getItem("nahbeiDemo") === "1"; } catch (e) {}
+  if (erzwungen && !window.NAHBEI_APP) { try { var LS = window.localStorage, P = Storage.prototype, g = P.getItem, s = P.setItem, r = P.removeItem;
+      P.getItem = function (k) { return g.call(this, this === LS ? "demo:" + k : k); };
+      P.setItem = function (k, v) { return s.call(this, this === LS ? "demo:" + k : k, v); };
+      P.removeItem = function (k) { return r.call(this, this === LS ? "demo:" + k : k); }; } catch (e) {} }
   var hatCode = false; try { hatCode = !!(localStorage.getItem("postToken") || localStorage.getItem("famToken")); } catch (e) {}
   window.ECHT_GERAET = !!window.NAHBEI_APP;               // zählt im Cockpit als Muttis Gerät
-  window.DEMO = !window.NAHBEI_APP && !hatCode;
+  window.DEMO = !window.NAHBEI_APP && (!hatCode || erzwungen);
   if (!window.DEMO) return;
-  try { Object.keys(localStorage).forEach(function (k) { if (/^pj_|^telnums$|^postGong$|^seenBy$/.test(k)) localStorage.removeItem(k); }); } catch (e) {}
+  if (!erzwungen) try { Object.keys(localStorage).forEach(function (k) { if (/^pj_|^telnums$|^postGong$|^seenBy$/.test(k)) localStorage.removeItem(k); }); } catch (e) {}
 
   function z(n) { return ("0" + n).slice(-2); }
   function stempel(tageZurueck, h, m) { var d = new Date(); d.setDate(d.getDate() - tageZurueck); return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()) + " " + z(h) + "-" + z(m) + "-00"; }
