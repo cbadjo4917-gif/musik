@@ -572,7 +572,7 @@
     "Lieber etwas Konkretes und Freundliches, das stimmt – z. B. was heute ansteht oder einfach direkt ein Angebot. Öffne oder spiele jetzt nichts von selbst ab, auch nicht das, was zuletzt lief – erst wenn sie es sagt. Nie die Formel „Was kann ich für " + (duzen() ? "dich" : "Sie") + " tun?“.)"; }
   function grussKey() { var t = grussText(), h = 0; for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return "kiGruss_" + ls("kiVoice", "Aoede") + "_" + (h >>> 0).toString(36); }
   function grussHolen() {
-    var k = ls("kiKey", ""), gk = grussKey(); if (!k || VORSCHAU_AN || ls(gk, "")) return;
+    var k = ls("kiKey", ""), gk = grussKey(); if (!k || k === "DEMO" || VORSCHAU_AN || ls(gk, "")) return;
     ttsModell(k).then(function (m) { if (!m) return;
       return fetch("https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent?key=" + encodeURIComponent(k), { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ contents: [{ parts: [{ text: "Sag freundlich, warm und ruhig auf Deutsch: " + grussText() }] }], generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: ls("kiVoice", "Aoede") } } } } }) })
@@ -957,7 +957,7 @@
   // liest Text mit natürlicher Stimme; ende() wird am Schluss aufgerufen; gibt false zurück, wenn kein Schlüssel da ist
   window.vorleseLaeuft = function () { return vAn || vQ.length > 0; };
   window.kiVorlesen = function (text, ende) {
-    var k = ls("kiKey", ""); if (!k || VORSCHAU_AN || lauf) return false;
+    var k = ls("kiKey", ""); if (!k || k === "DEMO" || VORSCHAU_AN || lauf) return false;   // Vorführung: Computerstimme (der Vorführ-Zugang gilt nur fürs Gespräch)
     vorleseStop(); var tok = vToken; vAn = true;
     try { if (!vCtx) vCtx = new (window.AudioContext || window.webkitAudioContext)(); vCtx.resume(); } catch (e) { return false; }   // im Tipp anlegen, sonst stumm auf dem iPhone
     var t0 = vCtx.currentTime + 0.25, stuecke = teile(text), fertig = 0;
