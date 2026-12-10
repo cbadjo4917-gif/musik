@@ -355,7 +355,7 @@
     kand.angesagt = true; zeigeFlug(kand, true); gong();   // Karte legt sich über jede Seite, ohne die Seite zu wechseln
     var a = airlineVon(kand), z = zielText(kand);
     var satz = "Gerade fliegt " + (a ? "ein Flugzeug von " + a : "ein Flugzeug") + " vorbei" + (z ? ", es " + z : "") + ". Schau " + richtungText(kand.l.az, kand.l.el) + "!";
-    setTimeout(function () { if (kartenFlug === kand) { if (window.kiAnsage) kiAnsage(satz); else if (window.kiVorlesen) kiVorlesen(satz); } }, 1300);
+    setTimeout(function () { if (kartenFlug === kand) { if (window.kiMessung) kiMessung("flugzeug"); if (window.kiAnsage) kiAnsage(satz); else if (window.kiVorlesen) kiVorlesen(satz); } }, 1300);
   }
 
   /* ---------- ISS: Bahn berechnen, sichtbare Überflüge finden ---------- */

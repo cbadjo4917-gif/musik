@@ -345,8 +345,8 @@
 } catch (e) {} })();
 </script>
 
-<script src="demo.js?v=182"></script>
-<script src="siegel.js?v=182"></script>
+<script src="demo.js?v=183"></script>
+<script src="siegel.js?v=183"></script>
 </head>
 <body>
 
@@ -660,7 +660,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "182";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "183";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 try { document.getElementById("hVersion").textContent = "Version " + VERSION; } catch (e) {}
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
@@ -1914,7 +1914,7 @@ var audioCtx = null;
 function unlockAudio() { try { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === "suspended") audioCtx.resume();
   if (!unlockAudio.done) { unlockAudio.done = true; var u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); } } catch (e) {} }
 document.addEventListener("touchend", unlockAudio, { passive: true }); document.addEventListener("click", unlockAudio);
-window.gong = function () { gong(); }; window.sag = function (x) { sag(x); };
+// gong() und sag() sind als Funktionen ohnehin global (window.gong / window.sag) – kein Umweg nötig, sonst ruft sich das endlos selbst auf
 function gong() { try { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); var t0 = audioCtx.currentTime;
   [[784, 0], [1047, .28], [1319, .56]].forEach(function (n) { var o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = "sine"; o.frequency.value = n[0];
     g.gain.setValueAtTime(0, t0 + n[1]); g.gain.linearRampToValueAtTime(.35, t0 + n[1] + .03); g.gain.exponentialRampToValueAtTime(.001, t0 + n[1] + 1.2);
@@ -2408,32 +2408,33 @@ setInterval(function () { if (cur === "home" || document.hidden) checkUpdate(); 
     if (dy > 0 && (window.scrollY || document.documentElement.scrollTop) <= 0 && (!innen || innen.scrollTop <= 0)) e.preventDefault(); }, { passive: false });
 })();
 </script>
-<script src="spiele.js?v=182"></script>
-<script src="radio.js?v=182"></script>
-<script src="bedienung.js?v=182"></script>
-<script src="ki.js?v=182"></script>
-<script src="retro.js?v=182"></script>
-<script src="mitte.js?v=182"></script>
-<script src="satellite.min.js?v=182"></script>
-<script src="himmel.js?v=182"></script>
+<script src="spiele.js?v=183"></script>
+<script src="radio.js?v=183"></script>
+<script src="bedienung.js?v=183"></script>
+<script src="ki.js?v=183"></script>
+<script src="retro.js?v=183"></script>
+<script src="mitte.js?v=183"></script>
+<script src="satellite.min.js?v=183"></script>
+<script src="himmel.js?v=183"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="karte.js?v=182"></script>
-<script src="welt.js?v=182"></script>
-<script src="ordnung.js?v=182"></script>
-<script src="bereiche.js?v=182"></script>
-<script src="konto.js?v=182"></script>
-<script src="spulen.js?v=182"></script>
-<script src="lesen.js?v=182"></script>
-<script src="nutzung.js?v=182"></script>
-<script src="akku.js?v=182"></script>
-<script src="fein.js?v=182"></script>
-<script src="hoerbuch.js?v=182"></script>
-<script src="werbung.js?v=182"></script>
-<script src="heim.js?v=182"></script>
-<script src="besuch.js?v=182"></script>
-<script src="live.js?v=182"></script>
-<script src="zurueck.js?v=182"></script>
-<script src="ytersatz.js?v=182"></script>
+<script src="karte.js?v=183"></script>
+<script src="welt.js?v=183"></script>
+<script src="ordnung.js?v=183"></script>
+<script src="bereiche.js?v=183"></script>
+<script src="konto.js?v=183"></script>
+<script src="spulen.js?v=183"></script>
+<script src="lesen.js?v=183"></script>
+<script src="nutzung.js?v=183"></script>
+<script src="akku.js?v=183"></script>
+<script src="fein.js?v=183"></script>
+<script src="hoerbuch.js?v=183"></script>
+<script src="werbung.js?v=183"></script>
+<script src="heim.js?v=183"></script>
+<script src="besuch.js?v=183"></script>
+<script src="live.js?v=183"></script>
+<script src="angebote.js?v=183"></script>
+<script src="zurueck.js?v=183"></script>
+<script src="ytersatz.js?v=183"></script>
 </body>
 </html>

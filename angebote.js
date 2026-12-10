@@ -1,0 +1,84 @@
+/* ---------- Die KI meldet sich von selbst: Angebote über den Tag, Morgenüberblick, Mittagessen ----------
+   – Angebote (Gedicht, klassische Musik, Märchen, von früher erzählen, kleines Rätsel …) etwa jede Stunde,
+     von 9 Uhr bis 19:30 Uhr, nicht während der Mahlzeiten und eine Stunde danach (dann ist sie nicht auf dem Zimmer).
+     Während Veranstaltungen im Haus ausdrücklich doch: Antwortet sie, war sie nicht dort.
+   – Wird mehrmals hintereinander nicht geantwortet, werden die Abstände von selbst länger.
+   – 9:05 Uhr: was heute ansteht. 30 Minuten vor dem Mittagessen: was es gibt.
+   Jede Ansprache wird gemessen (kiMessung in ki.js) und im Cockpit unter Auswertung gezeigt.
+   Einstellungen (Cockpit → Ansicht): angebote (an/aus), angeboteMin, mittag "12:00", abend "18:00". */
+(function () {
+  if (window.DEMO) return;
+  function A() { try { return JSON.parse(localStorage.getItem("ansicht") || "{}") || {}; } catch (e) { return {}; } }
+  function min(hm) { var p = String(hm || "").split(":"); return (+p[0] || 0) * 60 + (+p[1] || 0); }
+  function jetztMin() { var d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
+  function iso(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  function lesen(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
+  function schreiben(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
+  function beschaeftigt() {
+    var nr = document.getElementById("nachtruhe"); if (nr && nr.classList.contains("on")) return true;
+    if (window.kiLaeuft && kiLaeuft()) return true;
+    if (window.laeuftEtwas && laeuftEtwas()) return true;          // Film, Fernsehen, Radio, Hörbuch
+    if (document.getElementById("liveZeig") && document.getElementById("liveZeig").classList.contains("on")) return true;
+    if (["game", "kbs", "confirm"].indexOf(cur) > -1) return true;
+    return false;
+  }
+  function essenszeit(a, m) {   // während der Mahlzeit und eine Stunde danach ist sie nicht auf dem Zimmer
+    return [a.mittag || "12:00", a.abend || "18:00"].some(function (z) { var s = min(z); return m >= s - 5 && m < s + 60; });
+  }
+  function veranstaltungJetzt() {
+    try { var n = new Date(), m = jetztMin(), heute = iso(n), d = window.__heimDaten;
+      var tag = d && (d.activities_by_day || []).filter(function (x) { return x.date === heute; })[0]; if (!tag) return "";
+      var e = tag.events.filter(function (v) { var s = min(v.time); return m >= s && m < s + 60; })[0]; return e ? e.title : ""; } catch (e) { return ""; }
+  }
+  fetch("heim.json?t=" + Math.floor(Date.now() / 3600000), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { window.__heimDaten = d; }).catch(function () {});
+
+  var ARTEN = [
+    ["gedicht", "Biete ihr an, ein schönes Gedicht vorzulesen – nenn eins, das zur Jahreszeit passt."],
+    ["musik", "Biete ihr an, etwas klassische Musik zu spielen – schlag ein bekanntes, schönes Stück vor."],
+    ["maerchen", "Biete ihr an, ein kurzes Märchen oder eine Geschichte vorzulesen."],
+    ["frueher", "Frag sie neugierig nach einer Erinnerung von früher, passend zur Jahreszeit (z. B. Weihnachten in ihrer Kindheit)."],
+    ["raetsel", "Biete ihr ein kleines Rätsel oder ein Sprichwort zum Vervollständigen an."],
+    ["lied", "Biete ihr an, ein altes Volkslied oder einen Schlager von früher zu spielen."]
+  ];
+  function naechsteArt() { var i = lesen("angebotArtI", 0); schreiben("angebotArtI", (i + 1) % ARTEN.length); return ARTEN[i % ARTEN.length]; }
+
+  function anbieten() {
+    var a = A(); if (a.angebote === false) return;
+    var m = jetztMin(); if (m < 9 * 60 + 15 || m > 19 * 60 + 30 || essenszeit(a, m)) return;
+    var ev = veranstaltungJetzt();
+    if (beschaeftigt()) return;
+    var abstand = (+a.angeboteMin || 60) * 60000, still = lesen("angebotStill", 0);     // unbeantwortet in Folge → Abstand wächst (bis 3 Std.)
+    abstand = Math.min(180 * 60000, abstand * (1 + Math.min(2, still * 0.5)));
+    if (Date.now() - lesen("angebotLetzt", 0) < abstand) return;
+    if (!ev && window.zuletztBeruehrtMin && zuletztBeruehrtMin() < 4) return;          // gerade selbst beschäftigt: nicht dazwischenreden
+    schreiben("angebotLetzt", Date.now());
+    var art = naechsteArt();
+    if (window.kiMessung) kiMessung("angebot_" + art[0], { ev: ev });
+    var ok = false; try { ok = window.kiErzaehle && kiErzaehle("(Du meldest dich jetzt von dir aus bei ihr, ganz kurz und charmant, in ein, zwei Sätzen. " + art[1] +
+      " Wenn sie ja sagt, starte es gleich mit der passenden Funktion. Sagt sie nein oder antwortet nicht, ist es völlig in Ordnung – nicht nachhaken.)"); } catch (e) {}
+    if (!ok && window.kiMessung) kiMessung(null);   // KI ging nicht (z. B. Tageslimit): nichts messen
+  }
+  // Ergebnis eines Angebots: unbeantwortete in Folge zählen
+  window.angebotErgebnis = function (beantwortet) { schreiben("angebotStill", beantwortet ? 0 : lesen("angebotStill", 0) + 1); };
+
+  function morgen() {
+    var a = A(), n = new Date(), heute = iso(n); if (a.morgenAnsage === false) return;
+    if (jetztMin() < min(a.morgenUm || "09:05") || jetztMin() > 11 * 60 || lesen("morgenGesagt", "") === heute) return;
+    if (beschaeftigt()) return;
+    schreiben("morgenGesagt", heute);
+    if (window.kiMessung) kiMessung("morgen");
+    var okM = false; try { okM = window.kiErzaehle && kiErzaehle("(Guten-Morgen-Überblick, von dir aus: Sag ihr fröhlich in drei, vier Sätzen, was heute ansteht – Veranstaltungen im Haus (mit Uhrzeit), angekündigter Besuch, Erinnerungen, und ganz kurz das Wetter, wenn du es weißt. Keine Liste vorlesen, sondern erzählen. Frag am Ende, worauf sie sich freut.)"); } catch (e) {} if (!okM && window.kiMessung) kiMessung(null);
+  }
+  function mittag() {
+    var a = A(), n = new Date(), heute = iso(n); if (a.essenAnsage === false) return;
+    var s = min(a.mittag || "12:00"), m = jetztMin(); if (m < s - 30 || m > s - 10 || lesen("mittagGesagt", "") === heute) return;
+    if (window.kiLaeuft && kiLaeuft()) return;
+    schreiben("mittagGesagt", heute);
+    var t = window.heimText ? heimText(n, true) : ""; var essen = (t.split("Essen: ")[1] || "").trim();
+    if (!essen) return;
+    if (window.kiMessung) kiMessung("mittag");
+    var okE = false; try { okE = window.kiErzaehle && kiErzaehle("(Von dir aus, appetitlich und kurz: In einer halben Stunde gibt es Mittagessen. Heute: " + essen + " Sag die Gerichte so, dass man Lust bekommt, und frag, was sie nehmen möchte.)"); } catch (e) {} if (!okE && window.kiMessung) kiMessung(null);
+  }
+  setInterval(function () { try { morgen(); mittag(); anbieten(); } catch (e) {} }, 60000);
+})();

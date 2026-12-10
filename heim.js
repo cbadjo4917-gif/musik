@@ -93,6 +93,7 @@
       var auftrag = "(Hinweis an dich: In etwa " + Math.round(diff) + " Minuten, um " + v.time + " Uhr, beginnt im Haus „" + titel + "“" + (wo ? " im " + wo : "") + ". " +
         "Sprich sie jetzt von dir aus an und versuch sie herzlich und mit Witz zu überreden hinzugehen: Nenn einen guten Grund, warum es ihr gefallen könnte (Gesellschaft, Musik, Bewegung, nette Leute, mal rauskommen), und sag, wo es ist. " +
         "Kurz bleiben, zwei bis drei Sätze, nicht drängeln oder schimpfen. Sagt sie nein, nimm es fröhlich hin und frag nicht ein zweites Mal. Läuft gerade ein Film, sag, dass er pausiert und später weitergeht.)";
+      if (window.kiMessung) kiMessung("veranstaltung", { ev: titel });
       var ok = false; try { ok = window.kiErzaehle && kiErzaehle(auftrag); } catch (e) {}
       if (!ok && window.kiAnsage) kiAnsage("In einer Viertelstunde, um " + v.time + " Uhr, ist " + titel + (wo ? " im " + wo : "") + ". Gehen Sie doch hin, das tut gut!");
       if (typeof bandNeu === "function") bandNeu("Um " + v.time + " Uhr: " + titel + (wo ? " – " + wo : ""), "", 1);

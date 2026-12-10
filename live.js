@@ -68,7 +68,7 @@
       var k = heute + " " + r.id; if (schon[k]) return; schon[k] = 1;
       wecken(); try { gong(); } catch (e) {}
       try { band.push({ t: "⏰ " + r.text, bis: Date.now() + 3600000 }); bandSave(); lastTick = ""; tickClock(); } catch (e) {}
-      if (r.ansage !== false) setTimeout(function () { sprich("(Erinnerung, die die Familie für sie eingestellt hat – sag sie ihr jetzt freundlich und deutlich in deinen Worten: „" + r.text + "“)", r.text); }, 1400);
+      if (r.ansage !== false) setTimeout(function () { if (window.kiMessung) kiMessung("erinnerung"); sprich("(Erinnerung, die die Familie für sie eingestellt hat – sag sie ihr jetzt freundlich und deutlich in deinen Worten: „" + r.text + "“)", r.text); }, 1400);
     });
     Object.keys(schon).forEach(function (k) { if (k.slice(0, 10) < heute) delete schon[k]; });
     try { localStorage.setItem("erinnertAm", JSON.stringify(schon)); } catch (e) {}

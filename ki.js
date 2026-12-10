@@ -5,6 +5,14 @@
 (function () {
   var MAX_MIN_GESPRAECH = 10, STILLE_ENDE = 70;   // Kostenbremse
   var demoZugang = "", demoVersuch = 0;
+  /* Messung: Wie reagiert sie, wenn die KI von sich aus etwas sagt oder anbietet? (Angebote, Flugzeuge, Erinnerungen …) */
+  var messung = null;
+  window.kiMessung = function (art, extra) { if (!art) { messung = null; return; } messung = { art: art, t: Date.now(), antw: 0, antS: 0, stopp: 0, angen: "", x: extra || {} }; };
+  function messungFertig() { var m = messung; messung = null; if (!m || !window.ECHT_GERAET) return;
+    var b = 0; try { b = window.zuletztBeruehrtMin ? zuletztBeruehrtMin() : 0; } catch (e) {}
+    if (/^angebot_/.test(m.art) && window.angebotErgebnis) angebotErgebnis(m.antw);
+    var row = { g: typeof geraetId !== "undefined" ? geraetId : "", app: 1, art: m.art, t: m.t, antw: m.antw, antS: m.antS, stopp: m.stopp, angen: m.angen, dauer: Math.round((Date.now() - m.t) / 1000), ev: m.x.ev || "", ber: b };
+    try { fetch(SUPA_URL + "/rest/v1/antworten", { method: "POST", headers: { apikey: SUPA_KEY, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify({ an: "_angebot", text: JSON.stringify(row) }) }).catch(function () {}); } catch (e) {} }
   var ANTWORT_WARTEN = 25, kiFertig = 0;   // hat die KI ausgeredet und sie sagt 25 Sekunden lang nichts, hört die KI von selbst auf
   // „Stopp“, „sei still“, „hör auf“ … beendet sofort
   var STOPP = /(^|[^a-zäöüß])(stopp?|halt stopp?|sei (doch |jetzt |mal |bitte )*(still|ruhig)|ruhe( jetzt| bitte| da)?|hör(en sie)? (jetzt |mal |bitte )*auf|aufhören|schluss jetzt|jetzt ist schluss|schluss für heute|genug jetzt|jetzt reicht( e|'|s)?s?|es reicht|halt (die|deine|ihre) (klappe|mund|schnauze)|tschüss|auf wiedersehen|ich will nicht mehr (reden|sprechen)|lass mich (in ruhe|jetzt)|sei leise)([^a-zäöüß]|$)/i;
@@ -374,6 +382,7 @@
   var NUR_AUF_WUNSCH = ["musik_abspielen", "film_abspielen", "fernsehen_einschalten", "radio_einschalten", "gedicht_oeffnen", "app_oeffnen", "lexikon_zeigen", "himmel_zeigen", "karte_zeigen", "welt_hinfliegen", "fernsehprogramm_zeigen", "erinnerungen_zeigen", "anrufen"];
   function ausfuehrenJetzt(f) {
     var a = f.args || {};
+    if (sieSprach && messung && !messung.angen && NUR_AUF_WUNSCH.indexOf(f.name) > -1) messung.angen = f.name;
     if (!sieSprach && NUR_AUF_WUNSCH.indexOf(f.name) > -1) return { ok: false, fehler: "Sie hat in diesem Gespräch noch nichts gesagt. Nichts öffnen oder abspielen, auch nicht aus einem früheren Gespräch heraus. Frag sie freundlich, was sie möchte, und warte auf ihre Antwort." };
     try {
       if (f.name === "musik_abspielen") {
@@ -630,8 +639,8 @@
     }
     var sc = m.serverContent; if (!sc) { if (m.goAway) beenden(); return; }
     if (sc.interrupted) stumm();
-    if (sc.inputTranscription && sc.inputTranscription.text) { if (sie) { sieLetzt = sie; ich = ""; sie = ""; zeig("kiSie", ""); } ich += sc.inputTranscription.text; zeig("kiDu", ich); letzteSprache = Date.now(); if (/[a-zäöüß]{3,}/i.test(ich)) sieSprach = true;
-      if (STOPP.test(ich.trim()) && ich.trim().split(/\s+/).length <= 8) { nachher = null; beenden(); if (cur === "ki") status("Zum Sprechen auf den Kreis tippen", "start"); return; } }
+    if (sc.inputTranscription && sc.inputTranscription.text) { if (sie) { sieLetzt = sie; ich = ""; sie = ""; zeig("kiSie", ""); } ich += sc.inputTranscription.text; zeig("kiDu", ich); letzteSprache = Date.now(); if (/[a-zäöüß]{3,}/i.test(ich)) { sieSprach = true; if (messung && !messung.antw) { messung.antw = 1; messung.antS = Math.round((Date.now() - messung.t) / 1000); } }
+      if (STOPP.test(ich.trim()) && ich.trim().split(/\s+/).length <= 8) { if (messung) messung.stopp = 1; nachher = null; beenden(); if (cur === "ki") status("Zum Sprechen auf den Kreis tippen", "start"); return; } }
     if (sc.outputTranscription && sc.outputTranscription.text) { sie += sc.outputTranscription.text; zeig("kiSie", sie); folgen(); }
     if (sc.modelTurn && sc.modelTurn.parts) sc.modelTurn.parts.forEach(function (p) {
       if (p.inlineData && p.inlineData.data && /audio/.test(p.inlineData.mimeType || "audio")) { var r = /rate=(\d+)/.exec(p.inlineData.mimeType || ""); status("Ich spreche …", "spricht"); abspielen(p.inlineData.data, r ? +r[1] : 24000); if (grussMit) { grussMit.teile.push(p.inlineData.data); if (r) grussMit.rate = +r[1]; } }
@@ -704,7 +713,7 @@
     stumm(); proc = src = stream = null;
     try { if (ctx) ctx.close(); } catch (e) {} ctx = null;
   }
-  function beenden() { if (!lauf) return; lauf = false; clearTimeout(notT); try { if (ws) ws.close(); } catch (e) {} ws = null; aufraeumen();
+  function beenden() { if (!lauf) return; lauf = false; clearTimeout(notT); messungFertig(); try { if (ws) ws.close(); } catch (e) {} ws = null; aufraeumen();
     var n = nachher; nachher = null; endeNachAntwort = false;
     if (n) { try { n(); } catch (e) {} } else if (cur === "ki") status("Zum Sprechen auf den Kreis tippen", "start"); }
   ACT.kiStop = beenden;
@@ -821,6 +830,7 @@
   window.kiAnsage = function (satz) {
     var ok = false; try { ok = window.kiErzaehle("(Ansage für sie, bitte jetzt gleich in deiner Art und in ein bis zwei Sätzen sagen, sinngemäß: „" + satz + "“ Danach kurz abwarten, ob sie etwas dazu sagen möchte.)"); } catch (e) {}
     if (!ok && !(window.kiVorlesen && kiVorlesen(satz))) { try { speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(satz); u.lang = "de-DE"; u.rate = .9; speechSynthesis.speak(u); } catch (e) {} }   // ohne KI: Computerstimme
+    if (!ok) messung = null;   // ohne KI-Gespräch nichts messen
     return ok;
   };
   // Lexikon „Etwas nachschlagen“: Die KI fragt, wonach sie suchen soll, sucht überall und zeigt das passende Ergebnis.

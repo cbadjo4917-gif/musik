@@ -192,6 +192,8 @@
   // iPad-App: Bildschirm in der Nachtruhe ganz herunterdimmen, beim Aufwecken die vorige Helligkeit zurück
   var nrWar = false; new MutationObserver(function () { var an = nr.classList.contains("on"); if (an === nrWar) return; nrWar = an;
     try { window.webkit.messageHandlers.nahbei.postMessage(an ? "dunkel" : "hell"); } catch (e) {} }).observe(nr, { attributes: true, attributeFilter: ["class"] });
+  window.zuletztBeruehrtMin = function () { return Math.round((Date.now() - zuletztBeruehrt) / 60000); };
+  window.laeuftEtwas = function () { return laeuftEtwas(); };
   function laeuftEtwas() { var radio = document.getElementById("radioLeiste"), rj = document.getElementById("radioJetzt");
     return ["watch", "tvwatch", "lvplay"].indexOf(cur) > -1 || (window.kiLaeuft && kiLaeuft()) || (rj && rj.style.display !== "none" && document.querySelector("#rjPause") && /Pause/.test(document.querySelector("#rjPause").textContent)); }
   setInterval(function () {
