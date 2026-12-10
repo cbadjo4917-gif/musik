@@ -80,10 +80,26 @@
       var okW = false; try { okW = window.kiErzaehle && kiErzaehle("(Du meldest dich jetzt von dir aus bei ihr, ganz natürlich, wie nebenbei. Sag ihr: „" + erw.text + "“ " + (erw.hinweis || "") + ")"); } catch (e) {}
       if (!okW && window.kiMessung) kiMessung(null);
       return; }
+    // Ein Tipp am Tag (10–18 Uhr): die KI zeigt ihr eine Sache, die sie mit ihr machen kann, und probiert es gleich mit ihr aus
+    if (A().kennenlernen !== false && m >= 10 * 60 && m <= 18 * 60 && lesen("tippTag", "") !== iso(new Date())) {
+      var TIPPS = [["musik", "dass sie dich einfach bitten kann, Musik zu spielen – zum Beispiel Lieder von Peter Alexander oder Heino. Biete an, gleich ein Lied zu spielen."],
+        ["fernsehen", "dass sie einfach sagen kann „Mach das Erste an“ oder „Ich möchte fernsehen“, dann schaltest du den Fernseher ein. Biete an, es gleich auszuprobieren."],
+        ["post", "dass du ihr die Post von der Familie vorlesen kannst und dass sie einfach sprechen kann, um zu antworten. Biete an, nachzusehen, ob etwas Neues da ist."],
+        ["fragen", "dass sie dich alles fragen kann, was sie wissen möchte – wie in einem Lexikon, zum Beispiel über eine Stadt, ein Lied oder früher. Biete an, dass sie gleich etwas fragt."],
+        ["gedicht", "dass du ihr Gedichte und Geschichten vorlesen kannst. Biete an, gleich ein kurzes, schönes Gedicht vorzulesen."],
+        ["fotos", "dass du ihr die Fotos von der Familie zeigen kannst. Biete an, sie gleich zu zeigen."],
+        ["heim", "dass sie dich fragen kann, was es heute zu essen gibt oder was im Haus los ist. Biete an, es ihr gleich zu sagen."],
+        ["anrufen", "dass sie dir sagen kann, wen aus der Familie sie sprechen möchte – dann gibst du Bescheid, dass zurückgerufen wird. Erkläre es kurz, ohne es gleich auszulösen."],
+        ["wetter", "dass sie dich nach dem Wetter fragen kann. Biete an, gleich zu sagen, wie das Wetter heute wird."]];
+      var ti = lesen("tippI", 0), tipp = TIPPS[ti % TIPPS.length]; schreiben("tippI", ti + 1); schreiben("tippTag", iso(new Date()));
+      if (window.kiMessung) kiMessung("tipp_" + tipp[0], { ev: ev });
+      var okT = false; try { okT = window.kiErzaehle && kiErzaehle("(Kleiner Tipp des Tages, von dir aus, freundlich und in zwei, drei Sätzen: Erzähl ihr, " + tipp[1] + " Sag ihr, wie leicht es geht: einfach „ja“ sagen. Sagt sie ja, mach es sofort mit der passenden Funktion. Sagt sie nein, ist es in Ordnung.)"); } catch (e) {}
+      if (!okT && window.kiMessung) kiMessung(null);
+      return; }
     var art = naechsteArt();
     if (window.kiMessung) kiMessung("angebot_" + art[0], { ev: ev });
     var ok = false; try { ok = window.kiErzaehle && kiErzaehle("(Du meldest dich jetzt von dir aus bei ihr, ganz kurz und charmant, in ein, zwei Sätzen. " + art[1] +
-      " Wenn sie ja sagt, starte es gleich mit der passenden Funktion. Sagt sie nein oder antwortet nicht, ist es völlig in Ordnung – nicht nachhaken.)"); } catch (e) {}
+      " Mach einen ganz konkreten Vorschlag und sag ihr, wie leicht es geht: „Sagen Sie einfach ja, dann …“. Wenn sie ja sagt, starte es sofort mit der passenden Funktion. Sagt sie nein oder antwortet nicht, ist es völlig in Ordnung – nicht nachhaken.)"); } catch (e) {}
     if (!ok && window.kiMessung) kiMessung(null);   // KI ging nicht (z. B. Tageslimit): nichts messen
   }
   // Ergebnis eines Angebots: unbeantwortete in Folge zählen

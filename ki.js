@@ -824,6 +824,9 @@
     if (window.DEMO && !lauf) return false;   // Vorführung: die KI startet nie von selbst (Ansagen kommen dann mit der Vorlesestimme)
     if (lauf && ws && ws.readyState === 1 && bereit) { try { ws.send(JSON.stringify({ realtimeInput: { text: text } })); } catch (e) { return false; } bleib = true; return true; }
     if (lauf) return false;
+    // Kennenlern-Zeit: Meldet sich die KI von selbst, sagt sie erst in einem Satz, wer sie ist und dass man einfach mit ihr reden kann
+    var an = {}; try { an = JSON.parse(localStorage.getItem("ansicht") || "{}") || {}; } catch (e) {}
+    if (an.kennenlernen !== false) text = "(Zuerst, in einem kurzen Satz und jedes Mal etwas anders formuliert: Sag ihr, dass du die Stimme aus ihrem iPad bist und dass sie einfach mit dir reden kann, wie mit einem Menschen – ohne Knopf, einfach antworten. Dann:) " + text;
     anstossText = text; ACT.kiStart(); bleib = true; try { kachel(); } catch (e) {} return lauf;
   };
   // Ansage mit der echten KI-Stimme (dieselbe wie im Gespräch). Klappt das nicht, liest die Vorlesestimme den Satz.
