@@ -1,13 +1,13 @@
 /* ---------- Weltraum: Planeten, andere Sonnen, Milchstraße und Galaxien ----------
-   Datensparend: zuerst nur Fotos (Wikipedia) und ein kurzer Text. Die 3D-Ansicht (NASA's Eyes) lädt erst,
-   wenn man „In 3D ansehen“ tippt – sie braucht viele Daten. Die KI kann jedes Ziel öffnen (weltraum_zeigen). */
+   Sonne, Planeten, Mond, Pluto und andere Sonnensysteme öffnen sofort in 3D (NASA's Eyes); „Fotos zeigen“ schaltet um.
+   Nebel und Galaxien: Foto-Diashow. 3D wird beim Verlassen geschlossen (spart Daten). Die KI kann jedes Ziel öffnen (weltraum_zeigen). */
 (function () {
   // [Name, Zeichen, Wikipedia-Titel, NASA-Eyes-Kennung (leer = nur Fotos)]
   var ZIELE = [
     ["Sonne", "☀️", "Sonne", "sun"], ["Merkur", "🪨", "Merkur (Planet)", "mercury"], ["Venus", "🌕", "Venus (Planet)", "venus"], ["Erde", "🌍", "Erde", "earth"],
     ["Mond", "🌙", "Mond", "moon"], ["Mars", "🔴", "Mars (Planet)", "mars"], ["Jupiter", "🟠", "Jupiter (Planet)", "jupiter"], ["Saturn", "🪐", "Saturn (Planet)", "saturn"],
     ["Uranus", "🔵", "Uranus (Planet)", "uranus"], ["Neptun", "🔷", "Neptun (Planet)", "neptune"], ["Pluto", "⚪", "Pluto (Zwergplanet)", "pluto"],
-    ["Andere Sonnensysteme", "✨", "TRAPPIST-1", ""], ["Plejaden", "💫", "Plejaden", ""], ["Orionnebel", "🌫", "Orionnebel", ""], ["Pferdekopfnebel", "🐴", "Pferdekopfnebel", ""],
+    ["Andere Sonnensysteme", "✨", "TRAPPIST-1", "exo/#/system/TRAPPIST-1"], ["Plejaden", "💫", "Plejaden", ""], ["Orionnebel", "🌫", "Orionnebel", ""], ["Pferdekopfnebel", "🐴", "Pferdekopfnebel", ""],
     ["Milchstraße", "🌌", "Milchstraße", ""], ["Andromeda-Galaxie", "🌀", "Andromedagalaxie", ""]
   ];
   var css = document.createElement("style");
@@ -33,6 +33,7 @@
     $("wrBild").innerHTML = "<span>" + z[1] + "</span>"; $("wr3dKnopf").style.display = z[3] ? "" : "none"; $("wr3dKnopf").textContent = "In 3D ansehen";
     if (window.kzDiashow) kzDiashow(z[2], null, null, $("wrBild"));
     if (typeof lexExtract === "function") lexExtract(z[2]).then(function (a) { if (akt === i) $("wrText").textContent = typeof lexKurz === "function" ? lexKurz(a.text) : a.text.slice(0, 500); }).catch(function () {});
+    if (z[3]) ACT.wr3d();   // immer gleich in 3D, wo es das gibt
     window.scrollTo(0, 0);
   }
   ACT.wrOeffnen = function (a) { oeffnen(+a); };
@@ -41,7 +42,7 @@
   ACT.wr3d = function () { var z = ZIELE[akt]; if (!z || !z[3]) return;
     if ($("wr3d").style.display !== "none") { dreiDAus(); $("wr3dKnopf").textContent = "In 3D ansehen"; return; }
     $("wrBild").style.display = "none"; $("wr3d").style.display = ""; $("wr3dKnopf").textContent = "Wieder Fotos zeigen";
-    $("wr3d").innerHTML = '<iframe src="https://eyes.nasa.gov/apps/solar-system/#/' + z[3] + '?embed=true" allow="accelerometer; fullscreen" title="3D"></iframe>'; };
+    $("wr3d").innerHTML = '<iframe src="https://eyes.nasa.gov/apps/' + (z[3].indexOf("/") > -1 ? z[3] : "solar-system/#/" + z[3]) + '?embed=true" allow="accelerometer; fullscreen" title="3D"></iframe>'; };
   ACT.wrVorlesen = function () { var z = ZIELE[akt]; if (z && window.kiVorlesen) kiVorlesen(z[0] + ". " + $("wrText").textContent); };
   // für die KI
   window.weltraumZiele = function () { return ZIELE.map(function (z) { return z[0]; }); };
@@ -51,8 +52,8 @@
     if (i < 0 && /galax/.test(n)) i = ZIELE.length - 1; if (i < 0 && /sonnensystem|exoplanet|andere sonne|stern/.test(n)) i = 11;
     show("weltraum");
     if (i < 0) { ACT.wrUebersicht(); return { ok: false, hinweis: "Nicht dabei. Gezeigt wird die Übersicht. Möglich: " + window.weltraumZiele().join(", ") }; }
-    oeffnen(i); if (dreiD && ZIELE[i][3]) ACT.wr3d();
-    return { ok: true, ziel: ZIELE[i][0], fotos: true, dreiD: !!(dreiD && ZIELE[i][3]) };
+    oeffnen(i);
+    return { ok: true, ziel: ZIELE[i][0], dreiD: !!ZIELE[i][3], hinweis: ZIELE[i][3] ? "Die 3D-Ansicht ist offen; mit zwei Fingern kann sie drehen und zoomen." : "Davon gibt es kein 3D, es laufen Fotos nacheinander." };
   };
   var _s = show; show = function (id) { if (id !== "weltraum" && document.getElementById("wr3d")) dreiDAus(); _s(id); };   // 3D beim Verlassen schließen: spart Daten
 })();
