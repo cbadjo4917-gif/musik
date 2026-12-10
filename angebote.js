@@ -31,6 +31,7 @@
       var tag = d && (d.activities_by_day || []).filter(function (x) { return x.date === heute; })[0]; if (!tag) return "";
       var e = tag.events.filter(function (v) { var s = min(v.time); return m >= s && m < s + 60; })[0]; return e ? e.title : ""; } catch (e) { return ""; }
   }
+  fetch("erwaehnungen.json?t=" + Math.floor(Date.now() / 3600000), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : []; }).then(function (d) { window.__erwaehnungen = Array.isArray(d) ? d : []; }).catch(function () {});
   fetch("heim.json?t=" + Math.floor(Date.now() / 3600000), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { window.__heimDaten = d; }).catch(function () {});
 
   var ARTEN = [
@@ -64,6 +65,14 @@
     if (seit < abstand * 1.5 && Math.random() > chance) return;
     slots[slot] = (slots[slot] || 0) + 1; schreiben("angebotSlots", slots);
     schreiben("angebotLetzt", Date.now());
+    // Zwischendurch: Dinge, die die Familie erwähnt haben möchte (erwaehnungen.json), höchstens wie dort eingestellt pro Tag
+    var heuteIso = iso(new Date()), erw = (window.__erwaehnungen || []).filter(function (x) { return x.text && heuteIso >= (x.von || "") && heuteIso <= (x.bis || "9999") && (lesen("erw_" + x.id, {})[heuteIso] || 0) < (x.proTag || 1); })[0];
+    if (erw && m >= 10 * 60 && Math.random() < 0.5) {
+      var z = lesen("erw_" + erw.id, {}); z = { }; z[heuteIso] = (lesen("erw_" + erw.id, {})[heuteIso] || 0) + 1; schreiben("erw_" + erw.id, z);
+      if (window.kiMessung) kiMessung("erwaehnung", { ev: ev });
+      var okW = false; try { okW = window.kiErzaehle && kiErzaehle("(Du meldest dich jetzt von dir aus bei ihr, ganz natürlich, wie nebenbei. Sag ihr: „" + erw.text + "“ " + (erw.hinweis || "") + ")"); } catch (e) {}
+      if (!okW && window.kiMessung) kiMessung(null);
+      return; }
     var art = naechsteArt();
     if (window.kiMessung) kiMessung("angebot_" + art[0], { ev: ev });
     var ok = false; try { ok = window.kiErzaehle && kiErzaehle("(Du meldest dich jetzt von dir aus bei ihr, ganz kurz und charmant, in ein, zwei Sätzen. " + art[1] +
