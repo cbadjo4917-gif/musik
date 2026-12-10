@@ -4,7 +4,7 @@
 // Grenzen: höchstens PRO_TAG Zugänge am Tag für alle zusammen und PRO_GERAET je Anschluss.
 //   POST /kidemo -> { token, model } oder { fehler }
 
-const PRO_TAG = 200, PRO_GERAET = 100, MODELL = "gemini-3.8-live";
+const PRO_TAG = 30, PRO_GERAET = 10, MODELL = "gemini-3.8-live";
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Content-Type": "application/json; charset=utf-8" };
 const SB = Deno.env.get("SUPABASE_URL") || "", SR = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "", KEY = Deno.env.get("DEMO_KI_KEY") || "";
 
