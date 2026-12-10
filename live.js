@@ -54,6 +54,7 @@
           var v = vs.filter(function (x) { return x && x.m && Array.isArray(x.m.liste); })[0]; if (!v) return;
           if (v.echt) { var alt = +localStorage.getItem("erinnerungenTs") || 0; if (v.ts < alt) return; localStorage.setItem("erinnerungenTs", v.ts); }
           localStorage.setItem("erinnerungen", JSON.stringify(v.m.liste.slice(0, 60)));
+          localStorage.setItem("erinnerungenWeg", JSON.stringify(Array.isArray(v.m.weg) ? v.m.weg : []));
         }); }).catch(function () {});
   }
   window.erinnerungenHolen = holen;
@@ -76,6 +77,7 @@
   setInterval(pruefen, 20000);
   window.erinnerungWissen = function () { var l = lesen(); if (!l.length) return "";
     var WT = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+    l = l.filter(function (r) { return r.typ !== "zwischendurch"; }); if (!l.length) return "";
     return "Feste Erinnerungen, die die Familie eingestellt hat: " + l.slice(0, 15).map(function (r) { return r.text + " (" + (r.datum ? r.datum : r.tage && r.tage.length ? r.tage.map(function (t) { return WT[t]; }).join(", ") : "täglich") + " " + r.zeit + " Uhr)"; }).join("; ") + ". ";
   };
 })();

@@ -1030,8 +1030,8 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
   }
 
   /* ---------- Erinnerungen ---------- */
-  var erList = [], erGeladen = false;
-  var erCard = el("div", "card", '<h2>⏰ Erinnerungen für Mutti</h2><div id="erListe" class="muted">Wird geladen …</div>' +
+  var erList = [], erGeladen = false, erWeg = [];
+  var erCard = el("div", "card", '<h2>⏰ Regelmäßige Ansagen und Erinnerungen</h2><div id="erListe" class="muted">Wird geladen …</div>' +
     '<details style="margin-top:8px"><summary style="cursor:pointer;font-weight:700;color:var(--acc)">Neue Erinnerung</summary>' +
     '<input type="text" id="erText" placeholder="z. B. Denk an die Tabletten"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input type="time" id="erZeit" style="width:auto;margin:0"><input type="date" id="erDatum" style="width:auto;margin:0" title="nur für eine einmalige Erinnerung"></div>' +
     '<div class="muted" style="font-size:13px;margin:6px 0 4px">Wochentage (keiner gewählt = täglich; mit Datum = einmalig)</div><div class="wtage" id="erTage"></div>' +
@@ -1039,19 +1039,24 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
   var tageWahl = [], erAnsage = true;
   WT.forEach(function (t, i) { var b = el("button", "", t); b.onclick = function () { var k = tageWahl.indexOf(i); if (k > -1) tageWahl.splice(k, 1); else tageWahl.push(i); b.className = tageWahl.indexOf(i) > -1 ? "on" : ""; }; erCard.querySelector("#erTage").appendChild(b); });
   erCard.querySelector("#erAns").onclick = function () { erAnsage = !erAnsage; this.textContent = erAnsage ? "Ja" : "Nein"; this.className = erAnsage ? "on" : ""; };
-  function erText(r) { return (r.datum ? new Date(r.datum + "T12:00").toLocaleDateString("de-DE", { weekday: "short", day: "numeric", month: "short" }) : r.tage && r.tage.length ? r.tage.slice().sort().map(function (t) { return WT[t]; }).join(", ") : "täglich") + " · " + r.zeit + " Uhr" + (r.ansage === false ? " · nur Laufband" : " · KI sagt es an"); }
+  function erText(r) { if (r.typ === "zwischendurch") return "zwischendurch, " + (r.proTag || 1) + "× am Tag" + (r.bis ? " bis " + new Date(r.bis + "T12:00").toLocaleDateString("de-DE", { day: "numeric", month: "numeric", year: "numeric" }) : "") + " · KI sagt es nebenbei";
+    return (r.datum ? new Date(r.datum + "T12:00").toLocaleDateString("de-DE", { weekday: "short", day: "numeric", month: "short" }) : r.tage && r.tage.length ? r.tage.slice().sort().map(function (t) { return WT[t]; }).join(", ") : "täglich") + " · " + r.zeit + " Uhr" + (r.ansage === false ? " · nur Laufband" : " · KI sagt es an"); }
   function erZeichnen() { var b = $("erListe"); b.innerHTML = ""; b.className = "";
     if (!erList.length) { b.className = "muted"; b.textContent = "Noch keine Erinnerungen."; return; }
     erList.forEach(function (r) { var z = el("div", "erl"), t = el("div"); t.innerHTML = "<b>" + esc(r.text) + "</b><small>" + esc(erText(r)) + "</small>"; z.appendChild(t);
-      var x = el("button", "sec", "Löschen"); x.onclick = function () { erList = erList.filter(function (y) { return y.id !== r.id; }); erSpeichern("Gelöscht ✓"); }; z.appendChild(x); b.appendChild(z); }); }
+      var x = el("button", "sec", "Löschen"); x.onclick = function () { if (!confirm("„" + r.text.slice(0, 60) + "“ löschen?")) return; erList = erList.filter(function (y) { return y.id !== r.id; }); if (erWeg.indexOf(r.id) < 0) erWeg.push(r.id); erSpeichern("Gelöscht ✓"); }; z.appendChild(x); b.appendChild(z); }); }
   window.erLaden = function () {
     return fetch(SUPA_URL + "/rest/v1/antworten?select=id,text&an=eq._erinnerungen&order=id.desc&limit=5", { headers: { apikey: SUPA_KEY } }).then(function (r) { return r.ok ? r.json() : []; })
       .then(function (l) { return Promise.all(l.map(function (x) { return siegelPruefen(token, "_erinnerungen", x.text); })); })
-      .then(function (vs) { var v = vs.filter(function (x) { return x && x.m && Array.isArray(x.m.liste); })[0]; erList = v ? v.m.liste : []; erGeladen = true; erZeichnen(); })
+      .then(function (vs) { var v = vs.filter(function (x) { return x && x.m && Array.isArray(x.m.liste); })[0]; erList = v ? v.m.liste : []; erWeg = v && Array.isArray(v.m.weg) ? v.m.weg : []; erGeladen = true; erZeichnen();
+        // Erwähnungen, die direkt im Programm hinterlegt sind (erwaehnungen.json), einmalig in die Liste übernehmen – dann sind sie hier zu sehen und zu löschen
+        return fetch("erwaehnungen.json?t=" + Date.now()).then(function (r) { return r.ok ? r.json() : []; }).then(function (l) {
+          var neu = (l || []).filter(function (x) { return x.id && erWeg.indexOf(x.id) < 0 && !erList.some(function (y) { return y.id === x.id; }) && (x.bis || "9999") >= isoTag(new Date()); });
+          if (!neu.length) return; neu.forEach(function (x) { erList.push({ id: x.id, typ: "zwischendurch", text: x.text, hinweis: x.hinweis || "", von: x.von || "", bis: x.bis || "", proTag: x.proTag || 1 }); }); return erSpeichern("Übernommen ✓"); }).catch(function () {}); })
       .catch(function () { $("erListe").textContent = "Konnte nicht geladen werden."; });
   };
   function erSpeichern(ok) { st("erStatus", "Wird gespeichert …", true);
-    return supaSiegel("_erinnerungen", { liste: erList }).then(function () { return supaSiegel("_steuerung", { c: "erinnerungen" }); })
+    return supaSiegel("_erinnerungen", { liste: erList, weg: erWeg }).then(function () { return supaSiegel("_steuerung", { c: "erinnerungen" }); })
       .then(function () { st("erStatus", ok || "Gespeichert ✓", true); erZeichnen(); }).catch(function (e) { st("erStatus", "Ging nicht: " + e.message, false); }); }
   window.erinnerungNeu = function (r) { r.id = Date.now().toString(36) + rnd(); erList.push(r); return (erGeladen ? Promise.resolve() : erLaden()).then(function () { if (erList.indexOf(r) < 0) erList.push(r); return erSpeichern("Gespeichert ✓ Mutti wird erinnert: " + erText(r)); }); };
   erCard.querySelector("#erNeu").onclick = function () { var t = $("erText").value.trim(), z = $("erZeit").value, d = $("erDatum").value;
@@ -1077,6 +1082,7 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
     { name: "laufband", description: "Text läuft oben auf Muttis Bildschirm als Laufband, mit Klingelton und einmal vorgelesen.", parameters: { type: "OBJECT", properties: { text: { type: S }, stunden: { type: "NUMBER", description: "Wie lange es stehen bleibt, Standard 12" } }, required: ["text"] } },
     { name: "ki_mitgeben", description: "Die KI auf Muttis Gerät weiß es für spätere Gespräche (z. B. Besuch, Termine, Neuigkeiten). Optional sagt sie es beim nächsten Gespräch von sich aus.", parameters: { type: "OBJECT", properties: { text: { type: S }, von_sich_aus: { type: "BOOLEAN" }, tage: { type: "NUMBER", description: "Wie viele Tage gültig, Standard 7" } }, required: ["text"] } },
     { name: "erinnerung", description: "Wiederkehrende oder einmalige Erinnerung zu einer festen Uhrzeit: Ton, Laufband und auf Wunsch Ansage der KI.", parameters: { type: "OBJECT", properties: { text: { type: S }, zeit: { type: S, description: "HH:MM, 24 Stunden" }, wochentage: { type: "ARRAY", items: { type: S, enum: ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"] }, description: "leer = täglich" }, datum: { type: S, description: "YYYY-MM-DD nur für eine einmalige Erinnerung" }, ansage: { type: "BOOLEAN", description: "Standard true" } }, required: ["text", "zeit"] } },
+    { name: "zwischendurch", description: "Die KI erwähnt etwas regelmäßig nebenbei (z. B. einmal am Tag zu wechselnden Zeiten) bis zu einem Enddatum – für Grüße, Sprüche, Erinnerungen ohne feste Uhrzeit.", parameters: { type: "OBJECT", properties: { text: { type: S, description: "Was die KI sagen soll, als ganzer Satz" }, bis: { type: S, description: "YYYY-MM-DD" }, pro_tag: { type: "NUMBER", description: "Wie oft am Tag, Standard 1" } }, required: ["text"] } },
     { name: "besuch", description: "Kündigt einen Besuch des Absenders an: es klingelt bei Mutti und die KI sagt es an.", parameters: { type: "OBJECT", properties: { in_minuten: { type: "NUMBER" }, datum: { type: S, description: "YYYY-MM-DD, wenn an einem anderen Tag" }, uhrzeit: { type: S, description: "HH:MM, optional" } } } },
     { name: "text_zeigen", description: "Zeigt einen kurzen Text sofort groß auf Muttis Bildschirm.", parameters: { type: "OBJECT", properties: { text: { type: S } }, required: ["text"] } },
     { name: "plan_abfragen", description: "Liest Veranstaltungen und Speiseplan im Heim für einen Tag (Kalender und Essen). Ohne Rückfrage aufrufen.", parameters: { type: "OBJECT", properties: { datum: { type: S, description: "YYYY-MM-DD, Standard heute" } } } },
@@ -1132,6 +1138,7 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
     if (f.name === "laufband") return "📜 <b>Laufband</b> (" + (a.stunden || 12) + " Std.): „" + esc(a.text) + "“";
     if (f.name === "ki_mitgeben") return "🧠 <b>Der KI mitgeben</b> (" + (a.tage || 7) + " Tage" + (a.von_sich_aus ? ", sagt es von sich aus" : "") + "): „" + esc(a.text) + "“";
     if (f.name === "erinnerung") return "⏰ <b>Erinnerung</b> " + (a.datum ? "am " + esc(a.datum) : a.wochentage && a.wochentage.length ? esc(a.wochentage.join(", ")) : "täglich") + " um " + esc(a.zeit) + " Uhr: „" + esc(a.text) + "“" + (a.ansage === false ? " (nur Laufband)" : "");
+    if (f.name === "zwischendurch") return "💬 <b>Zwischendurch erwähnen</b> (" + (a.pro_tag || 1) + "× am Tag" + (a.bis ? " bis " + esc(a.bis) : "") + "): „" + esc(a.text) + "“";
     if (f.name === "besuch") return "🔔 <b>Besuch ankündigen:</b> " + (a.in_minuten ? "in " + a.in_minuten + " Minuten" : (a.datum ? esc(a.datum) : "heute") + (a.uhrzeit ? " um " + esc(a.uhrzeit) : ""));
     if (f.name === "text_zeigen") return "📺 <b>Groß zeigen:</b> „" + esc(a.text) + "“";
     return esc(f.name); }
@@ -1140,6 +1147,7 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
     if (f.name === "laufband") return supaSiegel("_band", { t: a.text, h: a.stunden || 12 });
     if (f.name === "ki_mitgeben") return supaSiegel("_kihinweis", { t: a.text, sagen: !!a.von_sich_aus, tage: a.tage || 7, von: me || "" }).then(function () { try { kiHLaden(); } catch (e) {} });
     if (f.name === "erinnerung") { var t = (a.wochentage || []).map(function (w) { return WT.indexOf(w); }).filter(function (i) { return i > -1; }); return erinnerungNeu({ text: a.text, zeit: a.zeit, tage: a.datum ? [] : t, datum: a.datum || "", ansage: a.ansage !== false }); }
+    if (f.name === "zwischendurch") return erinnerungNeu({ typ: "zwischendurch", text: a.text, von: isoTag(new Date()), bis: a.bis || "", proTag: a.pro_tag || 1 });
     if (f.name === "besuch") { var ab, tag = false; if (a.in_minuten) ab = Date.now() + a.in_minuten * 60000; else { var dd = new Date((a.datum || new Date().toISOString().slice(0, 10)) + "T" + (a.uhrzeit || "12:00")); ab = dd.getTime(); tag = !a.uhrzeit; }
       return supaSiegel("_steuerung", { c: "besuch", wer: ich(), ab: ab, tag: tag }); }
     if (f.name === "text_zeigen") return supaSiegel("_steuerung", { c: "zeigen", art: "text", text: a.text, wer: ich() });
@@ -1285,7 +1293,7 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
     if (v === "vFotos") { _show2("vHome"); $("vHome").classList.add("hidden"); vF.classList.remove("hidden"); [].forEach.call(bar.querySelectorAll("button"), function (b) { b.classList.toggle("on", b === tf); }); window.scrollTo(0, 0); fotosLaden(); return; }
     vF.classList.add("hidden"); tf.classList.remove("on"); _show2(v);
     if (v === "vAusw") reakLaden();
-    if (v === "vHome" && !erGeladen) erLaden();
+    if (!$("vHome").classList.contains("hidden") && !erGeladen) erLaden();
   };
 })();
 start();

@@ -66,7 +66,9 @@
     slots[slot] = (slots[slot] || 0) + 1; schreiben("angebotSlots", slots);
     schreiben("angebotLetzt", Date.now());
     // Zwischendurch: Dinge, die die Familie erwähnt haben möchte (erwaehnungen.json), höchstens wie dort eingestellt pro Tag
-    var heuteIso = iso(new Date()), erw = (window.__erwaehnungen || []).filter(function (x) { return x.text && heuteIso >= (x.von || "") && heuteIso <= (x.bis || "9999") && (lesen("erw_" + x.id, {})[heuteIso] || 0) < (x.proTag || 1); })[0];
+    var eigene = lesen("erinnerungen", []).filter(function (r) { return r && r.typ === "zwischendurch"; }), weg = lesen("erinnerungenWeg", []), ids = eigene.map(function (r) { return r.id; });
+    var alle = eigene.concat((window.__erwaehnungen || []).filter(function (x) { return ids.indexOf(x.id) < 0 && weg.indexOf(x.id) < 0; }));
+    var heuteIso = iso(new Date()), erw = alle.filter(function (x) { return x.text && heuteIso >= (x.von || "") && heuteIso <= (x.bis || "9999") && (lesen("erw_" + x.id, {})[heuteIso] || 0) < (x.proTag || 1); })[0];
     if (erw && m >= 10 * 60 && Math.random() < 0.5) {
       var z = lesen("erw_" + erw.id, {}); z = { }; z[heuteIso] = (lesen("erw_" + erw.id, {})[heuteIso] || 0) + 1; schreiben("erw_" + erw.id, z);
       if (window.kiMessung) kiMessung("erwaehnung", { ev: ev });
