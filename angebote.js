@@ -1,6 +1,6 @@
 /* ---------- Die KI meldet sich von selbst: Angebote über den Tag, Morgenüberblick, Mittagessen ----------
    – Angebote (Gedicht, klassische Musik, Märchen, von früher erzählen, kleines Rätsel …) etwa jede Stunde,
-     von 9 Uhr bis 19:30 Uhr, nicht während der Mahlzeiten und eine Stunde danach (dann ist sie nicht auf dem Zimmer).
+     von 9 Uhr bis 19:50 Uhr zu bewusst gestreuten Zeiten, nicht während der Mahlzeiten und eine Stunde danach (dann ist sie nicht auf dem Zimmer).
      Während Veranstaltungen im Haus ausdrücklich doch: Antwortet sie, war sie nicht dort.
    – Wird mehrmals hintereinander nicht geantwortet, werden die Abstände von selbst länger.
    – 9:05 Uhr: was heute ansteht. 30 Minuten vor dem Mittagessen: was es gibt.
@@ -45,13 +45,24 @@
 
   function anbieten() {
     var a = A(); if (a.angebote === false) return;
-    var m = jetztMin(); if (m < 9 * 60 + 15 || m > 19 * 60 + 30 || essenszeit(a, m)) return;
-    var ev = veranstaltungJetzt();
-    if (beschaeftigt()) return;
     var abstand = (+a.angeboteMin || 60) * 60000, still = lesen("angebotStill", 0);     // unbeantwortet in Folge → Abstand wächst (bis 3 Std.)
     abstand = Math.min(180 * 60000, abstand * (1 + Math.min(2, still * 0.5)));
-    if (Date.now() - lesen("angebotLetzt", 0) < abstand) return;
+    var m = jetztMin();
+    if (m < 9 * 60 || m > 19 * 60 + 50 || essenszeit(a, m)) {   // nicht da: danach nicht sofort losplappern, sondern wieder gestreut
+      schreiben("angebotLetzt", Math.max(lesen("angebotLetzt", 0), Date.now() - abstand * 0.5)); return; }
+    var ev = veranstaltungJetzt();
+    if (beschaeftigt()) return;
+    // Zeitpunkte bewusst gestreut, damit über die Tage jede halbe Stunde von 9 bis 19:50 Uhr einmal drankommt:
+    // frühestens nach dem halben Abstand, spätestens nach dem anderthalbfachen; dazwischen zufällig – und Halbstunden,
+    // die bisher selten dran waren, bekommen eine höhere Chance.
+    var seit = Date.now() - lesen("angebotLetzt", 0); if (seit < abstand * 0.5) return;
     if (!ev && window.zuletztBeruehrtMin && zuletztBeruehrtMin() < 4) return;          // gerade selbst beschäftigt: nicht dazwischenreden
+    var slots = lesen("angebotSlots", {}), slot = String(Math.floor(m / 30)), werte = Object.keys(slots).map(function (k) { return slots[k]; });
+    var schnitt = werte.length ? werte.reduce(function (x, y) { return x + y; }, 0) / 22 : 0;   // 22 Halbstunden zwischen 9 und 20 Uhr
+    var gewicht = Math.max(0.3, Math.min(3, (schnitt + 1) / ((slots[slot] || 0) + 1)));
+    var chance = gewicht / Math.max(1, abstand / 60000);                                // pro Minute
+    if (seit < abstand * 1.5 && Math.random() > chance) return;
+    slots[slot] = (slots[slot] || 0) + 1; schreiben("angebotSlots", slots);
     schreiben("angebotLetzt", Date.now());
     var art = naechsteArt();
     if (window.kiMessung) kiMessung("angebot_" + art[0], { ev: ev });
