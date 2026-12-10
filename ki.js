@@ -583,7 +583,7 @@
   // Tageslimit (Kostenbremse): im Cockpit einstellbar, Standard 120 Minuten, 0 = ohne Grenze. Gezählt wird sekundengenau.
   function heuteSek() { var d = new Date().toDateString(); if (ls("kiTag", "") !== d) { lsSet("kiTag", d); lsSet("kiSek", "0"); } return +ls("kiSek", "0") || 0; }
   function heuteMin() { return heuteSek() / 60; }
-  function maxTag() { if (window.DEMO) return 3; var a = {}; try { a = JSON.parse(ls("ansicht", "{}")); } catch (e) {} return a.kiMinTag === 0 ? 1e9 : (+a.kiMinTag || 120); }
+  function maxTag() { if (window.DEMO) return 1e9; var a = {}; try { a = JSON.parse(ls("ansicht", "{}")); } catch (e) {} return a.kiMinTag === 0 ? 1e9 : (+a.kiMinTag || 120); }
   window.kiHeuteMin = function () { return Math.round(heuteMin()); };
   window.kiMinutenNull = function () { lsSet("kiSek", "0"); };
   var kachelMeldung = null;   // kurze Meldung auf der KI-Kachel, wenn die KI gerade nicht starten kann
