@@ -221,8 +221,8 @@
       .map(function (p) { var ii = p.imageinfo[0]; return { url: ii.thumburl || ii.url, name: p.title.replace(/^(Datei|File):/, "").replace(/\.[a-z]+$/i, "").replace(/[_]/g, " ") }; });
   }
   var diaTimer = null;
-  window.kzDiashow = function (titel, lat, lon) {
-    clearInterval(diaTimer); var kb = document.getElementById("kzBild"); if (!kb) return;
+  window.kzDiashow = function (titel, lat, lon, el) {
+    clearInterval(diaTimer); var kb = el || document.getElementById("kzBild"); if (!kb) return; kb.dataset.dia = titel || "";
     var iiArgs = "&prop=imageinfo&iiprop=url|mime|size&iiurlwidth=1200";
     var a = titel ? wq("action=query&generator=images&gimlimit=50&redirects=1&titles=" + encodeURIComponent(titel) + iiArgs).then(bilderAus).catch(function () { return []; }) : Promise.resolve([]);
     var b = lat != null ? fetch(COMMONS + "action=query&generator=geosearch&ggscoord=" + lat + "|" + lon + "&ggsradius=3000&ggslimit=30&ggsnamespace=6" + iiArgs).then(function (r) { return r.json(); }).then(bilderAus).catch(function () { return []; }) : Promise.resolve([]);
@@ -230,7 +230,7 @@
     Promise.all([lead, a, b]).then(function (r) {
       var gesehen = {}, liste = [];
       r[0].concat(r[1], r[2]).forEach(function (x) { var k = decodeURIComponent(x.url.split("/").pop()).replace(/^\d+px-/, ""); if (!gesehen[k] && liste.length < 15) { gesehen[k] = 1; liste.push(x); } });
-      if (!liste.length || document.getElementById("kzBild") !== kb) return;
+      if (!liste.length || kb.dataset.dia !== (titel || "") || !document.body.contains(kb)) return;
       var nr = 0, imgs = [];
       kb.innerHTML = ""; liste.forEach(function (x, i) { var im = document.createElement("img"); im.alt = ""; im.style.opacity = i ? 0 : 1; if (i < 3) im.src = x.url; else im.dataset.src = x.url;
         im.onerror = function () { im.dataset.kaputt = 1; }; kb.appendChild(im); imgs.push(im); });
@@ -242,7 +242,7 @@
         imgs.forEach(function (im, i) { im.style.opacity = i === n ? 1 : 0; });
         [n + 1, n + 2].forEach(function (j) { var im = imgs[j % imgs.length]; if (im.dataset.src) { im.src = im.dataset.src; delete im.dataset.src; } });
         nr = n; zahl.textContent = (n + 1) + " / " + imgs.length; unter.textContent = liste[n].name || ""; unter.style.display = liste[n].name ? "" : "none"; }
-      function los() { clearInterval(diaTimer); if (imgs.length > 1) diaTimer = setInterval(function () { if (!document.body.contains(kb) || !document.getElementById("kaZiel").classList.contains("on")) { clearInterval(diaTimer); return; } zeige(nr + 1); }, 5000); }
+      function los() { clearInterval(diaTimer); if (imgs.length > 1) diaTimer = setInterval(function () { if (!document.body.contains(kb) || !kb.offsetParent || kb.dataset.dia !== (titel || "")) { clearInterval(diaTimer); return; } zeige(nr + 1); }, 5000); }
       zeige(0); los();
     });
   };

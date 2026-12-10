@@ -11,7 +11,7 @@
   /* ---------- Unterseiten (Mappen) ---------- */
   var MAPPEN = {
     familie: { titel: "Familie", teile: [["post", "📮", "Post", "Nachrichten lesen und antworten"], ["anrufen", "📞", "Anrufen", ""], ["fotos", "📷", "Alle Fotos", "Was die Familie geschickt hat"]] },
-    welt: { titel: "Himmel & Welt", teile: [["himmel", "✈", "Himmel über Reinbek", "Flugzeuge live"], ["karte", "🗺", "Karte", "Zuhause und die ganze Welt"]] },
+    welt: { titel: "Himmel & Welt", teile: [["himmel", "✈", "Himmel über Reinbek", "Flugzeuge live"], ["karte", "🗺", "Karte", "Zuhause und die ganze Welt"], ["weltraum", "🪐", "Weltraum", "Planeten und Galaxien"]] },
     zeit: { titel: "Zeitvertreib", teile: [["heim", "🗓", "Heute im Haus", "Veranstaltungen und Essen"], ["advent", "🎁", "Adventskalender", ""], ["hoeren", "📖", "Gedichte & Geschichten", ""], ["lex", "🌍", "Lexikon", ""], ["spiele", "🎲", "Spiele", ""]] }
   };
   var css = document.createElement("style");
@@ -87,7 +87,7 @@
       "@media (max-height:700px){body.hatadv:not(.mitte) #home .advw .ag i:nth-child(n+17){display:none}}";
     document.head.appendChild(acss); setTimeout(function () { if (cur === "home") show("home"); }, 0); }
   // Zurück aus den Unterseiten führt in die richtige Mappe
-  var ZURUECK = { post: "familie", anrufen: "familie", fotos: "familie", himmel: "welt", karte: "welt", hoeren: "zeit", lex: "zeit", spiele: "zeit", advent: "zeit" };
+  var ZURUECK = { post: "familie", anrufen: "familie", fotos: "familie", himmel: "welt", karte: "welt", weltraum: "welt", hoeren: "zeit", lex: "zeit", spiele: "zeit", advent: "zeit" };
   function zurueckSetzen() {
     Object.keys(ZURUECK).forEach(function (s) { var sc = $(s); if (!sc) return;
       [].forEach.call(sc.querySelectorAll('.back[data-a="home"]'), function (b) { b.setAttribute("data-a", "m_" + ZURUECK[s]); }); });
