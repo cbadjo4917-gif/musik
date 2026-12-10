@@ -541,6 +541,8 @@ function loadThread() {
       b.appendChild(sm);
       if (j.re) { var r = document.createElement("small"); r.textContent = "↩ auf „" + j.re + "“"; b.appendChild(r); }
       if (j.type === "foto") { var im = document.createElement("img"); rawImg(j.foto).then(function (u) { im.src = u; }); b.appendChild(im); }
+      if (j.type === "ton" && j.ton) { var au = document.createElement("audio"); au.controls = true; au.style.width = "100%"; var tt = document.createElement("div"); tt.className = "muted"; tt.textContent = "🎙 Sprachnachricht" + (j.dauer ? " · " + j.dauer + " Sek." : ""); b.appendChild(tt); b.appendChild(au);
+        gh(j.ton, { headers: { Accept: "application/vnd.github.raw" } }).then(function (r) { return r.blob(); }).then(function (bl) { au.src = URL.createObjectURL(new Blob([bl], { type: /\.webm$/.test(j.ton) ? "audio/webm" : "audio/mp4" })); }).catch(function () {}); }
       if (j.type === "video") { var vi = document.createElement("img"); vi.src = "https://i.ytimg.com/vi/" + j.video + "/hqdefault.jpg"; b.appendChild(vi);
         var vt = document.createElement("div"); vt.className = "txt"; vt.style.fontWeight = "700"; vt.textContent = "🎵 " + (j.vtitle || "Video"); b.appendChild(vt); }
       if (j.text) { var tx = document.createElement("div"); tx.className = "txt"; tx.textContent = j.text; b.appendChild(tx); }
@@ -963,7 +965,7 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
     ".wtage{display:flex;gap:4px;flex-wrap:wrap}.wtage button{width:auto;margin:0;padding:7px 10px;font-size:14px;background:#fff;color:var(--ink);border-color:var(--line)}.wtage button.on{background:var(--acc2);color:var(--acc);border-color:var(--acc)}" +
     "#kiChat{max-height:300px;overflow:auto;display:flex;flex-direction:column;gap:6px;margin-bottom:8px}#kiChat .k{background:#f2f5f3;border-radius:12px;padding:8px 11px;align-self:flex-start;max-width:90%}#kiChat .u{background:var(--acc2);border-radius:12px;padding:8px 11px;align-self:flex-end;max-width:90%}" +
     "#kiChat .vorschlag{border:2px solid var(--acc);background:#fff;border-radius:12px;padding:10px 12px}#kiChat .vorschlag button{width:auto;display:inline-block;margin:8px 6px 0 0;padding:8px 14px}" +
-    ".kieing{display:flex;gap:8px}.kieing input{flex:1;margin:0}.kieing button{width:auto;margin:0;padding:0 16px}#kiMic.an{background:#dc2626;border-color:#dc2626}" +
+    ".kieing{display:flex;gap:8px}.kieing input{flex:1;margin:0}.kieing button{width:auto;margin:0;padding:0 16px}#kiMic.an,#tnRec.an{background:#dc2626;border-color:#dc2626}" +
     "#tabs button.admin{color:var(--mut)}#pinBox{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:16px}#pinBox.on{display:flex}#pinBox .card{max-width:340px;width:100%}";
   document.head.appendChild(css);
   var WT = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
@@ -979,6 +981,35 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
     '<label class="btn" for="lzFile">📷 Foto auswählen und sofort zeigen</label><input type="file" id="lzFile" accept="image/*" class="hidden">' +
     '<input type="text" id="lzText" placeholder="Text groß zeigen, z. B. „Wir denken an dich!“ – oder einen YouTube-Link"><button class="sec" id="lzSend">Text oder Video jetzt zeigen</button><div class="status" id="lzStatus"></div>');
   vF.appendChild(live);
+  /* Sprachnachricht: aufnehmen, anhören, dann sofort bei Mutti abspielen oder nur in die Post legen */
+  var tonCard = el("div", "card", '<h2>🎙 Sprachnachricht</h2><button id="tnRec">🎙 Aufnahme starten</button><audio id="tnHoer" controls class="hidden" style="width:100%;margin-top:8px"></audio>' +
+    '<div id="tnWahl" class="hidden" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button id="tnJetzt" style="flex:1 1 180px;margin:0">📺 Jetzt bei Mutti abspielen</button><button class="sec" id="tnPost" style="flex:1 1 140px;margin:0">Nur in die Post</button><button class="sec" id="tnNeu" style="flex:1 1 100px;margin:0">Verwerfen</button></div><div class="status" id="tnSt"></div>');
+  var tonZiel = $("vMain") ? $("vMain").querySelector(".card") : null;
+  var vMn = $("vMain"); vMn.insertBefore(tonCard, vMn.querySelector(".top").nextSibling);
+  var rec2 = null, stuecke = [], tonBlob = null, tonStart = 0, tonDauer = 0;
+  function tonTyp() { var l = ["audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/aac", "audio/webm;codecs=opus", "audio/webm"]; for (var i = 0; i < l.length; i++) if (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(l[i])) return l[i]; return ""; }
+  $("tnRec").onclick = function () { var b = this;
+    if (rec2 && rec2.state === "recording") { rec2.stop(); return; }
+    if (!window.MediaRecorder) { st("tnSt", "Aufnehmen geht in diesem Browser nicht.", false); return; }
+    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }).then(function (stream) {
+      var typ = tonTyp(); stuecke = []; rec2 = typ ? new MediaRecorder(stream, { mimeType: typ }) : new MediaRecorder(stream);
+      rec2.ondataavailable = function (e) { if (e.data && e.data.size) stuecke.push(e.data); };
+      rec2.onstop = function () { stream.getTracks().forEach(function (t) { t.stop(); }); tonDauer = Math.round((Date.now() - tonStart) / 1000);
+        tonBlob = new Blob(stuecke, { type: rec2.mimeType || typ || "audio/mp4" }); $("tnHoer").src = URL.createObjectURL(tonBlob); $("tnHoer").classList.remove("hidden");
+        $("tnWahl").classList.remove("hidden"); b.textContent = "🎙 Neu aufnehmen"; b.classList.remove("an"); st("tnSt", "Anhören und dann schicken (" + tonDauer + " Sek.).", true); };
+      rec2.start(); tonStart = Date.now(); b.textContent = "⏹ Aufnahme beenden"; b.classList.add("an"); st("tnSt", "Aufnahme läuft … sprich jetzt. (höchstens 2 Minuten)", true);
+      setTimeout(function () { if (rec2 && rec2.state === "recording") rec2.stop(); }, 120000);
+    }).catch(function (e) { st("tnSt", "Mikrofon: " + e.message, false); }); };
+  function tonHoch() { return new Promise(function (ok, no) { var fr = new FileReader(); fr.onload = function () { ok(String(fr.result).split(",")[1]); }; fr.onerror = no; fr.readAsDataURL(tonBlob); })
+    .then(function (b64) { var ext = /webm/.test(tonBlob.type) ? "webm" : "m4a", path = "ton/" + stamp() + " " + me + "-" + rnd() + "." + ext; return put(path, b64, "Sprachnachricht").then(function () { return path; }); }); }
+  function tonFertig(text) { tonBlob = null; $("tnHoer").classList.add("hidden"); $("tnWahl").classList.add("hidden"); $("tnRec").textContent = "🎙 Aufnahme starten"; st("tnSt", text, true); }
+  $("tnJetzt").onclick = function () { if (!tonBlob) return; st("tnSt", "Wird hochgeladen …", true);
+    tonHoch().then(function (path) { return post({ type: "ton", ton: path, dauer: tonDauer, text: "" }, "Sprachnachricht").then(function () { return supaSiegel("_steuerung", { c: "zeigen", art: "ton", pfad: path, wer: ich() }); }); })
+      .then(function () { tonFertig("✓ Wird gleich bei Mutti abgespielt – und liegt auch in ihrer Post."); }).catch(function (e) { st("tnSt", "Ging nicht: " + e.message, false); }); };
+  $("tnPost").onclick = function () { if (!tonBlob) return; st("tnSt", "Wird hochgeladen …", true);
+    tonHoch().then(function (path) { return post({ type: "ton", ton: path, dauer: tonDauer, text: "" }, "Sprachnachricht"); })
+      .then(function () { tonFertig("✓ Liegt in ihrer Post – sie kann sie dort anhören."); }).catch(function (e) { st("tnSt", "Ging nicht: " + e.message, false); }); };
+  $("tnNeu").onclick = function () { tonFertig(""); };
   var alle = el("div", "card", '<h2>Alle Fotos</h2><label class="btn sec" for="fUp">➕ Fotos hochladen (ohne sofort zu zeigen)</label><input type="file" id="fUp" accept="image/*" multiple class="hidden"><div class="status" id="fUpSt"></div><div class="muted" id="fInfo">Wird geladen …</div><div class="fgrid" id="fGrid"></div>'); vF.appendChild(alle);
   $("fUp").addEventListener("change", function () { var fs = [].slice.call($("fUp").files || []).slice(0, 20), n = fs.length, i = 0; if (!n) return;
     (function weiter() { if (i >= n) { $("fUp").value = ""; st("fUpSt", "✓ " + n + (n > 1 ? " Fotos sind" : " Foto ist") + " im Album – Mutti sieht " + (n > 1 ? "sie" : "es") + " unter Post und „Alle Fotos“.", true); fotosLaden(); return; }

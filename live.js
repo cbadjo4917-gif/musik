@@ -29,6 +29,14 @@
     try { if (typeof player !== "undefined" && player && player.pauseVideo && (cur === "watch" || cur === "tvwatch")) player.pauseVideo(); } catch (e) {}
     var i = box.querySelector(".lzi"), k = box.querySelector(".lzk"); i.innerHTML = ""; k.textContent = "";
     box.querySelector(".lzv").textContent = wer + " zeigt " + (window.anr ? anr("Ihnen", "dir") : "Ihnen") + (c.art === "foto" ? " ein Foto" : " etwas");
+    if (c.art === "ton" && c.pfad) {   // Sprachnachricht: groß anzeigen, Ton, dann die Stimme abspielen
+      box.querySelector(".lzv").textContent = "🎙 Sprachnachricht von " + wer;
+      var t2 = document.createElement("div"); t2.className = "lzx"; t2.style.background = "#fff"; t2.textContent = "▶ Nochmal anhören"; t2.setAttribute("data-act", "tonSpielen"); t2.setAttribute("data-a", c.pfad); i.appendChild(t2);
+      box.classList.add("on"); clearTimeout(zuT); zuT = setTimeout(ACT.liveZu, 15 * 60000);
+      try { gong(); } catch (e) {}
+      setTimeout(function () { tonSpielen(c.pfad); }, 1600);
+      return;
+    }
     if (c.art === "foto" && c.pfad) { var im = document.createElement("img"); im.alt = ""; i.appendChild(im);
       (window.imgUrl ? imgUrl(c.pfad) : Promise.resolve(c.pfad)).then(function (u) { im.src = u; }).catch(function () {}); if (c.text) k.textContent = c.text; }
     else { var t = document.createElement("div"); t.className = "lzt"; t.textContent = c.text || ""; i.appendChild(t); }
@@ -38,6 +46,16 @@
       ". Du siehst es selbst nicht. Sag ihr kurz und herzlich in ein, zwei Sätzen, dass " + wer + " ihr das gerade zeigt" + (c.art !== "foto" && c.text ? ", und lies den Text vor" : "") + ".)",
       wer + " zeigt Ihnen " + (c.art === "foto" ? "ein Foto." : "etwas: " + (c.text || ""))); }, 1500);
   };
+  /* Sprachnachricht abspielen (aus der Post oder sofort aus dem Cockpit) */
+  var tonEl = null;
+  window.tonSpielen = function (pfad, fertig) {
+    try { if (tonEl) { tonEl.pause(); } } catch (e) {}
+    try { if (window.kiLaeuft && kiLaeuft() && window.kiBeenden) kiBeenden(); } catch (e) {}
+    try { if (typeof player !== "undefined" && player && player.pauseVideo) player.pauseVideo(); } catch (e) {}
+    var typ = /\.webm$/.test(pfad) ? "audio/webm" : "audio/mp4";
+    return raw(pfad).then(function (r) { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(function (b) { return URL.createObjectURL(new Blob([b], { type: typ })); }).then(function (u) { tonEl = new Audio(u); tonEl.volume = 1; if (fertig) tonEl.onended = fertig; return tonEl.play(); }).catch(function () {});
+  };
+  ACT.tonSpielen = function (pfad) { tonSpielen(pfad); };
   window.liveAnsage = function (c) {
     if (!c.t) return; wecken(); try { gong(); } catch (e) {}
     var wer = String(c.wer || "die Familie").slice(0, 40);
