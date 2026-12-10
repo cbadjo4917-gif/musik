@@ -109,8 +109,9 @@
       '<div class="kzknoepfe"><div class="big" data-act="weltVorlesen" style="background:#6b3fa0">Erzählen</div><div class="big" data-act="weltHin" style="background:#1d4f91">Hinfliegen</div></div>' +
       '<div class="big" data-act="kzZu" style="background:#7a6a5a">Schließen</div></div>';
     box.classList.add("on");
+    if (window.kzDiashow) kzDiashow(o.wiki, o.lat, o.lon);
     if (typeof lexExtract === "function") lexExtract(o.wiki).then(function (a) { if (aktuell !== o) return;
-      if (a.bild) { var kb = $("kzBild"), im = document.createElement("img"); im.alt = ""; im.src = a.bild; kb.innerHTML = ""; kb.appendChild(im); }
+      if (a.bild && !window.kzDiashow) { var kb = $("kzBild"), im = document.createElement("img"); im.alt = ""; im.src = a.bild; kb.innerHTML = ""; kb.appendChild(im); }
       if (a.text) $("kzText").textContent = typeof lexKurz === "function" ? lexKurz(a.text) : a.text.slice(0, 420); }).catch(function () {});
   }
   ACT.weltHin = function () { var o = aktuell; if (!o) return; ACT.kzZu(); hinfliegen(o, 15); };

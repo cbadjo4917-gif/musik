@@ -114,8 +114,12 @@
     ".kazielover{position:fixed;inset:0;z-index:1500;display:none;align-items:center;justify-content:center;background:rgba(20,12,6,.55);padding:16px;box-sizing:border-box}.kazielover.on{display:flex}" +
     ".kzbox{background:#fff8e8;border:4px solid #3b2314;border-radius:26px;max-width:640px;width:100%;max-height:92vh;overflow:auto;padding:16px;text-align:center;font-size:21px;box-shadow:0 10px 0 rgba(0,0,0,.25)}" +
     ".kzbox h2{font-family:Fraunces,Georgia,serif;font-size:32px;margin:10px 0 6px}.kzbox p{line-height:1.45;margin:0 0 12px;text-align:left}" +
-    ".kzbild{height:260px;border-radius:16px;overflow:hidden;background:#e9dcc0;display:flex;align-items:center;justify-content:center;font-size:90px;border:3px solid #3b2314}.kzbild img{width:100%;height:100%;object-fit:cover}" +
+    ".kzbild{position:relative;height:min(48vh,440px);border-radius:16px;overflow:hidden;background:#e9dcc0;display:flex;align-items:center;justify-content:center;font-size:90px;border:3px solid #3b2314}.kzbild img{width:100%;height:100%;object-fit:cover}" +
     ".kzknoepfe{display:grid;grid-template-columns:1fr 1fr;gap:10px}.kzbox .big{margin:10px 0 0!important}.kzknoepfe .big{margin:0!important}" +
+    ".kzbild img{position:absolute;inset:0;transition:opacity 1s}.kzbild .kzzahl{position:absolute;right:10px;bottom:10px;background:rgba(0,0,0,.6);color:#fff;font:800 17px Figtree,sans-serif;padding:4px 10px;border-radius:10px;z-index:2}" +
+    ".kzbild .kzpfeil{position:absolute;top:0;bottom:0;width:30%;z-index:2;display:flex;align-items:center;font:900 54px Figtree,sans-serif;color:#fff;text-shadow:0 0 8px #000;padding:0 8px}.kzbild .kzpfeil.r{right:0;justify-content:flex-end}" +
+    ".kzbild .kzunter{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(transparent,rgba(0,0,0,.65));color:#fff;font:600 15px Figtree,sans-serif;padding:24px 70px 8px 10px;text-align:left;z-index:1}" +
+    ".kapin{background:none;border:0;font-size:46px;line-height:46px;text-align:center;filter:drop-shadow(0 3px 3px rgba(0,0,0,.5))}" +
     ".leaflet-control-attribution{font-size:11px!important}";
   document.head.appendChild(css);
 
@@ -158,21 +162,89 @@
       '<div class="kzknoepfe"><div class="big" data-act="kzVorlesen" style="background:#6b3fa0">Vorlesen</div><div class="big" data-act="kzHin" style="background:#1d4f91">Hinfliegen</div></div>' +
       '<div class="big" data-act="kzLexikon" style="background:#0f766e">Mehr im Lexikon</div><div class="big" data-act="kzZu" style="background:#7a6a5a">Schließen</div></div>';
     box.classList.add("on");
+    kzDiashow(z[4], z[1], z[2]);
     if (typeof lexExtract === "function") lexExtract(z[4]).then(function (a) { if (zielAktuell !== i) return;
-      if (a.bild) { var kb = document.getElementById("kzBild"), im = document.createElement("img"); im.alt = ""; im.src = a.bild; kb.innerHTML = ""; kb.appendChild(im); }
       if (a.text) { var k = typeof lexKurz === "function" ? lexKurz(a.text) : a.text.slice(0, 400); document.getElementById("kzText").textContent = k; } }).catch(function () {});
   }
   document.addEventListener("pointerdown", function (e) { var b = document.getElementById("kaZiel"); if (b && b.classList.contains("on") && !e.target.closest(".kzbox")) ACT.kzZu(); }, true);
-  ACT.kzZu = function () { document.getElementById("kaZiel").classList.remove("on"); zielAktuell = -1; };
+  ACT.kzZu = function () { document.getElementById("kaZiel").classList.remove("on"); zielAktuell = -1; suchOrt = null; };
   ACT.kzHin = function () { var z = ZIELE[zielAktuell]; if (!z) return; ACT.kzZu(); ACT.kaArt("foto"); karte.flyTo([z[1], z[2]], 16, { duration: 3 }); };
-  ACT.kzVorlesen = function () { var t = document.getElementById("kzText"), z = ZIELE[zielAktuell]; if (z && t && window.kiVorlesen) kiVorlesen(z[0] + ". " + t.textContent); };
-  ACT.kzLexikon = function () { var z = ZIELE[zielAktuell]; if (!z) return; ACT.kzZu(); if (typeof lexOpen === "function") { lexOpen(z[4], true); show("lexart"); } };
+  ACT.kzVorlesen = function () { var t = document.getElementById("kzText"), z = ZIELE[zielAktuell] || (suchOrt && [suchOrt.titel]); if (z && t && window.kiVorlesen) kiVorlesen(z[0] + ". " + t.textContent); };
+  ACT.kzLexikon = function () { var z = ZIELE[zielAktuell] || (suchOrt && [suchOrt.titel, 0, 0, 0, suchOrt.titel]); if (!z) return; ACT.kzZu(); if (typeof lexOpen === "function") { lexOpen(z[4], true); show("lexart"); } };
   ACT.kaWelt = function () { if (karte) karte.flyTo([35, 12], 2.5, { duration: 2 }); };
-  // für die KI: „Zeig mir den Eiffelturm“
+  // für die KI: „Zeig mir den Eiffelturm“ – bekannte Ziele direkt, alles andere (Dörfer, Städte, Landschaften wie die Lüneburger Heide) über Wikipedia
   window.karteZeige = function (name) {
-    var n = (name || "").toLowerCase(), i = -1; ZIELE.forEach(function (z, k) { if (i < 0 && (z[0].toLowerCase().indexOf(n) > -1 || n.indexOf(z[0].toLowerCase()) > -1)) i = k; });
-    show("karte"); setTimeout(function () { bauen(); if (i > -1) { ACT.kaArt("foto"); karte.flyTo([ZIELE[i][1], ZIELE[i][2]], 16, { duration: 3 }); setTimeout(function () { zielOeffnen(i); }, 3200); } else if (/welt/.test(n)) ACT.kaWelt(); }, 150);
-    return i > -1 ? ZIELE[i][0] : "";
+    var n = (name || "").toLowerCase().trim(), i = -1; ZIELE.forEach(function (z, k) { if (i < 0 && n.length > 2 && (z[0].toLowerCase().indexOf(n) > -1 || n.indexOf(z[0].toLowerCase()) > -1)) i = k; });
+    show("karte"); setTimeout(function () { bauen(); if (i > -1) { ACT.kaArt("foto"); karte.flyTo([ZIELE[i][1], ZIELE[i][2]], 16, { duration: 3 }); setTimeout(function () { zielOeffnen(i); }, 3200); } else if (/^(die )?welt$/.test(n)) ACT.kaWelt(); }, 150);
+    if (i > -1) return Promise.resolve({ gefunden: ZIELE[i][0] });
+    if (/^(die )?welt$/.test(n)) return Promise.resolve({ gefunden: "Welt" });
+    return karteSuche(name);
+  };
+  var suchOrt = null, suchPin = null;
+  function wq(q) { return fetch(WIKI + q).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
+  function zoomFuer(c) {
+    var d = String(c.dim || ""), m = parseFloat(d); if (/km/i.test(d)) m *= 1000;
+    if (m > 0) return Math.max(5, Math.min(16, Math.round(Math.log(40000000 / m) / Math.LN2 - 0.5)));
+    return { country: 6, adm1st: 7, adm2nd: 9, adm3rd: 11, region: 9, river: 9, isle: 11, waterbody: 11, mountain: 13, city: 13, landmark: 16, edu: 16, airport: 14, railwaystation: 16, forest: 11, glacier: 11 }[c.type] || 12;
+  }
+  function karteSuche(name) {
+    return wq("action=query&generator=search&gsrsearch=" + encodeURIComponent(name) + "&gsrlimit=8&gsrnamespace=0&prop=coordinates|extracts|pageimages&coprop=type|dim&colimit=max&exintro=1&explaintext=1&exlimit=max&piprop=thumbnail&pithumbsize=1200&redirects=1")
+      .then(function (d) {
+        var l = d.query && d.query.pages ? Object.keys(d.query.pages).map(function (k) { return d.query.pages[k]; }) : [];
+        l = l.filter(function (p) { return p.coordinates && p.coordinates.length; }).sort(function (a, b) { return a.index - b.index; });
+        var n = name.toLowerCase().trim(), p = l.filter(function (x) { return x.title.toLowerCase() === n; })[0] || l.filter(function (x) { return x.title.toLowerCase().indexOf(n) === 0; })[0] || l[0];
+        if (!p) return { gefunden: "", hinweis: "Diesen Ort habe ich auf der Karte nicht gefunden. Frag nach, wie er genau heißt oder in welcher Gegend er liegt." };
+        var c = p.coordinates[0], z = zoomFuer(c), text = typeof lexKurz === "function" ? lexKurz(p.extract || "") : (p.extract || "").slice(0, 500);
+        suchOrt = { titel: p.title, lat: c.lat, lon: c.lon }; zielAktuell = -1;
+        setTimeout(function () { bauen(); ACT.kaArt("foto"); if (suchPin) karte.removeLayer(suchPin);
+          suchPin = L.marker([c.lat, c.lon], { interactive: true, zIndexOffset: 900, icon: L.divIcon({ className: "kapin", html: "📍", iconSize: [46, 46], iconAnchor: [23, 44] }) }).addTo(karte);
+          suchPin.on("click", function () { suchOeffnen(p.title, text, c); });
+          karte.flyTo([c.lat, c.lon], z, { duration: 3 }); setTimeout(function () { if (suchOrt && suchOrt.titel === p.title) suchOeffnen(p.title, text, c); }, 3300); }, 200);
+        return { gefunden: p.title, wissen: text.slice(0, 700) };
+      }).catch(function () { return { gefunden: "", hinweis: "Die Suche ging gerade nicht (keine Verbindung)." }; });
+  }
+  function suchOeffnen(titel, text, c) {
+    suchOrt = { titel: titel, lat: c.lat, lon: c.lon }; zielAktuell = -1; var box = document.getElementById("kaZiel");
+    box.innerHTML = '<div class="kzbox"><div class="kzbild" id="kzBild"><span>📍</span></div><h2></h2><p id="kzText"></p>' +
+      '<div class="kzknoepfe"><div class="big" data-act="kzVorlesen" style="background:#6b3fa0">Vorlesen</div><div class="big" data-act="kzLexikon" style="background:#0f766e">Mehr im Lexikon</div></div>' +
+      '<div class="big" data-act="kzZu" style="background:#7a6a5a">Schließen</div></div>';
+    box.querySelector("h2").textContent = titel; document.getElementById("kzText").textContent = text || "";
+    box.classList.add("on"); kzDiashow(titel, c.lat, c.lon);
+  }
+  /* Diashow: mehrere Fotos vom Ort nacheinander – erst aus dem Wikipedia-Artikel, dann Fotos aus der Umgebung (Wikimedia Commons) */
+  var COMMONS = "https://commons.wikimedia.org/w/api.php?format=json&origin=*&";
+  var KEIN_FOTO = /karte|map|lage|locator|location|wappen|coat|flag|flagge|logo|icon|signatur|unterschrift|plan\b|diagram|grafik|schema|stadtplan|relief|pictogram|symbol|banner|stamp|briefmarke/i;
+  function bilderAus(d) {
+    var l = d && d.query && d.query.pages ? Object.keys(d.query.pages).map(function (k) { return d.query.pages[k]; }) : [];
+    return l.filter(function (p) { var ii = p.imageinfo && p.imageinfo[0]; return ii && /jpe?g/i.test(ii.mime || "") && (!ii.width || ii.width >= 500) && !KEIN_FOTO.test(p.title); })
+      .sort(function (a, b) { return (a.index || 0) - (b.index || 0); })
+      .map(function (p) { var ii = p.imageinfo[0]; return { url: ii.thumburl || ii.url, name: p.title.replace(/^(Datei|File):/, "").replace(/\.[a-z]+$/i, "").replace(/[_]/g, " ") }; });
+  }
+  var diaTimer = null;
+  window.kzDiashow = function (titel, lat, lon) {
+    clearInterval(diaTimer); var kb = document.getElementById("kzBild"); if (!kb) return;
+    var iiArgs = "&prop=imageinfo&iiprop=url|mime|size&iiurlwidth=1200";
+    var a = titel ? wq("action=query&generator=images&gimlimit=50&redirects=1&titles=" + encodeURIComponent(titel) + iiArgs).then(bilderAus).catch(function () { return []; }) : Promise.resolve([]);
+    var b = lat != null ? fetch(COMMONS + "action=query&generator=geosearch&ggscoord=" + lat + "|" + lon + "&ggsradius=3000&ggslimit=30&ggsnamespace=6" + iiArgs).then(function (r) { return r.json(); }).then(bilderAus).catch(function () { return []; }) : Promise.resolve([]);
+    var lead = titel && typeof lexExtract === "function" ? lexExtract(titel).then(function (x) { return x.bild ? [{ url: x.bild, name: "" }] : []; }).catch(function () { return []; }) : Promise.resolve([]);
+    Promise.all([lead, a, b]).then(function (r) {
+      var gesehen = {}, liste = [];
+      r[0].concat(r[1], r[2]).forEach(function (x) { var k = decodeURIComponent(x.url.split("/").pop()).replace(/^\d+px-/, ""); if (!gesehen[k] && liste.length < 15) { gesehen[k] = 1; liste.push(x); } });
+      if (!liste.length || document.getElementById("kzBild") !== kb) return;
+      var nr = 0, imgs = [];
+      kb.innerHTML = ""; liste.forEach(function (x, i) { var im = document.createElement("img"); im.alt = ""; im.style.opacity = i ? 0 : 1; if (i < 3) im.src = x.url; else im.dataset.src = x.url;
+        im.onerror = function () { im.dataset.kaputt = 1; }; kb.appendChild(im); imgs.push(im); });
+      var unter = document.createElement("div"); unter.className = "kzunter"; kb.appendChild(unter);
+      var zahl = document.createElement("div"); zahl.className = "kzzahl"; kb.appendChild(zahl);
+      if (liste.length > 1) { ["l", "r"].forEach(function (s) { var p = document.createElement("div"); p.className = "kzpfeil " + s; p.textContent = s === "l" ? "‹" : "›";
+        p.addEventListener("click", function (e) { e.stopPropagation(); zeige(nr + (s === "l" ? -1 : 1)); los(); }); kb.appendChild(p); }); }
+      function zeige(n) { n = (n + imgs.length) % imgs.length; var vers = 0; while (imgs[n].dataset.kaputt && vers++ < imgs.length) n = (n + 1) % imgs.length;
+        imgs.forEach(function (im, i) { im.style.opacity = i === n ? 1 : 0; });
+        [n + 1, n + 2].forEach(function (j) { var im = imgs[j % imgs.length]; if (im.dataset.src) { im.src = im.dataset.src; delete im.dataset.src; } });
+        nr = n; zahl.textContent = (n + 1) + " / " + imgs.length; unter.textContent = liste[n].name || ""; unter.style.display = liste[n].name ? "" : "none"; }
+      function los() { clearInterval(diaTimer); if (imgs.length > 1) diaTimer = setInterval(function () { if (!document.body.contains(kb) || !document.getElementById("kaZiel").classList.contains("on")) { clearInterval(diaTimer); return; } zeige(nr + 1); }, 5000); }
+      zeige(0); los();
+    });
   };
   window.karteZiele = function () { return ZIELE.map(function (z) { return z[0]; }); };
   window.karteZieleDaten = ZIELE; window.karteZielOeffnen = zielOeffnen; window.karteBauen = bauen; window.karteZielMarker = zielMarker;
