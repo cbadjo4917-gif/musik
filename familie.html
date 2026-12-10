@@ -1034,16 +1034,24 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
   var erCard = el("div", "card", '<h2>⏰ Regelmäßige Ansagen und Erinnerungen</h2><div id="erListe" class="muted">Wird geladen …</div>' +
     '<details style="margin-top:8px"><summary style="cursor:pointer;font-weight:700;color:var(--acc)">Neue Erinnerung</summary>' +
     '<input type="text" id="erText" placeholder="z. B. Denk an die Tabletten"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input type="time" id="erZeit" style="width:auto;margin:0"><input type="date" id="erDatum" style="width:auto;margin:0" title="nur für eine einmalige Erinnerung"></div>' +
-    '<div class="muted" style="font-size:13px;margin:6px 0 4px">Wochentage (keiner gewählt = täglich; mit Datum = einmalig)</div><div class="wtage" id="erTage"></div>' +
+    '<div class="muted" style="font-size:13px;margin:6px 0 4px">Wochentage (keiner = täglich; mit Datum = einmalig). Ohne Uhrzeit: die KI erwähnt es zwischendurch, das Datum gilt dann als „bis“</div><div class="wtage" id="erTage"></div>' +
     '<div class="row"><span>Die KI sagt es an</span><button id="erAns" class="on">Ja</button></div><button id="erNeu">Erinnerung speichern</button></details><div class="status" id="erStatus"></div>');
   var tageWahl = [], erAnsage = true;
   WT.forEach(function (t, i) { var b = el("button", "", t); b.onclick = function () { var k = tageWahl.indexOf(i); if (k > -1) tageWahl.splice(k, 1); else tageWahl.push(i); b.className = tageWahl.indexOf(i) > -1 ? "on" : ""; }; erCard.querySelector("#erTage").appendChild(b); });
   erCard.querySelector("#erAns").onclick = function () { erAnsage = !erAnsage; this.textContent = erAnsage ? "Ja" : "Nein"; this.className = erAnsage ? "on" : ""; };
-  function erText(r) { if (r.typ === "zwischendurch") return "zwischendurch, " + (r.proTag || 1) + "× am Tag" + (r.bis ? " bis " + new Date(r.bis + "T12:00").toLocaleDateString("de-DE", { day: "numeric", month: "numeric", year: "numeric" }) : "") + " · KI sagt es nebenbei";
+  var ZEITEN = { ganztags: "den ganzen Tag", vormittags: "vormittags", mittags: "um die Mittagszeit", nachmittags: "nachmittags", abends: "abends" };
+  function erText(r) { if (r.typ === "zwischendurch") return "zwischendurch, " + (r.proTag || 1) + "× am Tag, " + (ZEITEN[r.zeiten] || ZEITEN.ganztags) + (r.bis ? " bis " + new Date(r.bis + "T12:00").toLocaleDateString("de-DE", { day: "numeric", month: "numeric", year: "numeric" }) : "") + " · KI sagt es nebenbei";
     return (r.datum ? new Date(r.datum + "T12:00").toLocaleDateString("de-DE", { weekday: "short", day: "numeric", month: "short" }) : r.tage && r.tage.length ? r.tage.slice().sort().map(function (t) { return WT[t]; }).join(", ") : "täglich") + " · " + r.zeit + " Uhr" + (r.ansage === false ? " · nur Laufband" : " · KI sagt es an"); }
   function erZeichnen() { var b = $("erListe"); b.innerHTML = ""; b.className = "";
     if (!erList.length) { b.className = "muted"; b.textContent = "Noch keine Erinnerungen."; return; }
     erList.forEach(function (r) { var z = el("div", "erl"), t = el("div"); t.innerHTML = "<b>" + esc(r.text) + "</b><small>" + esc(erText(r)) + "</small>"; z.appendChild(t);
+      if (r.typ === "zwischendurch") {   // wie oft, wann und bis wann – direkt hier einstellbar
+        var e = el("div", "", '<select style="width:auto;margin:4px 4px 0 0;padding:5px">' + [1, 2, 3, 4].map(function (n) { return '<option value="' + n + '"' + ((r.proTag || 1) === n ? " selected" : "") + ">" + n + "× am Tag</option>"; }).join("") + "</select>" +
+          '<select style="width:auto;margin:4px 4px 0 0;padding:5px">' + Object.keys(ZEITEN).map(function (k) { return '<option value="' + k + '"' + ((r.zeiten || "ganztags") === k ? " selected" : "") + ">" + ZEITEN[k] + "</option>"; }).join("") + "</select>" +
+          '<input type="date" style="width:auto;margin:4px 0 0;padding:4px" value="' + esc(r.bis || "") + '" title="bis">');
+        var sel = e.querySelectorAll("select"), bis = e.querySelector("input");
+        var aendern = function () { r.proTag = +sel[0].value; r.zeiten = sel[1].value; r.bis = bis.value; r.v = 99; erSpeichern("Geändert ✓ " + erText(r)); };
+        sel[0].onchange = sel[1].onchange = bis.onchange = aendern; t.appendChild(e); }
       var x = el("button", "sec", "Löschen"); x.onclick = function () { if (!confirm("„" + r.text.slice(0, 60) + "“ löschen?")) return; erList = erList.filter(function (y) { return y.id !== r.id; }); if (erWeg.indexOf(r.id) < 0) erWeg.push(r.id); erSpeichern("Gelöscht ✓"); }; z.appendChild(x); b.appendChild(z); }); }
   window.erLaden = function () {
     return fetch(SUPA_URL + "/rest/v1/antworten?select=id,text&an=eq._erinnerungen&order=id.desc&limit=5", { headers: { apikey: SUPA_KEY } }).then(function (r) { return r.ok ? r.json() : []; })
@@ -1051,8 +1059,11 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
       .then(function (vs) { var v = vs.filter(function (x) { return x && x.m && Array.isArray(x.m.liste); })[0]; erList = v ? v.m.liste : []; erWeg = v && Array.isArray(v.m.weg) ? v.m.weg : []; erGeladen = true; erZeichnen();
         // Erwähnungen, die direkt im Programm hinterlegt sind (erwaehnungen.json), einmalig in die Liste übernehmen – dann sind sie hier zu sehen und zu löschen
         return fetch("erwaehnungen.json?t=" + Date.now()).then(function (r) { return r.ok ? r.json() : []; }).then(function (l) {
-          var neu = (l || []).filter(function (x) { return x.id && erWeg.indexOf(x.id) < 0 && !erList.some(function (y) { return y.id === x.id; }) && (x.bis || "9999") >= isoTag(new Date()); });
-          if (!neu.length) return; neu.forEach(function (x) { erList.push({ id: x.id, typ: "zwischendurch", text: x.text, hinweis: x.hinweis || "", von: x.von || "", bis: x.bis || "", proTag: x.proTag || 1 }); }); return erSpeichern("Übernommen ✓"); }).catch(function () {}); })
+          var geaendert = false;
+          (l || []).forEach(function (x) { if (!x.id || erWeg.indexOf(x.id) > -1 || (x.bis || "9999") < isoTag(new Date())) return;
+            var y = erList.filter(function (q) { return q.id === x.id; })[0], neu = { id: x.id, typ: "zwischendurch", text: x.text, hinweis: x.hinweis || "", von: x.von || "", bis: x.bis || "", proTag: x.proTag || 1, zeiten: x.zeiten || "ganztags", v: x.v || 1 };
+            if (!y) { erList.push(neu); geaendert = true; } else if ((y.v || 1) < (x.v || 1)) { for (var k in neu) y[k] = neu[k]; geaendert = true; } });
+          if (geaendert) return erSpeichern("Übernommen ✓"); }).catch(function () {}); })
       .catch(function () { $("erListe").textContent = "Konnte nicht geladen werden."; });
   };
   function erSpeichern(ok) { st("erStatus", "Wird gespeichert …", true);
@@ -1060,7 +1071,8 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
       .then(function () { st("erStatus", ok || "Gespeichert ✓", true); erZeichnen(); }).catch(function (e) { st("erStatus", "Ging nicht: " + e.message, false); }); }
   window.erinnerungNeu = function (r) { r.id = Date.now().toString(36) + rnd(); erList.push(r); return (erGeladen ? Promise.resolve() : erLaden()).then(function () { if (erList.indexOf(r) < 0) erList.push(r); return erSpeichern("Gespeichert ✓ Mutti wird erinnert: " + erText(r)); }); };
   erCard.querySelector("#erNeu").onclick = function () { var t = $("erText").value.trim(), z = $("erZeit").value, d = $("erDatum").value;
-    if (!t || !z) { st("erStatus", "Bitte Text und Uhrzeit angeben.", false); return; }
+    if (!t) { st("erStatus", "Bitte einen Text eingeben.", false); return; }
+    if (!z) { erinnerungNeu({ typ: "zwischendurch", text: t, von: isoTag(new Date()), bis: d || "", proTag: 1, zeiten: "ganztags" }).then(function () { $("erText").value = ""; }); return; }   // ohne Uhrzeit: zwischendurch erwähnen
     erinnerungNeu({ text: t, zeit: z, tage: d ? [] : tageWahl.slice(), datum: d || "", ansage: erAnsage }).then(function () { $("erText").value = ""; }); };
 
   /* ---------- Cockpit-KI ---------- */

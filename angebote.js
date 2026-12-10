@@ -68,9 +68,14 @@
     // Zwischendurch: Dinge, die die Familie erwähnt haben möchte (erwaehnungen.json), höchstens wie dort eingestellt pro Tag
     var eigene = lesen("erinnerungen", []).filter(function (r) { return r && r.typ === "zwischendurch"; }), weg = lesen("erinnerungenWeg", []), ids = eigene.map(function (r) { return r.id; });
     var alle = eigene.concat((window.__erwaehnungen || []).filter(function (x) { return ids.indexOf(x.id) < 0 && weg.indexOf(x.id) < 0; }));
-    var heuteIso = iso(new Date()), erw = alle.filter(function (x) { return x.text && heuteIso >= (x.von || "") && heuteIso <= (x.bis || "9999") && (lesen("erw_" + x.id, {})[heuteIso] || 0) < (x.proTag || 1); })[0];
-    if (erw && m >= 10 * 60 && Math.random() < 0.5) {
-      var z = lesen("erw_" + erw.id, {}); z = { }; z[heuteIso] = (lesen("erw_" + erw.id, {})[heuteIso] || 0) + 1; schreiben("erw_" + erw.id, z);
+    var FENSTER = { vormittags: [9 * 60, 12 * 60], mittags: [11 * 60, 15 * 60], nachmittags: [13 * 60, 18 * 60], abends: [17 * 60, 19 * 60 + 50] };
+    var heuteIso = iso(new Date()), erw = alle.filter(function (x) { if (!x.text || heuteIso < (x.von || "") || heuteIso > (x.bis || "9999")) return false;
+      var f = FENSTER[x.zeiten]; if (f && (m < f[0] || m > f[1])) return false;
+      var z = lesen("erw_" + x.id, {}); if ((z[heuteIso] || 0) >= (x.proTag || 1)) return false;
+      return Date.now() - (z.zuletzt || 0) > (x.proTag > 2 ? 2 : 3) * 3600000;   // dazwischen mindestens 3 Stunden (bei 3–4× am Tag 2 Stunden)
+    })[0];
+    if (erw && Math.random() < 0.6) {
+      var alt = lesen("erw_" + erw.id, {}), z = { zuletzt: Date.now() }; z[heuteIso] = (alt[heuteIso] || 0) + 1; schreiben("erw_" + erw.id, z);
       if (window.kiMessung) kiMessung("erwaehnung", { ev: ev });
       var okW = false; try { okW = window.kiErzaehle && kiErzaehle("(Du meldest dich jetzt von dir aus bei ihr, ganz natürlich, wie nebenbei. Sag ihr: „" + erw.text + "“ " + (erw.hinweis || "") + ")"); } catch (e) {}
       if (!okW && window.kiMessung) kiMessung(null);

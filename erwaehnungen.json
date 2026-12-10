@@ -1,5 +1,12 @@
 [
-  { "id": "werner-tannenbaum", "von": "2026-12-10", "bis": "2027-01-03", "proTag": 1,
-    "text": "Und Johannes hat mir noch gesagt, ich soll Sie daran erinnern, dass Werner immer sagte: „Kinder, schaut euch deeeen Tannenbaum an!“",
-    "hinweis": "Sag den Satz so, wie er ist, und zieh das „deeeen“ genüsslich in die Länge, so wie Werner es gesagt hat. Danach kurz innehalten und fragen, ob sie sich daran erinnert oder was ihr dazu einfällt." }
+ {
+  "id": "werner-tannenbaum",
+  "von": "2026-12-10",
+  "bis": "2027-01-03",
+  "proTag": 2,
+  "text": "Und Johannes hat mir noch gesagt, ich soll Sie daran erinnern, dass Werner immer sagte: „Kinder, schaut euch deeeen Tannenbaum an!“",
+  "hinweis": "Sag den Satz so, wie er ist, und zieh das „deeeen“ genüsslich in die Länge, so wie Werner es gesagt hat. Danach kurz innehalten und fragen, ob sie sich daran erinnert oder was ihr dazu einfällt.",
+  "v": 2,
+  "zeiten": "ganztags"
+ }
 ]
