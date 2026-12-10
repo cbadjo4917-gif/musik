@@ -195,7 +195,7 @@
   window.zuletztBeruehrtMin = function () { return Math.round((Date.now() - zuletztBeruehrt) / 60000); };
   window.laeuftEtwas = function () { return laeuftEtwas(); };
   function laeuftEtwas() { var radio = document.getElementById("radioLeiste"), rj = document.getElementById("radioJetzt");
-    return ["watch", "tvwatch", "lvplay"].indexOf(cur) > -1 || (window.kiLaeuft && kiLaeuft()) || (rj && rj.style.display !== "none" && document.querySelector("#rjPause") && /Pause/.test(document.querySelector("#rjPause").textContent)); }
+    return ["watch", "tvwatch", "lvplay", "weltraum"].indexOf(cur) > -1 || (window.kiLaeuft && kiLaeuft()) || (rj && rj.style.display !== "none" && document.querySelector("#rjPause") && /Pause/.test(document.querySelector("#rjPause").textContent)); }
   setInterval(function () {
     var n = new Date(); $("nrUhr").textContent = n.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }); $("nrTag").textContent = n.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
     var still = Date.now() - zuletztBeruehrt;
