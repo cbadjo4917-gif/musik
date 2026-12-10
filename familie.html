@@ -1005,8 +1005,8 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
     .then(function (b64) { var ext = /webm/.test(tonBlob.type) ? "webm" : "m4a", path = "ton/" + stamp() + " " + me + "-" + rnd() + "." + ext; return put(path, b64, "Sprachnachricht").then(function () { return path; }); }); }
   function tonFertig(text) { tonBlob = null; $("tnHoer").classList.add("hidden"); $("tnWahl").classList.add("hidden"); $("tnRec").textContent = "🎙 Aufnahme starten"; st("tnSt", text, true); }
   $("tnJetzt").onclick = function () { if (!tonBlob) return; st("tnSt", "Wird hochgeladen …", true);
-    tonHoch().then(function (path) { return post({ type: "ton", ton: path, dauer: tonDauer, text: "" }, "Sprachnachricht").then(function () { return supaSiegel("_steuerung", { c: "zeigen", art: "ton", pfad: path, wer: ich(), von: me }); }); })
-      .then(function () { tonFertig("✓ Wird gleich bei Mutti abgespielt – und liegt auch in ihrer Post."); }).catch(function (e) { st("tnSt", "Ging nicht: " + e.message, false); }); };
+    tonHoch().then(function (path) { return supaSiegel("_steuerung", { c: "zeigen", art: "ton", pfad: path, wer: ich(), von: me }); })   // nur abspielen, nicht in die Post
+      .then(function () { tonFertig("✓ Wird gleich bei Mutti abgespielt."); }).catch(function (e) { st("tnSt", "Ging nicht: " + e.message, false); }); };
   $("tnPost").onclick = function () { if (!tonBlob) return; st("tnSt", "Wird hochgeladen …", true);
     tonHoch().then(function (path) { return post({ type: "ton", ton: path, dauer: tonDauer, text: "" }, "Sprachnachricht"); })
       .then(function () { tonFertig("✓ Liegt in ihrer Post – sie kann sie dort anhören."); }).catch(function (e) { st("tnSt", "Ging nicht: " + e.message, false); }); };
