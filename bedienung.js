@@ -127,22 +127,22 @@
     "#netzWeg .nsteps{display:flex;gap:10px;justify-content:center;margin:12px 0 0;font-size:17px;color:#fee2e2}#netzWeg .nsteps b{display:inline-flex;width:26px;height:26px;border-radius:50%;background:#fff;color:#7f1d1d;align-items:center;justify-content:center;margin-right:6px}";
   document.head.appendChild(ncss);
   var nw = document.createElement("div"); nw.id = "netzWeg";
-  nw.innerHTML = '<h3>Das Internet ist weg</h3><p id="nwTxt">Das WLAN möchte eine neue Anmeldung.</p><div class="nb" data-act="wlanAnmelden" id="nwBtn">Jetzt verbinden</div>' +
+  nw.innerHTML = '<h3>Gerade keine Verbindung</h3><p id="nwTxt">Das WLAN möchte eine neue Anmeldung.</p><div class="nb" data-act="wlanAnmelden" id="nwBtn">Jetzt verbinden</div>' +
     '<div class="nsteps" id="nwSteps"><span><b>1</b>Haken setzen</span><span><b>2</b>„Verbinden“ tippen</span></div>';
   document.body.appendChild(nw);
   var fehler = 0, pruefT = null;
-  function netzOk() { fehler = 0; if (nw.classList.contains("on")) { nw.classList.remove("on"); if (typeof bandNeu === "function") try { bandNeu("Das Internet ist wieder da.", "", 1); } catch (e) {} } }
+  function netzOk() { fehler = 0; if (nw.classList.contains("on")) { nw.classList.remove("on"); } }   // still verschwinden – kein Hinweis im Laufband, das verwirrt nur
   function netzPruefen() {
     if (document.hidden) return;
     var ctl = window.AbortController ? new AbortController() : null, tt = setTimeout(function () { if (ctl) ctl.abort(); }, 7000);
     fetch("version.txt?n=" + Date.now(), { cache: "no-store", signal: ctl ? ctl.signal : undefined })
       .then(function (r) { clearTimeout(tt); if (!r.ok) throw 0; return r.text(); })
       .then(function (t) { if (!/^\s*\d+\s*$/.test(t)) throw 0; netzOk(); })   // eine Anmeldeseite liefert HTML statt der Versionsnummer
-      .catch(function () { clearTimeout(tt); fehler++; if (fehler >= 2) zeigeNetz(); else setTimeout(netzPruefen, 5000); });
+      .catch(function () { clearTimeout(tt); fehler++; if (fehler >= 4) zeigeNetz(); else setTimeout(netzPruefen, 6000); });   // erst nach etwa einer halben Minute ohne Netz melden (Mobilfunk hat oft kurze Aussetzer)
   }
   function zeigeNetz() {
-    var gar = navigator.onLine === false;   // gar kein WLAN/Netz: dann hilft Anmelden nicht
-    $("nwTxt").textContent = gar ? "Das iPad hat gerade keine Verbindung. Bitte kurz warten – es versucht es von selbst weiter." : "Das WLAN möchte eine neue Anmeldung. Das dauert nur einen Moment.";
+    var gar = navigator.onLine === false || !!window.NAHBEI_APP;   // Muttis iPad hat nur Mobilfunk: Anmelden im WLAN hilft da nicht
+    $("nwTxt").textContent = gar ? "Kurz kein Empfang. Bitte einfach abwarten – es geht von selbst weiter." : "Das WLAN möchte eine neue Anmeldung. Das dauert nur einen Moment.";
     $("nwBtn").style.display = gar ? "none" : ""; $("nwSteps").style.display = gar ? "none" : "";
     // In der nahbei-App: erst selbst anmelden (Haken setzen, Verbinden). Der Knopf bleibt nur der Notweg.
     if (!gar && window.NAHBEI_APP && window.webkit && webkit.messageHandlers && webkit.messageHandlers.nahbei && !autoLaeuft) {
