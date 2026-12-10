@@ -540,7 +540,8 @@ function loadThread() {
       var sm = document.createElement("small"); sm.textContent = (mine ? "Du" : "Mutti") + " · " + (m ? (+m[3]) + "." + (+m[2]) + ". " + m[4] + ":" + m[5] : "");
       b.appendChild(sm);
       if (j.re) { var r = document.createElement("small"); r.textContent = "↩ auf „" + j.re + "“"; b.appendChild(r); }
-      if (j.type === "foto") { var im = document.createElement("img"); rawImg(j.foto).then(function (u) { im.src = u; }); b.appendChild(im); }
+      if (j.type === "foto" && /^https?:/.test(j.foto) && /\.(m4a|webm|mp4)$/.test(j.foto)) { var au2 = document.createElement("audio"); au2.controls = true; au2.style.width = "100%"; au2.src = j.foto; b.appendChild(au2); }
+      else if (j.type === "foto") { var im = document.createElement("img"); rawImg(j.foto).then(function (u) { im.src = u; }); b.appendChild(im); }
       if (j.type === "ton" && j.ton) { var au = document.createElement("audio"); au.controls = true; au.style.width = "100%"; var tt = document.createElement("div"); tt.className = "muted"; tt.textContent = "🎙 Sprachnachricht" + (j.dauer ? " · " + j.dauer + " Sek." : ""); b.appendChild(tt); b.appendChild(au);
         gh(j.ton, { headers: { Accept: "application/vnd.github.raw" } }).then(function (r) { return r.blob(); }).then(function (bl) { au.src = URL.createObjectURL(new Blob([bl], { type: /\.webm$/.test(j.ton) ? "audio/webm" : "audio/mp4" })); }).catch(function () {}); }
       if (j.type === "video") { var vi = document.createElement("img"); vi.src = "https://i.ytimg.com/vi/" + j.video + "/hqdefault.jpg"; b.appendChild(vi);
@@ -1004,7 +1005,7 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
     .then(function (b64) { var ext = /webm/.test(tonBlob.type) ? "webm" : "m4a", path = "ton/" + stamp() + " " + me + "-" + rnd() + "." + ext; return put(path, b64, "Sprachnachricht").then(function () { return path; }); }); }
   function tonFertig(text) { tonBlob = null; $("tnHoer").classList.add("hidden"); $("tnWahl").classList.add("hidden"); $("tnRec").textContent = "🎙 Aufnahme starten"; st("tnSt", text, true); }
   $("tnJetzt").onclick = function () { if (!tonBlob) return; st("tnSt", "Wird hochgeladen …", true);
-    tonHoch().then(function (path) { return post({ type: "ton", ton: path, dauer: tonDauer, text: "" }, "Sprachnachricht").then(function () { return supaSiegel("_steuerung", { c: "zeigen", art: "ton", pfad: path, wer: ich() }); }); })
+    tonHoch().then(function (path) { return post({ type: "ton", ton: path, dauer: tonDauer, text: "" }, "Sprachnachricht").then(function () { return supaSiegel("_steuerung", { c: "zeigen", art: "ton", pfad: path, wer: ich(), von: me }); }); })
       .then(function () { tonFertig("✓ Wird gleich bei Mutti abgespielt – und liegt auch in ihrer Post."); }).catch(function (e) { st("tnSt", "Ging nicht: " + e.message, false); }); };
   $("tnPost").onclick = function () { if (!tonBlob) return; st("tnSt", "Wird hochgeladen …", true);
     tonHoch().then(function (path) { return post({ type: "ton", ton: path, dauer: tonDauer, text: "" }, "Sprachnachricht"); })
@@ -1050,7 +1051,7 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
     Promise.all([listDir("post").then(function (files) { files = files.filter(function (f) { return /\.json$/.test(f.name); });
         return Promise.all(files.map(function (f) { return jsonCached(f).then(function (j) { j.file = f; return j; }).catch(function () { return null; }); })); }),
       supaRows("&foto=not.is.null"), wegLaden()]).then(function (r) {
-      fotoListe = r[0].concat(r[1]).filter(function (j) { return j && j.type === "foto" && j.foto && r[2].indexOf(supaId(j)) < 0; }).sort(function (a, b) { return a.file.name < b.file.name ? 1 : -1; });
+      fotoListe = r[0].concat(r[1]).filter(function (j) { return j && j.type === "foto" && j.foto && !/\.(m4a|webm|mp4)$/.test(j.foto) && r[2].indexOf(supaId(j)) < 0; }).sort(function (a, b) { return a.file.name < b.file.name ? 1 : -1; });
       $("fInfo").textContent = fotoListe.length ? fotoListe.length + " Fotos von allen – antippen zum Vergrößern und Zeigen." : "Noch keine Fotos.";
       var g = $("fGrid"); g.innerHTML = "";
       fotoListe.forEach(function (j) { var d = el("div"), im = el("img"); im.alt = ""; d.appendChild(im); d.appendChild(el("small", "", esc((j.from === "mutti" ? "Mutti" : (contacts[j.from] && contacts[j.from].name) || j.from) + " · " + wann(j.file.name))));

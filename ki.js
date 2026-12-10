@@ -335,6 +335,7 @@
     { name: "musik_abspielen", description: "Spielt ein bestimmtes Lied, einen Interpreten oder eine Musikrichtung auf YouTube ab. NUR aufrufen, wenn sie selbst gesagt hat, WAS sie hören möchte. Sagt sie nur 'Musik' oder 'spiel was', erst fragen und auf ihre Antwort warten. Nie selbst etwas aussuchen.", parameters: { type: "OBJECT", properties: { suche: { type: S, description: "Suchbegriff, z. B. Interpret und Titel" } }, required: ["suche"] } },
     { name: "gedicht_oeffnen", description: "Öffnet ein Gedicht, ein Märchen oder eine Geschichte aus der freien Bibliothek (Wikisource) und liest es auf Wunsch vor.", parameters: { type: "OBJECT", properties: { titel: { type: S, description: "Titel, falls bekannt" }, autor: { type: S, description: "Dichter, falls genannt" }, vorlesen: { type: "BOOLEAN" } } } },
     { name: "lexikon_zeigen", description: "Zeigt einen Lexikon-Artikel (Wikipedia) mit Bild auf dem Bildschirm. Nur wenn sie etwas sehen oder nachlesen möchte.", parameters: { type: "OBJECT", properties: { begriff: { type: S } }, required: ["begriff"] } },
+    { name: "sprachnachricht_aufnehmen", description: "Nimmt ihre eigene Stimme als Sprachnachricht an ein Familienmitglied auf und schickt sie ab. Nur nach ihrem Ja auf die Frage, ob sie der Person etwas sagen möchte. Vorher kurz sagen: „Dann sprechen Sie jetzt, ich nehme auf.“", parameters: { type: "OBJECT", properties: { person: { type: S, description: "Name des Familienmitglieds" } }, required: ["person"] } },
     { name: "nachricht_senden", description: "Schickt eine Nachricht an ein Familienmitglied. Vorher die Nachricht kurz vorlesen und fragen 'Soll ich das so an … schicken?'. Erst nach ihrem Ja aufrufen, dann wird sofort gesendet.", parameters: { type: "OBJECT", properties: { person: { type: S, description: "Name aus der Familienliste" }, text: { type: S, description: "Nachricht in ihren Worten, kurz, so wie vorgelesen" } }, required: ["person", "text"] } },
     { name: "anrufen", description: "Startet einen Anruf bei einem Familienmitglied. Das Gerät fragt danach noch einmal nach.", parameters: { type: "OBJECT", properties: { person: { type: S } }, required: ["person"] } },
     { name: "bitte_melden", description: "Schickt der Familie die Bitte, sich zu melden. Nutzen, wenn sie sagt, dass es ihr nicht gut geht, sie gestürzt ist, Hilfe braucht oder jemanden sprechen möchte.", parameters: { type: "OBJECT", properties: { grund: { type: S } } } },
@@ -407,6 +408,12 @@
         return wiki("action=query&list=search&srnamespace=0&srlimit=1&srsearch=" + encodeURIComponent(a.begriff)).then(function (d) {
           var l = d.query && d.query.search; if (!l || !l.length) return { ok: false, fehler: "Nichts gefunden." };
           offen(function () { lexFrom = "lex"; lexOpen(l[0].title, false); }); return { ok: true, artikel: l[0].title, hinweis: "Artikel ist offen. Erzähl ihr kurz das Wichtigste dazu und frag, ob du mehr vorlesen sollst." }; });
+      }
+      if (f.name === "sprachnachricht_aufnehmen") {
+        var pid = finde(a.person) || window.__tonAntwortAn; if (!pid) return { ok: false, fehler: "Diese Person ist nicht in der Familienliste. Familie: " + familieText() };
+        if (!window.stimmeAufnehmen) return { ok: false, fehler: "Aufnehmen geht hier nicht." };
+        plan(function () { stimmeAufnehmen(pid, cname(pid)); });
+        return { ok: true, hinweis: "Sag jetzt nur noch kurz: „Dann sprechen Sie jetzt, ich nehme auf.“ Danach endet das Gespräch, und die Aufnahme beginnt." };
       }
       if (f.name === "nachricht_senden") {
         var id = finde(a.person); if (!id) return { ok: false, fehler: "Diese Person ist nicht in der Familienliste. Familie: " + familieText() };

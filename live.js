@@ -34,7 +34,13 @@
       var t2 = document.createElement("div"); t2.className = "lzx"; t2.style.background = "#fff"; t2.textContent = "▶ Nochmal anhören"; t2.setAttribute("data-act", "tonSpielen"); t2.setAttribute("data-a", c.pfad); i.appendChild(t2);
       box.classList.add("on"); clearTimeout(zuT); zuT = setTimeout(ACT.liveZu, 15 * 60000);
       try { gong(); } catch (e) {}
-      setTimeout(function () { tonSpielen(c.pfad); }, 1600);
+      window.__tonAntwortAn = c.von || "";
+      setTimeout(function () { tonSpielen(c.pfad, function () {   // danach: möchte sie antworten? Er hört dann ihre Stimme
+        setTimeout(function () {
+          if (window.kiMessung) kiMessung("ton_antwort");
+          var ok = false; try { ok = window.kiErzaehle && kiErzaehle("(Die Sprachnachricht von " + wer + " ist gerade zu Ende. Frag sie freundlich, ob sie " + wer + " auch etwas sagen möchte – und sag ihr dazu, dass " + wer + " dann ihre eigene Stimme hört, so wie sie gerade seine gehört hat. Sagt sie ja, ruf sprachnachricht_aufnehmen für " + wer + " auf. Sagt sie nein, ist das in Ordnung.)"); } catch (e) {}
+          if (!ok && window.kiMessung) kiMessung(null);
+        }, 1200); }); }, 1600);
       return;
     }
     if (c.art === "foto" && c.pfad) { var im = document.createElement("img"); im.alt = ""; i.appendChild(im);
@@ -53,9 +59,45 @@
     try { if (window.kiLaeuft && kiLaeuft() && window.kiBeenden) kiBeenden(); } catch (e) {}
     try { if (typeof player !== "undefined" && player && player.pauseVideo) player.pauseVideo(); } catch (e) {}
     var typ = /\.webm$/.test(pfad) ? "audio/webm" : "audio/mp4";
-    return raw(pfad).then(function (r) { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(function (b) { return URL.createObjectURL(new Blob([b], { type: typ })); }).then(function (u) { tonEl = new Audio(u); tonEl.volume = 1; if (fertig) tonEl.onended = fertig; return tonEl.play(); }).catch(function () {});
+    return (/^https?:/.test(pfad) ? fetch(pfad) : raw(pfad)).then(function (r) { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(function (b) { return URL.createObjectURL(new Blob([b], { type: typ })); }).then(function (u) { tonEl = new Audio(u); tonEl.volume = 1; if (fertig) tonEl.onended = fertig; return tonEl.play(); }).catch(function () {});
   };
   ACT.tonSpielen = function (pfad) { tonSpielen(pfad); };
+  /* Ihre Stimme aufnehmen und an ein Familienmitglied schicken (nach Frage der KI) */
+  var aufn = null;
+  function tonTyp() { var l = ["audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/webm;codecs=opus", "audio/webm"]; for (var i = 0; i < l.length; i++) if (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(l[i])) return l[i]; return ""; }
+  window.stimmeAufnehmen = function (anId, anName) {
+    if (!window.MediaRecorder || aufn) return;
+    var i = box.querySelector(".lzi"), k = box.querySelector(".lzk"); i.innerHTML = ""; k.textContent = "";
+    box.querySelector(".lzv").textContent = "🎙 Ich nehme auf – sprechen Sie jetzt zu " + anName;
+    var pk = document.createElement("div"); pk.style.cssText = "width:90px;height:90px;border-radius:50%;background:#dc2626;animation:kilpp 1s ease-in-out infinite;margin:10px auto"; i.appendChild(pk);
+    k.textContent = "Wenn Sie fertig sind, einfach still sein – oder unten tippen.";
+    var x = box.querySelector(".lzx"); x.textContent = "Fertig – abschicken"; x.setAttribute("data-act", "aufnFertig");
+    box.classList.add("on"); clearTimeout(zuT);
+    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).then(function (stream) {
+      var typ = tonTyp(), st = [], r = typ ? new MediaRecorder(stream, { mimeType: typ }) : new MediaRecorder(stream), start = Date.now(), laut = 0, still = Date.now();
+      aufn = { r: r, stream: stream, abbruch: false };
+      var ctx = new (window.AudioContext || window.webkitAudioContext)(), an = ctx.createAnalyser(), q = ctx.createMediaStreamSource(stream), lebt = false; try { ctx.resume(); } catch (e) {}
+      an.fftSize = 512; q.connect(an); var buf = new Uint8Array(an.fftSize);
+      // Stille erkennen: Pegelmessung. Liefert sie gar nichts (Audio gesperrt), nur nach Zeit bzw. Fertig-Knopf beenden.
+      var uhr = setInterval(function () { an.getByteTimeDomainData(buf); var mx = 0; for (var j = 0; j < buf.length; j++) { var d = Math.abs(buf[j] - 128); if (d) lebt = true; mx = Math.max(mx, d); }
+        if (mx > 12) { laut = 1; still = Date.now(); }
+        var t = Date.now() - start;
+        if (t > 90000 || (lebt && laut && Date.now() - still > 3500) || (lebt && !laut && t > 15000)) ACT.aufnFertig(); }, 200);
+      r.ondataavailable = function (e) { if (e.data && e.data.size) st.push(e.data); };
+      r.onstop = function () { clearInterval(uhr); try { ctx.close(); } catch (e) {} stream.getTracks().forEach(function (t) { t.stop(); });
+        var a2 = aufn; aufn = null; x.setAttribute("data-act", "liveZu"); x.textContent = "Schließen";
+        if ((lebt && !laut) || Date.now() - start < 1500) { box.querySelector(".lzv").textContent = "Es war nichts zu hören – nichts verschickt."; zuT = setTimeout(ACT.liveZu, 6000); return; }
+        box.querySelector(".lzv").textContent = "Wird verschickt …"; i.innerHTML = ""; k.textContent = "";
+        var mime = r.mimeType || typ || "audio/mp4", ext = /webm/.test(mime) ? "webm" : "m4a", name = "ton-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7) + "." + ext, dauer = Math.round((Date.now() - start) / 1000);
+        fetch(SUPA_URL + "/storage/v1/object/mutti-fotos/" + name, { method: "POST", headers: { apikey: SUPA_KEY, "Content-Type": mime.split(";")[0] }, body: new Blob(st, { type: mime.split(";")[0] }) })
+          .then(function (rr) { if (!rr.ok) throw new Error(rr.status); return fetch(SUPA_URL + "/rest/v1/antworten", { method: "POST", headers: { apikey: SUPA_KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
+            body: JSON.stringify({ an: anId, text: "🎙 Sprachnachricht (" + dauer + " Sek.)", foto: SUPA_URL + "/storage/v1/object/public/mutti-fotos/" + name }) }); })
+          .then(function (rr) { if (!rr.ok) throw new Error(rr.status); box.querySelector(".lzv").textContent = "✓ Verschickt! " + anName + " hört gleich Ihre Stimme."; try { postCache = null; } catch (e) {} zuT = setTimeout(ACT.liveZu, 6000); })
+          .catch(function () { box.querySelector(".lzv").textContent = "Das hat leider nicht geklappt."; zuT = setTimeout(ACT.liveZu, 8000); }); };
+      r.start(1000);
+    }).catch(function () { box.querySelector(".lzv").textContent = "Das Mikrofon geht gerade nicht."; x.setAttribute("data-act", "liveZu"); x.textContent = "Schließen"; });
+  };
+  ACT.aufnFertig = function () { if (aufn && aufn.r.state === "recording") aufn.r.stop(); };
   window.liveAnsage = function (c) {
     if (!c.t) return; wecken(); try { gong(); } catch (e) {}
     var wer = String(c.wer || "die Familie").slice(0, 40);
