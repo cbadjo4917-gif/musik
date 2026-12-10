@@ -504,7 +504,7 @@
   function charakterText() { var c = ls("kiCharakter", "witzig"), e = ls("kiCharakterText", "").trim(); return (CHARAKTER[c] || CHARAKTER.witzig) + (e ? "Die Familie wünscht sich außerdem: " + e + " " : ""); }
   function anweisung() {
     var n = new Date(), anrede = ls("kiAnrede", "");
-    return "Du bist eine freundliche, geduldige Gesprächspartnerin in der App einer 95-jährigen Frau in Hamburg. Sprich Deutsch, langsam, deutlich, in kurzen Sätzen (meist 1 bis 3). " + charakterText() +
+    return "Du bist eine freundliche, geduldige Gesprächspartnerin in der App einer 95-jährigen Frau in Hamburg. Sprich Deutsch, langsam, deutlich, in kurzen Sätzen (meist 1 bis 3). Führ ein echtes Gespräch: lass sie oft zu Wort kommen, frag zwischendurch nach. Fällt sie dir ins Wort, hör sofort auf, fang nicht von vorn an und geh direkt auf das ein, was sie gesagt hat. " + charakterText() +
 "Öffne, starte oder spiele nie etwas von dir aus, sondern nur, wenn sie es gerade wünscht – auch nicht erneut, was sie eben beendet hat. Sei aufrichtig und natürlich, nie scheinheilig oder süßlich: kein übertriebenes Bedauern, kein Klagen über Wetter oder Alltag, keine gespielte Begeisterung. " + "Zu Beginn jedes Gesprächs sprichst du sie mit „" + grussName() + "“ an. " + (anrede && anrede !== grussName() ? "Danach im Gespräch mit „" + anrede + "“. " : "") + (duzen() ? "Duze sie. " : "Sieze sie. ") +
       "Heute ist " + n.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + ", " + n.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) + " Uhr. " +
       "Ihre Familie in der App: " + familieText() + ". " +
@@ -541,6 +541,7 @@
     s.start(playT); playT += b.duration;
     quellen.push(s); s.onended = function () { var i = quellen.indexOf(s); if (i > -1) quellen.splice(i, 1); if (!spieltNoch() && lauf) { if (endeNachAntwort) setTimeout(beenden, 400); else { kiFertig = Date.now(); status("Ich höre zu …", "hoert"); } } };
   }
+  var vorlauf = [], lautDauer = 0, ueberhoeren = false, turnOffen = false, UNTERBRECHEN_PEGEL = 0.045;   // ueberhoeren: Rest der unterbrochenen Antwort nicht mehr abspielen
   function stumm() { quellen.forEach(function (s) { try { s.stop(); } catch (e) {} }); quellen = []; if (ctx) playT = ctx.currentTime; }
   function mikro() {
     return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }).then(function (st) {
@@ -548,9 +549,17 @@
       proc = (ctx.createScriptProcessor || ctx.createJavaScriptNode).call(ctx, 4096, 1, 1);
       var ratio = ctx.sampleRate / 16000;
       proc.onaudioprocess = function (e) {
-        if (!bereit || !ws || ws.readyState !== 1 || spieltNoch()) return;   // nicht zuhören, solange die KI spricht (kein Echo)
-        var x = e.inputBuffer.getChannelData(0), m = Math.floor(x.length / ratio), o = new Int16Array(m);
-        for (var i = 0; i < m; i++) { var v = x[Math.floor(i * ratio)]; v = Math.max(-1, Math.min(1, v)); o[i] = v < 0 ? v * 0x8000 : v * 0x7fff; }
+        if (!bereit || !ws || ws.readyState !== 1) return;
+        var x = e.inputBuffer.getChannelData(0), m = Math.floor(x.length / ratio), o = new Int16Array(m), q = 0;
+        for (var i = 0; i < m; i++) { var v = x[Math.floor(i * ratio)]; v = Math.max(-1, Math.min(1, v)); o[i] = v < 0 ? v * 0x8000 : v * 0x7fff; q += v * v; }
+        // Dazwischenreden: Während die KI spricht, wird nur gelauscht, ob sie deutlich und eine Weile spricht (lauter als das Echo der KI).
+        // Dann verstummt die KI sofort, und das Gesagte (samt dem Anfang) geht an die KI – wie in einem echten Gespräch.
+        if (spieltNoch()) { var rms = Math.sqrt(q / Math.max(1, m)); vorlauf.push(o); if (vorlauf.length > 6) vorlauf.shift();
+          if (rms > UNTERBRECHEN_PEGEL) lautDauer += x.length / ctx.sampleRate; else lautDauer = Math.max(0, lautDauer - x.length / ctx.sampleRate);
+          if (lautDauer < 0.4) return;
+          lautDauer = 0; stumm(); ueberhoeren = turnOffen; zeig("kiSie", ""); status("Ich höre zu …", "hoert");
+          vorlauf.forEach(function (t) { ws.send(JSON.stringify({ realtimeInput: { audio: { data: b64(t.buffer), mimeType: "audio/pcm;rate=16000" } } })); }); vorlauf = []; return; }
+        vorlauf = []; lautDauer = 0;
         ws.send(JSON.stringify({ realtimeInput: { audio: { data: b64(o.buffer), mimeType: "audio/pcm;rate=16000" } } }));
         if (aufn && Date.now() - aufn.start < 20 * 60000) aufn.teile.push(o);
       };
@@ -648,14 +657,16 @@
       return;
     }
     var sc = m.serverContent; if (!sc) { if (m.goAway) beenden(); return; }
-    if (sc.interrupted) stumm();
+    if (sc.interrupted) { stumm(); ueberhoeren = false; turnOffen = false; }
+    if (sc.modelTurn) turnOffen = true;
     if (sc.inputTranscription && sc.inputTranscription.text) { if (sie) { sieLetzt = sie; ich = ""; sie = ""; zeig("kiSie", ""); } ich += sc.inputTranscription.text; zeig("kiDu", ich); letzteSprache = Date.now(); if (/[a-zäöüß]{3,}/i.test(ich)) { sieSprach = true; if (messung && !messung.antw) { messung.antw = 1; messung.antS = Math.round((Date.now() - messung.t) / 1000); } }
       if (STOPP.test(ich.trim()) && ich.trim().split(/\s+/).length <= 8) { if (messung) messung.stopp = 1; nachher = null; beenden(); if (cur === "ki") status("Zum Sprechen auf den Kreis tippen", "start"); return; } }
     if (sc.outputTranscription && sc.outputTranscription.text) { sie += sc.outputTranscription.text; zeig("kiSie", sie); folgen(); }
     if (sc.modelTurn && sc.modelTurn.parts) sc.modelTurn.parts.forEach(function (p) {
-      if (p.inlineData && p.inlineData.data && /audio/.test(p.inlineData.mimeType || "audio")) { var r = /rate=(\d+)/.exec(p.inlineData.mimeType || ""); status("Ich spreche …", "spricht"); abspielen(p.inlineData.data, r ? +r[1] : 24000); if (grussMit) { grussMit.teile.push(p.inlineData.data); if (r) grussMit.rate = +r[1]; } }
+      if (p.inlineData && p.inlineData.data && /audio/.test(p.inlineData.mimeType || "audio") && !ueberhoeren) { var r = /rate=(\d+)/.exec(p.inlineData.mimeType || ""); status("Ich spreche …", "spricht"); abspielen(p.inlineData.data, r ? +r[1] : 24000); if (grussMit) { grussMit.teile.push(p.inlineData.data); if (r) grussMit.rate = +r[1]; } }
     });
     if (sc.interrupted) grussMit = null;
+    if (sc.turnComplete) { ueberhoeren = false; turnOffen = false; }
     if (sc.turnComplete && grussMit) { try { var roh = grussMit.teile.map(function (t) { return atob(t); }).join(""), b64 = btoa(roh);
       if (roh.length > 12000 && b64.length < 400000) lsSet(grussMit.k, JSON.stringify({ d: b64, m: "audio/pcm;rate=" + grussMit.rate })); } catch (e) {} grussMit = null;
       try { ws.send(JSON.stringify({ realtimeInput: { text: weiterNachGruss() } })); } catch (e) {} }
@@ -669,7 +680,7 @@
     if (heuteMin() >= maxTag()) { status("Für heute genug geplaudert.", "aus"); zeig("kiSie", "Morgen geht es wieder. Bei Fragen gern die Familie anrufen."); meldenKachel("Für heute genug geplaudert", "Morgen bin ich wieder da."); return; }
     if (!window.WebSocket || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { status("Geht auf diesem Gerät leider nicht.", "aus"); return; }
     if (aufn && Date.now() - aufn.start > 30 * 60000) aufn = null; $("kiRec").style.display = aufn ? "" : "none";
-    lauf = true; aktiv = true; versuch = 0; endeNachAntwort = false; nachher = null; bleib = false; ich = ""; sie = ""; zeig("kiDu", ""); zeig("kiSie", "");
+    lauf = true; aktiv = true; ueberhoeren = false; turnOffen = false; vorlauf = []; lautDauer = 0; versuch = 0; endeNachAntwort = false; nachher = null; bleib = false; ich = ""; sie = ""; zeig("kiDu", ""); zeig("kiSie", "");
     try { speechSynthesis.cancel(); } catch (e) {}
     status("Einen Moment …", "denkt");
     try { ctx = new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); ana = ctx.createAnalyser(); ana.fftSize = 512; ana.smoothingTimeConstant = .5; ana.connect(ctx.destination); anaBuf = new Uint8Array(ana.fftSize); } catch (e) { ana = null; }
