@@ -20,7 +20,14 @@
     "#geld .khead{display:flex;justify-content:space-between;align-items:center;padding:12px 18px;font-size:18px;font-weight:800;color:#374151;border-bottom:1px solid #eef0f3;background:#fafafa}" +
     "#geld .khead small{font-weight:600;color:#6b7280;font-size:15px}" +
     "#geld .kmon{position:sticky;top:0;z-index:1;background:#f3f4f6;font-size:16px;font-weight:800;color:#4b5563;padding:7px 18px;text-transform:uppercase;letter-spacing:.4px}" +
-    "#geld .kums{max-height:48vh;overflow-y:auto;-webkit-overflow-scrolling:touch}" +
+    "#geld .kums{overflow:hidden}" +
+    "#geld .kueb{display:block;width:100%;margin:0 0 14px;padding:22px;border:0;border-radius:18px;background:#b91c1c;color:#fff;font:800 28px Figtree,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.15)}" +
+    "#ueb{position:fixed;inset:0;z-index:8000;background:#f4f1ec;display:none;flex-direction:column;padding:calc(env(safe-area-inset-top) + 14px) 18px 18px;overflow:hidden}#ueb.on{display:flex}" +
+    "#ueb h2{font:900 32px Fraunces,Georgia,serif;margin:6px 0 12px;color:#3b2314}#ueb .uwer{display:grid;grid-template-columns:1fr 1fr;gap:12px}#ueb .uwer div{background:#fff;border:3px solid #d6cfc4;border-radius:18px;padding:22px 10px;font:800 25px Figtree,sans-serif;text-align:center}" +
+    "#ueb .ubetrag{background:#fff;border:3px solid #b91c1c;border-radius:18px;padding:16px;text-align:center;font:900 52px Figtree,sans-serif;margin-bottom:12px}#ueb .uan{font:700 22px Figtree,sans-serif;text-align:center;margin-bottom:10px}" +
+    "#ueb .utast{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;flex:1;max-height:46vh}#ueb .utast div{background:#fff;border:2px solid #d6cfc4;border-radius:16px;font:800 38px Figtree,sans-serif;display:flex;align-items:center;justify-content:center}" +
+    "#ueb .uknopf{margin-top:12px;padding:22px;border-radius:18px;text-align:center;font:900 30px Figtree,sans-serif;color:#fff;background:#15803d}#ueb .uknopf.aus{background:#9ca3af}#ueb .uzu{padding:14px;border-radius:16px;text-align:center;font:800 22px Figtree,sans-serif;background:#e7e0d6;margin-top:10px}" +
+    "#ueb .uok{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font:800 28px Figtree,sans-serif;line-height:1.4}#ueb .uok b{font-size:90px;color:#15803d}" +
     "#geld .kxz{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:4px 12px;padding:12px 18px;border-bottom:1px solid #f1f2f4;align-items:start}" +
     "#geld .kxz .kxd{font-size:17px;font-weight:800;color:#6b7280;padding-top:2px;font-variant-numeric:tabular-nums}" +
     "#geld .kxz .kxn{font-size:20px;font-weight:700;line-height:1.25;overflow-wrap:break-word;-webkit-hyphens:auto;hyphens:auto}" +
@@ -108,6 +115,38 @@
   };
   var _showK = show; show = function (id) { _showK(id); if (id === "geld") pinZeigen(); };
 
+  /* ---------- Überweisung, ganz einfach: Empfänger antippen, Betrag eintippen, fertig ----------
+     Das echte Konto ist nicht angebunden (die Bank erlaubt es nicht). Darum geht der Auftrag an Johannes (Post + Cockpit-Verlauf),
+     und er erledigt ihn. Mutti bekommt das ehrlich so bestätigt. */
+  var EMPF = ["Kathrin Kröger", "Torge Thies", "Tjark Thies", "Robert Kröger", "Johannes Kröger", "Lukas Kröger"];
+  var ueb = document.createElement("div"); ueb.id = "ueb"; document.body.appendChild(ueb);
+  var uWer = "", uCent = "";
+  function uBetrag() { return (+(uCent || 0)).toLocaleString("de-DE") + ",00 €"; }   // ganze Euro: „5“ „0“ = 50 €
+  function uSchritt1() { uWer = ""; uCent = "";
+    ueb.innerHTML = '<h2>An wen?</h2><div class="uwer">' + EMPF.map(function (n, i) { return '<div data-act="uebWer" data-a="' + i + '">' + n + "</div>"; }).join("") + '</div><div style="flex:1"></div><div class="uzu" data-act="uebZu">Abbrechen</div>';
+    ueb.classList.add("on"); }
+  function uSchritt2() {
+    ueb.innerHTML = '<h2>Wie viel?</h2><div class="uan">an ' + EMPF[uWer] + '</div><div class="ubetrag" id="uBetrag"></div><div class="utast">' +
+      ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "⌫"].map(function (t) { return '<div data-act="uebTaste" data-a="' + t + '">' + t + "</div>"; }).join("") + "</div>" +
+      '<div class="uknopf aus" id="uOk" data-act="uebSenden">Überweisen</div><div class="uzu" data-act="uebZu">Abbrechen</div>';
+    $("uBetrag").textContent = uBetrag(); }
+  ACT.uebStart = function () { uSchritt1(); };
+  ACT.uebZu = function () { ueb.classList.remove("on"); ueb.innerHTML = ""; };
+  ACT.uebWer = function (i) { uWer = +i; uSchritt2(); };
+  ACT.uebTaste = function (t) {
+    if (t === "⌫") uCent = uCent.slice(0, -1); else if (t && (uCent + t).replace(/^0+/, "").length <= 4) uCent = (uCent + t).replace(/^0+/, "");   // höchstens 9.999 €
+    $("uBetrag").textContent = uBetrag(); $("uOk").className = "uknopf" + (+uCent > 0 ? "" : " aus"); };
+  ACT.uebSenden = function () {
+    if (!(+uCent > 0)) return; var betrag = uBetrag(), an = EMPF[uWer], text = "💶 Überweisungswunsch von Mutti: " + betrag + " an " + an;
+    if (window.verlauf) verlauf("geld", text);
+    try { var jo = Object.keys(typeof contacts !== "undefined" ? contacts : {}).filter(function (id) { return /^jo(hannes)?\b/i.test(contacts[id].name || "") || id === "jo"; })[0];
+      if (jo && window.ECHT_GERAET) fetch(SUPA_URL + "/rest/v1/antworten", { method: "POST", headers: { apikey: SUPA_KEY, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify({ an: jo, text: text }) }).catch(function () {}); } catch (e) {}
+    ueb.innerHTML = '<div class="uok"><b>✓</b>Ihre Überweisung über<br>' + betrag + "<br>an " + an + "<br>ist in Auftrag gegeben.<br><br>Johannes kümmert sich darum.</div>" + '<div class="uknopf" data-act="uebZu">Fertig</div>';
+    if (window.kiVorlesen && !kiVorlesen("Ihre Überweisung über " + betrag + " an " + an + " ist in Auftrag gegeben. Johannes kümmert sich darum.")) {}
+  };
+  if (typeof FERN_NO !== "undefined") FERN_NO.uebSenden = 1;   // Überweisen nur von Mutti selbst, nicht aus der Ferne
+  var _showU = show; show = function (id) { if (id !== "geld") ACT.uebZu(); _showU(id); };
+
   window.loadGeld = loadGeld = function () {
     var box = $("geldBox");
     raw("geld.json").catch(function () { return fetch("geld.json?t=" + Date.now()).then(function (r) { if (!r.ok) throw new Error(r.status); return r; }); })
@@ -123,12 +162,13 @@
       var st = el("div", "kstand" + (alt ? " alt" : "")); st.appendChild(el("i", "", alt ? "🕰" : "✓"));
       st.appendChild(el("span", "", isNaN(d) ? "Stand unbekannt" : "Stand: " + d.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" }) + ", " + d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) + " Uhr"));
       k.appendChild(st); w.appendChild(k);
+      var ue = el("button", "kueb", "💶 Überweisung"); ue.setAttribute("data-act", "uebStart"); w.appendChild(ue);
       // Umsätze mit Saldo nach jeder Buchung (rückwärts vom heutigen Kontostand gerechnet)
       var l = umsaetze(g).sort(function (a, b) { return b.d - a.d; });
       if (l.length) {
-        var ub = el("div", "kblock"), h = el("div", "khead"); h.appendChild(el("span", "", "Umsätze")); h.appendChild(el("small", "", l.length + " Buchungen")); ub.appendChild(h);
+        var ub = el("div", "kblock"), h = el("div", "khead"); h.appendChild(el("span", "", "Letzte Umsätze")); ub.appendChild(h);
         var u = el("div", "kums umsatz"), monat = "", saldo = Number(g.kontostand) || 0;
-        l.forEach(function (x) {
+        l.slice(0, 6).forEach(function (x) {   // nur die letzten Buchungen – nichts zum Scrollen
           var mt = x.d.toLocaleDateString("de-DE", { month: "long", year: "numeric" }); if (mt !== monat) { monat = mt; u.appendChild(el("div", "kmon", mt)); }
           var r = el("div", "kxz"); r.appendChild(el("span", "kxd", tt(x.d)));
           var n = el("span", "kxn", x.n); n.appendChild(el("span", "kxv", buchungsart(x) + (x.z ? " · " + x.z : ""))); r.appendChild(n);

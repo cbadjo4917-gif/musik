@@ -1295,7 +1295,7 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
   /* ---------- Verlauf: was zuletzt auf Muttis iPad passiert ist (verschlüsselt mit dem Zugangscode) ---------- */
   var vlCard = el("div", "card", '<h2>Verlauf: Was zuletzt passiert ist</h2><div id="vlListe" class="muted">Wird geladen …</div>');
   vH.insertBefore(vlCard, (bc || kiCard).nextSibling);
-  var vlSchl = null, VLICON = { bilder: "🖼", ki: "💬", bereich: "👆", musik: "🎵", ruhe: "😴", flug: "✈️", cockpit: "📱" };
+  var vlSchl = null, VLICON = { geld: "💶", bilder: "🖼", ki: "💬", bereich: "👆", musik: "🎵", ruhe: "😴", flug: "✈️", cockpit: "📱" };
   function vlKey() { if (!vlSchl) vlSchl = crypto.subtle.digest("SHA-256", new TextEncoder().encode("nahbei-verlauf:" + token)).then(function (h) { return crypto.subtle.importKey("raw", h, "AES-GCM", false, ["decrypt"]); }); return vlSchl; }
   function vlAuf(b64) { var bin = atob(b64), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
     return vlKey().then(function (k) { return crypto.subtle.decrypt({ name: "AES-GCM", iv: u.slice(0, 12) }, k, u.slice(12)); }).then(function (p) { return JSON.parse(new TextDecoder().decode(p)); }).catch(function () { return []; }); }
