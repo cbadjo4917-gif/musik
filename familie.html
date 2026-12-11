@@ -1281,6 +1281,32 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
   var bc = $("besuchCard"); if (bc) vH.insertBefore(bc, kiCard.nextSibling);
   var rechts = vH.querySelector(".zwei > div:last-child") || vH; rechts.appendChild(erCard);
 
+  /* ---------- Verlauf: was zuletzt auf Muttis iPad passiert ist (verschlüsselt mit dem Zugangscode) ---------- */
+  var vlCard = el("div", "card", '<h2>Verlauf: Was zuletzt passiert ist</h2><div id="vlListe" class="muted">Wird geladen …</div>');
+  vH.insertBefore(vlCard, (bc || kiCard).nextSibling);
+  var vlSchl = null, VLICON = { ki: "💬", bereich: "👆", musik: "🎵", ruhe: "😴", flug: "✈️", cockpit: "📱" };
+  function vlKey() { if (!vlSchl) vlSchl = crypto.subtle.digest("SHA-256", new TextEncoder().encode("nahbei-verlauf:" + token)).then(function (h) { return crypto.subtle.importKey("raw", h, "AES-GCM", false, ["decrypt"]); }); return vlSchl; }
+  function vlAuf(b64) { var bin = atob(b64), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    return vlKey().then(function (k) { return crypto.subtle.decrypt({ name: "AES-GCM", iv: u.slice(0, 12) }, k, u.slice(12)); }).then(function (p) { return JSON.parse(new TextDecoder().decode(p)); }).catch(function () { return []; }); }
+  window.verlaufLaden = function () {
+    if (!token || !window.crypto || !crypto.subtle) { $("vlListe").textContent = "Nur mit Zugangscode sichtbar."; return; }
+    fetch(SUPA_URL + "/rest/v1/antworten?select=text&an=eq._verlauf&order=id.desc&limit=80", { headers: { apikey: SUPA_KEY } }).then(function (r) { return r.ok ? r.json() : []; })
+      .then(function (l) { return Promise.all(l.map(function (x) { return vlAuf(x.text); })); }).then(function (teile) {
+        var alle = [].concat.apply([], teile).filter(function (e) { return e && e.t; }).sort(function (a, b) { return b.t - a.t; }).slice(0, 60), box = $("vlListe");
+        if (!alle.length) { box.textContent = "Noch nichts aufgezeichnet. Ab Version 213 auf Muttis iPad erscheint hier, was passiert."; return; }
+        box.className = ""; box.innerHTML = ""; var tag0 = "";
+        alle.forEach(function (e) { var d = new Date(e.t), tag = d.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
+          if (tag !== tag0) { tag0 = tag; var h = document.createElement("div"); h.style.cssText = "font-weight:800;margin:10px 0 4px"; h.textContent = tag; box.appendChild(h); }
+          var z = document.createElement("div"); z.style.cssText = "padding:6px 0;border-bottom:1px solid #eee";
+          var k = document.createElement("div"); k.textContent = d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) + "  " + (VLICON[e.a] || "•") + " " + e.x; z.appendChild(k);
+          var s = e.s || {}, zus = [];
+          if (s.ki) zus.push("KI: „" + s.ki + (s.ki.length >= 200 ? " …" : "") + "“"); if (s.sw) zus.push("Mutti (Stichworte): " + s.sw); if (s.tat && s.tat.length) zus.push("Gemacht: " + s.tat.join(" · "));
+          zus.forEach(function (t) { var m = document.createElement("div"); m.className = "muted"; m.style.cssText = "font-size:14px;margin-left:58px"; m.textContent = t; z.appendChild(m); });
+          box.appendChild(z); });
+      }).catch(function () { $("vlListe").textContent = "Konnte nicht geladen werden."; });
+  };
+  verlaufLaden(); setInterval(function () { if ($("vHome") && $("vHome").offsetParent) verlaufLaden(); }, 60000);
+
   /* ---------- Auswertung: Wie reagiert Mutti, wenn die KI sich von selbst meldet? ---------- */
   var reakCard = el("div", "card", '<h2>Wie reagiert Mutti, wenn die KI sich meldet?</h2><div id="reak" class="muted">Wird geladen …</div>');
   var vAu = $("vAusw"); vAu.insertBefore(reakCard, vAu.querySelector(".top").nextSibling);

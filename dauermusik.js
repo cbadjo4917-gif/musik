@@ -42,7 +42,13 @@
     clearInterval(uhr); uhr = setInterval(pruefen, 5000); return true;
   };
   window.dauermusikStopp = function () { clearInterval(uhr); box.classList.remove("on"); try { audio.pause(); audio.removeAttribute("src"); audio.load(); } catch (e) {} };
-  ACT.dmAus = function () { if (vonSelbst && Date.now() - start < 5 * 60000) taktSetzen(takt() * 1.5); dauermusikStopp(); try { localStorage.setItem("angefasst", Date.now()); } catch (e) {} if (window.kiMessung) kiMessung("musik_aus", { nach: Math.round((Date.now() - start) / 60000) }); };
+  ACT.dmAus = function () { if (window.verlauf) verlauf("musik", "Musik ausgeschaltet nach " + Math.round((Date.now() - start) / 60000) + " Min."); if (vonSelbst && Date.now() - start < 5 * 60000) taktSetzen(takt() * 1.5); dauermusikStopp(); try { localStorage.setItem("angefasst", Date.now()); } catch (e) {} if (window.kiMessung) kiMessung("musik_aus", { nach: Math.round((Date.now() - start) / 60000) }); };
+  // nach dem Ausschalten der Musik von selbst: die KI fragt, was sie stattdessen möchte (der Tipp ist eine Berührung – die KI darf sprechen)
+  var _dmAus = ACT.dmAus; ACT.dmAus = function () { var warSelbst = vonSelbst, war = art; _dmAus();
+    if (!warSelbst || (window.ruheJetzt && ruheJetzt())) return;
+    try { if (window.kiErzaehle) kiErzaehle("(Sie hat die Musik (" + SENDER[war].name + "), die von selbst lief, gerade ausgeschaltet. Frag sie kurz und herzlich, in ein, zwei Sätzen, was sie stattdessen möchte: " +
+      "zum Beispiel ihren Kontostand sehen, etwas anderes machen (ein Spiel, ein Gedicht, einen Film, die Post) – oder ob die Musik doch weiterlaufen soll. " +
+      "Je nach Antwort: Kontostand → app_oeffnen mit bereich „konto“; Musik wieder an → musik_laufen_lassen (art „" + war + "“); etwas anderes → passend öffnen. Will sie einfach Ruhe, nimm es freundlich hin.)"); } catch (e) {} };
   if (typeof FERN_NO !== "undefined") FERN_NO.dmAus = 0;
   function pruefen() {
     if (!dauermusikLaeuft()) return;
@@ -66,7 +72,7 @@
     try { localStorage.setItem("musikSelbst", Date.now()); } catch (e) {}
     var weihn = d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6), art2 = weihn && Math.random() < 0.6 ? "weihnachten" : "klassik";
     if (!dauermusikStart(art2, true)) return;
-    if (window.kiMessung) kiMessung("musik_selbst", { art: art2 });
+    if (window.verlauf) verlauf("musik", "Musik von selbst gestartet: " + SENDER[art2].name);
     var satz = (art2 === "weihnachten" ? "Ich mache Ihnen ein paar schöne alte Weihnachtslieder an." : "Ich mache Ihnen ein bisschen schöne Musik an.") + " Wenn Sie lieber Ruhe möchten, tippen Sie einfach auf den roten Knopf.";
     setTimeout(function () { if (!dauermusikLaeuft()) return; audio.volume = 0.2; if (window.kiVorlesen && kiVorlesen(satz)) {} else if (window.sag) sag(satz);
       setTimeout(function () { if (dauermusikLaeuft() && !(window.kiLaeuft && kiLaeuft())) audio.volume = 1; }, 7000); }, 2500);
@@ -74,5 +80,5 @@
   window.__musikSelbstPruefen = vonSelbstPruefen; setInterval(function () { try { vonSelbstPruefen(); } catch (e) {} }, 60000);
   // Ruhezeit
   window.ruheJetzt = function () { try { return +localStorage.getItem("ruheBis") > Date.now(); } catch (e) { return false; } };
-  window.ruheAn = function (minuten) { var m = Math.max(10, Math.min(240, +minuten || 60)); try { localStorage.setItem("ruheBis", Date.now() + m * 60000); } catch (e) {} dauermusikStopp(); return m; };
+  window.ruheAn = function (minuten) { var m = Math.max(10, Math.min(240, +minuten || 60)); if (window.verlauf) verlauf("ruhe", "Ruhezeit für " + m + " Min. (sie wollte schlafen)"); try { localStorage.setItem("ruheBis", Date.now() + m * 60000); } catch (e) {} dauermusikStopp(); return m; };
 })();

@@ -345,9 +345,9 @@
 } catch (e) {} })();
 </script>
 
-<script src="waechter.js?v=212"></script>
-<script src="demo.js?v=212"></script>
-<script src="siegel.js?v=212"></script>
+<script src="waechter.js?v=213"></script>
+<script src="demo.js?v=213"></script>
+<script src="siegel.js?v=213"></script>
 </head>
 <body>
 
@@ -661,7 +661,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "212";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "213";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 try { document.getElementById("hVersion").textContent = "Version " + VERSION; } catch (e) {}
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
@@ -2307,6 +2307,7 @@ function supaLast(an) { return fetch(SUPA_URL + "/rest/v1/antworten?select=id,te
   .then(function (r) { return r.ok ? r.json() : []; }).then(function (l) { return l[0] || null; }); }
 var FERN_NO = { lvTrack: 1, lvToggle: 1, lvNext: 1, lvPick: 1, gedSay: 1, sendReply: 1, callGo: 1, callPick: 1, saveTels: 1, saveSetup: 1, verTap: 1, melden: 1, quickReply: 1, pickTo: 1, key: 1, sugg: 1, kbDo: 1, voice: 1, stopListen: 1, g: 1, gNew: 1, calc: 1, sayToday: 1, lexSay: 1 };
 function fernRun(c) {
+  try { if (window.verlauf) { var FN = { besuch: "„Ich komme vorbei“ angekündigt", zeigen: "Vom Cockpit gezeigt: " + (c.art === "ton" ? "Sprachnachricht" : c.art || ""), ansage: "Ansage vom Cockpit", go: "Vom Cockpit geöffnet: " + (c.a || ""), neu: "Neu geladen (Cockpit)" }; if (FN[c.c]) verlauf("cockpit", FN[c.c] + (c.wer ? " (" + c.wer + ")" : "")); } } catch (e) {}
   try {
     if (c.c === "go" && GO_OK.indexOf(c.a) > -1) show(c.a);
     else if (c.c === "act" && ACT[c.n] && !FERN_NO[c.n]) ACT[c.n](c.a === undefined ? null : c.a, c.b === undefined ? null : c.b);
@@ -2416,35 +2417,36 @@ setInterval(function () { if (cur === "home" || document.hidden) checkUpdate(); 
     if (dy > 0 && (window.scrollY || document.documentElement.scrollTop) <= 0 && (!innen || innen.scrollTop <= 0)) e.preventDefault(); }, { passive: false });
 })();
 </script>
-<script src="spiele.js?v=212"></script>
-<script src="radio.js?v=212"></script>
-<script src="bedienung.js?v=212"></script>
-<script src="ki.js?v=212"></script>
-<script src="retro.js?v=212"></script>
-<script src="mitte.js?v=212"></script>
-<script src="satellite.min.js?v=212"></script>
-<script src="himmel.js?v=212"></script>
+<script src="spiele.js?v=213"></script>
+<script src="radio.js?v=213"></script>
+<script src="bedienung.js?v=213"></script>
+<script src="ki.js?v=213"></script>
+<script src="retro.js?v=213"></script>
+<script src="mitte.js?v=213"></script>
+<script src="satellite.min.js?v=213"></script>
+<script src="himmel.js?v=213"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="karte.js?v=212"></script>
-<script src="weltraum.js?v=212"></script>
-<script src="welt.js?v=212"></script>
-<script src="ordnung.js?v=212"></script>
-<script src="bereiche.js?v=212"></script>
-<script src="konto.js?v=212"></script>
-<script src="spulen.js?v=212"></script>
-<script src="lesen.js?v=212"></script>
-<script src="nutzung.js?v=212"></script>
-<script src="akku.js?v=212"></script>
-<script src="fein.js?v=212"></script>
-<script src="hoerbuch.js?v=212"></script>
-<script src="werbung.js?v=212"></script>
-<script src="heim.js?v=212"></script>
-<script src="besuch.js?v=212"></script>
-<script src="live.js?v=212"></script>
-<script src="dauermusik.js?v=212"></script>
-<script src="angebote.js?v=212"></script>
-<script src="zurueck.js?v=212"></script>
-<script src="ytersatz.js?v=212"></script>
+<script src="karte.js?v=213"></script>
+<script src="weltraum.js?v=213"></script>
+<script src="welt.js?v=213"></script>
+<script src="ordnung.js?v=213"></script>
+<script src="bereiche.js?v=213"></script>
+<script src="konto.js?v=213"></script>
+<script src="spulen.js?v=213"></script>
+<script src="lesen.js?v=213"></script>
+<script src="nutzung.js?v=213"></script>
+<script src="akku.js?v=213"></script>
+<script src="fein.js?v=213"></script>
+<script src="hoerbuch.js?v=213"></script>
+<script src="werbung.js?v=213"></script>
+<script src="heim.js?v=213"></script>
+<script src="besuch.js?v=213"></script>
+<script src="live.js?v=213"></script>
+<script src="verlauf.js?v=213"></script>
+<script src="dauermusik.js?v=213"></script>
+<script src="angebote.js?v=213"></script>
+<script src="zurueck.js?v=213"></script>
+<script src="ytersatz.js?v=213"></script>
 </body>
 </html>

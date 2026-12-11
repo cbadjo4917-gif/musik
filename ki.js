@@ -8,6 +8,7 @@
   /* Messung: Wie reagiert sie, wenn die KI von sich aus etwas sagt oder anbietet? (Angebote, Flugzeuge, Erinnerungen …) */
   var messung = null;
   window.kiMessung = function (art, extra) { if (!art) { messung = null; return; } messung = { art: art, t: Date.now(), antw: 0, antS: 0, stopp: 0, angen: "", x: extra || {} }; };
+  var sitz = null;   // für den Verlauf im Cockpit: was in diesem Gespräch passiert ist
   function messungFertig() { var m = messung; messung = null; if (!m || !window.ECHT_GERAET) return;
     var b = 0; try { b = window.zuletztBeruehrtMin ? zuletztBeruehrtMin() : 0; } catch (e) {}
     if (/^angebot_/.test(m.art) && window.angebotErgebnis) angebotErgebnis(m.antw);
@@ -662,6 +663,7 @@
       ws.send(JSON.stringify({ realtimeInput: { text: nurGruss ? "(Sie hat auf dich getippt. Sag jetzt genau und nur diese Begrüßung, freundlich und ruhig: „" + grussText() + "“ Danach nichts weiter, bis die nächste Anweisung kommt.)" : ans ? ans : neu ? "(Sie hat auf dich getippt. Sag zuerst „Hallo" + (nennName() ? " " + nennName() : "") + ", ich bin da.“ und dann von dir aus: " + neu + " Danach frag, was du tun kannst.)" : hv ? "(Sie hat auf dich getippt. Vorher war sie im Bereich „" + (ORTE[hv] || hv) + "“. Sag zuerst: „" + grussLang() + "“ und warte. Wenn sie sagt, was sie möchte, erledige es sofort mit deinen Funktionen, ohne weitere Rückfragen; nur Nachrichten und Anrufe bestätigt sie selbst. Erkläre in einfachen Worten, falls sie etwas nicht versteht.)" : verlauf.length ? "(Sie ist zurück im KI-Fenster. Sag kurz etwas Passendes, ohne neue Begrüßung, und frag, ob du noch etwas tun kannst.)" : "(Sie hat " + (einfach() ? "den Bildschirm berührt" : "auf dich getippt") + ". Sag: „" + grussLang() + "“ und dann nichts weiter.)" } })); return; }
     if (m.toolCall) {
       status("Einen Moment …", "denkt");
+      (m.toolCall.functionCalls || []).forEach(function (f) { if (sitz) { var arg = f.args || {}, w = arg.titel || arg.suche || arg.ort || arg.ziel || arg.art || arg.bereich || arg.name || arg.text || ""; sitz.taten.push(f.name + (w ? ": " + String(w).slice(0, 60) : "")); } });
       Promise.all((m.toolCall.functionCalls || []).map(function (f) { return Promise.resolve(ausfuehren(f)).then(function (r) { return { id: f.id, name: f.name, response: { result: r } }; }); }))
         .then(function (antw) { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ toolResponse: { functionResponses: antw } })); });
       return;
@@ -669,9 +671,9 @@
     var sc = m.serverContent; if (!sc) { if (m.goAway) beenden(); return; }
     if (sc.interrupted) { stumm(); ueberhoeren = false; turnOffen = false; }
     if (sc.modelTurn) turnOffen = true;
-    if (sc.inputTranscription && sc.inputTranscription.text) { try { localStorage.setItem("angefasst", Date.now()); } catch (e) {} if (sie) { sieLetzt = sie; ich = ""; sie = ""; zeig("kiSie", ""); } ich += sc.inputTranscription.text; zeig("kiDu", ich); letzteSprache = Date.now(); if (/[a-zäöüß]{3,}/i.test(ich)) { sieSprach = true; if (messung && !messung.antw) { messung.antw = 1; messung.antS = Math.round((Date.now() - messung.t) / 1000); } }
+    if (sc.inputTranscription && sc.inputTranscription.text) { try { localStorage.setItem("angefasst", Date.now()); } catch (e) {} if (sie) { sieLetzt = sie; ich = ""; sie = ""; zeig("kiSie", ""); } ich += sc.inputTranscription.text; if (sitz) sitz.du += sc.inputTranscription.text; zeig("kiDu", ich); letzteSprache = Date.now(); if (/[a-zäöüß]{3,}/i.test(ich)) { sieSprach = true; if (messung && !messung.antw) { messung.antw = 1; messung.antS = Math.round((Date.now() - messung.t) / 1000); } }
       if (STOPP.test(ich.trim()) && ich.trim().split(/\s+/).length <= 8) { if (messung) messung.stopp = 1; nachher = null; beenden(); if (cur === "ki") status("Zum Sprechen auf den Kreis tippen", "start"); return; } }
-    if (sc.outputTranscription && sc.outputTranscription.text) { sie += sc.outputTranscription.text; zeig("kiSie", sie); folgen(); }
+    if (sc.outputTranscription && sc.outputTranscription.text) { if (sitz && sitz.ki.length < 400) sitz.ki += sc.outputTranscription.text; sie += sc.outputTranscription.text; zeig("kiSie", sie); folgen(); }
     if (sc.modelTurn && sc.modelTurn.parts) sc.modelTurn.parts.forEach(function (p) {
       if (p.inlineData && p.inlineData.data && /audio/.test(p.inlineData.mimeType || "audio") && !ueberhoeren) { var r = /rate=(\d+)/.exec(p.inlineData.mimeType || ""); status("Ich spreche …", "spricht"); abspielen(p.inlineData.data, r ? +r[1] : 24000); if (grussMit) { grussMit.teile.push(p.inlineData.data); if (r) grussMit.rate = +r[1]; } }
     });
@@ -690,6 +692,7 @@
     if (heuteMin() >= maxTag()) { status("Für heute genug geplaudert.", "aus"); zeig("kiSie", "Morgen geht es wieder. Bei Fragen gern die Familie anrufen."); meldenKachel("Für heute genug geplaudert", "Morgen bin ich wieder da."); return; }
     if (!window.WebSocket || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { status("Geht auf diesem Gerät leider nicht.", "aus"); return; }
     if (aufn && Date.now() - aufn.start > 30 * 60000) aufn = null; $("kiRec").style.display = aufn ? "" : "none";
+    sitz = { t: Date.now(), du: "", ki: "", taten: [] };
     lauf = true; aktiv = true; ueberhoeren = false; turnOffen = false; vorlauf = []; lautDauer = 0; versuch = 0; endeNachAntwort = false; nachher = null; bleib = false; ich = ""; sie = ""; zeig("kiDu", ""); zeig("kiSie", "");
     try { speechSynthesis.cancel(); } catch (e) {}
     status("Einen Moment …", "denkt");
@@ -744,7 +747,9 @@
     stumm(); proc = src = stream = null;
     try { if (ctx) ctx.close(); } catch (e) {} ctx = null;
   }
-  function beenden() { if (!lauf) return; lauf = false; clearTimeout(notT); messungFertig(); try { if (ws) ws.close(); } catch (e) {} ws = null; aufraeumen();
+  function beenden() { if (!lauf) return; lauf = false; clearTimeout(notT);
+    try { var s0 = sitz; sitz = null; if (s0 && window.verlaufSitzung) verlaufSitzung(s0, messung ? messung.art : ""); } catch (e) {}
+    messungFertig(); try { if (ws) ws.close(); } catch (e) {} ws = null; aufraeumen();
     var n = nachher; nachher = null; endeNachAntwort = false;
     if (n) { try { n(); } catch (e) {} } else if (cur === "ki") status("Zum Sprechen auf den Kreis tippen", "start"); }
   ACT.kiStop = beenden;
