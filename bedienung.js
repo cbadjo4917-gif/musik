@@ -100,7 +100,8 @@
   var homeEl = document.getElementById("home");
   function passen() {
     if (!homeEl || !homeEl.classList.contains("active")) return;
-    var bs = getComputedStyle(document.body), h = window.innerHeight - (parseFloat(bs.paddingTop) || 0) - (parseFloat(bs.paddingBottom) || 0);
+    // In der Cockpit-Vorschau feste Höhe: iPhone-Safari passt eingebettete Seiten an deren Inhalt an – mit innerHeight entsteht sonst eine Endlosschleife (Flackern)
+    var bs = getComputedStyle(document.body), h = (window.parent !== window ? 708 : window.innerHeight) - (parseFloat(bs.paddingTop) || 0) - (parseFloat(bs.paddingBottom) || 0);
     homeEl.style.height = Math.max(420, h) + "px";
     var g = homeEl.querySelector(".hgrid"), t = g && g.querySelector(".ht:not(.wide):not([style*='none'])"); if (t) g.style.setProperty("--rh", t.getBoundingClientRect().height + "px");
   }
@@ -112,7 +113,7 @@
     t.innerHTML = '<div class="at">Advents-<br>kalender<small>' + (heute >= 1 && heute <= 24 ? "Heute: Türchen " + heute : heute > 24 ? "Frohe Weihnachten!" : "Ab 1. Dezember") + "</small></div><div class=\"ag\">" + g + "</div>";
   }
   advent(); setInterval(advent, 60000);
-  window.addEventListener("resize", passen); window.addEventListener("orientationchange", function () { setTimeout(passen, 300); });
+  if (window.parent === window) { window.addEventListener("resize", passen); window.addEventListener("orientationchange", function () { setTimeout(passen, 300); }); }
   setInterval(passen, 1000); setTimeout(passen, 50); setTimeout(passen, 600);
   var _sh = show; show = function (id) { _sh(id); if (id === "home") { advent(); setTimeout(passen, 0); } else homeEl.style.height = ""; };
 

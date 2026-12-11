@@ -68,7 +68,8 @@
     if (ki) { ki.style.left = W / 2 + "px"; ki.style.top = (H / 2 + 10) + "px"; }
   }
   window.mitteAnordnen = anordnen;
-  window.addEventListener("resize", function () { setTimeout(anordnen, 30); });
+  var breit0 = window.innerWidth;   // in der Cockpit-Vorschau nur bei echter Breitenänderung neu anordnen (sonst Flacker-Schleife auf dem iPhone)
+  window.addEventListener("resize", function () { if (window.parent !== window && window.innerWidth === breit0) return; breit0 = window.innerWidth; setTimeout(anordnen, 30); });
   window.addEventListener("orientationchange", function () { setTimeout(anordnen, 350); });
   setInterval(anordnen, 1000); setTimeout(anordnen, 80); setTimeout(anordnen, 700);
   var _sh = show; show = function (id) { _sh(id); if (id === "home") setTimeout(anordnen, 0); };
