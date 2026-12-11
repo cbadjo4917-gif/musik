@@ -2,7 +2,7 @@
    alle anderen Bereiche liegen frei (ohne Kacheln und Ränder) im Kreis drum herum.
    Einschalten im Cockpit unter „Design“. Unterseiten behalten den 70er-Look. */
 (function () {
-  var D = "retro"; try { D = localStorage.getItem("design") || "retro"; } catch (e) {}
+  var D = "minimal"; try { D = localStorage.getItem("design") || "minimal"; } catch (e) {}
   if (D !== "mitte") return;
   document.body.classList.add("mitte");
 

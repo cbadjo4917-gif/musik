@@ -345,9 +345,9 @@
 } catch (e) {} })();
 </script>
 
-<script src="waechter.js?v=213"></script>
-<script src="demo.js?v=213"></script>
-<script src="siegel.js?v=213"></script>
+<script src="waechter.js?v=214"></script>
+<script src="demo.js?v=214"></script>
+<script src="siegel.js?v=214"></script>
 </head>
 <body>
 
@@ -661,7 +661,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "213";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "214";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 try { document.getElementById("hVersion").textContent = "Version " + VERSION; } catch (e) {}
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
@@ -2297,8 +2297,9 @@ function applyAnsicht(a) {
     if (typeof a.anrede === "string") { localStorage.setItem("kiAnrede", a.anrede.trim()); localStorage.setItem("kiDu", a.du ? "1" : "0"); }
     if (/^(Aoede|Kore|Leda|Zephyr|Charon|Orus|Puck|Fenrir)$/.test(a.kiStimme || "")) localStorage.setItem("kiVoice", a.kiStimme);
     if (a.kiCharakter) localStorage.setItem("kiCharakter", a.kiCharakter); if (typeof a.kiCharakterText === "string") localStorage.setItem("kiCharakterText", a.kiCharakterText.slice(0, 500)); } catch (e) {}
-  var d = a.design === "minimal" || a.design === "mitte" ? a.design : "retro", jetzt = "retro"; try { jetzt = localStorage.getItem("design") || "retro"; } catch (e) {}
-  if (a.design && d !== jetzt) { var zeiten = []; try { zeiten = JSON.parse(sessionStorage.getItem("designNeu") || "[]").filter(function (t) { return Date.now() - t < 120000; }); zeiten.push(Date.now()); sessionStorage.setItem("designNeu", JSON.stringify(zeiten)); } catch (e) {}
+  // Standard ist jetzt minimalistisch; 70er-Design nur, wenn es im Cockpit ausdrücklich (neu) gewählt wurde
+  var d = a.design === "mitte" ? "mitte" : a.design === "retro" && a.designRetro ? "retro" : "minimal", jetzt = "minimal"; try { jetzt = localStorage.getItem("design") || "minimal"; } catch (e) {}
+  if (d !== jetzt) { var zeiten = []; try { zeiten = JSON.parse(sessionStorage.getItem("designNeu") || "[]").filter(function (t) { return Date.now() - t < 120000; }); zeiten.push(Date.now()); sessionStorage.setItem("designNeu", JSON.stringify(zeiten)); } catch (e) {}
     try { localStorage.setItem("design", d); } catch (e) {} if (cur !== "watch" && cur !== "tvwatch" && zeiten.length <= 3) location.reload(); }   // Sicherung gegen Neulade-Schleifen
   var h = $("hinweis"); if (h) { h.textContent = a.hinweis || ""; h.style.display = a.hinweis ? "" : "none"; }
 }
@@ -2417,36 +2418,36 @@ setInterval(function () { if (cur === "home" || document.hidden) checkUpdate(); 
     if (dy > 0 && (window.scrollY || document.documentElement.scrollTop) <= 0 && (!innen || innen.scrollTop <= 0)) e.preventDefault(); }, { passive: false });
 })();
 </script>
-<script src="spiele.js?v=213"></script>
-<script src="radio.js?v=213"></script>
-<script src="bedienung.js?v=213"></script>
-<script src="ki.js?v=213"></script>
-<script src="retro.js?v=213"></script>
-<script src="mitte.js?v=213"></script>
-<script src="satellite.min.js?v=213"></script>
-<script src="himmel.js?v=213"></script>
+<script src="spiele.js?v=214"></script>
+<script src="radio.js?v=214"></script>
+<script src="bedienung.js?v=214"></script>
+<script src="ki.js?v=214"></script>
+<script src="retro.js?v=214"></script>
+<script src="mitte.js?v=214"></script>
+<script src="satellite.min.js?v=214"></script>
+<script src="himmel.js?v=214"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="karte.js?v=213"></script>
-<script src="weltraum.js?v=213"></script>
-<script src="welt.js?v=213"></script>
-<script src="ordnung.js?v=213"></script>
-<script src="bereiche.js?v=213"></script>
-<script src="konto.js?v=213"></script>
-<script src="spulen.js?v=213"></script>
-<script src="lesen.js?v=213"></script>
-<script src="nutzung.js?v=213"></script>
-<script src="akku.js?v=213"></script>
-<script src="fein.js?v=213"></script>
-<script src="hoerbuch.js?v=213"></script>
-<script src="werbung.js?v=213"></script>
-<script src="heim.js?v=213"></script>
-<script src="besuch.js?v=213"></script>
-<script src="live.js?v=213"></script>
-<script src="verlauf.js?v=213"></script>
-<script src="dauermusik.js?v=213"></script>
-<script src="angebote.js?v=213"></script>
-<script src="zurueck.js?v=213"></script>
-<script src="ytersatz.js?v=213"></script>
+<script src="karte.js?v=214"></script>
+<script src="weltraum.js?v=214"></script>
+<script src="welt.js?v=214"></script>
+<script src="ordnung.js?v=214"></script>
+<script src="bereiche.js?v=214"></script>
+<script src="konto.js?v=214"></script>
+<script src="spulen.js?v=214"></script>
+<script src="lesen.js?v=214"></script>
+<script src="nutzung.js?v=214"></script>
+<script src="akku.js?v=214"></script>
+<script src="fein.js?v=214"></script>
+<script src="hoerbuch.js?v=214"></script>
+<script src="werbung.js?v=214"></script>
+<script src="heim.js?v=214"></script>
+<script src="besuch.js?v=214"></script>
+<script src="live.js?v=214"></script>
+<script src="verlauf.js?v=214"></script>
+<script src="dauermusik.js?v=214"></script>
+<script src="angebote.js?v=214"></script>
+<script src="zurueck.js?v=214"></script>
+<script src="ytersatz.js?v=214"></script>
 </body>
 </html>

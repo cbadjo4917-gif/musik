@@ -174,7 +174,7 @@
   };
 
 
-  var RETRO = true; try { RETRO = (localStorage.getItem("design") || "retro") !== "minimal"; } catch (e) {}
+  var RETRO = true; try { RETRO = (localStorage.getItem("design") || "minimal") !== "minimal"; } catch (e) {}
   document.body.classList.add(RETRO ? "retro" : "minimal");
   if (!RETRO) {   // minimalistisch: ruhige, flache Zurück-Knöpfe statt dicker gelber Comic-Optik
     var mst = document.createElement("style");

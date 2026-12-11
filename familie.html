@@ -728,9 +728,10 @@ function buildTiles() {
   $("bBlaettern").textContent = ansicht.blaettern === false ? "Aus" : "An"; $("bBlaettern").className = ansicht.blaettern === false ? "" : "on";
   $("bHimmel").textContent = ansicht.himmelAnsage === false ? "Aus" : "An"; $("bHimmel").className = ansicht.himmelAnsage === false ? "" : "on";
   $("bTvB").textContent = ansicht.tvbilder === false ? "Aus" : "An"; $("bTvB").className = ansicht.tvbilder === false ? "" : "on";
-  $("dRetro").className = ansicht.design !== "minimal" && ansicht.design !== "mitte" ? "on" : ""; $("dMitte").className = ansicht.design === "mitte" ? "on" : ""; $("dMinimal").className = ansicht.design === "minimal" ? "on" : "";
+  var dz = ansicht.design === "mitte" ? "mitte" : ansicht.design === "retro" && ansicht.designRetro ? "retro" : "minimal";   // Standard: minimalistisch
+  $("dRetro").className = dz === "retro" ? "on" : ""; $("dMitte").className = dz === "mitte" ? "on" : ""; $("dMinimal").className = dz === "minimal" ? "on" : "";
 }
-function setDesign(d) { ansicht.design = d; buildTiles(); previewApply(); }
+function setDesign(d) { ansicht.design = d; ansicht.designRetro = d === "retro"; buildTiles(); previewApply(); }
 function toggleGross() { ansicht.gross = !ansicht.gross; buildTiles(); previewApply(); }
 var _st = st; st = function (id, text, ok) { _st(id, text, ok); if (id === "aStatus") [].forEach.call(document.querySelectorAll(".aStat"), function (e) { e.textContent = text; e.className = "status aStat " + (ok ? "ok" : "err"); }); };
 function saveAnsicht() {
