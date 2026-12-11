@@ -667,7 +667,7 @@
     var sc = m.serverContent; if (!sc) { if (m.goAway) beenden(); return; }
     if (sc.interrupted) { stumm(); ueberhoeren = false; turnOffen = false; }
     if (sc.modelTurn) turnOffen = true;
-    if (sc.inputTranscription && sc.inputTranscription.text) { if (sie) { sieLetzt = sie; ich = ""; sie = ""; zeig("kiSie", ""); } ich += sc.inputTranscription.text; zeig("kiDu", ich); letzteSprache = Date.now(); if (/[a-zäöüß]{3,}/i.test(ich)) { sieSprach = true; if (messung && !messung.antw) { messung.antw = 1; messung.antS = Math.round((Date.now() - messung.t) / 1000); } }
+    if (sc.inputTranscription && sc.inputTranscription.text) { try { localStorage.setItem("angefasst", Date.now()); } catch (e) {} if (sie) { sieLetzt = sie; ich = ""; sie = ""; zeig("kiSie", ""); } ich += sc.inputTranscription.text; zeig("kiDu", ich); letzteSprache = Date.now(); if (/[a-zäöüß]{3,}/i.test(ich)) { sieSprach = true; if (messung && !messung.antw) { messung.antw = 1; messung.antS = Math.round((Date.now() - messung.t) / 1000); } }
       if (STOPP.test(ich.trim()) && ich.trim().split(/\s+/).length <= 8) { if (messung) messung.stopp = 1; nachher = null; beenden(); if (cur === "ki") status("Zum Sprechen auf den Kreis tippen", "start"); return; } }
     if (sc.outputTranscription && sc.outputTranscription.text) { sie += sc.outputTranscription.text; zeig("kiSie", sie); folgen(); }
     if (sc.modelTurn && sc.modelTurn.parts) sc.modelTurn.parts.forEach(function (p) {

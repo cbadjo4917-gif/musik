@@ -38,7 +38,7 @@
 
   var ARTEN = [
     ["gedicht", "Biete ihr an, ein schönes Gedicht vorzulesen – nenn eins, das zur Jahreszeit passt."],
-    ["dauermusik", "Frag sie, ob du ihr ein bisschen Musik zum Zuhören anmachen sollst, die einfach eine Weile läuft – " + (new Date().getMonth() === 11 || (new Date().getMonth() === 0 && new Date().getDate() <= 6) ? "alte Weihnachtslieder oder klassische Musik" : "schöne klassische Musik") + ". Sagt sie ja, ruf musik_laufen_lassen auf (art „weihnachten“ oder „klassik“)."],
+    ["musik", "Biete ihr an, etwas klassische Musik zu spielen – schlag ein bekanntes, schönes Stück vor."],
     ["maerchen", "Biete ihr an, ein kurzes Märchen oder eine Geschichte vorzulesen."],
     ["frueher", "Frag sie neugierig nach einer Erinnerung von früher, passend zur Jahreszeit (z. B. Weihnachten in ihrer Kindheit)."],
     ["raetsel", "Biete ihr ein kleines Rätsel oder ein Sprichwort zum Vervollständigen an."],

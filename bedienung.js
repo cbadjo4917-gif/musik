@@ -185,7 +185,7 @@
   document.head.appendChild(ncs);
   var nr = document.createElement("div"); nr.id = "nachtruhe"; nr.innerHTML = '<b id="nrUhr"></b><span id="nrTag"></span><small>Zum Aufwecken einfach antippen</small>'; document.body.appendChild(nr);
   var zuletztBeruehrt = Date.now();
-  function beruehrung() { zuletztBeruehrt = Date.now(); }
+  function beruehrung() { zuletztBeruehrt = Date.now(); try { if (Date.now() - (+localStorage.getItem("angefasst") || 0) > 30000) localStorage.setItem("angefasst", Date.now()); } catch (e) {} }   // „angefasst“: echte Benutzung, übersteht Neuladen
   document.addEventListener("touchstart", beruehrung, { passive: true }); document.addEventListener("mousedown", beruehrung);
   nr.addEventListener("click", function (e) { e.stopPropagation(); nr.classList.remove("on"); zuletztBeruehrt = Date.now(); if (typeof show === "function") show("home"); });
   nr.addEventListener("touchend", function (e) { e.preventDefault(); e.stopPropagation(); nr.classList.remove("on"); zuletztBeruehrt = Date.now(); if (typeof show === "function") show("home"); });
