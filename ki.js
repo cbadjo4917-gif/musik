@@ -337,6 +337,9 @@
     { name: "musik_abspielen", description: "Spielt ein bestimmtes Lied, einen Interpreten oder eine Musikrichtung auf YouTube ab. NUR aufrufen, wenn sie selbst gesagt hat, WAS sie hören möchte. Sagt sie nur 'Musik' oder 'spiel was', erst fragen und auf ihre Antwort warten. Nie selbst etwas aussuchen.", parameters: { type: "OBJECT", properties: { suche: { type: S, description: "Suchbegriff, z. B. Interpret und Titel" } }, required: ["suche"] } },
     { name: "gedicht_oeffnen", description: "Öffnet ein Gedicht, ein Märchen oder eine Geschichte aus der freien Bibliothek (Wikisource) und liest es auf Wunsch vor.", parameters: { type: "OBJECT", properties: { titel: { type: S, description: "Titel, falls bekannt" }, autor: { type: S, description: "Dichter, falls genannt" }, vorlesen: { type: "BOOLEAN" } } } },
     { name: "lexikon_zeigen", description: "Zeigt einen Lexikon-Artikel (Wikipedia) mit Bild auf dem Bildschirm. Nur wenn sie etwas sehen oder nachlesen möchte.", parameters: { type: "OBJECT", properties: { begriff: { type: S } }, required: ["begriff"] } },
+    { name: "musik_laufen_lassen", description: "Lässt Musik einfach eine Weile laufen (eine halbe Stunde, mit großem Aus-Knopf): art „klassik“ oder „weihnachten“ (alte Weihnachtslieder). Nur, wenn sie ja gesagt hat. Danach verabschiede dich kurz.", parameters: { type: "OBJECT", properties: { art: { type: "STRING", enum: ["klassik", "weihnachten"] } }, required: ["art"] } },
+    { name: "musik_aus", description: "Schaltet die laufende Musik (musik_laufen_lassen) sofort aus.", parameters: { type: "OBJECT", properties: {} } },
+    { name: "ruhe_einschalten", description: "Wenn sie schlafen, sich hinlegen oder Ruhe haben möchte: Für die nächste Zeit (Standard 60 Minuten) meldet sich nichts von selbst – keine Musik, keine Flugzeuge, keine Angebote, keine Hinweise. Wünsch ihr danach eine gute Ruhe und verabschiede dich.", parameters: { type: "OBJECT", properties: { minuten: { type: "NUMBER" } } } },
     { name: "sprachnachricht_aufnehmen", description: "Nimmt ihre eigene Stimme als Sprachnachricht an ein Familienmitglied auf und schickt sie ab. Nur nach ihrem Ja auf die Frage, ob sie der Person etwas sagen möchte. Vorher kurz sagen: „Dann sprechen Sie jetzt, ich nehme auf.“", parameters: { type: "OBJECT", properties: { person: { type: S, description: "Name des Familienmitglieds" } }, required: ["person"] } },
     { name: "nachricht_senden", description: "Schickt eine Nachricht an ein Familienmitglied. Vorher die Nachricht kurz vorlesen und fragen 'Soll ich das so an … schicken?'. Erst nach ihrem Ja aufrufen, dann wird sofort gesendet.", parameters: { type: "OBJECT", properties: { person: { type: S, description: "Name aus der Familienliste" }, text: { type: S, description: "Nachricht in ihren Worten, kurz, so wie vorgelesen" } }, required: ["person", "text"] } },
     { name: "anrufen", description: "Startet einen Anruf bei einem Familienmitglied. Das Gerät fragt danach noch einmal nach.", parameters: { type: "OBJECT", properties: { person: { type: S } }, required: ["person"] } },
@@ -383,7 +386,7 @@
     return new Promise(function (fertig) { setTimeout(function () { nachschlag = false; fertig(ausfuehrenJetzt(f)); }, 1600); });
   }
   // Abspielen und Öffnen nur, wenn sie in DIESEM Gespräch etwas gesagt hat – nie aus einem früheren Gespräch oder einer Ansage heraus
-  var NUR_AUF_WUNSCH = ["musik_abspielen", "film_abspielen", "fernsehen_einschalten", "radio_einschalten", "gedicht_oeffnen", "app_oeffnen", "lexikon_zeigen", "himmel_zeigen", "karte_zeigen", "weltraum_zeigen", "welt_hinfliegen", "fernsehprogramm_zeigen", "erinnerungen_zeigen", "anrufen"];
+  var NUR_AUF_WUNSCH = ["musik_abspielen", "musik_laufen_lassen", "ruhe_einschalten", "film_abspielen", "fernsehen_einschalten", "radio_einschalten", "gedicht_oeffnen", "app_oeffnen", "lexikon_zeigen", "himmel_zeigen", "karte_zeigen", "weltraum_zeigen", "welt_hinfliegen", "fernsehprogramm_zeigen", "erinnerungen_zeigen", "anrufen"];
   function ausfuehrenJetzt(f) {
     var a = f.args || {};
     if (sieSprach && messung && !messung.angen && NUR_AUF_WUNSCH.indexOf(f.name) > -1) messung.angen = f.name;
@@ -412,6 +415,9 @@
           var l = d.query && d.query.search; if (!l || !l.length) return { ok: false, fehler: "Nichts gefunden." };
           offen(function () { lexFrom = "lex"; lexOpen(l[0].title, false); }); return { ok: true, artikel: l[0].title, hinweis: "Artikel ist offen. Erzähl ihr kurz das Wichtigste dazu und frag, ob du mehr vorlesen sollst." }; });
       }
+      if (f.name === "musik_laufen_lassen") { if (!window.dauermusikStart) return { ok: false }; var dm = dauermusikStart(a.art); setTimeout(function () { if (window.kiBeenden) kiBeenden(); }, 6000); return dm ? { ok: true, hinweis: "Musik läuft gleich. Sag einen kurzen Satz und verabschiede dich (das Gespräch endet gleich)." } : { ok: false, hinweis: "Gerade ist Ruhezeit." }; }
+      if (f.name === "musik_aus") { if (window.dauermusikStopp) dauermusikStopp(); return { ok: true }; }
+      if (f.name === "ruhe_einschalten") { var rm = window.ruheAn ? ruheAn(a.minuten) : 60; setTimeout(function () { if (window.kiBeenden) kiBeenden(); }, 7000); return { ok: true, minuten: rm, hinweis: "Ruhe ist an. Wünsch ihr kurz eine gute Ruhe, dann endet das Gespräch." }; }
       if (f.name === "sprachnachricht_aufnehmen") {
         var pid = finde(a.person) || window.__tonAntwortAn; if (!pid) return { ok: false, fehler: "Diese Person ist nicht in der Familienliste. Familie: " + familieText() };
         if (!window.stimmeAufnehmen) return { ok: false, fehler: "Aufnehmen geht hier nicht." };

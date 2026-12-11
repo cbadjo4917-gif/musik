@@ -350,7 +350,7 @@
     var t0 = c.currentTime + i * 0.28; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.25, t0 + 0.03); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.9); o.start(t0); o.stop(t0 + 1); }); } catch (e) {} }
   function pruefeAnsage() {
     var kand = flieger.filter(function (f) { return nah(f) && !gemeldet[f.hex] && (f.alt || 0) > 150; }).sort(function (a, b) { return a.l.schraeg - b.l.schraeg; })[0];
-    if (!kand || !darfMelden()) return;
+    if (!kand || !darfMelden() || (window.ruheJetzt && ruheJetzt())) return;
     gemeldet[kand.hex] = Date.now(); ansagen.push(Date.now());
     kand.angesagt = true; zeigeFlug(kand, true); gong();   // Karte legt sich über jede Seite, ohne die Seite zu wechseln
     var a = airlineVon(kand), z = zielText(kand);

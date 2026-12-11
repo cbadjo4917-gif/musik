@@ -87,7 +87,7 @@
       var z = new Date(n.getFullYear(), n.getMonth(), n.getDate(), +v.time.slice(0, 2), +v.time.slice(3, 5)), diff = (z - n) / 60000, k = t.date + " " + v.time + " " + v.title;
       if (diff > VORHER || diff < VORHER - 6 || schonGesagt(k)) return;
       merken(k);
-      if (v.requires_registration) return;   // mit Anmeldung: überreden bringt nichts, wenn sie nicht angemeldet ist
+      if (v.requires_registration || (window.ruheJetzt && ruheJetzt())) return;   // mit Anmeldung: überreden bringt nichts, wenn sie nicht angemeldet ist
       var wo = raum(v.location), titel = sauber(v.title);
       try { if (typeof player !== "undefined" && player && player.pauseVideo && (cur === "watch" || cur === "tvwatch")) player.pauseVideo(); } catch (e) {}
       var auftrag = "(Hinweis an dich: In etwa " + Math.round(diff) + " Minuten, um " + v.time + " Uhr, beginnt im Haus „" + titel + "“" + (wo ? " im " + wo : "") + ". " +

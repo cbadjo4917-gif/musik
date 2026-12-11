@@ -17,6 +17,8 @@
 
   function beschaeftigt() {
     var nr = document.getElementById("nachtruhe"); if (nr && nr.classList.contains("on")) return true;
+    if (window.ruheJetzt && ruheJetzt()) return true;                 // sie wollte schlafen
+    if (window.dauermusikLaeuft && dauermusikLaeuft()) return true;
     if (window.kiLaeuft && kiLaeuft()) return true;
     if (window.laeuftEtwas && laeuftEtwas()) return true;          // Film, Fernsehen, Radio, Hörbuch
     if (document.getElementById("liveZeig") && document.getElementById("liveZeig").classList.contains("on")) return true;
@@ -36,7 +38,7 @@
 
   var ARTEN = [
     ["gedicht", "Biete ihr an, ein schönes Gedicht vorzulesen – nenn eins, das zur Jahreszeit passt."],
-    ["musik", "Biete ihr an, etwas klassische Musik zu spielen – schlag ein bekanntes, schönes Stück vor."],
+    ["dauermusik", "Frag sie, ob du ihr ein bisschen Musik zum Zuhören anmachen sollst, die einfach eine Weile läuft – " + (new Date().getMonth() === 11 || (new Date().getMonth() === 0 && new Date().getDate() <= 6) ? "alte Weihnachtslieder oder klassische Musik" : "schöne klassische Musik") + ". Sagt sie ja, ruf musik_laufen_lassen auf (art „weihnachten“ oder „klassik“)."],
     ["maerchen", "Biete ihr an, ein kurzes Märchen oder eine Geschichte vorzulesen."],
     ["frueher", "Frag sie neugierig nach einer Erinnerung von früher, passend zur Jahreszeit (z. B. Weihnachten in ihrer Kindheit)."],
     ["raetsel", "Biete ihr ein kleines Rätsel oder ein Sprichwort zum Vervollständigen an."],
@@ -116,6 +118,7 @@
   function mittag() {
     var a = A(), n = new Date(), heute = iso(n); if (a.essenAnsage === false) return;
     var s = min(a.mittag || "12:00"), m = jetztMin(); if (m < s - 30 || m > s - 10 || lesen("mittagGesagt", "") === heute) return;
+    if (window.ruheJetzt && ruheJetzt()) return;
     if (window.kiLaeuft && kiLaeuft()) return;
     schreiben("mittagGesagt", heute);
     var t = window.heimText ? heimText(n, true) : ""; var essen = (t.split("Essen: ")[1] || "").trim();
@@ -125,6 +128,7 @@
   }
   // Einmalige Fragen zu einem Zeitfenster (erwaehnungen.json, typ "einmal"): sobald sie im Fenster das iPad berührt – sonst spätestens zur angegebenen Uhrzeit
   function einmalig() {
+    if (window.ruheJetzt && ruheJetzt()) return;
     var heute = iso(new Date()), m = jetztMin();
     (window.__erwaehnungen || []).forEach(function (x) {
       if (x.typ !== "einmal" || x.datum !== heute || m < min(x.von) || m > min(x.bis) || lesen("einmal_" + x.id, 0)) return;
