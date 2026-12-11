@@ -110,8 +110,8 @@
     var pp = document.querySelectorAll("#kPin .kpp i"); for (var i = 0; i < pp.length; i++) pp[i].className = i < pinZahl ? "v" : "";
     if (pinZahl < 4) return;
     pinOffen = true; $("kPinMsg").textContent = "Wird geprüft …";
-    setTimeout(function () { document.querySelector("#kPin .kpp").className = "kpp ok"; $("kPinMsg").textContent = "✓ Richtig – willkommen!"; }, 700);
-    setTimeout(function () { try { speechSynthesis.cancel(); } catch (e) {} $("kPin").style.display = "none"; $("geldBox").style.display = ""; window.scrollTo(0, 0); }, 1500);
+    setTimeout(function () { document.querySelector("#kPin .kpp").className = "kpp ok"; $("kPinMsg").textContent = "✓ Richtig – willkommen!"; }, 250);
+    setTimeout(function () { try { speechSynthesis.cancel(); } catch (e) {} $("kPin").style.display = "none"; $("geldBox").style.display = ""; window.scrollTo(0, 0); }, 800);
   };
   var _showK = show; show = function (id) { _showK(id); if (id === "geld") pinZeigen(); };
 
@@ -139,6 +139,8 @@
   ACT.uebSenden = function () {
     if (!(+uCent > 0)) return; var betrag = uBetrag(), an = EMPF[uWer], text = "💶 Überweisungswunsch von Mutti: " + betrag + " an " + an;
     if (window.verlauf) verlauf("geld", text);
+    try { var ul = JSON.parse(localStorage.getItem("ueberweisungen") || "[]"); ul.push({ t: Date.now(), an: an, e: +uCent }); localStorage.setItem("ueberweisungen", JSON.stringify(ul.slice(-30))); } catch (e) {}
+    setTimeout(function () { if (window.loadGeld) loadGeld(); }, 300);   // gleich im Konto abziehen und als Umsatz zeigen
     try { var jo = Object.keys(typeof contacts !== "undefined" ? contacts : {}).filter(function (id) { return /^jo(hannes)?\b/i.test(contacts[id].name || "") || id === "jo"; })[0];
       if (jo && window.ECHT_GERAET) fetch(SUPA_URL + "/rest/v1/antworten", { method: "POST", headers: { apikey: SUPA_KEY, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify({ an: jo, text: text }) }).catch(function () {}); } catch (e) {}
     ueb.innerHTML = '<div class="uok"><b>✓</b>Ihre Überweisung über<br>' + betrag + "<br>an " + an + "<br>ist in Auftrag gegeben.<br><br>Johannes kümmert sich darum.</div>" + '<div class="uknopf" data-act="uebZu">Fertig</div>';
@@ -152,6 +154,11 @@
     raw("geld.json").catch(function () { return fetch("geld.json?t=" + Date.now()).then(function (r) { if (!r.ok) throw new Error(r.status); return r; }); })
     .then(function (r) { return r.json(); }).then(function (g) {
       geldData = g; box.innerHTML = "";
+      // eigene Überweisungen, die im gespiegelten Kontostand noch nicht drin sind: abziehen und als Umsatz zeigen
+      var stand = new Date(g.stand).getTime() || 0, eigene = [];
+      try { eigene = JSON.parse(localStorage.getItem("ueberweisungen") || "[]").filter(function (x) { return x.t > stand; }); } catch (e) {}
+      if (eigene.length) { g = JSON.parse(JSON.stringify(g)); g.kontostand = (Number(g.kontostand) || 0) - eigene.reduce(function (s, x) { return s + x.e; }, 0); }
+      var eigeneUms = eigene.map(function (x) { return { d: new Date(x.t), n: x.an, b: -x.e, art: "Überweisung (Ausgang)" }; });
       var w = el("div", "kb2"); box.appendChild(w);
       var bar = el("div", "kbar"); bar.innerHTML = '<span class="kic">' + HAUS + "</span>"; bar.appendChild(el("b", "", g.bank || "Mein Konto")); bar.appendChild(el("small", "", "Kontoübersicht")); w.appendChild(bar);
       // Kontokarte
@@ -164,7 +171,7 @@
       k.appendChild(st); w.appendChild(k);
       var ue = el("button", "kueb", "💶 Überweisung"); ue.setAttribute("data-act", "uebStart"); w.appendChild(ue);
       // Umsätze mit Saldo nach jeder Buchung (rückwärts vom heutigen Kontostand gerechnet)
-      var l = umsaetze(g).sort(function (a, b) { return b.d - a.d; });
+      var l = umsaetze(g).concat(eigeneUms).sort(function (a, b) { return b.d - a.d; });
       if (l.length) {
         var ub = el("div", "kblock"), h = el("div", "khead"); h.appendChild(el("span", "", "Letzte Umsätze")); ub.appendChild(h);
         var u = el("div", "kums umsatz"), monat = "", saldo = Number(g.kontostand) || 0;

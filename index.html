@@ -345,9 +345,9 @@
 } catch (e) {} })();
 </script>
 
-<script src="waechter.js?v=218"></script>
-<script src="demo.js?v=218"></script>
-<script src="siegel.js?v=218"></script>
+<script src="waechter.js?v=219"></script>
+<script src="demo.js?v=219"></script>
+<script src="siegel.js?v=219"></script>
 </head>
 <body>
 
@@ -661,7 +661,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "218";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "219";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 try { document.getElementById("hVersion").textContent = "Version " + VERSION; } catch (e) {}
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
@@ -786,7 +786,7 @@ var lastFire = 0, lastTouch = 0, tEl = null, tX = 0, tY = 0, moved = false;
 var lastEl = null, lastShow = 0;
 function fire(el) {
   var now = Date.now();
-  var fa = el.getAttribute("data-act"), fast = fa === "key" || fa === "verTap" || fa === "sugg" || fa === "g" || fa === "calc";
+  var fa = el.getAttribute("data-act"), fast = fa === "key" || fa === "verTap" || fa === "sugg" || fa === "g" || fa === "calc" || fa === "pinTaste" || fa === "uebTaste";
   if (now - lastShow < 600) return;                                  // Tipp, der noch zum vorigen Bildschirm gehörte
   if (now < (window.tippSperreBis || 0)) return;                     // Tipp, der nur das automatische Blättern angehalten hat
   if (el === lastEl && now - lastFire < (fast ? 150 : 700)) return;  // Doppeltippen auf dasselbe Feld
@@ -2418,36 +2418,36 @@ setInterval(function () { if (cur === "home" || document.hidden) checkUpdate(); 
     if (dy > 0 && (window.scrollY || document.documentElement.scrollTop) <= 0 && (!innen || innen.scrollTop <= 0)) e.preventDefault(); }, { passive: false });
 })();
 </script>
-<script src="spiele.js?v=218"></script>
-<script src="radio.js?v=218"></script>
-<script src="bedienung.js?v=218"></script>
-<script src="ki.js?v=218"></script>
-<script src="retro.js?v=218"></script>
-<script src="mitte.js?v=218"></script>
-<script src="satellite.min.js?v=218"></script>
-<script src="himmel.js?v=218"></script>
+<script src="spiele.js?v=219"></script>
+<script src="radio.js?v=219"></script>
+<script src="bedienung.js?v=219"></script>
+<script src="ki.js?v=219"></script>
+<script src="retro.js?v=219"></script>
+<script src="mitte.js?v=219"></script>
+<script src="satellite.min.js?v=219"></script>
+<script src="himmel.js?v=219"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="karte.js?v=218"></script>
-<script src="weltraum.js?v=218"></script>
-<script src="welt.js?v=218"></script>
-<script src="ordnung.js?v=218"></script>
-<script src="bereiche.js?v=218"></script>
-<script src="konto.js?v=218"></script>
-<script src="spulen.js?v=218"></script>
-<script src="lesen.js?v=218"></script>
-<script src="nutzung.js?v=218"></script>
-<script src="akku.js?v=218"></script>
-<script src="fein.js?v=218"></script>
-<script src="hoerbuch.js?v=218"></script>
-<script src="werbung.js?v=218"></script>
-<script src="heim.js?v=218"></script>
-<script src="besuch.js?v=218"></script>
-<script src="live.js?v=218"></script>
-<script src="verlauf.js?v=218"></script>
-<script src="dauermusik.js?v=218"></script>
-<script src="angebote.js?v=218"></script>
-<script src="zurueck.js?v=218"></script>
-<script src="ytersatz.js?v=218"></script>
+<script src="karte.js?v=219"></script>
+<script src="weltraum.js?v=219"></script>
+<script src="welt.js?v=219"></script>
+<script src="ordnung.js?v=219"></script>
+<script src="bereiche.js?v=219"></script>
+<script src="konto.js?v=219"></script>
+<script src="spulen.js?v=219"></script>
+<script src="lesen.js?v=219"></script>
+<script src="nutzung.js?v=219"></script>
+<script src="akku.js?v=219"></script>
+<script src="fein.js?v=219"></script>
+<script src="hoerbuch.js?v=219"></script>
+<script src="werbung.js?v=219"></script>
+<script src="heim.js?v=219"></script>
+<script src="besuch.js?v=219"></script>
+<script src="live.js?v=219"></script>
+<script src="verlauf.js?v=219"></script>
+<script src="dauermusik.js?v=219"></script>
+<script src="angebote.js?v=219"></script>
+<script src="zurueck.js?v=219"></script>
+<script src="ytersatz.js?v=219"></script>
 </body>
 </html>
