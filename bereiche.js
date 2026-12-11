@@ -22,6 +22,8 @@
     "#diashow{position:fixed;inset:0;z-index:2000;background:#000;display:none;align-items:center;justify-content:center;flex-direction:column}#diashow.on{display:flex}" +
     "#diashow img{max-width:100%;max-height:100%;object-fit:contain;position:absolute;inset:0;margin:auto;opacity:0;transition:opacity 1.6s}#diashow img.an{opacity:1}" +
     "#diashow .dtext{position:absolute;left:0;right:0;bottom:0;padding:18px 24px calc(env(safe-area-inset-bottom) + 22px);background:linear-gradient(transparent,rgba(0,0,0,.7));color:#fff;font:700 24px Figtree,sans-serif;text-align:center}" +
+    "#diashow .dpfeil{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:96px;height:140px;border-radius:24px;background:rgba(0,0,0,.45);color:#fff;font:900 90px/140px Figtree,sans-serif;text-align:center;border:3px solid rgba(255,255,255,.7)}#diashow .dpfeil.l{left:14px}#diashow .dpfeil.r{right:14px}" +
+    "#diashow .dzu{position:absolute;top:calc(env(safe-area-inset-top) + 14px);left:22px;z-index:3;background:rgba(0,0,0,.5);color:#fff;font:800 24px Figtree,sans-serif;padding:10px 18px;border-radius:16px;border:2px solid rgba(255,255,255,.7)}" +
     "#diashow .duhr{position:absolute;top:calc(env(safe-area-inset-top) + 14px);right:22px;color:#fff;font:800 34px Figtree,sans-serif;text-shadow:0 2px 6px #000}" +
     /* Wetter */
     ".wjetzt{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;background:#fff;border:3px solid #d9c9a8;border-radius:22px;padding:14px 18px;margin-bottom:12px}" +
@@ -176,7 +178,7 @@
   var fsec = document.createElement("section"); fsec.id = "fotos"; fsec.className = "screen";
   fsec.innerHTML = '<div class="big back" data-act="go" data-a="m_familie">← Zurück</div><h1>Alle Fotos</h1><div class="big green" data-act="diashow" style="margin-bottom:12px">Als Diashow ansehen</div><div id="fotoGrid" class="fotogrid"></div>';
   home.parentNode.insertBefore(fsec, home.nextSibling);
-  var dia = document.createElement("div"); dia.id = "diashow"; dia.innerHTML = '<div class="duhr" id="diaUhr"></div><div class="dtext" id="diaText"></div>'; document.body.appendChild(dia);
+  var dia = document.createElement("div"); dia.id = "diashow"; dia.innerHTML = '<div class="duhr" id="diaUhr"></div><div class="dtext" id="diaText"></div><div class="dpfeil l" data-r="-1">‹</div><div class="dpfeil r" data-r="1">›</div><div class="dzu">✕ Schließen</div>'; document.body.appendChild(dia);
   var fotoListe = [];
   function fotosHolen() {
     if (typeof loadPostData !== "function") return Promise.resolve([]);
@@ -195,8 +197,8 @@
   var _photo = ACT.photo; ACT.photo = function (i) { var von = cur; _photo(i); [].forEach.call(document.querySelectorAll("#photo .back"), function (b) { b.setAttribute("data-a", von === "fotos" ? "fotos" : "post"); }); };
 
   var diaTimer = 0, diaI = 0, diaRahmen = false;
-  function diaZeigen() {
-    if (!fotoListe.length) return; var j = fotoListe[diaI % fotoListe.length]; diaI++;
+  function diaZeigen(richtung) {
+    if (!fotoListe.length) return; if (richtung === -1) diaI = (diaI - 2 + fotoListe.length * 2) % fotoListe.length; var j = fotoListe[diaI % fotoListe.length]; diaI++;
     imgUrl(j.foto).then(function (u) {
       var alt = dia.querySelector("img.an"), im = document.createElement("img"); im.src = u; dia.insertBefore(im, dia.firstChild);
       im.onload = function () { im.classList.add("an"); if (alt) { alt.classList.remove("an"); setTimeout(function () { if (alt.parentNode) alt.parentNode.removeChild(alt); }, 1800); } };
@@ -210,16 +212,25 @@
   function diaStopp() { if (!dia.classList.contains("on")) return; dia.classList.remove("on"); clearInterval(diaTimer); [].forEach.call(dia.querySelectorAll("img"), function (i) { i.parentNode.removeChild(i); });
     if (diaRahmen) { diaRahmen = false; show("home"); } }
   ACT.diashow = function () { diaStart(false); };
-  dia.addEventListener("pointerdown", function (e) { e.preventDefault(); e.stopPropagation(); diaStopp(); });
+  dia.addEventListener("pointerdown", function (e) { e.preventDefault(); e.stopPropagation();
+    var p = e.target.closest && e.target.closest(".dpfeil");
+    if (p) { diaZeigen(+p.getAttribute("data-r")); clearInterval(diaTimer); diaTimer = setInterval(diaZeigen, 8000); if (diaRahmen) diaEnde = Date.now() + 3 * 60000; return; }   // blättern: ‹ zurück, › weiter
+    diaStopp(); });
+  var diaEnde = 0;
 
-  /* Bilderrahmen: tagsüber nach 5 Minuten ohne Berührung auf der Startseite die Familienfotos zeigen – nur wenn im Cockpit eingeschaltet (Standard: aus) */
+  /* Bilderrahmen „ab und zu“ (Standard an): ruht die Startseite 20 Minuten, zeigt sie für 2 Minuten ein paar Familienfotos –
+     höchstens einmal pro Stunde, mit Pfeilen zum Blättern. Wer will, schaltet im Cockpit den Dauer-Bilderrahmen ein (dann nach 5 Minuten, ohne Ende). */
   var ruhe = Date.now();
   ["pointerdown", "touchstart", "keydown"].forEach(function (e) { document.addEventListener(e, function () { ruhe = Date.now(); }, { capture: true, passive: true }); });
   setInterval(function () {
-    var a = ansicht(), h = new Date().getHours(), nacht = $("nachtruhe");
-    if (a.bilderrahmen !== true || h < 7 || h >= 22 || document.hidden || dia.classList.contains("on") || cur !== "home") return;
+    if (dia.classList.contains("on") && diaRahmen && diaEnde && Date.now() > diaEnde) { diaEnde = 0; diaStopp(); return; }
+    var a = ansicht(), h = new Date().getHours(), nacht = $("nachtruhe"), dauer = a.bilderrahmen === true, abUndZu = a.bilderAbUndZu !== false;
+    if ((!dauer && !abUndZu) || h < 8 || h >= 21 || document.hidden || dia.classList.contains("on") || cur !== "home") return;
     if (nacht && nacht.classList.contains("on")) return;
-    if (window.kiLaeuft && kiLaeuft()) return;
-    if (Date.now() - ruhe > 5 * 60000) diaStart(true);
+    if ((window.kiLaeuft && kiLaeuft()) || (window.dauermusikLaeuft && dauermusikLaeuft()) || (window.ruheJetzt && ruheJetzt())) return;
+    if (dauer) { if (Date.now() - ruhe > 5 * 60000) { diaEnde = 0; diaStart(true); } return; }
+    var zuletzt = 0; try { zuletzt = +localStorage.getItem("bilderZuletzt") || 0; } catch (e) {}
+    if (Date.now() - ruhe > 20 * 60000 && Date.now() - zuletzt > 60 * 60000) { try { localStorage.setItem("bilderZuletzt", Date.now()); } catch (e) {}
+      diaEnde = Date.now() + 2 * 60000; diaStart(true); if (window.verlauf) verlauf("bilder", "Ein paar Familienfotos gezeigt (von selbst)"); }
   }, 15000);
 })();
