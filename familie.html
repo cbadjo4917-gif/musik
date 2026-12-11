@@ -1293,8 +1293,12 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
   var rechts = vH.querySelector(".zwei > div:last-child") || vH; rechts.appendChild(erCard);
 
   /* ---------- Verlauf: was zuletzt auf Muttis iPad passiert ist (verschlüsselt mit dem Zugangscode) ---------- */
-  var vlCard = el("div", "card", '<h2>Verlauf: Was zuletzt passiert ist</h2><div id="vlListe" class="muted">Wird geladen …</div>');
+  var vlCard = el("div", "card", '<h2 id="vlKopf" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center">Verlauf: Was zuletzt passiert ist <span id="vlPfeil" style="font-size:22px">▾</span></h2>' +
+    '<div id="vlListe" class="muted" style="max-height:380px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain">Wird geladen …</div>');
   vH.insertBefore(vlCard, (bc || kiCard).nextSibling);
+  function vlKlappen(zu) { $("vlListe").style.display = zu ? "none" : ""; $("vlPfeil").textContent = zu ? "▸" : "▾"; try { localStorage.setItem("vlZu", zu ? "1" : ""); } catch (e) {} }
+  $("vlKopf").onclick = function () { vlKlappen($("vlListe").style.display !== "none"); };
+  try { if (localStorage.getItem("vlZu")) vlKlappen(true); } catch (e) {}
   var vlSchl = null, VLICON = { geld: "💶", bilder: "🖼", ki: "💬", bereich: "👆", musik: "🎵", ruhe: "😴", flug: "✈️", cockpit: "📱" };
   function vlKey() { if (!vlSchl) vlSchl = crypto.subtle.digest("SHA-256", new TextEncoder().encode("nahbei-verlauf:" + token)).then(function (h) { return crypto.subtle.importKey("raw", h, "AES-GCM", false, ["decrypt"]); }); return vlSchl; }
   function vlAuf(b64) { var bin = atob(b64), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
@@ -1305,7 +1309,7 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
       .then(function (l) { return Promise.all(l.map(function (x) { return vlAuf(x.text); })); }).then(function (teile) {
         var alle = [].concat.apply([], teile).filter(function (e) { return e && e.t; }).sort(function (a, b) { return b.t - a.t; }).slice(0, 60), box = $("vlListe");
         if (!alle.length) { box.textContent = "Noch nichts aufgezeichnet. Ab Version 213 auf Muttis iPad erscheint hier, was passiert."; return; }
-        box.className = ""; box.innerHTML = ""; var tag0 = "";
+        var oben = box.scrollTop; box.className = ""; box.innerHTML = ""; var tag0 = "";
         alle.forEach(function (e) { var d = new Date(e.t), tag = d.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
           if (tag !== tag0) { tag0 = tag; var h = document.createElement("div"); h.style.cssText = "font-weight:800;margin:10px 0 4px"; h.textContent = tag; box.appendChild(h); }
           var z = document.createElement("div"); z.style.cssText = "padding:6px 0;border-bottom:1px solid #eee";
@@ -1314,7 +1318,8 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
           if (s.ki) zus.push("KI: „" + s.ki + (s.ki.length >= 200 ? " …" : "") + "“"); if (s.sw) zus.push("Mutti (Stichworte): " + s.sw); if (s.tat && s.tat.length) zus.push("Gemacht: " + s.tat.join(" · "));
           zus.forEach(function (t) { var m = document.createElement("div"); m.className = "muted"; m.style.cssText = "font-size:14px;margin-left:58px"; m.textContent = t; z.appendChild(m); });
           box.appendChild(z); });
-      }).catch(function () { $("vlListe").textContent = "Konnte nicht geladen werden."; });
+        box.scrollTop = oben;   // beim Neuladen nicht nach oben springen
+      }).catch(function () { if (!$("vlListe").children.length) $("vlListe").textContent = "Konnte nicht geladen werden."; });
   };
   verlaufLaden(); setInterval(function () { if ($("vHome") && $("vHome").offsetParent) verlaufLaden(); }, 60000);
 
