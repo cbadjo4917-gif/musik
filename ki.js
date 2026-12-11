@@ -416,7 +416,7 @@
           offen(function () { lexFrom = "lex"; lexOpen(l[0].title, false); }); return { ok: true, artikel: l[0].title, hinweis: "Artikel ist offen. Erzähl ihr kurz das Wichtigste dazu und frag, ob du mehr vorlesen sollst." }; });
       }
       if (f.name === "musik_laufen_lassen") { if (!window.dauermusikStart) return { ok: false }; var dm = dauermusikStart(a.art); setTimeout(function () { if (window.kiBeenden) kiBeenden(); }, 6000); return dm ? { ok: true, hinweis: "Musik läuft gleich. Sag einen kurzen Satz und verabschiede dich (das Gespräch endet gleich)." } : { ok: false, hinweis: "Gerade ist Ruhezeit." }; }
-      if (f.name === "musik_aus") { if (window.dauermusikStopp) dauermusikStopp(); return { ok: true }; }
+      if (f.name === "musik_aus") { if (window.ACT && ACT.dmAus && window.dauermusikLaeuft && dauermusikLaeuft()) ACT.dmAus(); return { ok: true }; }
       if (f.name === "ruhe_einschalten") { var rm = window.ruheAn ? ruheAn(a.minuten) : 60; setTimeout(function () { if (window.kiBeenden) kiBeenden(); }, 7000); return { ok: true, minuten: rm, hinweis: "Ruhe ist an. Wünsch ihr kurz eine gute Ruhe, dann endet das Gespräch." }; }
       if (f.name === "sprachnachricht_aufnehmen") {
         var pid = finde(a.person) || window.__tonAntwortAn; if (!pid) return { ok: false, fehler: "Diese Person ist nicht in der Familienliste. Familie: " + familieText() };

@@ -10,7 +10,10 @@
     weihnachten: { name: "Alte Weihnachtslieder", url: "", suche: "weihnacht" }
   };
   var DAUER = 30 * 60000, FRAGE_ALLE = 10 * 60000, dauer = DAUER, vonSelbst = false;
-  var UNBENUTZT = 120 * 60000, TAKT = 15 * 60000, LAENGE = 10 * 60000;
+  var UNBENUTZT = 120 * 60000, TAKT = 15 * 60000, LAENGE = 10 * 60000, frageAbstand = 2 * 60000;
+  // Takt der Musik von selbst stellt sich ein: schaltet sie schnell aus → größere Abstände (bis 60 Min.); läuft die Musik durch → wieder enger (bis 15 Min.)
+  function takt() { try { return +localStorage.getItem("musikTakt") || TAKT; } catch (e) { return TAKT; } }
+  function taktSetzen(t) { try { localStorage.setItem("musikTakt", Math.round(Math.max(TAKT, Math.min(60 * 60000, t)))); } catch (e) {} }
   var css = document.createElement("style");
   css.textContent = "#dmBox{position:fixed;inset:0;z-index:9000;background:rgba(30,18,10,.9);display:none;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:30px;text-align:center}" +
     "#dmBox.on{display:flex}#dmName{color:#fff8e8;font:900 40px Fraunces,Georgia,serif}#dmNote{font-size:110px;animation:dmw 2.4s ease-in-out infinite}@keyframes dmw{50%{transform:scale(1.12) rotate(-6deg)}}" +
@@ -34,19 +37,19 @@
     art = a === "weihnachten" ? "weihnachten" : "klassik"; vonSelbst = !!selbst; dauer = selbst ? LAENGE : DAUER;
     if (window.ruheJetzt && ruheJetzt()) return false;
     try { if (typeof player !== "undefined" && player && player.pauseVideo) player.pauseVideo(); } catch (e) {}
-    $("dmName").textContent = SENDER[art].name; box.classList.add("on"); start = frageZuletzt = Date.now(); leise = false;
+    $("dmName").textContent = SENDER[art].name; box.classList.add("on"); start = frageZuletzt = Date.now(); leise = false; frageAbstand = 2 * 60000;
     streamFuer(art).then(function (u) { if (!dauermusikLaeuft()) return; audio.src = u; audio.volume = 1; var p = audio.play(); if (p && p.catch) p.catch(function () {}); });
     clearInterval(uhr); uhr = setInterval(pruefen, 5000); return true;
   };
   window.dauermusikStopp = function () { clearInterval(uhr); box.classList.remove("on"); try { audio.pause(); audio.removeAttribute("src"); audio.load(); } catch (e) {} };
-  ACT.dmAus = function () { dauermusikStopp(); try { localStorage.setItem("angefasst", Date.now()); } catch (e) {} if (window.kiMessung) kiMessung("musik_aus", { nach: Math.round((Date.now() - start) / 60000) }); };
+  ACT.dmAus = function () { if (vonSelbst && Date.now() - start < 5 * 60000) taktSetzen(takt() * 1.5); dauermusikStopp(); try { localStorage.setItem("angefasst", Date.now()); } catch (e) {} if (window.kiMessung) kiMessung("musik_aus", { nach: Math.round((Date.now() - start) / 60000) }); };
   if (typeof FERN_NO !== "undefined") FERN_NO.dmAus = 0;
   function pruefen() {
     if (!dauermusikLaeuft()) return;
     var ki = window.kiLaeuft && kiLaeuft();
     if (ki && !leise) { leise = true; audio.volume = 0.15; } else if (!ki && leise) { leise = false; audio.volume = 1; }   // spricht die KI, wird die Musik leise
-    if (Date.now() - start > dauer) { dauermusikStopp(); return; }                                                      // nach einer halben Stunde endet sie von selbst (spart Daten)
-    if (!vonSelbst && !ki && Date.now() - frageZuletzt > FRAGE_ALLE) { frageZuletzt = Date.now();
+    if (Date.now() - start > dauer) { if (vonSelbst) taktSetzen(takt() * 0.8); dauermusikStopp(); return; }                                                      // nach einer halben Stunde endet sie von selbst (spart Daten)
+    if (!ki && Date.now() - frageZuletzt > frageAbstand) { frageZuletzt = Date.now(); frageAbstand = Math.min(10 * 60000, frageAbstand * 2);   // 2, 4, 8, 10 … Minuten: stellt sich selbst ein, damit es nicht nervt
       try { if (window.kiErzaehle) kiErzaehle("(Die Musik – " + SENDER[art].name + " – läuft jetzt seit " + Math.round((Date.now() - start) / 60000) + " Minuten. Frag sie ganz kurz und freundlich, in einem Satz, ob die Musik weiterlaufen soll. Sagt sie nein oder genug, ruf musik_aus auf. Sagt sie ja oder nichts, sag nichts weiter.)"); } catch (e) {} }
   }
   // von selbst: nach 2 Stunden ohne Benutzung alle 15 Minuten 10 Minuten Musik
@@ -59,7 +62,7 @@
     if ((window.laeuftEtwas && laeuftEtwas()) || (window.kiLaeuft && kiLaeuft()) || ["game", "kbs", "confirm"].indexOf(cur) > -1) return;
     var angefasst = 0, zuletzt = 0; try { angefasst = +localStorage.getItem("angefasst") || 0; zuletzt = +localStorage.getItem("musikSelbst") || 0; } catch (e) {}
     if (!angefasst) { try { localStorage.setItem("angefasst", Date.now()); } catch (e) {} return; }
-    if (Date.now() - angefasst < UNBENUTZT || Date.now() - zuletzt < TAKT) return;
+    if (Date.now() - angefasst < UNBENUTZT || Date.now() - zuletzt < takt()) return;
     try { localStorage.setItem("musikSelbst", Date.now()); } catch (e) {}
     var weihn = d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6), art2 = weihn && Math.random() < 0.6 ? "weihnachten" : "klassik";
     if (!dauermusikStart(art2, true)) return;
