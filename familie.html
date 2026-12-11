@@ -857,6 +857,8 @@ function ladeGeraete() {
         var t = document.createElement("span"); t.style.color = "var(--ink, #17201d)";
         t.textContent = (m.n || "Gerät") + ": " + (alt < 6 * 60000 ? (STATUS_NAMEN[m.s] || m.s) : "zuletzt " + (STATUS_NAMEN[m.s] || m.s)) + " · " + vorWann(alt) + " · Version " + (m.v || "?") + (m.st ? " · Stimme " + m.st : "") + (m.km != null ? " · KI heute " + m.km + " Min." : "") + (m.ak ? " · Akku " + m.ak.p + " %" + (m.ak.l ? " (lädt)" : "") : "") + (m.md ? " · Mobile Daten heute " + mbText(m.md.h) + ", im " + MONATE[new Date().getMonth()] + " " + mbText(m.md.m) : "") + " · " + (m.xp || 0) + " Spielpunkte";
         d.appendChild(dot); d.appendChild(t); el.appendChild(d);
+        if (alt < 6 * 60000 && (m.mu || m.ru || m.ki)) { var jw = document.createElement("div"); jw.style.cssText = "margin:2px 0 8px 20px;padding:8px 10px;border-radius:10px;background:#ecfdf5;color:#065f46;font-size:15px;font-weight:700";
+          jw.textContent = [m.mu ? "🎵 Musik läuft: " + m.mu : "", m.ki ? "💬 KI spricht gerade mit ihr" : "", m.ru ? "😴 Ruhezeit (sie wollte schlafen)" : ""].filter(Boolean).join(" · "); el.appendChild(jw); }
         if (m.ak && !m.ak.l && m.ak.p <= 20) { var aw = document.createElement("div"); aw.style.cssText = "margin:2px 0 8px 20px;padding:8px 10px;border-radius:10px;background:#fee2e2;color:#7f1d1d;font-size:14px;font-weight:700";
           aw.textContent = "🔋 Akku nur noch " + m.ak.p + " % und nicht am Kabel. Wenn es ausgeht, startet es ohne Geführten Zugriff – am besten im Heim anrufen."; el.appendChild(aw); }
         if (m.ks && m.ks[0] === "2") { var kw = document.createElement("div"); kw.style.cssText = "margin:2px 0 8px 20px;padding:8px 10px;border-radius:10px;background:#fef3c7;color:#78350f;font-size:14px";

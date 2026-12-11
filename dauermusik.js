@@ -39,9 +39,9 @@
     try { if (typeof player !== "undefined" && player && player.pauseVideo) player.pauseVideo(); } catch (e) {}
     $("dmName").textContent = SENDER[art].name; box.classList.add("on"); start = frageZuletzt = Date.now(); leise = false; frageAbstand = 2 * 60000;
     streamFuer(art).then(function (u) { if (!dauermusikLaeuft()) return; audio.src = u; audio.volume = 1; var p = audio.play(); if (p && p.catch) p.catch(function () {}); });
-    clearInterval(uhr); uhr = setInterval(pruefen, 5000); return true;
+    clearInterval(uhr); uhr = setInterval(pruefen, 5000); if (window.statusSenden) setTimeout(statusSenden, 1500); return true;
   };
-  window.dauermusikStopp = function () { clearInterval(uhr); box.classList.remove("on"); try { audio.pause(); audio.removeAttribute("src"); audio.load(); } catch (e) {} };
+  window.dauermusikStopp = function () { var war = box.classList.contains("on"); clearInterval(uhr); box.classList.remove("on"); if (war && window.statusSenden) setTimeout(statusSenden, 1500); try { audio.pause(); audio.removeAttribute("src"); audio.load(); } catch (e) {} };
   ACT.dmAus = function () { if (window.verlauf) verlauf("musik", "Musik ausgeschaltet nach " + Math.round((Date.now() - start) / 60000) + " Min."); if (vonSelbst && Date.now() - start < 5 * 60000) taktSetzen(takt() * 1.5); dauermusikStopp(); try { localStorage.setItem("angefasst", Date.now()); } catch (e) {} if (window.kiMessung) kiMessung("musik_aus", { nach: Math.round((Date.now() - start) / 60000) }); };
   // nach dem Ausschalten der Musik von selbst: die KI fragt, was sie stattdessen möchte (der Tipp ist eine Berührung – die KI darf sprechen)
   var _dmAus = ACT.dmAus; ACT.dmAus = function () { var warSelbst = vonSelbst, war = art; _dmAus();
