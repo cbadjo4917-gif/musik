@@ -49,7 +49,10 @@
     try { if (window.kiErzaehle) kiErzaehle("(Sie hat die Musik (" + SENDER[war].name + "), die von selbst lief, gerade ausgeschaltet. Frag sie kurz und herzlich, in ein, zwei Sätzen, was sie stattdessen möchte: " +
       "zum Beispiel ihren Kontostand sehen, etwas anderes machen (ein Spiel, ein Gedicht, einen Film, die Post) – oder ob die Musik doch weiterlaufen soll. " +
       "Je nach Antwort: Kontostand → app_oeffnen mit bereich „konto“; Musik wieder an → musik_laufen_lassen (art „" + war + "“); etwas anderes → passend öffnen. Will sie einfach Ruhe, nimm es freundlich hin.)"); } catch (e) {} };
+  ACT.dmStart = function (a) { if (window.verlauf) verlauf("musik", "Musik vom Cockpit gestartet"); try { localStorage.setItem("musikSelbst", Date.now()); } catch (e) {} dauermusikStart(a, true); };
   if (typeof FERN_NO !== "undefined") FERN_NO.dmAus = 0;
+  // einmalig nach dem Update: gleich anfangen, statt 2 Stunden zu warten
+  setTimeout(function () { try { if (localStorage.getItem("musikErststart") || !window.ECHT_GERAET) return; localStorage.setItem("musikErststart", "1"); localStorage.setItem("angefasst", Date.now() - 3 * 3600000); localStorage.removeItem("musikSelbst"); vonSelbstPruefen(); } catch (e) {} }, 30000);
   function pruefen() {
     if (!dauermusikLaeuft()) return;
     var ki = window.kiLaeuft && kiLaeuft();

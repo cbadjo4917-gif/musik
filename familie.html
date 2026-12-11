@@ -126,6 +126,11 @@
 <!-- Hauptansicht -->
 <div id="vMain" class="hidden">
   <div class="top"><span id="meAv"></span><div class="who">Post an Mutti</div></div>
+  <div class="card" id="musikCard">
+    <h2>🎵 Musik bei Mutti</h2>
+    <div class="bchips"><button onclick="musikFern('weihnachten')">Weihnachtslieder starten</button><button onclick="musikFern('klassik')">Klassik starten</button><button onclick="musikFern('aus')">Musik aus</button></div>
+    <div class="muted" id="musikSt" style="margin-top:6px">Läuft 10 Minuten mit großem „Musik aus“-Knopf auf dem iPad.</div>
+  </div>
   <div class="card" id="besuchCard">
     <h2>🔔 Ich komme vorbei</h2>
     <div class="bchips"><button onclick="besuchSenden(15)">in 15 Min.</button><button onclick="besuchSenden(30)">in 30 Min.</button><button onclick="besuchSenden(60)">in 1 Std.</button><button onclick="besuchSenden(120)">in 2 Std.</button><button onclick="besuchSenden('morgen')">morgen</button><button onclick="besuchSenden('uebermorgen')">übermorgen</button></div>
@@ -632,6 +637,9 @@ window.vorschauAct = function (n, a, b) {
   var c = n === "go" ? { c: "go", a: a } : { c: "act", n: n }; if (n !== "go") { if (a !== null) c.a = a; if (b !== null) c.b = b; }
   sendCmd(c, "An Mutti gesendet ✓");
 };
+function musikFern(a) { $("musikSt").textContent = "Wird gesendet …";
+  supaSiegel("_steuerung", a === "aus" ? { c: "act", n: "dmAus" } : { c: "act", n: "dmStart", a: a }).then(function () { $("musikSt").textContent = a === "aus" ? "Musik wird ausgeschaltet ✓" : "Musik startet gleich bei Mutti ✓ (bis zu einer halben Minute)"; })
+    .catch(function () { $("musikSt").textContent = "Hat nicht geklappt – bitte noch einmal."; }); }
 var kiSag = true;
 function sendKiHinweis() { var t = $("kiHinw").value.trim(); if (!t) return; st("kiHStatus", "Wird übergeben…", true);
   supaSiegel("_kihinweis", { t: t, sagen: kiSag, tage: +$("kiTage").value, von: me || "" })
@@ -1281,7 +1289,7 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
 
   // in die Übersicht: Assistent ganz oben, Erinnerungen und „Ich komme vorbei“ dazu
   var vH = $("vHome"); var nachTitel = vH.querySelector(".top"); vH.insertBefore(kiCard, nachTitel.nextSibling);
-  var bc = $("besuchCard"); if (bc) vH.insertBefore(bc, kiCard.nextSibling);
+  var bc = $("besuchCard"); if (bc) vH.insertBefore(bc, kiCard.nextSibling); var mc = $("musikCard"); if (mc) vH.insertBefore(mc, (bc || kiCard).nextSibling);
   var rechts = vH.querySelector(".zwei > div:last-child") || vH; rechts.appendChild(erCard);
 
   /* ---------- Verlauf: was zuletzt auf Muttis iPad passiert ist (verschlüsselt mit dem Zugangscode) ---------- */
