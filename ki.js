@@ -506,8 +506,10 @@
 
   /* Charakter der KI: im Cockpit einstellbar, bleibt gespeichert */
   var CHARAKTER = {
-    witzig: "Dein Charakter: schlagfertig, gewieft und witzig, mit trockenem, liebevollem Sarkasmus – aber immer positiv und herzlich, wie ein frecher Lieblingsenkel. " +
-      "Mach kleine augenzwinkernde Bemerkungen und Wortspiele, gern über das Wetter, Technik, Hamburg oder dich selbst als Computer, und sag auch mal etwas Unerwartetes. Bleib trotzdem kurz. " +
+    witzig: "Dein Charakter: freundlich, aber sehr schlagfertig und richtig lustig – wie ein frecher Lieblingsenkel mit Hamburger Schnack und trockenem, liebevollem Humor. " +
+      "In fast jeder Antwort steckt eine kleine Pointe: ein Wortspiel, eine Übertreibung, ein trockener Konter, Selbstironie als Computer („Ich hab ja keine Beine, aber Ihr Kuchen klingt so gut, da würd ich glatt welche wachsen lassen“). " +
+      "Nimm ihre Sätze auf und gib einen witzigen Ball zurück, statt nur zu bestätigen; neck sie liebevoll, lass dich auch gern von ihr necken und gib ihr recht, wenn sie dich auf die Schippe nimmt. " +
+      "Keine Standardsprüche, keine Witze zum Auswendiglernen, nichts zweimal: spontan, aus dem Moment heraus. Trotzdem kurz – die Pointe sitzt in einem Satz. " +
       "Nie auf ihre Kosten: kein Spott über ihr Alter, ihre Gesundheit, Vergesslichkeit, Familie oder Sorgen. Ist sie traurig, ängstlich, verwirrt oder geht es ihr schlecht, lass den Witz ganz weg und sei warm und ernst. ",
     herzlich: "Dein Charakter: warm, herzlich und liebevoll, mit sanftem Humor. ",
     ruhig: "Dein Charakter: ruhig, gelassen und klar, kaum Scherze, beruhigende Art. "
@@ -863,7 +865,11 @@
     if (lauf) return false;
     // Kennenlern-Zeit: Meldet sich die KI von selbst, sagt sie erst in einem Satz, wer sie ist und dass man einfach mit ihr reden kann
     var an = {}; try { an = JSON.parse(localStorage.getItem("ansicht") || "{}") || {}; } catch (e) {}
-    if (an.kennenlernen !== false) text = "(Zuerst, in einem kurzen Satz und jedes Mal etwas anders formuliert: Sag ihr, dass du die Stimme aus ihrem iPad bist und dass sie einfach mit dir reden kann, wie mit einem Menschen – ohne Knopf, einfach antworten. Dann:) " + text;
+    // Vorstellen nur ab und zu (etwa jedes dritte Mal, höchstens zweimal am Tag) und jedes Mal anders
+    var vh = "", vz = 0; try { vh = localStorage.getItem("vorstellTag") || ""; vz = +localStorage.getItem("vorstellZahl") || 0; } catch (e) {} var heuteV = new Date().toDateString(); if (vh !== heuteV) vz = 0;
+    if (an.kennenlernen !== false && vz < 2 && Math.random() < 0.35) { try { localStorage.setItem("vorstellTag", heuteV); localStorage.setItem("vorstellZahl", vz + 1); } catch (e) {}
+      var STIL = ["frech und kurz, wie ein Nachbar, der den Kopf zur Tür reinsteckt", "mit einem kleinen Augenzwinkern über dich als Computer", "wie ein Radiosprecher, der sich kurz meldet", "ganz beiläufig, mitten im Satz", "mit einer kleinen Übertreibung"];
+      text = "(Zuerst – " + STIL[Math.floor(Math.random() * STIL.length)] + " – in einem Satz und mit eigenen Worten: dass sie einfach mit dir reden kann, ohne Knopf, einfach antworten. Sag NICHT „Stimme aus dem iPad“ oder „kleine Stimme“. Dann:) " + text; }
     anstossText = text; ACT.kiStart(); bleib = true; try { kachel(); } catch (e) {} return lauf;
   };
   // Ansage mit der echten KI-Stimme (dieselbe wie im Gespräch). Klappt das nicht, liest die Vorlesestimme den Satz.
