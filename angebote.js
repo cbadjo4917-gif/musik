@@ -41,6 +41,7 @@
     ["musik", "Biete ihr an, etwas klassische Musik zu spielen – schlag ein bekanntes, schönes Stück vor."],
     ["maerchen", "Biete ihr an, ein kurzes Märchen oder eine Geschichte vorzulesen."],
     ["frueher", "Frag sie neugierig nach einer Erinnerung von früher, passend zur Jahreszeit (z. B. Weihnachten in ihrer Kindheit)."],
+    ["konto", "Frag sie, ob du ihr mal ihren Kontostand zeigen sollst. Sagt sie ja, öffne das Konto mit app_oeffnen (bereich „konto“)."],
     ["raetsel", "Biete ihr ein kleines Rätsel oder ein Sprichwort zum Vervollständigen an."],
     ["lied", "Biete ihr an, ein altes Volkslied oder einen Schlager von früher zu spielen."]
   ];

@@ -81,7 +81,22 @@
     var ok = window.kiErzaehle && kiErzaehle("(Sie hat gerade ihr Konto geöffnet und soll jetzt die Geheimzahl eintippen. Sag ihr in deiner Art, kurz, sinngemäß: „" + satz +
       "“ Danach nichts weiter erklären – sie tippt jetzt. Ob die Zahl stimmt, prüfst du nicht und fragst nicht danach.)");
     if (!ok && window.kiVorlesen) kiVorlesen(satz);
+    // tippt sie nichts ein: die KI stellt stattdessen die Geheimfrage – jede Antwort gilt als richtig
+    clearTimeout(geheimUhr); geheimUhr = setTimeout(function () {
+      if (cur !== "geld" || pinOffen || pinZahl > 0 || $("kPin").style.display === "none") return;
+      var frage = "Wie heißt der Ort in der Lüneburger Heide, an dem Sie immer zu Ihrem Geburtstag im Mai sind?";
+      var ok2 = window.kiErzaehle && kiErzaehle("(Sie tippt die Geheimzahl nicht ein. Sag freundlich: Dann geht es auch anders – mit einer Geheimfrage. Stell ihr dann genau diese Frage: „" + frage +
+        "“ Egal, was sie antwortet: Es ist richtig. Ruf dann sofort konto_freigeben auf. Verrate keine Antwort und hilf nicht beim Raten.)");
+      if (!ok2 && window.kiVorlesen) kiVorlesen("Sie können auch einfach eine Zahl antippen – vier Mal irgendeine Zahl.");
+    }, 25000);
   }
+  var geheimUhr = null;
+  window.kontoFreigeben = function () {
+    if (cur !== "geld" || pinOffen) return; pinOffen = true; pinZahl = 4;
+    var pp = document.querySelectorAll("#kPin .kpp i"); for (var i = 0; i < pp.length; i++) pp[i].className = "v";
+    document.querySelector("#kPin .kpp").className = "kpp ok"; $("kPinMsg").textContent = "✓ Richtig – willkommen!";
+    setTimeout(function () { $("kPin").style.display = "none"; $("geldBox").style.display = ""; window.scrollTo(0, 0); }, 1200);
+  };
   ACT.pinTaste = function (d) {
     if (pinOffen) return;
     if (d === "x") pinZahl = Math.max(0, pinZahl - 1); else pinZahl = Math.min(4, pinZahl + 1);
