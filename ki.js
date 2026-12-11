@@ -130,11 +130,11 @@
   var live = document.createElement("div"); live.id = "kiLive"; live.innerHTML = "<b><i></i><span>Die KI ist AN – sie hört zu</span></b>"; document.body.appendChild(live);
   function liveAktual() { document.body.classList.toggle("kilive", !!lauf);
     var t = zustand === "spricht" ? "Die KI ist AN – sie spricht" : zustand === "denkt" ? "Die KI ist AN – sie überlegt" : "Die KI ist AN – sie hört zu", sp = live.querySelector("span"); if (sp.textContent !== t) sp.textContent = t; }
-  function floAktual() { if (einfach()) { var z2 = cur !== "ki" && cur !== "kbs" && cur !== "setup"; flo.className = z2 ? "on gross" + (lauf ? "" : " ruht") : ""; return; }
+  function floAktual() { if (einfach()) { var z2 = cur !== "ki" && cur !== "kbs" && cur !== "setup"; var c2 = z2 ? "on gross" + (lauf ? "" : " ruht") : ""; if (flo.className !== c2) flo.className = c2; return; }
     // auf jeder Unterseite unten rechts: Mund + „Hier tippen zum Sprechen“; läuft die KI, deutlich grün mit „Ich höre zu“
     var nie = ["home", "ki", "kbs", "setup", "confirm", "game"], video = ["watch", "tvwatch", "lvplay"];
     var zeigen = nie.indexOf(cur) < 0 && !!ls("kiKey", "");
-    flo.className = zeigen ? "on" + (lauf ? " aktiv" : " ruht") : "";
+    var c1 = zeigen ? "on" + (lauf ? " aktiv" : " ruht") : ""; if (flo.className !== c1) flo.className = c1;
     var t = lauf ? "KI ausschalten" : "Hier tippen";
     var u = lauf ? "hier tippen" : "zum Sprechen";
     var h = "<b>" + t + "</b><small>" + u + "</small>"; if (floTxt.innerHTML !== h) floTxt.innerHTML = h; }
@@ -279,7 +279,7 @@
     var br = g.measureText(wort).width; if (br > W * .9) { sz = sz * W * .9 / br; g.font = "900 " + sz.toFixed(0) + "px Fraunces, Georgia, serif"; } g.textAlign = "center"; g.textBaseline = "middle";
     g.lineWidth = W * .028; g.strokeStyle = "rgba(255,250,240,.95)"; g.lineJoin = "round"; g.strokeText(wort, W / 2, y); g.fillStyle = "#12395b"; g.fillText(wort, W / 2, y); g.restore();
   }
-  function status(t, art) { zustand = art || "start"; $("kiStat").textContent = t; setTimeout(kachel, 0); $("kiOrb").className = "kiorb " + zustand; $("kiStopBtn").style.display = aktiv ? "" : "none"; floAktual(); }
+  function status(t, art) { zustand = art || "start"; $("kiStat").textContent = t; setTimeout(kachel, 0); if ($("kiOrb").className !== "kiorb " + zustand) $("kiOrb").className = "kiorb " + zustand; $("kiStopBtn").style.display = aktiv ? "" : "none"; floAktual(); }
   // Nur das, was gerade gesagt wird: der letzte Satz (bei sehr kurzen Sätzen die zwei letzten), nicht das ganze Gespräch
   function letzterSatz(t, max) { t = String(t || "").replace(/\s+/g, " ").trim(); if (!t) return "";
     var s = t.split(/(?<=[.!?…])\s+(?=\S)/), r = s.pop() || ""; if (r.length < 28 && s.length) r = s.pop() + " " + r;
@@ -290,10 +290,12 @@
     "body:not(.mitte) #home .ht.c13.laeuft .ks{font-size:clamp(21px,3.1vw,30px)!important;font-weight:700!important;color:#fff!important;padding-bottom:70px}";
   document.head.appendChild(endeCss);
   function zeig(id, t) { var el = $(id); if (!t) { el.style.display = "none"; } else { el.style.display = ""; el.querySelector("span").textContent = letzterSatz(t, 160); } kachel(); }
-  function kachel() { var k = document.querySelector("#home .ht.c13"); if (!k) return; var an = lauf && cur === "home";
-    if (!an && kachelMeldung && Date.now() < kachelMeldung.bis) { k.querySelector(".kt").textContent = kachelMeldung.t; k.querySelector(".ks").textContent = kachelMeldung.u; return; }
-    k.classList.toggle("laeuft", an); k.querySelector(".kt").textContent = an ? ($("kiStat").textContent || "Ich höre zu …") : (ruhe.an && ruhe.wort ? ruhe.wort.replace(/!$/, "") : "Hier tippen und sprechen"); k.classList.toggle("sagt", !an && ruhe.an);
-    var sie2 = $("kiSie").style.display === "none" ? "" : $("kiSie").querySelector("span").textContent; k.querySelector(".ks").textContent = an ? (sie2 ? letzterSatz(sie2, 90) : "Einfach sprechen – ich höre zu.") : (ls("kiDu", "0") === "1" ? "Deine" : "Ihre") + " Künstliche Intelligenz hilft"; }
+  // Text nur schreiben, wenn er sich wirklich ändert – sonst zeichnet das iPad die Kachel 4× pro Sekunde neu (Flackern)
+  function still(el) { return { set textContent(t) { if (el && el.textContent !== t) el.textContent = t; }, get textContent() { return el ? el.textContent : ""; } }; }
+  function kachel() { var k = document.querySelector("#home .ht.c13"); if (!k) return; var KT = still(k.querySelector(".kt")), KS = still(k.querySelector(".ks")); var an = lauf && cur === "home";
+    if (!an && kachelMeldung && Date.now() < kachelMeldung.bis) { KT.textContent = kachelMeldung.t; KS.textContent = kachelMeldung.u; return; }
+    k.classList.toggle("laeuft", an); KT.textContent = an ? ($("kiStat").textContent || "Ich höre zu …") : (ruhe.an && ruhe.wort ? ruhe.wort.replace(/!$/, "") : "Hier tippen und sprechen"); k.classList.toggle("sagt", !an && ruhe.an);
+    var sie2 = $("kiSie").style.display === "none" ? "" : $("kiSie").querySelector("span").textContent; KS.textContent = an ? (sie2 ? letzterSatz(sie2, 90) : "Einfach sprechen – ich höre zu.") : (ls("kiDu", "0") === "1" ? "Deine" : "Ihre") + " Künstliche Intelligenz hilft"; }
   setInterval(kachel, 250);
 
   /* ---------- Was die KI in der App tun darf ---------- */

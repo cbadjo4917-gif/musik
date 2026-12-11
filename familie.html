@@ -847,8 +847,8 @@ function ladeGeraete() {
     .then(function (r) { return r.ok ? r.json() : []; }).then(function (l) {
       var seen = {}, out = [];
       l.forEach(function (x) { var m = {}; try { m = JSON.parse(x.text); } catch (e) { return; } if (!m.g || seen[m.g] || m.app !== 1) return; seen[m.g] = 1; m.t = new Date(x.created_at).getTime(); out.push(m); });
-      var el = $("geraete"); if (!out.length) { el.textContent = "Noch keine Rückmeldung. Sobald die App bei Mutti offen ist, steht hier, was sie gerade sieht."; return; }
-      el.innerHTML = "";
+      var ziel = $("geraete"), el = document.createElement("div");   // erst unsichtbar zusammenbauen, nur bei Änderung austauschen – sonst flackert es alle 5 Sekunden
+      if (!out.length) { if (ziel.textContent.indexOf("Noch keine") !== 0) ziel.textContent = "Noch keine Rückmeldung. Sobald die App bei Mutti offen ist, steht hier, was sie gerade sieht."; return; }
       var k0 = out[0], kz = $("geraeteKurz"); if (kz && k0) { var a0 = Date.now() - k0.t; kz.textContent = "– " + (a0 < 6 * 60000 ? (STATUS_NAMEN[k0.s] || k0.s) : "zuletzt " + vorWann(a0)) + (k0.ak ? " · Akku " + k0.ak.p + " %" + (k0.ak.l ? " ⚡" : "") : "");
         kz.style.color = k0.ak && !k0.ak.l && k0.ak.p <= 20 ? "#b91c1c" : ""; }
       out.forEach(function (m) { var alt = Date.now() - m.t, d = document.createElement("div"); d.style.cssText = "display:flex;gap:10px;align-items:center;padding:6px 0";
@@ -865,7 +865,8 @@ function ladeGeraete() {
             : "⚠ Dieses Gerät hat einen anderen Zugangscode als du. Deine Fernbefehle, Ansicht und KI-Hinweise kommen dort nicht an. Auf dem Gerät: 5× auf die Versionsnummer tippen und denselben Zugangscode eintragen."; el.appendChild(sw); }
         if (m.kalt && Date.now() - m.kalt < 24 * 3600000) { var w = document.createElement("div"); w.style.cssText = "margin:2px 0 8px 20px;padding:8px 10px;border-radius:10px;background:#fef3c7;color:#78350f;font-size:14px";
           w.textContent = "App wurde um " + new Date(m.kalt).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) + " Uhr neu geöffnet (" + new Date(m.kalt).toLocaleDateString("de-DE") + "). Falls das iPad neu gestartet ist: Geführten Zugriff wieder einschalten (3× Home-Taste)."; el.appendChild(w); } });
-    }).catch(function () { $("geraete").textContent = "Konnte nicht geladen werden."; });
+      if (ziel.innerHTML !== el.innerHTML) ziel.innerHTML = el.innerHTML;
+    }).catch(function () { if (!$("geraete").textContent) $("geraete").textContent = "Konnte nicht geladen werden."; });   // bei kurzem Aussetzer das Bisherige stehen lassen
 }
 setInterval(function () { if (!$("vSteuer").classList.contains("hidden") && !document.hidden) ladeGeraete(); }, 5000);
 function openSteuer() {
