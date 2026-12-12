@@ -21,13 +21,28 @@
 
   var stand = null, laedt = true, letzteAnsage = 0, pauseBis = 0;
   window.akkuInfo = function () { return stand == null ? null : { p: stand, l: laedt }; };
+  function einst() { try { return JSON.parse(localStorage.getItem("ansicht") || "{}") || {}; } catch (e) { return {}; } }
+  // Sparflamme: Akku ≤ 15 % und kein Kabel → alles Stromfressende aus (Musik, Fotos, Angebote, Flugzeuge, KI von selbst),
+  // Bildschirm dunkler, seltener nachfragen. Im Cockpit abschaltbar (akkuSparen). Sobald das Kabel steckt: alles wieder normal.
+  window.SPARFLAMME = false;
+  function sparflamme(an) {
+    if (an === window.SPARFLAMME) return; window.SPARFLAMME = an;
+    if (an) { try { if (window.dauermusikStopp) dauermusikStopp(); } catch (e) {} try { if (window.kiBeenden && window.kiLaeuft && kiLaeuft()) kiBeenden(); } catch (e) {} }
+    try { if (window.webkit && webkit.messageHandlers && webkit.messageHandlers.nahbei) webkit.messageHandlers.nahbei.postMessage(an ? "dunkel" : "hell"); } catch (e) {}
+    document.documentElement.style.filter = an ? "brightness(.75)" : "";
+    if (window.verlauf) verlauf("akku", an ? "Sparflamme an (Akku " + stand + " %)" : "Sparflamme aus");
+    try { if (window.statusSenden) setTimeout(statusSenden, 500); } catch (e) {}
+  }
+  var _ruhe = null; setTimeout(function () { _ruhe = window.ruheJetzt; window.ruheJetzt = function () { return window.SPARFLAMME || (_ruhe ? _ruhe() : false); }; }, 0);
   function sagen(satz) {
+    if (einst().akkuSprechen !== true) return;   // Standard: nur noch auf dem Bildschirm, keine Durchsage
     if (window.kiAnsage && !(window.kiLaeuft && kiLaeuft())) { kiAnsage(satz); return; }
     try { speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(satz); u.lang = "de-DE"; u.rate = .9; u.volume = 1; speechSynthesis.speak(u); } catch (e) {}
   }
   function pruefen() {
     if (stand == null) return;
-    if (laedt || stand > 15) { w.classList.remove("on"); band.classList.remove("on"); return; }
+    if (laedt || stand > 15) { w.classList.remove("on"); band.classList.remove("on"); sparflamme(false); return; }
+    sparflamme(einst().akkuSparen !== false);
     var stufe = stand <= 5 ? 3 : stand <= 10 ? 2 : 1, abstand = stufe === 3 ? 60000 : stufe === 2 ? 180000 : 600000, jetzt = Date.now();
     band.textContent = "🔌 Akku nur noch " + stand + " % – bitte das Ladekabel anstecken"; band.classList.add("on");
     if (stufe >= 2 && jetzt > pauseBis) { document.getElementById("akkuProz").textContent = "Akku: noch " + stand + " %"; w.classList.add("on"); }
