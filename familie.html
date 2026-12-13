@@ -1197,7 +1197,7 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
   var kiCard = el("div", "card butler", '<div class="bkopf"><div><h2>🎩 Muttis Butler</h2><div class="muted bsub">Sag oder schreib einfach, was auf Muttis iPad passieren soll.</div></div></div>' +
     '<div id="bStatus" class="bstatus">Status wird geladen …</div>' +
     '<button id="kiMic" class="borb" title="Mit dem Butler sprechen"><span>🎙</span></button><div class="bmictext" id="bMicText">Tippen und sprechen</div>' +
-    '<div class="kieing"><input type="text" id="kiIn" placeholder="z. B. „Mach Weihnachtslieder an“ oder „Was hat sie heute erzählt?“"><button id="kiGo">Senden</button></div>' +
+    '<div class="kieing"><textarea id="kiIn" rows="1" placeholder="z. B. „Mach Weihnachtslieder an“ oder „Was hat sie heute erzählt?“" style="resize:none;font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid #d6cfc4;min-height:44px;max-height:180px"></textarea><button id="kiGo">Senden</button></div>' +
     '<div class="bchips" id="bChips"></div><div id="kiChat"></div><div class="status" id="kiStatus"></div>');
   var verlauf = [], modell = "";
   function chat(cls, html) { var d = el("div", cls, html); $("kiChat").appendChild(d); $("kiChat").scrollTop = 1e6; return d; }
@@ -1264,7 +1264,20 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
   function ueberGeraet(anfrage) {   // Ersatzweg: Schlüssel auf diesem Gerät
     var key = kiSchluessel(); if (!key) return Promise.reject(new Error("Ohne Schlüssel geht der Assistent nicht."));
     return modellFinden(key).then(function (m) { return fetch("https://generativelanguage.googleapis.com/v1beta/" + m + ":generateContent?key=" + encodeURIComponent(key), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(anfrage) }).then(function (r) { return r.json(); }); }); }
+  // Langer eingefügter Text oder „Familienwissen: …“ im Butler-Feld → direkt verschlüsselt ins Familienwissen (ohne KI, nichts geht verloren)
+  function fwAnhaengen(neu) {
+    var key = function (art) { return crypto.subtle.digest("SHA-256", new TextEncoder().encode("nahbei-familie:" + token)).then(function (h) { return crypto.subtle.importKey("raw", h, "AES-GCM", false, [art]); }); };
+    return fetch(SUPA_URL + "/rest/v1/antworten?select=text&an=eq._familie&order=id.desc&limit=1", { headers: { apikey: SUPA_KEY } }).then(function (r) { return r.ok ? r.json() : []; }).then(function (l) {
+      if (!l[0]) return ""; var bin = atob(l[0].text), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      return key("decrypt").then(function (k) { return crypto.subtle.decrypt({ name: "AES-GCM", iv: u.slice(0, 12) }, k, u.slice(12)); }).then(function (p) { return new TextDecoder().decode(p); }); })
+      .then(function (alt) { var t = (alt ? alt + "\n" : "") + neu.trim(); return key("encrypt").then(function (k) { var iv = crypto.getRandomValues(new Uint8Array(12));
+        return crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, k, new TextEncoder().encode(t)).then(function (c) { var ct = new Uint8Array(c), all = new Uint8Array(12 + ct.length); all.set(iv); all.set(ct, 12); var s = ""; for (var i = 0; i < all.length; i++) s += String.fromCharCode(all[i]);
+          return fetch(SUPA_URL + "/rest/v1/antworten", { method: "POST", headers: { apikey: SUPA_KEY, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify({ an: "_familie", text: btoa(s) }) }); }); }); })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); try { if ($("fwText")) $("fwText").value = ""; } catch (e) {} setTimeout(function () { try { fwLaden(); } catch (e) {} }, 500); }); }
   function fragen(text, versuch) {
+    if (text && token && (/^familienwissen\s*:/i.test(text) || text.length > 400)) { chat("u", esc(text.slice(0, 200)) + (text.length > 200 ? " …" : "")); st("kiStatus", "Wird verschlüsselt ins Familienwissen übernommen …", true);
+      fwAnhaengen(text.replace(/^familienwissen\s*:\s*/i, "")).then(function () { st("kiStatus", "", true); chat("erledigt", "✓ Ins Familienwissen übernommen (verschlüsselt). Muttis KI kennt es spätestens in einer halben Stunde."); })
+        .catch(function (e) { st("kiStatus", "Ging nicht: " + e.message, false); }); return; }
     if (text) { verlauf.push({ role: "user", parts: [{ text: text }] }); chat("u", esc(text)); }
     st("kiStatus", "Denkt nach …", true);
     var anfrage = { systemInstruction: { parts: [{ text: anweisung() }] }, contents: verlauf, tools: [{ functionDeclarations: FUNK }] };
@@ -1342,7 +1355,8 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
       verlauf.push({ role: "model", parts: [{ text: "Was soll ich ändern?" }] }); chat("k", "Was soll ich ändern?"); $("kiIn").focus(); };
   }
   kiCard.querySelector("#kiGo").onclick = function () { var t = $("kiIn").value.trim(); if (!t) return; $("kiIn").value = ""; fragen(t); };
-  kiCard.querySelector("#kiIn").addEventListener("keydown", function (e) { if (e.key === "Enter") kiCard.querySelector("#kiGo").click(); });
+  kiCard.querySelector("#kiIn").addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.shiftKey && this.value.indexOf("\n") < 0 && this.value.length < 400) { e.preventDefault(); kiCard.querySelector("#kiGo").click(); } });
+  kiCard.querySelector("#kiIn").addEventListener("input", function () { this.style.height = "auto"; this.style.height = Math.min(180, this.scrollHeight) + "px"; });
   /* ---------- Gespräch mit Stimme (wie in Muttis App): Sprach-KI über einen kurzlebigen Zugang ---------- */
   var live = null;   // { ws, ctx, stream, proc, playT, quellen, ich, sie, letzte }
   function pcm64(buf) { var s = "", b = new Uint8Array(buf); for (var i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); }
@@ -1404,6 +1418,7 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
   kiCard.querySelector("#kiMic").onclick = function () { if (live) liveEnde("Gespräch beendet."); else liveStart(); };
   var _go = kiCard.querySelector("#kiGo").onclick;
   kiCard.querySelector("#kiGo").onclick = function () { var t = $("kiIn").value.trim(); if (!t) return;
+    if (/^familienwissen\s*:/i.test(t) || t.length > 400) { $("kiIn").value = ""; $("kiIn").style.height = ""; fragen(t); return; }
     if (live && live.ws && live.ws.readyState === 1) { $("kiIn").value = ""; chat("u", esc(t)); live.ws.send(JSON.stringify({ realtimeInput: { text: t } })); return; }
     _go(); };
 

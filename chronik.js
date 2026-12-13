@@ -41,7 +41,8 @@
   function schreiben(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   // Menschen, über die sie im Buch erzählen soll – stehen verschlüsselt im Familienwissen als Zeilen „Buch: Name | Hinweis für die KI“
   window.buchPersonen = function () { var l = [];
-    String(wissen || "").split(/\n/).forEach(function (z) { var m = /^\s*[-*]?\s*Buch:\s*([^|]+?)\s*(?:\|\s*(.+))?$/i.exec(z); if (m) l.push({ name: m[1].trim(), hinweis: (m[2] || "").trim() }); });
+    var re = /Buch:\s*([^|\n]+?)\s*(?:\|\s*([^\n]*?))?\s*(?=Buch:|\n|$)/gi, m;   // auch wenn Zeilenumbrüche beim Einfügen verloren gingen
+    while ((m = re.exec(String(wissen || "")))) { var n = m[1].trim(); if (n && !l.some(function (x) { return x.name === n; })) l.push({ name: n.slice(0, 60), hinweis: (m[2] || "").trim() }); }
     return l; };
   window.chronikNaechste = function () {
     var n = lesen("chronikNr", 0), p = buchPersonen(); schreiben("chronikNr", n + 1);
