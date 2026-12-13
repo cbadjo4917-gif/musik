@@ -137,7 +137,7 @@
   function floAktual() { if (einfach()) { var z2 = cur !== "ki" && cur !== "kbs" && cur !== "setup"; var c2 = z2 ? "on gross" + (lauf ? (spieltNoch() ? " spricht" : "") : " ruht") : ""; if (flo.className !== c2) flo.className = c2; return; }
     // auf jeder Unterseite unten rechts: Mund + „Hier tippen zum Sprechen“; läuft die KI, deutlich grün mit „Ich höre zu“
     var nie = ["home", "ki", "kbs", "setup", "confirm", "game"], video = ["watch", "tvwatch", "lvplay"];
-    var zeigen = nie.indexOf(cur) < 0 && !!ls("kiKey", "");
+    var zeigen = (nie.indexOf(cur) < 0 || (cur === "home" && lauf)) && !!ls("kiKey", "");  /* Startseite: nur solange die KI läuft (Stopp-Knopf) */
     var c1 = zeigen ? "on" + (lauf ? " aktiv" + (spieltNoch() ? " spricht" : "") : " ruht") : ""; if (flo.className !== c1) flo.className = c1;
     var t = lauf ? (spieltNoch() ? "STOPP – hier tippen" : "KI ausschalten") : "Hier tippen";
     var u = lauf ? "hier tippen" : "zum Sprechen";
@@ -295,7 +295,8 @@
   window.kiLetzterSatz = letzterSatz;
   var endeCss = document.createElement("style");
   endeCss.textContent = "#home .ht.c13.laeuft{box-shadow:0 0 0 6px #22c55e!important}#home .ht.c13.laeuft::after{content:'✕  KI ausschalten';position:absolute;right:14px;bottom:14px;z-index:6;background:#dc2626;color:#fff;border:4px solid #fff;font:900 clamp(22px,3.2vw,30px)/1 Figtree,system-ui,sans-serif;padding:14px 22px;border-radius:16px;box-shadow:0 4px 14px rgba(0,0,0,.4)}" +
-    "body:not(.mitte) #home .ht.c13.laeuft .ks{font-size:clamp(21px,3.1vw,30px)!important;font-weight:700!important;color:#fff!important;padding-bottom:70px}";
+    "#home .ht.c13.laeuft::after{display:none!important}" +
+    "body:not(.mitte) #home .ht.c13.laeuft .ks{font-size:clamp(21px,3.1vw,30px)!important;font-weight:700!important;color:#fff!important}";
   document.head.appendChild(endeCss);
   function zeig(id, t) { var el = $(id); if (!t) { el.style.display = "none"; } else { el.style.display = ""; el.querySelector("span").textContent = letzterSatz(t, 160); } kachel(); }
   // Text nur schreiben, wenn er sich wirklich ändert – sonst zeichnet das iPad die Kachel 4× pro Sekunde neu (Flackern)
