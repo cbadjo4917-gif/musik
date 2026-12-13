@@ -152,8 +152,8 @@
     "body:not(.einfach) #kiFloat.aktiv .kfl b{font-size:clamp(22px,3vw,28px)!important;font-weight:900}" +
     // spricht die KI gerade: der Stopp-Knopf blinkt kräftig (rot ⇄ gelb), wird größer und liegt über allem
     "#kiFloat.spricht{z-index:9800!important;animation:kfsp .9s steps(1,end) infinite,kfgr .9s ease-in-out infinite!important}#kiFloat.aktiv{z-index:9800!important}body:not(.einfach) #kiFloat.aktiv.spricht{animation:kfsp .9s steps(1,end) infinite,kfgr .9s ease-in-out infinite!important}" +
-    "@keyframes kfsp{0%{background:#dc2626;color:#fff}50%{background:#facc15;color:#7f1d1d}}@keyframes kfgr{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}" +
-    "body:not(.einfach) #kiFloat.aktiv.spricht .kfl b,body:not(.einfach) #kiFloat.aktiv.spricht .kfl small{color:inherit!important}" +
+    "@keyframes kfsp{0%{background:#dc2626}50%{background:#111827}}@keyframes kfgr{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}" +
+    "body #kiFloat.spricht .kfl b,body #kiFloat.spricht .kfl small,body:not(.einfach) #kiFloat.aktiv.spricht .kfl b,body:not(.einfach) #kiFloat.aktiv.spricht .kfl small{color:inherit!important}#kiFloat.spricht{transform-origin:right bottom}" +
     "@media (max-width:520px){body:not(.einfach) #kiFloat.aktiv::before{width:42px;height:42px;font-size:28px;line-height:42px}body:not(.einfach) #kiFloat.aktiv .kfl b{font-size:16px!important}body:not(.einfach) #kiFloat.aktiv .kfl small{font-size:15px}body:not(.einfach) #kiFloat.aktiv{max-width:calc(100vw - 200px);padding-left:6px!important;padding-right:10px!important;gap:6px!important}body:not(.einfach) #kiFloat.aktiv .kfl{overflow:hidden}}" +
     "body:not(.einfach) #kiFloat.aktiv .kfl small{color:#fee2e2;font-weight:800;font-size:clamp(17px,2.4vw,21px)}@media (max-width:520px){body:not(.einfach) #kiFloat canvas{width:56px!important;height:56px!important}body:not(.einfach) #kiFloat.on{padding-right:12px}}";
   document.head.appendChild(fcss);
