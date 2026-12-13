@@ -24,19 +24,21 @@
   };
 
   // Kapitel der Chronik: jeweils ein Thema mit mehreren Einstiegsfragen
+  // Das Buch ist EIN Gesamtwerk, chronologisch erzählt. Die Kapitel sind nur die Lebensabschnitte;
+  // wonach gefragt wird, ergibt sich aus dem Familienwissen (Menschen, Orte, Zeiten) – das ist das Grundgerüst.
   var KAPITEL = [
-    ["Kindheit", ["Wo sind Sie aufgewachsen, und wie sah es da aus?", "Was haben Sie als Kind am liebsten gespielt?", "Woran erinnern Sie sich, wenn Sie an Ihr Elternhaus denken?"]],
-    ["Eltern und Geschwister", ["Wie waren Ihre Eltern so?", "Was haben Sie mit Karl-Heinz und Peter früher angestellt?", "Was hat Ihre Mutter immer gekocht?"]],
-    ["Schulzeit", ["Wie war Ihre Schulzeit?", "Hatten Sie eine Lieblingslehrerin oder einen Lieblingslehrer?"]],
-    ["Hamburg früher", ["Wie war Hamburg, als Sie jung waren?", "Wo sind Sie früher in Hamburg am liebsten hingegangen?"]],
-    ["Werner", ["Wie haben Sie Werner kennengelernt?", "Wie war Ihre Hochzeit?", "Was hat Werner besonders ausgemacht?"]],
-    ["Die Kinder", ["Wie war es, als Kathrin geboren wurde?", "Was waren Torge und Tjark für Jungs?", "Was haben Sie mit den Kindern am Wochenende gemacht?"]],
-    ["Arbeit und Alltag", ["Was haben Sie beruflich gemacht?", "Wie sah ein ganz normaler Tag bei Ihnen früher aus?"]],
-    ["Feste und Weihnachten", ["Wie haben Sie früher Weihnachten gefeiert?", "Welche Plätzchen gab es bei Ihnen immer?", "Wie wurden bei Ihnen Geburtstage gefeiert?"]],
-    ["Reisen und Ausflüge", ["Wohin ging es früher in den Urlaub?", "Was verbinden Sie mit der Lüneburger Heide?"]],
-    ["Rezepte", ["Welches Rezept sollten die Enkel unbedingt von Ihnen kennen?", "Was war Ihr Sonntagsessen?"]],
-    ["Lebensweisheiten", ["Was möchten Sie Ihren Enkeln fürs Leben mitgeben?", "Was war die schönste Zeit in Ihrem Leben?"]]
+    ["Herkunft", ["Woher stammt Ihre Familie – was wissen Sie über Ihre Eltern und Großeltern?"]],
+    ["Kindheit", ["Wo sind Sie aufgewachsen, und wie sah es da aus?", "Was haben Sie als Kind am liebsten gespielt?"]],
+    ["Jugend", ["Wie war Ihre Schulzeit?", "Was haben Sie als junge Frau gern gemacht?"]],
+    ["Werner und die ersten gemeinsamen Jahre", ["Wie haben Sie Werner kennengelernt?", "Wie war Ihre erste gemeinsame Wohnung?"]],
+    ["Die Kinder", ["Wie war es, als die Kinder klein waren?"]],
+    ["Die mittleren Jahre", ["Wie sah Ihr Alltag aus, als die Kinder größer wurden?"]],
+    ["Reisen und Ferien", ["Wohin ging es früher in die Ferien?"]],
+    ["Die späteren Jahre", ["Wie war die Zeit, als Sie und Werner wieder zu zweit waren?"]],
+    ["Heute", ["Wie geht es Ihnen heute – was ist Ihnen jetzt wichtig?"]],
+    ["Was ich weitergeben möchte", ["Was möchten Sie Ihren Enkeln fürs Leben mitgeben?"]]
   ];
+
   function lesen(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
   function schreiben(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   // Menschen, über die sie im Buch erzählen soll – stehen verschlüsselt im Familienwissen als Zeilen „Buch: Name | Hinweis für die KI“
@@ -45,28 +47,27 @@
     while ((m = re.exec(String(wissen || "")))) { var n = m[1].trim(); if (n && !l.some(function (x) { return x.name === n; })) l.push({ name: n.slice(0, 60), hinweis: (m[2] || "").trim() }); }
     return l; };
   window.chronikNaechste = function () {
-    var n = lesen("chronikNr", 0), p = buchPersonen(); schreiben("chronikNr", n + 1);
-    if (p.length && n % 2 === 0) {   // jedes zweite Mal: ein Mensch aus ihrem Leben – zuerst die, über die noch nichts im Buch steht
-      var g = window.buchInhalt ? buchInhalt() : {}, offen = p.filter(function (x) { return !g[x.name]; }), w = (offen.length ? offen : p)[Math.floor(n / 2) % (offen.length || p.length)];
-      window.__chronikThema = w.name;
-      return { thema: w.name, frage: "Erzählen Sie mir von " + w.name + " – wer war das für Sie, und was fällt Ihnen als Erstes ein?", hinweis: w.hinweis };
-    }
+    var n = lesen("chronikNr", 0); schreiben("chronikNr", n + 1);
     var k = KAPITEL[n % KAPITEL.length], f = k[1][Math.floor(n / KAPITEL.length) % k[1].length];
-    window.__chronikThema = k[0]; return { thema: k[0], frage: f };
+    window.__chronikThema = k[0]; return { thema: k[0], frage: f, frei: !!wissen };
   };
+
   window.chronikAuftrag = function (thema) {
     var c = chronikNaechste(); if (thema) { c.thema = thema; window.__chronikThema = thema; c.hinweis = ""; var k = KAPITEL.filter(function (x) { return x[0] === thema; })[0]; if (k) c.frage = k[1][Math.floor(Math.random() * k[1].length)];
-      else { var pp = buchPersonen().filter(function (x) { return x.name === thema; })[0]; c.frage = "Erzählen Sie mir von " + thema + "."; if (pp) c.hinweis = pp.hinweis; } }
+      else c.frage = "Erzählen Sie mir mehr zu „" + thema + "“."; }
     if (window.kiGanzOhr) kiGanzOhr(60);
     var n = buchAnzahl();
     return "(Du schreibst mit ihr zusammen ein ECHTES BUCH: ihre Lebensgeschichte „Mein Leben“, Kapitel für Kapitel – es wird wirklich aufgeschrieben, sie kann es jederzeit unter „Mein Buch“ ansehen und sich vorlesen lassen, und die Familie bekommt es später gedruckt. " +
       (n ? "Es hat schon " + n + " Abschnitte. " : "Es ist noch ganz neu – heute beginnt es. ") +
-      "Sag ihr das mit Begeisterung in eigenen Worten, und auch, dass es nicht nur für sie ist: Johannes würde sich ganz enorm darüber freuen, und die Enkel später auch. Kapitel jetzt: „" + c.thema + "“. " +
-      (c.hinweis ? "Hinweis der Familie für dieses Kapitel: " + c.hinweis + ". " : "") +
-      "Stell diese Frage: „" + c.frage + "“ Hör geduldig und lange zu, unterbrich nicht, frag ein-, zweimal interessiert nach Einzelheiten (Namen, Orte, Gerüche, wie es sich angefühlt hat). " +
+      "Sag ihr das mit Begeisterung in eigenen Worten, und auch, dass es nicht nur für sie ist: Johannes würde sich ganz enorm darüber freuen, und die Enkel später auch. " + (c.frei && !thema ? "" : "Lebensabschnitt jetzt: „" + c.thema + "“. ") +
+      (c.frei && !thema ? "Das Buch ist EIN zusammenhängendes Werk über ihr Leben, chronologisch erzählt; die Kapitel sind nur die Lebensabschnitte: " + KAPITEL.map(function (x) { return x[0]; }).join(", ") + ". " +
+        "Dein Grundgerüst ist das Familienwissen (Menschen, Orte, Zeiten, Hinweise der Familie). Such dir daraus selbst EINEN Faden aus, der im Buch noch fehlt – ein Mensch, ein Wohnort, eine Zeit, ein Erlebnis –, frag gezielt danach und ordne ihre Erzählung dem passenden Lebensabschnitt zu. " +
+        "Folge den Hinweisen der Familie (z. B. wen du nicht ansprechen sollst, was unsicher ist und nachgefragt werden soll, wie etwas eingeleitet werden soll). Falls dir gerade nichts einfällt, frag: „" + c.frage + "“ " :
+        "Stell diese Frage: „" + c.frage + "“ ") +
+      " Hör geduldig und lange zu, unterbrich nicht, frag ein-, zweimal interessiert nach Einzelheiten (Namen, Orte, Gerüche, wie es sich angefühlt hat). " +
       "Dann schreib daraus einen schönen Buch-Abschnitt in IHRER Ich-Form und mit ihren Worten (3 bis 8 Sätze, nichts dazuerfinden), lies ihn ihr vor und frag: „Soll das so in Ihr Buch?“ Bei Ja ruf buch_abschnitt_speichern auf (bei Änderungswunsch erst anpassen). " +
       "Sag danach stolz, dass der Abschnitt jetzt in ihrem Buch steht. " +
-      "Sei auch die Lektorin: Mach aktiv Vorschläge zur Struktur – in welches Kapitel eine Erzählung am besten passt, ob ein neues Kapitel sinnvoll wäre (z. B. „Meine Brüder“, „Die Weingalerie von Torge“), welche Kapitel noch fehlen und womit es als Nächstes weitergehen könnte. Bisher: " + buchUeberblick() + ". " +
+      "Sei auch die Lektorin: Mach aktiv Vorschläge zur Struktur – in welchen Lebensabschnitt eine Erzählung gehört, wo im Buch noch Lücken sind (Menschen, Orte, Zeiten aus dem Familienwissen, über die noch nichts steht) und womit es als Nächstes weitergehen könnte – das Buch bleibt ein zusammenhängendes Werk, neue Kapitel nur, wenn etwas wirklich nirgends hineinpasst. Bisher: " + buchUeberblick() + ". " +
       "Und regt sie ab und zu (nicht jedes Mal) an, ein paar Sätze mit ihrer eigenen Stimme ins Buch aufzunehmen – z. B. einen Gruß an die Enkel oder eine Lieblingserinnerung –, damit Kinder und Enkel sie auch in Jahrzehnten noch hören können. Sagt sie ja, ruf buch_stimme_aufnehmen auf. " +
       "Will sie gerade nicht, ist das völlig in Ordnung.)";
   };
@@ -85,7 +86,7 @@
   setTimeout(buchLaden, 3000); setInterval(buchLaden, 30 * 60000);
   function buchAnzahl() { return aktuell().length; }
   function buchUeberblick() { var g = {}; aktuell().forEach(function (e) { g[e.k] = (g[e.k] || 0) + 1; }); var l = Object.keys(g).map(function (k) { return k + " (" + g[k] + ")"; });
-    var leer = KAPITEL.map(function (k) { return k[0]; }).concat(buchPersonen().map(function (p) { return p.name; })).filter(function (k) { return !g[k]; }); return (l.length ? "geschrieben: " + l.join(", ") : "noch nichts geschrieben") + (leer.length ? "; noch leer: " + leer.join(", ") : "") + (buchTon().length ? "; Stimmaufnahmen: " + buchTon().length : "; noch keine Stimmaufnahme"); }
+    var leer = KAPITEL.map(function (k) { return k[0]; }).filter(function (k) { return !g[k]; }); return (l.length ? "geschrieben: " + l.join(", ") : "noch nichts geschrieben") + (leer.length ? "; noch leer: " + leer.join(", ") : "") + (buchTon().length ? "; Stimmaufnahmen: " + buchTon().length : "; noch keine Stimmaufnahme"); }
   window.buchUeberblick = buchUeberblick;
   window.buchSpeichern = function (kapitel, text, ton) {
     var e = { k: String(kapitel || "Erinnerungen").slice(0, 60), t: String(text || "").trim().slice(0, 3000), ts: Date.now() }; if (ton) e.a = ton; if (!e.t && !e.a) return Promise.resolve(false);
@@ -135,7 +136,6 @@
       el.innerHTML = '<div class="btitel">' + esc(meta.titel || "Mein Leben") + '</div>' + (meta.widmung ? '<div class="bunter" style="font-style:italic">' + esc(meta.widmung) + "</div>" : "") + '<div class="bunter">Mein Buch · ' + (n ? n + " Abschnitte" : "noch leer – erzählen Sie der KI einfach etwas") + "</div>" +
         '<div class="big" data-act="buchSchreiben" style="background:#15803d;margin-bottom:14px!important">✍️ Weiterschreiben mit der KI</div>' +
         KAPITEL.map(function (k) { var a = (g[k[0]] || []).length; return '<div class="bkap" data-act="buchKapitel" data-a="' + esc(k[0]) + '">' + esc(k[0]) + "<small>" + (a ? a + (a === 1 ? " Abschnitt" : " Abschnitte") : "noch nichts – antippen und erzählen") + "</small></div>"; }).join("") +
-        buchPersonen().filter(function (p) { return !g[p.name]; }).map(function (p) { return '<div class="bkap" data-act="buchKapitel" data-a="' + esc(p.name) + '">' + esc(p.name) + "<small>noch nichts – antippen und erzählen</small></div>"; }).join("") +
         Object.keys(g).filter(function (k) { return !KAPITEL.some(function (x) { return x[0] === k; }); }).map(function (k) { return '<div class="bkap" data-act="buchKapitel" data-a="' + esc(k) + '">' + esc(k) + "<small>" + g[k].length + " Abschnitte</small></div>"; }).join("");
       return; }
     var t = g[buchKap] || [], tone = buchTon(buchKap);
