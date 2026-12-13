@@ -39,17 +39,29 @@
   ];
   function lesen(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
   function schreiben(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  // Menschen, über die sie im Buch erzählen soll – stehen verschlüsselt im Familienwissen als Zeilen „Buch: Name | Hinweis für die KI“
+  window.buchPersonen = function () { var l = [];
+    String(wissen || "").split(/\n/).forEach(function (z) { var m = /^\s*[-*]?\s*Buch:\s*([^|]+?)\s*(?:\|\s*(.+))?$/i.exec(z); if (m) l.push({ name: m[1].trim(), hinweis: (m[2] || "").trim() }); });
+    return l; };
   window.chronikNaechste = function () {
-    var n = lesen("chronikNr", 0), k = KAPITEL[n % KAPITEL.length], f = k[1][Math.floor(n / KAPITEL.length) % k[1].length];
-    schreiben("chronikNr", n + 1); window.__chronikThema = k[0]; return { thema: k[0], frage: f };
+    var n = lesen("chronikNr", 0), p = buchPersonen(); schreiben("chronikNr", n + 1);
+    if (p.length && n % 2 === 0) {   // jedes zweite Mal: ein Mensch aus ihrem Leben – zuerst die, über die noch nichts im Buch steht
+      var g = window.buchInhalt ? buchInhalt() : {}, offen = p.filter(function (x) { return !g[x.name]; }), w = (offen.length ? offen : p)[Math.floor(n / 2) % (offen.length || p.length)];
+      window.__chronikThema = w.name;
+      return { thema: w.name, frage: "Erzählen Sie mir von " + w.name + " – wer war das für Sie, und was fällt Ihnen als Erstes ein?", hinweis: w.hinweis };
+    }
+    var k = KAPITEL[n % KAPITEL.length], f = k[1][Math.floor(n / KAPITEL.length) % k[1].length];
+    window.__chronikThema = k[0]; return { thema: k[0], frage: f };
   };
   window.chronikAuftrag = function (thema) {
-    var c = chronikNaechste(); if (thema) { c.thema = thema; window.__chronikThema = thema; var k = KAPITEL.filter(function (x) { return x[0] === thema; })[0]; if (k) c.frage = k[1][Math.floor(Math.random() * k[1].length)]; }
+    var c = chronikNaechste(); if (thema) { c.thema = thema; window.__chronikThema = thema; c.hinweis = ""; var k = KAPITEL.filter(function (x) { return x[0] === thema; })[0]; if (k) c.frage = k[1][Math.floor(Math.random() * k[1].length)];
+      else { var pp = buchPersonen().filter(function (x) { return x.name === thema; })[0]; c.frage = "Erzählen Sie mir von " + thema + "."; if (pp) c.hinweis = pp.hinweis; } }
     if (window.kiGanzOhr) kiGanzOhr(60);
     var n = buchAnzahl();
     return "(Du schreibst mit ihr zusammen ein ECHTES BUCH: ihre Lebensgeschichte „Mein Leben“, Kapitel für Kapitel – es wird wirklich aufgeschrieben, sie kann es jederzeit unter „Mein Buch“ ansehen und sich vorlesen lassen, und die Familie bekommt es später gedruckt. " +
       (n ? "Es hat schon " + n + " Abschnitte. " : "Es ist noch ganz neu – heute beginnt es. ") +
       "Sag ihr das mit Begeisterung in eigenen Worten, und auch, dass es nicht nur für sie ist: Johannes würde sich ganz enorm darüber freuen, und die Enkel später auch. Kapitel jetzt: „" + c.thema + "“. " +
+      (c.hinweis ? "Hinweis der Familie für dieses Kapitel: " + c.hinweis + ". " : "") +
       "Stell diese Frage: „" + c.frage + "“ Hör geduldig und lange zu, unterbrich nicht, frag ein-, zweimal interessiert nach Einzelheiten (Namen, Orte, Gerüche, wie es sich angefühlt hat). " +
       "Dann schreib daraus einen schönen Buch-Abschnitt in IHRER Ich-Form und mit ihren Worten (3 bis 8 Sätze, nichts dazuerfinden), lies ihn ihr vor und frag: „Soll das so in Ihr Buch?“ Bei Ja ruf buch_abschnitt_speichern auf (bei Änderungswunsch erst anpassen). " +
       "Sag danach stolz, dass der Abschnitt jetzt in ihrem Buch steht. " +
@@ -72,7 +84,7 @@
   setTimeout(buchLaden, 3000); setInterval(buchLaden, 30 * 60000);
   function buchAnzahl() { return aktuell().length; }
   function buchUeberblick() { var g = {}; aktuell().forEach(function (e) { g[e.k] = (g[e.k] || 0) + 1; }); var l = Object.keys(g).map(function (k) { return k + " (" + g[k] + ")"; });
-    var leer = KAPITEL.map(function (k) { return k[0]; }).filter(function (k) { return !g[k]; }); return (l.length ? "geschrieben: " + l.join(", ") : "noch nichts geschrieben") + (leer.length ? "; noch leer: " + leer.join(", ") : "") + (buchTon().length ? "; Stimmaufnahmen: " + buchTon().length : "; noch keine Stimmaufnahme"); }
+    var leer = KAPITEL.map(function (k) { return k[0]; }).concat(buchPersonen().map(function (p) { return p.name; })).filter(function (k) { return !g[k]; }); return (l.length ? "geschrieben: " + l.join(", ") : "noch nichts geschrieben") + (leer.length ? "; noch leer: " + leer.join(", ") : "") + (buchTon().length ? "; Stimmaufnahmen: " + buchTon().length : "; noch keine Stimmaufnahme"); }
   window.buchUeberblick = buchUeberblick;
   window.buchSpeichern = function (kapitel, text, ton) {
     var e = { k: String(kapitel || "Erinnerungen").slice(0, 60), t: String(text || "").trim().slice(0, 3000), ts: Date.now() }; if (ton) e.a = ton; if (!e.t && !e.a) return Promise.resolve(false);
@@ -122,6 +134,7 @@
       el.innerHTML = '<div class="btitel">' + esc(meta.titel || "Mein Leben") + '</div>' + (meta.widmung ? '<div class="bunter" style="font-style:italic">' + esc(meta.widmung) + "</div>" : "") + '<div class="bunter">Mein Buch · ' + (n ? n + " Abschnitte" : "noch leer – erzählen Sie der KI einfach etwas") + "</div>" +
         '<div class="big" data-act="buchSchreiben" style="background:#15803d;margin-bottom:14px!important">✍️ Weiterschreiben mit der KI</div>' +
         KAPITEL.map(function (k) { var a = (g[k[0]] || []).length; return '<div class="bkap" data-act="buchKapitel" data-a="' + esc(k[0]) + '">' + esc(k[0]) + "<small>" + (a ? a + (a === 1 ? " Abschnitt" : " Abschnitte") : "noch nichts – antippen und erzählen") + "</small></div>"; }).join("") +
+        buchPersonen().filter(function (p) { return !g[p.name]; }).map(function (p) { return '<div class="bkap" data-act="buchKapitel" data-a="' + esc(p.name) + '">' + esc(p.name) + "<small>noch nichts – antippen und erzählen</small></div>"; }).join("") +
         Object.keys(g).filter(function (k) { return !KAPITEL.some(function (x) { return x[0] === k; }); }).map(function (k) { return '<div class="bkap" data-act="buchKapitel" data-a="' + esc(k) + '">' + esc(k) + "<small>" + g[k].length + " Abschnitte</small></div>"; }).join("");
       return; }
     var t = g[buchKap] || [], tone = buchTon(buchKap);
