@@ -104,6 +104,7 @@
     // danach ganz Ohr: sie kann gleich antworten, die Antwort geht direkt an den Absender
     setTimeout(function () { if (window.kiGanzOhr) kiGanzOhr(60);
       sprich("(Nachricht von " + wer + ", sag sie ihr jetzt von dir aus, freundlich und in deinen Worten: „" + String(c.t).slice(0, 500) + "“ Frag sie dann, ob sie " + wer + " gleich etwas dazu sagen möchte – du schickst es " + wer + " sofort. " +
+        "Biete ihr außerdem augenzwinkernd an, " + wer + " etwas Schnippisches zurückzuschreiben, und mach ihr dazu zwei kurze, liebevoll freche Vorschläge, die genau zur Nachricht passen (z. B. „Soll ich ihm schreiben: ‚Schmück du mal lieber deinen eigenen Baum!‘ – oder: ‚Nur wenn du die Kugeln aufhängst!‘?“). Wählt sie einen aus oder sagt „ja, das“, schick genau den. " +
         "Hör geduldig zu. Antwortet sie, schick ihre Antwort möglichst in ihren eigenen Worten SOFORT mit nachricht_senden an " + wer + " – in diesem Fall ohne vorher noch einmal vorzulesen oder nachzufragen – und sag kurz, dass es unterwegs ist. Will sie nichts sagen, ist das völlig in Ordnung.)", String(c.t));
       setTimeout(function () { if (window.kiGanzOhr && !(window.kiLaeuft && kiLaeuft())) kiGanzOhr(0); }, 120000); }, 1400);
   };
