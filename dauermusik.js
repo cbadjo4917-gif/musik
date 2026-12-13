@@ -44,12 +44,21 @@
   window.dauermusikStopp = function () { var war = box.classList.contains("on"); clearInterval(uhr); box.classList.remove("on"); if (war && window.statusSenden) setTimeout(statusSenden, 1500); try { audio.pause(); audio.removeAttribute("src"); audio.load(); } catch (e) {} };
   ACT.dmAus = function () { if (window.verlauf) verlauf("musik", "Musik ausgeschaltet nach " + Math.round((Date.now() - start) / 60000) + " Min."); if (vonSelbst && Date.now() - start < 5 * 60000) taktSetzen(takt() * 1.5); dauermusikStopp(); try { localStorage.setItem("angefasst", Date.now()); } catch (e) {} if (window.kiMessung) kiMessung("musik_aus", { nach: Math.round((Date.now() - start) / 60000) }); };
   // nach dem Ausschalten der Musik von selbst: die KI fragt, was sie stattdessen möchte (der Tipp ist eine Berührung – die KI darf sprechen)
-  var _dmAus = ACT.dmAus; ACT.dmAus = function () { var warSelbst = vonSelbst, war = art; _dmAus();
-    if (!warSelbst || (window.ruheJetzt && ruheJetzt())) return;
+  var _dmAus = ACT.dmAus; ACT.dmAus = function (a) { var warSelbst = vonSelbst, lief = dauermusikLaeuft(), war = art; _dmAus();
+    if (a === "fern" || !lief || !warSelbst || (window.ruheJetzt && ruheJetzt())) return;
     try { if (window.kiErzaehle) kiErzaehle("(Sie hat die Musik (" + SENDER[war].name + "), die von selbst lief, gerade ausgeschaltet. Frag sie kurz und herzlich, in ein, zwei Sätzen, was sie stattdessen möchte: " +
       "zum Beispiel ihren Kontostand sehen, etwas anderes machen (ein Spiel, ein Gedicht, einen Film, die Post) – oder ob die Musik doch weiterlaufen soll. " +
       "Je nach Antwort: Kontostand → app_oeffnen mit bereich „konto“; Musik wieder an → musik_laufen_lassen (art „" + war + "“); etwas anderes → passend öffnen. Will sie einfach Ruhe, nimm es freundlich hin.)"); } catch (e) {} };
   ACT.dmStart = function (a) { if (window.verlauf) verlauf("musik", "Musik vom Cockpit gestartet"); try { localStorage.setItem("musikSelbst", Date.now()); } catch (e) {} dauermusikStart(a, true); };
+  // vom Cockpit: sofort alles still – Musik, Radio, Film/Video, Vorlesen, KI (ohne Rückfrage der KI)
+  ACT.allesStill = function () {
+    try { dauermusikStopp(); } catch (e) {} try { if (window.radioAus) radioAus(); } catch (e) {}
+    try { if (typeof player !== "undefined" && player) { if (player.stopVideo) player.stopVideo(); else if (player.pauseVideo) player.pauseVideo(); } } catch (e) {}
+    try { document.querySelectorAll("audio,video").forEach(function (m) { try { m.pause(); } catch (e) {} }); } catch (e) {}
+    try { speechSynthesis.cancel(); } catch (e) {} try { if (window.kiBeenden && window.kiLaeuft && kiLaeuft()) kiBeenden(); } catch (e) {}
+    if (["watch", "tvwatch", "lvplay", "weltraum", "radio"].indexOf(cur) > -1) show("home");
+    if (window.verlauf) verlauf("cockpit", "Vom Cockpit: alles still (Musik/Film/Radio aus)");
+  };
   if (typeof FERN_NO !== "undefined") FERN_NO.dmAus = 0;
   // einmalig nach dem Update: gleich anfangen, statt 2 Stunden zu warten
   setTimeout(function () { try { if (localStorage.getItem("musikErststart") || !window.ECHT_GERAET) return; localStorage.setItem("musikErststart", "1"); localStorage.setItem("angefasst", Date.now() - 3 * 3600000); localStorage.removeItem("musikSelbst"); vonSelbstPruefen(); } catch (e) {} }, 30000);

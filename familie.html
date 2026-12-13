@@ -128,7 +128,7 @@
   <div class="top"><span id="meAv"></span><div class="who">Post an Mutti</div></div>
   <div class="card" id="musikCard">
     <h2>🎵 Musik bei Mutti</h2>
-    <div class="bchips"><button onclick="musikFern('weihnachten')">Weihnachtslieder starten</button><button onclick="musikFern('klassik')">Klassik starten</button><button onclick="musikFern('aus')">Musik aus</button></div>
+    <div class="bchips"><button onclick="musikFern('weihnachten')">Weihnachtslieder starten</button><button onclick="musikFern('klassik')">Klassik starten</button><button onclick="musikFern('aus')" style="background:#b91c1c;color:#fff;font-weight:800">⏹ Sofort alles still</button></div>
     <div class="muted" id="musikSt" style="margin-top:6px">Läuft 10 Minuten mit großem „Musik aus“-Knopf auf dem iPad.</div>
   </div>
   <div class="card" id="besuchCard">
@@ -171,6 +171,7 @@
 <!-- Steuern -->
 <div id="vSteuer" class="hidden">
   <div class="top"><div class="who">Muttis Gerät</div></div>
+  <button onclick="musikFern('aus');this.textContent='⏹ Wird still geschaltet …';var b=this;setTimeout(function(){b.textContent='⏹ Sofort alles still (Musik, Radio, Film)'},4000)" style="display:block;width:100%;margin:0 0 12px;padding:16px;border:0;border-radius:14px;background:#b91c1c;color:#fff;font:800 20px Figtree,sans-serif">⏹ Sofort alles still (Musik, Radio, Film)</button>
   <div class="two">
     <div>
       <div class="phone" id="phone"><iframe id="frame" title="Muttis App"></iframe></div>
@@ -637,8 +638,8 @@ window.vorschauAct = function (n, a, b) {
   var c = n === "go" ? { c: "go", a: a } : { c: "act", n: n }; if (n !== "go") { if (a !== null) c.a = a; if (b !== null) c.b = b; }
   sendCmd(c, "An Mutti gesendet ✓");
 };
-function musikFern(a) { $("musikSt").textContent = "Wird gesendet …";
-  supaSiegel("_steuerung", a === "aus" ? { c: "act", n: "dmAus" } : { c: "act", n: "dmStart", a: a }).then(function () { $("musikSt").textContent = a === "aus" ? "Musik wird ausgeschaltet ✓" : "Musik startet gleich bei Mutti ✓ (bis zu einer halben Minute)"; })
+function musikFern(a) { if (!$("musikSt")) return; $("musikSt").textContent = "Wird gesendet …";
+  (a === "aus" ? supaSiegel("_steuerung", { c: "act", n: "dmAus", a: "fern" }).then(function () { return supaSiegel("_steuerung", { c: "act", n: "allesStill" }); }) : supaSiegel("_steuerung", { c: "act", n: "dmStart", a: a })).then(function () { $("musikSt").textContent = a === "aus" ? "Alles wird still geschaltet ✓ (Musik, Radio, Film)" : "Musik startet gleich bei Mutti ✓ (bis zu einer halben Minute)"; })
     .catch(function () { $("musikSt").textContent = "Hat nicht geklappt – bitte noch einmal."; }); }
 var kiSag = true;
 function sendKiHinweis() { var t = $("kiHinw").value.trim(); if (!t) return; st("kiHStatus", "Wird übergeben…", true);
