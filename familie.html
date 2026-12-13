@@ -1262,7 +1262,7 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
   }
   var serverGeht = true;
   function ueberGeraet(anfrage) {   // Ersatzweg: Schlüssel auf diesem Gerät
-    var key = kiSchluessel(); if (!key) return Promise.reject(new Error("Ohne Schlüssel geht der Assistent nicht."));
+    var key = kiSchluessel(); if (!key) return Promise.reject(new Error("Der Server war gerade nicht erreichbar. Bitte in einem Moment noch einmal senden."));
     return modellFinden(key).then(function (m) { return fetch("https://generativelanguage.googleapis.com/v1beta/" + m + ":generateContent?key=" + encodeURIComponent(key), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(anfrage) }).then(function (r) { return r.json(); }); }); }
   // Langer eingefügter Text oder „Familienwissen: …“ im Butler-Feld → direkt verschlüsselt ins Familienwissen (ohne KI, nichts geht verloren)
   function fwAnhaengen(neu) {
@@ -1275,6 +1275,7 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
           return fetch(SUPA_URL + "/rest/v1/antworten", { method: "POST", headers: { apikey: SUPA_KEY, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify({ an: "_familie", text: btoa(s) }) }); }); }); })
       .then(function (r) { if (!r.ok) throw new Error(r.status); try { if ($("fwText")) $("fwText").value = ""; } catch (e) {} setTimeout(function () { try { fwLaden(); } catch (e) {} }, 500); }); }
   function fragen(text, versuch) {
+    if (text) serverGeht = true;   // bei jeder neuen Eingabe wieder zuerst den Server versuchen (ein kurzer Netzaussetzer soll nicht hängen bleiben)
     if (text && token && (/^familienwissen\s*:/i.test(text) || text.length > 400)) { chat("u", esc(text.slice(0, 200)) + (text.length > 200 ? " …" : "")); st("kiStatus", "Wird verschlüsselt ins Familienwissen übernommen …", true);
       fwAnhaengen(text.replace(/^familienwissen\s*:\s*/i, "")).then(function () { st("kiStatus", "", true); chat("erledigt", "✓ Ins Familienwissen übernommen (verschlüsselt). Muttis KI kennt es spätestens in einer halben Stunde."); })
         .catch(function (e) { st("kiStatus", "Ging nicht: " + e.message, false); }); return; }
