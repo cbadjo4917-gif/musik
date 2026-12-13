@@ -348,6 +348,21 @@
   }
   function gong() { try { var c = window.kiAudio ? kiAudio() : null; if (!c) return; [660, 880].forEach(function (fq, i) { var o = c.createOscillator(), g = c.createGain(); o.frequency.value = fq; o.connect(g); g.connect(c.destination);
     var t0 = c.currentTime + i * 0.28; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.25, t0 + 0.03); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.9); o.start(t0); o.stop(t0 + 1); }); } catch (e) {} }
+  /* Wetter: Bei Wolken, Dunst, Nebel, Regen oder Schnee sieht man Flugzeuge kaum – das wird ehrlich dazugesagt */
+  var wetter = null, wetterZeit = 0;
+  function wetterHolen() { if (Date.now() - wetterZeit < 20 * 60000) return; wetterZeit = Date.now();
+    fetch("https://api.open-meteo.com/v1/forecast?latitude=" + ORT.lat + "&longitude=" + ORT.lon + "&current=cloud_cover,cloud_cover_low,visibility,weather_code").then(function (r) { return r.json(); })
+      .then(function (d) { if (d && d.current) wetter = d.current; }).catch(function () { wetterZeit = 0; }); }
+  function sicht() {   // { chance: "gut" | "mäßig" | "schlecht", grund }
+    if (!wetter) return { chance: "unbekannt", grund: "" };
+    var w = wetter.weather_code, wo = wetter.cloud_cover, wl = wetter.cloud_cover_low, v = wetter.visibility;
+    if ((w >= 45 && w <= 48) || (v != null && v < 3000)) return { chance: "schlecht", grund: "es ist neblig und diesig" };
+    if (w >= 51) return { chance: "schlecht", grund: w >= 71 && w <= 77 ? "es schneit" : "es regnet" };
+    if (wo >= 85 || wl >= 70) return { chance: "schlecht", grund: "der Himmel ist dicht bewölkt" };
+    if (wo >= 55 || (v != null && v < 10000)) return { chance: "mäßig", grund: v != null && v < 10000 ? "es ist etwas diesig" : "es ist ziemlich bewölkt" };
+    return { chance: "gut", grund: "" };
+  }
+  window.himmelSicht = sicht; wetterHolen(); setInterval(wetterHolen, 10 * 60000);
   function pruefeAnsage() {
     var kand = flieger.filter(function (f) { return nah(f) && !gemeldet[f.hex] && (f.alt || 0) > 150; }).sort(function (a, b) { return a.l.schraeg - b.l.schraeg; })[0];
     if (!kand || !darfMelden() || (window.ruheJetzt && ruheJetzt())) return;
@@ -355,6 +370,7 @@
     kand.angesagt = true; zeigeFlug(kand, true); gong();   // Karte legt sich über jede Seite, ohne die Seite zu wechseln
     var a = airlineVon(kand), z = zielText(kand);
     var satz = "Gerade fliegt " + (a ? "ein Flugzeug von " + a : "ein Flugzeug") + " vorbei" + (z ? ", es " + z : "") + ". Schau " + richtungText(kand.l.az, kand.l.el) + "!";
+    var si = sicht(); if (si.chance === "schlecht") satz += " Allerdings " + si.grund + " – sehen wirst du ihn wohl kaum, vielleicht hörst du ihn."; else if (si.chance === "mäßig") satz += " Weil " + si.grund + ", ist er vielleicht schwer zu entdecken.";
     setTimeout(function () { if (kartenFlug === kand) { if (window.kiMessung) kiMessung("flugzeug"); if (window.verlauf) verlauf("flug", satz); if (window.kiAnsage) kiAnsage(satz); else if (window.kiVorlesen) kiVorlesen(satz); } }, 1300);
   }
 
@@ -449,7 +465,8 @@
       return [airlineVon(f) || "Flugzeug", zielText(f), typVon(f), richtungText(f.l.az, f.l.el), Math.round(f.l.km) + " km entfernt", hoehe(f.alt)].filter(Boolean).join(", "); });
     var p = issPaesse.filter(function (x) { return x.maxEl >= 20; })[0], l = album();
     return { flugzeuge_in_der_naehe: flieger.length, vom_fenster_zu_sehen: s, iss_naechste_gelegenheit: p ? tagWort(p.start) + " um " + uhr(p.start) + " Uhr, von " + himmelsRichtung(p.azStart) + " nach " + himmelsRichtung(p.azEnde) : "in den nächsten Tagen keine",
-      sammlung: l.length + " gesammelt", daten_aktuell: !!stand && Date.now() - stand < 120000 };
+      sammlung: l.length + " gesammelt", daten_aktuell: !!stand && Date.now() - stand < 120000,
+      sicht_vom_fenster: (function () { var si = sicht(); return si.chance === "unbekannt" ? "Wetter unbekannt" : "Chance, Flugzeuge wirklich zu sehen: " + si.chance + (si.grund ? " (" + si.grund + ") – das ehrlich dazusagen" : ""); })() };
   };
   window.himmelHolen = holen;
   window.himmelTest = { issAn: function (d) { return issAn(d); }, sonnenHoehe: sonnenHoehe, lage: lage, sichtbar: sichtbar, nah: nah, richtungText: richtungText, pruefe: pruefeAnsage, zeigeFlug: zeigeFlug, issBerechnen: issBerechnen, setIss: function (tle) { var z = tle.split("\n"); issRec = satellite.twoline2satrec(z[1], z[2]); issBerechnen(); return issPaesse; } };
