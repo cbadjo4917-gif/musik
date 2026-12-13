@@ -1221,6 +1221,10 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
     { name: "alles_still", description: "Sofort alles auf Muttis iPad still: Musik, Radio, Film, KI. Ohne Rückfrage.", parameters: { type: "OBJECT", properties: {} } },
     { name: "musik_starten", description: "Startet auf Muttis iPad 10 Minuten Musik mit großem Aus-Knopf. Ohne Rückfrage.", parameters: { type: "OBJECT", properties: { art: { type: S, enum: ["weihnachten", "klassik"] } }, required: ["art"] } },
     { name: "riesig_zeigen", description: "Zeigt etwas bildschirmfüllend riesig auf Muttis iPad (z. B. Telefonnummer, Uhrzeit, kurze Botschaft) bis sie Schließen tippt. Ohne Rückfrage.", parameters: { type: "OBJECT", properties: { titel: { type: S, description: "kurze Überschrift mit Emoji, optional" }, gross: { type: S, description: "das Wichtigste, sehr kurz" }, unter: { type: S, description: "Zusatzzeile, optional" }, vorlesen: { type: "BOOLEAN" } }, required: ["gross"] } },
+    { name: "fotos_hochladen", description: "Wenn jemand Mutti eigene Fotos zeigen oder schicken will: öffnet hier im Cockpit sofort die Fotoauswahl zum Hochladen. Ohne Rückfrage.", parameters: { type: "OBJECT", properties: { sofort_zeigen: { type: "BOOLEAN", description: "true = nach dem Hochladen gleich auf Muttis iPad zeigen (Standard)" } } } },
+    { name: "familienfotos_zeigen", description: "Startet auf Muttis iPad die Diashow mit den Familienfotos (die neuesten zuerst), z. B. nach dem Hochladen. Ohne Rückfrage.", parameters: { type: "OBJECT", properties: {} } },
+    { name: "wikipedia_zeigen", description: "Öffnet auf Muttis iPad einen ganzen Wikipedia-Artikel im Lexikon (mit Bild, ganzer Text). Ohne Rückfrage.", parameters: { type: "OBJECT", properties: { thema: { type: S } }, required: ["thema"] } },
+    { name: "fotos_zum_thema", description: "Zeigt auf Muttis iPad bildschirmfüllend eine Reihe Fotos zu einem Thema nacheinander (z. B. „Sylt“, „Hamburger Hafen“, „Rosen“, „alte Dampfloks“). Ohne Rückfrage.", parameters: { type: "OBJECT", properties: { thema: { type: S } }, required: ["thema"] } },
     { name: "bereich_oeffnen", description: "Öffnet auf Muttis iPad einen Bereich. Ohne Rückfrage.", parameters: { type: "OBJECT", properties: { bereich: { type: S, enum: ["home", "post", "musik", "tv", "spiele", "karte", "weltraum", "himmel", "geld", "heute", "anrufen", "hoeren"] } }, required: ["bereich"] } },
     { name: "im_internet_suchen", description: "Sucht im Internet (Google), z. B. Telefonnummern, Öffnungszeiten, Adressen, Wetter. Ohne Rückfrage aufrufen; danach Ergebnis kurz nennen und bei Bedarf riesig_zeigen.", parameters: { type: "OBJECT", properties: { frage: { type: S } }, required: ["frage"] } },
     { name: "verlauf_abfragen", description: "Was auf Muttis iPad zuletzt passiert ist und was sie in Gesprächen mit der KI wörtlich gesagt hat. Ohne Rückfrage aufrufen.", parameters: { type: "OBJECT", properties: { tage: { type: "NUMBER", description: "wie viele Tage zurück, Standard 1" } } } },
@@ -1228,7 +1232,7 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
     { name: "status_abfragen", description: "Was Mutti gerade auf dem iPad offen hat, wann sie zuletzt aktiv war, Akku und KI-Minuten heute. Ohne Rückfrage aufrufen." , parameters: { type: "OBJECT", properties: {} } },
     { name: "erinnerungen_abfragen", description: "Liste der eingestellten Erinnerungen. Ohne Rückfrage aufrufen.", parameters: { type: "OBJECT", properties: {} } }
   ];
-  var ABFRAGE = { plan_abfragen: 1, status_abfragen: 1, erinnerungen_abfragen: 1, im_internet_suchen: 1, verlauf_abfragen: 1 }, SOFORT = { alles_still: 1, musik_starten: 1, riesig_zeigen: 1, bereich_oeffnen: 1 };
+  var ABFRAGE = { plan_abfragen: 1, status_abfragen: 1, erinnerungen_abfragen: 1, im_internet_suchen: 1, verlauf_abfragen: 1 }, SOFORT = { alles_still: 1, musik_starten: 1, riesig_zeigen: 1, bereich_oeffnen: 1, fotos_hochladen: 1, familienfotos_zeigen: 1, wikipedia_zeigen: 1, fotos_zum_thema: 1 };
   var heim = null; fetch("heim.json?t=" + Math.floor(Date.now() / 3600000)).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { heim = d; }).catch(function () {});
   function isoTag(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
   function planFuer(datum) { if (!heim) return { hinweis: "Plan noch nicht geladen" };
@@ -1251,7 +1255,7 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
   function anweisung() { var d = new Date();
     return "Du bist der Assistent im Familien-Cockpit einer App für Frau Thies (95, genannt Mutti, lebt im Seniorenheim). Gerade schreibt dir " + ich() + " aus der Familie. Heute ist " + d.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + ", " + d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) + " Uhr. " +
       "Finde heraus, was Mutti erfahren soll und auf welchem Weg: sofort ansagen, Laufband, der KI für später mitgeben, Erinnerung (wiederkehrend oder einmalig), Besuch ankündigen oder Text groß zeigen. Ist der Weg oder eine Angabe (Uhrzeit, wie oft) unklar, frag kurz nach – höchstens eine Frage auf einmal, auf Deutsch, locker und knapp. " +
-      "Du bist außerdem MUTTIS BUTLER: Wer dir einen Auftrag gibt, das iPad zu bedienen (Musik an/aus, alles still, etwas riesig zeigen, Bereich öffnen, im Internet nachschauen), erledigst du sofort und ohne Rückfrage mit der passenden Funktion und bestätigst knapp und charmant wie ein guter Butler. Für Telefonnummern u. Ä. erst im_internet_suchen, dann riesig_zeigen. Fragen wie „Was hat sie heute erzählt?“ beantwortest du mit verlauf_abfragen – fass zusammen und zitiere ihre Worte kurz. " +
+      "Du bist außerdem MUTTIS BUTLER: Wer dir einen Auftrag gibt, das iPad zu bedienen (Musik an/aus, alles still, etwas riesig zeigen, Bereich öffnen, im Internet nachschauen), erledigst du sofort und ohne Rückfrage mit der passenden Funktion und bestätigst knapp und charmant wie ein guter Butler. Für Telefonnummern u. Ä. erst im_internet_suchen, dann riesig_zeigen. Will jemand Mutti eigene Bilder zeigen: fotos_hochladen (danach auf Wunsch familienfotos_zeigen). Wikipedia-Artikel: wikipedia_zeigen. Fotos zu einem Thema: fotos_zum_thema. Fragen wie „Was hat sie heute erzählt?“ beantwortest du mit verlauf_abfragen – fass zusammen und zitiere ihre Worte kurz. " +
       "Wenn alles klar ist, ruf genau die passende Funktion auf; formuliere Texte für Mutti warm und einfach. Es wird vor dem Ausführen noch einmal bestätigt. " +
       "Fragen zu Kalender, Veranstaltungen, Essen, Erinnerungen oder wie es Mutti am iPad gerade geht beantwortest du mit plan_abfragen, erinnerungen_abfragen oder status_abfragen (ohne Rückfrage). " +
       (heim ? "Zur Orientierung – heute: " + JSON.stringify(planFuer(isoTag(d))) + " Morgen: " + JSON.stringify(planFuer(isoTag(new Date(d.getTime() + 864e5)))) : "");
@@ -1296,6 +1300,10 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
     if (f.name === "musik_starten") return "🎵 <b>Musik an:</b> " + (a.art === "klassik" ? "Klassik" : "Weihnachtslieder");
     if (f.name === "riesig_zeigen") return "🔠 <b>Riesig gezeigt:</b> " + esc([a.titel, a.gross, a.unter].filter(Boolean).join(" · "));
     if (f.name === "bereich_oeffnen") return "📱 <b>Geöffnet:</b> " + esc(a.bereich);
+    if (f.name === "fotos_hochladen") return "📷 <b>Fotos hochladen</b>";
+    if (f.name === "familienfotos_zeigen") return "🖼 <b>Familienfotos-Diashow gestartet</b>";
+    if (f.name === "wikipedia_zeigen") return "📖 <b>Lexikon:</b> " + esc(a.thema);
+    if (f.name === "fotos_zum_thema") return "🖼 <b>Fotos:</b> " + esc(a.thema);
     return esc(f.name); }
   function ausfuehren(f) { var a = f.args || {};
     if (f.name === "jetzt_ansagen") return supaSiegel("_steuerung", { c: "ansage", t: a.text, wer: ich() });
@@ -1310,6 +1318,11 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
     if (f.name === "musik_starten") return supaSiegel("_steuerung", { c: "act", n: "dmStart", a: a.art === "klassik" ? "klassik" : "weihnachten" });
     if (f.name === "riesig_zeigen") return supaSiegel("_steuerung", { c: "act", n: "riesigZeigen", a: { t: a.titel || "", g: a.gross || "", u: a.unter || "", v: a.vorlesen ? 1 : 0 } });
     if (f.name === "bereich_oeffnen") return supaSiegel("_steuerung", { c: "go", a: a.bereich || "home" });
+    if (f.name === "fotos_hochladen") { var d = chat("vorschlag", '<label class="btn" for="fUp" style="display:block;text-align:center;margin:4px 0">📷 Fotos auswählen (mehrere möglich)</label><div class="muted" style="font-size:13px">Danach einfach sagen: „Zeig ihr die neuen Fotos“.</div>');
+      try { d.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {} return Promise.resolve(); }   // Dateiauswahl braucht deinen Tipp – darum ein Knopf
+    if (f.name === "familienfotos_zeigen") return supaSiegel("_steuerung", { c: "act", n: "diashow" });
+    if (f.name === "wikipedia_zeigen") return supaSiegel("_steuerung", { c: "act", n: "wikiZeigen", a: a.thema });
+    if (f.name === "fotos_zum_thema") return supaSiegel("_steuerung", { c: "act", n: "themaFotos", a: a.thema });
     return Promise.reject(new Error("Unbekannt")); }
   function butlerSuche(frage) {
     var anfrage = { systemInstruction: { parts: [{ text: "Suche im Internet und antworte knapp auf Deutsch mit den wichtigsten Fakten (Nummern, Adressen, Zeiten). Bevorzuge Reinbek bei Hamburg, wenn kein Ort genannt ist. Nichts erfinden." }] }, contents: [{ role: "user", parts: [{ text: frage }] }], tools: [{ google_search: {} }] };
