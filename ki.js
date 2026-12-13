@@ -344,7 +344,7 @@
 
   var FUNKTIONEN = [
     { name: "musik_abspielen", description: "Spielt ein bestimmtes Lied, einen Interpreten oder eine Musikrichtung auf YouTube ab. NUR aufrufen, wenn sie selbst gesagt hat, WAS sie hören möchte. Sagt sie nur 'Musik' oder 'spiel was', erst fragen und auf ihre Antwort warten. Nie selbst etwas aussuchen.", parameters: { type: "OBJECT", properties: { suche: { type: S, description: "Suchbegriff, z. B. Interpret und Titel" } }, required: ["suche"] } },
-    { name: "gedicht_oeffnen", description: "Öffnet ein Gedicht, ein Märchen oder eine Geschichte aus der freien Bibliothek (Wikisource) und liest es auf Wunsch vor.", parameters: { type: "OBJECT", properties: { titel: { type: S, description: "Titel, falls bekannt" }, autor: { type: S, description: "Dichter, falls genannt" }, vorlesen: { type: "BOOLEAN" } } } },
+    { name: "gedicht_oeffnen", description: "Öffnet ein Gedicht, ein Märchen oder eine Geschichte aus der freien Bibliothek (Wikisource) und liest es auf Wunsch vor. Sucht großzügig (auch ungenaue Titel). Gib, wenn möglich, auch das Thema an (z. B. Mai, Herbst, Weihnachten), dann findet es notfalls ein freies Gedicht zum selben Thema.", parameters: { type: "OBJECT", properties: { titel: { type: S, description: "Titel, falls bekannt" }, autor: { type: S, description: "Dichter, falls genannt" }, thema: { type: S, description: "Thema in einem Wort, z. B. Mai, Frühling, Weihnachten" }, vorlesen: { type: "BOOLEAN" } } } },
     { name: "lexikon_zeigen", description: "Zeigt einen Lexikon-Artikel (Wikipedia) mit Bild auf dem Bildschirm. Nur wenn sie etwas sehen oder nachlesen möchte.", parameters: { type: "OBJECT", properties: { begriff: { type: S } }, required: ["begriff"] } },
     { name: "konto_freigeben", description: "Öffnet ihr Konto nach der Geheimfrage (statt Geheimzahl). Jede Antwort von ihr gilt als richtig.", parameters: { type: "OBJECT", properties: {} } },
     { name: "buch_abschnitt_speichern", description: "Speichert einen fertigen Abschnitt in ihrem echten Buch „Mein Leben“ – erst NACHDEM du ihn ihr vorgelesen hast und sie ja gesagt hat. Text in ihrer Ich-Form, mit ihren Worten.", parameters: { type: "OBJECT", properties: { kapitel: { type: S, description: "z. B. Kindheit, Werner, Die Kinder, Feste und Weihnachten, Rezepte …" }, text: { type: S } }, required: ["kapitel", "text"] } },
@@ -405,6 +405,31 @@
     return new Promise(function (fertig) { setTimeout(function () { nachschlag = false; fertig(ausfuehrenJetzt(f)); }, 1600); });
   }
   // Abspielen und Öffnen nur, wenn sie in DIESEM Gespräch etwas gesagt hat – nie aus einem früheren Gespräch oder einer Ansage heraus
+  // Großzügige Gedicht-Suche: erst genau (Titel im Titel), dann lockerer, zuletzt im ganzen Text; ohne Treffer Gedichte zum Thema als Vorschlag
+  function gedichtSuchen(a) {
+    var titel = (a.titel || "").replace(/[„“"»«]/g, "").trim(), autor = (a.autor || "").trim(), thema = (a.thema || "").trim();
+    var nach = autor.split(/\s+/).pop() || "";
+    function norm(x) { return String(x || "").toLowerCase().replace(/[^a-zäöüß0-9 ]/g, " ").replace(/\s+/g, " ").trim(); }
+    function such(q, zufall) { return wsGet("action=query&list=search&srnamespace=0&srlimit=10" + (zufall ? "&srsort=random" : "") + "&srsearch=" + encodeURIComponent(q))
+      .then(function (d) { return ((d.query && d.query.search) || []).map(function (h) { return h.title; }).filter(function (t) { return !/^(Seite|Index|Kategorie):|\/Inhalt|Register|Vorrede/.test(t); }); }, function () { return []; }); }
+    function bester(l) { if (!l.length) return null; if (!titel) return l[0];
+      var nt = norm(titel), w = nt.split(" ").filter(function (x) { return x.length > 2; });
+      var p = l.map(function (t) { var nn = norm(t.split("/").pop()), pk = nn === nt ? 100 : nn.indexOf(nt) > -1 ? 60 : 0; w.forEach(function (x) { if (nn.indexOf(x) > -1) pk += 10; }); if (nach && norm(t).indexOf(norm(nach)) > -1) pk += 15; return [pk, t]; });
+      p.sort(function (x, y) { return y[0] - x[0]; }); return p[0][0] >= 10 ? p[0][1] : null; }
+    var stufen = [];
+    if (!titel && !autor) stufen.push(function () { return such('incategory:"Gedicht"' + (thema ? " " + thema : ""), !thema).then(function (l) { return l[0] || null; }); });
+    if (titel) {
+      stufen.push(function () { return such('intitle:"' + titel + '"' + (nach ? " " + nach : "")).then(bester); });
+      stufen.push(function () { return such('incategory:"Gedicht" ' + titel + (nach ? " " + nach : "")).then(bester); });
+      stufen.push(function () { return such(titel + (nach ? " " + nach : "")).then(bester); });
+      if (nach) stufen.push(function () { return such(titel).then(function (l) { var t = bester(l); return t && norm(t.split("/").pop()).replace(/ \(.*$/, "") === norm(titel) ? t : null; }); });   // ohne Dichter nur bei genau gleichem Titel – sonst wäre es ein anderes Gedicht
+    } else if (autor) stufen.push(function () { return such('incategory:"Gedicht" "' + autor + '"' + (thema ? " " + thema : ""), !thema).then(function (l) { return l[0] || null; }); });
+    var i = 0;
+    function weiter() { if (i >= stufen.length) return Promise.resolve(null); return stufen[i++]().then(function (t) { return t || weiter(); }); }
+    return weiter().then(function (t) { if (t) return t;
+      var th = thema || (titel.match(/januar|februar|märz|april|mai|juni|juli|august|september|oktober|november|dezember|frühling|sommer|herbst|winter|weihnacht|advent|ostern|mond|rose|wald/i) || [""])[0];
+      return such('incategory:"Gedicht" ' + (th || titel), false).then(function (l) { throw { alternativen: l.slice(0, 4).map(function (x) { return x.split("/").pop() + (x.indexOf("/") > -1 ? " (" + x.split("/")[0] + ")" : ""); }) }; }); });
+  }
   var NUR_AUF_WUNSCH = ["musik_abspielen", "musik_laufen_lassen", "ruhe_einschalten", "voegel_zaehlen_starten", "buch_vorlesen", "buch_stimme_aufnehmen", "film_abspielen", "fernsehen_einschalten", "radio_einschalten", "gedicht_oeffnen", "app_oeffnen", "lexikon_zeigen", "himmel_zeigen", "karte_zeigen", "weltraum_zeigen", "welt_hinfliegen", "fernsehprogramm_zeigen", "erinnerungen_zeigen", "anrufen"];
   function ausfuehrenJetzt(f) {
     var a = f.args || {};
@@ -417,17 +442,17 @@
           return { ok: false, fehler: "Sie hat noch nicht gesagt, was sie hören möchte. Frag sie danach und warte auf ihre Antwort. Nichts selbst aussuchen." };
  plan(function () { search(a.suche, a.suche, 90, true); }); return { ok: true, hinweis: "Musik wird gesucht und startet gleich." }; }
       if (f.name === "gedicht_oeffnen") {
-        var q = 'incategory:"Gedicht" ' + [a.titel, a.autor].filter(Boolean).join(" ");
-        if (!a.titel && !a.autor) q = 'incategory:"Gedicht"';
-        return wsGet("action=query&list=search&srnamespace=0&srlimit=1" + (a.titel ? "" : "&srsort=random") + "&srsearch=" + encodeURIComponent(q))
-          .then(function (d) { var l = d.query && d.query.search; if (!l || !l.length) throw 0; return l[0].title; })
+        return gedichtSuchen(a)
           .then(function (t) {
             bleib = true; wsCtx = { title: t }; wsOpenText(t);   // Gedicht auf den Bildschirm, Gespräch läuft weiter
             return new Promise(function (ok) { var n = 0, iv = setInterval(function () { n++; var tx = $("gText").textContent;
               if ((tx && tx !== "Einen Moment…") || n > 24) { clearInterval(iv); ok(tx); } }, 400); })
               .then(function (tx) { return { ok: true, titel: $("gTitle").textContent, autor: $("gAuthor").textContent, text: (tx || "").slice(0, 5000),
                 hinweis: a.vorlesen === false ? "Das Gedicht steht jetzt auf dem Bildschirm." : "Das Gedicht steht auf dem Bildschirm. Lies jetzt Titel, Dichter und das ganze Gedicht vollständig, langsam und mit Gefühl vor. Nichts kürzen, nichts erklären. Danach kurz fragen, ob es ihr gefallen hat." }; });
-          }, function () { return { ok: false, fehler: "In der Bibliothek nichts gefunden." }; });
+          }, function (x) { var alt = (x && x.alternativen) || [];
+            return { ok: false, fehler: "Nicht in der freien Bibliothek.", alternativen_zum_thema: alt,
+              hinweis: "In der freien Bibliothek stehen nur Texte, deren Dichter vor mehr als 70 Jahren gestorben sind. Neuere Dichter (z. B. Erich Kästner, Mascha Kaléko, Eugen Roth, Heinz Erhardt) sind noch geschützt und fehlen deshalb. Sag ihr das kurz und freundlich. Zitiere solche geschützten Gedichte NICHT aus dem Gedächtnis – erzähl höchstens in eigenen Worten, worum es darin geht. " +
+                (alt.length ? "Biete ihr dann eines dieser freien Gedichte zum selben Thema an und öffne es mit gedicht_oeffnen (genauer Titel): " + alt.join(" | ") : "Biete ihr ein bekanntes freies Gedicht zum selben Thema an (z. B. von Goethe, Heine, Eichendorff, Storm, Fontane, Busch, Morgenstern, Ringelnatz).") }; });
       }
       if (f.name === "lexikon_zeigen") {
         return wiki("action=query&list=search&srnamespace=0&srlimit=1&srsearch=" + encodeURIComponent(a.begriff)).then(function (d) {
