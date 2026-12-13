@@ -36,7 +36,9 @@
     key().then(function (k) { var iv = crypto.getRandomValues(new Uint8Array(12));
       return crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, k, new TextEncoder().encode(JSON.stringify(l))).then(function (c) {
         var ct = new Uint8Array(c), alles = new Uint8Array(12 + ct.length); alles.set(iv); alles.set(ct, 12);
-        return fetch(SUPA_URL + "/rest/v1/antworten", { method: "POST", headers: { apikey: SUPA_KEY, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify({ an: "_verlauf", text: b64(alles) }) });
+        var body = JSON.stringify({ an: "_verlauf", text: b64(alles) });
+        return fetch(SUPA_URL + "/rest/v1/antworten", { method: "POST", headers: { apikey: SUPA_KEY, "Content-Type": "application/json", Prefer: "return=minimal" }, body: body })
+          .then(function (r) { return r.ok ? r : fetch(SUPA_URL + "/functions/v1/kiassist?speichern=1", { method: "POST", headers: { "Content-Type": "application/json", "x-fam": tok() }, body: body }); });
       }); }).then(function (r) { if (r && !r.ok) throw new Error(r.status); }).catch(function () { if (tok()) puffer = l.concat(puffer).slice(-60); });
   }
   setInterval(senden, 60000);
