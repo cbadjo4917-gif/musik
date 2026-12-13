@@ -5,7 +5,7 @@
 (function () {
   var puffer = [], schluessel = null;
   var STOPP = "aber alle allem also auch auf aus bei beim bin bis bitte dann das dass dein dem den denn der des die dies diese doch dort durch eine einem einen einer eines etwas für gar gern gerne gibt habe haben hat hatte hier ihnen ihr ihre immer ist jetzt kann kein keine mal man mein meine mich mir mit muss nach nein nicht nichts noch nun nur oder schon sehr sein seine sich sie sind so soll über und uns unser vom von vor war waren was weil wenn wer werden wie wieder wir wird wo zum zur ganz eigentlich einfach okay genau naja also ähm äh hm möchte möchten will wollen meinen meiner sehen machen mache gemacht sagen sagt gesagt geht gehen kommt kommen danke schön schon heute gerade dann wäre würde könnte".split(" ");
-  var ARTEN = { angebot: "Angebot der KI", tipp: "Tipp des Tages", frage: "Einmalige Frage", erwaehnung: "Zwischendurch-Erwähnung", flugzeug: "Flugzeug-Ansage", veranstaltung: "Erinnerung an Veranstaltung", erinnerung: "Erinnerung", morgen: "Morgenüberblick", mittag: "Mittagessen-Ansage", ton_antwort: "Frage nach Sprachnachricht", musik_aus: "Nach „Musik aus“" };
+  var ARTEN = { angebot: "Angebot der KI", tipp: "Tipp des Tages", frage: "Einmalige Frage", erwaehnung: "Zwischendurch-Erwähnung", flugzeug: "Flugzeug-Ansage", veranstaltung: "Erinnerung an Veranstaltung", erinnerung: "Erinnerung", morgen: "Morgenüberblick", chronik: "Chronik-Gespräch", mittag: "Mittagessen-Ansage", ton_antwort: "Frage nach Sprachnachricht", musik_aus: "Nach „Musik aus“" };
   function tok() { try { return (typeof postToken !== "undefined" && postToken) || localStorage.getItem("postToken") || ""; } catch (e) { return ""; } }
   function key() {
     if (schluessel) return schluessel; var t = tok(); if (!t || !window.crypto || !crypto.subtle) return Promise.reject(new Error("kein Zugangscode"));
@@ -28,6 +28,7 @@
     var an = art ? (ARTEN[art] || ARTEN[art.split("_")[0]] || art) + (/^angebot_/.test(art) ? ": " + art.slice(8) : "") : "";
     var text = (an ? "KI von selbst – " + an : "Gespräch (sie hat angefangen)") + " · " + (dauer < 60 ? dauer + " Sek." : Math.round(dauer / 60) + " Min.") + (sprach ? "" : " · keine Antwort");
     var ex = {}; if (s.ki.trim()) ex.ki = s.ki.trim().slice(0, 400); if (sprach) { ex.sw = stichworte(s.du); ex.du = s.du.trim().slice(0, 700); } if (s.taten.length) ex.tat = s.taten.slice(0, 8); if (s.gs && s.gs.length) ex.gs = s.gs.map(function (x) { return { w: x.w, t: x.t.trim().slice(0, 500) }; }).filter(function (x) { return x.t; }).slice(0, 24);
+    if (/chronik/.test(art || "") && window.__chronikThema) ex.thema = window.__chronikThema;
     verlauf("ki", text, ex);
   };
   function senden() {

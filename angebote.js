@@ -37,11 +37,14 @@
   fetch("heim.json?t=" + Math.floor(Date.now() / 3600000), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { window.__heimDaten = d; }).catch(function () {});
 
   var ARTEN = [
+    ["chronik", ""],
     ["gedicht", "Biete ihr an, ein schönes Gedicht vorzulesen – nenn eins, das zur Jahreszeit passt."],
     ["musik", "Biete ihr an, etwas klassische Musik zu spielen – schlag ein bekanntes, schönes Stück vor."],
     ["maerchen", "Biete ihr an, ein kurzes Märchen oder eine Geschichte vorzulesen."],
     ["frueher", "Frag sie neugierig nach einer Erinnerung von früher, passend zur Jahreszeit (z. B. Weihnachten in ihrer Kindheit)."],
     ["konto", "Frag sie, ob du ihr mal ihren Kontostand zeigen sollst. Sagt sie ja, öffne das Konto mit app_oeffnen (bereich „konto“)."],
+    ["chronik", ""],
+    ["voegel", "Frag sie, ob sie Lust hat, eine Viertelstunde die Vögel vor ihrem Fenster zu beobachten und für ihr Vogel-Tagebuch zu zählen – mit großen Bildern zum Antippen; die Familie bekommt das Ergebnis. Sagt sie ja, ruf voegel_zaehlen_starten auf."],
     ["raetsel", "Biete ihr ein kleines Rätsel oder ein Sprichwort zum Vervollständigen an."],
     ["lied", "Biete ihr an, ein altes Volkslied oder einen Schlager von früher zu spielen."]
   ];
@@ -100,6 +103,9 @@
       if (!okT && window.kiMessung) kiMessung(null);
       return; }
     var art = naechsteArt();
+    if (art[0] === "chronik" && window.chronikAuftrag) { if (window.kiMessung) kiMessung("angebot_chronik", { ev: ev });
+      var okC = false; try { okC = window.kiErzaehle && kiErzaehle(chronikAuftrag()); } catch (e) {} if (!okC && window.kiMessung) kiMessung(null); return; }
+    window.__chronikThema = "";
     if (window.kiMessung) kiMessung("angebot_" + art[0], { ev: ev });
     var ok = false; try { ok = window.kiErzaehle && kiErzaehle("(Du meldest dich jetzt von dir aus bei ihr, ganz kurz und charmant, in ein, zwei Sätzen. " + art[1] +
       " Mach einen ganz konkreten Vorschlag und sag ihr, wie leicht es geht: „Sagen Sie einfach ja, dann …“. Wenn sie ja sagt, starte es sofort mit der passenden Funktion. Sagt sie nein oder antwortet nicht, ist es völlig in Ordnung – nicht nachhaken.)"); } catch (e) {}
