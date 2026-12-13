@@ -1304,6 +1304,12 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
     if ((m = t.match(/^laufband\s*(?:mit)?\s*[:\-–]?\s*(.+)$/i))) f = { name: "laufband", args: { text: m[1].trim() } };
     else if ((m = t.match(/^(?:zeig(?:e|\s+ihr)?\s+)?(?:riesig|ganz\s+groß|groß)\s*[:\-–]\s*(.+)$/i))) f = { name: "riesig_zeigen", args: { gross: m[1].trim() } };
     else if (/^(alles\s+(sofort\s+)?still|sofort\s+still|stopp?!?|musik\s+aus!?)$/i.test(t)) f = { name: "alles_still", args: {} };
+    if (!f && /familie|familienwissen/i.test(t) && /weiß|weiss|steht|kennt|drin|gespeichert/i.test(t) && t.length < 80) {   // direkt anzeigen, ohne KI
+      var fw = ($("fwText") && $("fwText").value || "").trim(); chat("u", esc(text));
+      if (!fw) { chat("k", "Im Familienwissen steht noch <b>nichts</b> (oder es ist noch nicht geladen). Füg den Block mit „Familienwissen:“ am Anfang hier ein."); return true; }
+      var z = fw.split(/\n/).filter(function (x) { return x.trim(); }), dop = z.filter(function (x, i) { return x.trim().length > 20 && z.indexOf(x) !== i; }).length;
+      chat("k", "<b>Das kennt Muttis KI</b> – " + z.length + " Zeilen" + (dop ? " · <b>" + dop + " Zeilen stehen doppelt</b>" : "") + ".<details style='margin-top:6px' open><summary>Ganzer Text</summary><div style='white-space:pre-wrap;font-size:14px;margin-top:6px;max-height:50vh;overflow:auto'>" + esc(fw) + "</div></details>");
+      return true; }
     if (!f) return false;
     chat("u", esc(text)); st("kiStatus", "Wird gesendet …", true);
     ausfuehren(f).then(function () { st("kiStatus", "", true); chat("erledigt", "✓ " + beschreib(f)); setTimeout(statusButler, 4000); })

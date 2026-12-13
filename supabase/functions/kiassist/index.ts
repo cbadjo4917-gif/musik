@@ -50,14 +50,16 @@ Deno.serve(async (req) => {
     return antwort({ token: d.name, model: Deno.env.get("ASSIST_LIVE_MODELL") || "gemini-3.8-live" });
   }
   let body: any = {}; try { body = await req.json(); } catch (_) { return antwort({ fehler: "Ungültig" }, 400); }
-  const nutz = { systemInstruction: body.systemInstruction, contents: (body.contents || []).slice(-30), tools: body.tools };
+  const nutz: any = { systemInstruction: body.systemInstruction, contents: (body.contents || []).slice(-30), tools: body.tools,
+    generationConfig: { thinkingConfig: { thinkingLevel: "low" } } };   // wenig Denkzeit: der Butler soll schnell antworten
   if (JSON.stringify(nutz).length > 60000) return antwort({ fehler: "Zu lang" }, 413);
   try {
     const liste = await findeModelle(); let r: Response | null = null, d: any = null, kontingent = 0; const start = Date.now();
-    for (let i = 0; i < liste.length && Date.now() - start < 30000; i++) {   // nächstes Modell, solange Zeit ist (429/503 kommen schnell zurück)      // ist ein Modell überlastet, das nächste probieren
-      try { r = await fetch(`https://generativelanguage.googleapis.com/v1beta/${liste[i]}:generateContent?key=${KEY}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(nutz), signal: AbortSignal.timeout(Math.max(5000, Math.min(19000, 38000 - (Date.now() - start)))) }); }
+    for (let i = 0; i < liste.length && Date.now() - start < 34000; i++) {   // nächstes Modell, solange Zeit ist (429/503 kommen schnell zurück)      // ist ein Modell überlastet, das nächste probieren
+      try { r = await fetch(`https://generativelanguage.googleapis.com/v1beta/${liste[i]}:generateContent?key=${KEY}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(nutz), signal: AbortSignal.timeout(Math.max(5000, Math.min(24000, 40000 - (Date.now() - start)))) }); }
       catch (_) { r = new Response("{}", { status: 503 }); d = { error: { message: "timeout" } }; continue; }   // zu langsam: nächstes Modell
       d = await r.json().catch(() => ({}));
+      if (r.status === 400 && nutz.generationConfig && /thinking/i.test(String(d?.error?.message || ""))) { delete nutz.generationConfig; i--; continue; }   // Modell kennt die Einstellung nicht: ohne nochmal
       if (d?.error && /not found/i.test(d.error.message || "")) { modelle = []; continue; }
       if (!ueberlastet(r, d)) break;
       if (r.status === 429 || /quota|RESOURCE_EXHAUSTED/i.test(String(d?.error?.message || d?.error?.status || ""))) { kontingent++; continue; }   // Kontingent dieses Modells aufgebraucht: gleich das nächste
