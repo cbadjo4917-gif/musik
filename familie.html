@@ -1418,7 +1418,7 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
   /* ---------- „Heute bei Oma“: Verlauf als Zeitleiste (verschlüsselt mit dem Zugangscode) ---------- */
   var vlCard = el("div", "card butler", '<h2>Verlauf</h2><div class="vlnav"><button id="vlZur">‹</button><b id="vlTag">Heute</b><button id="vlVor">›</button></div>' +
     '<div class="vlsum" id="vlSum">Wird geladen …</div><div class="vlfilter" id="vlFilter"></div><div id="vlListe"></div>');
-  var vlSchl = null, vlTagOff = 0, vlFilt = "alle", VLICON = { voegel: "🐦", akku: "🔋", geld: "💶", bilder: "🖼", ki: "💬", bereich: "👆", musik: "🎵", ruhe: "😴", flug: "✈️", cockpit: "📱" };
+  var vlSchl = null, vlTagOff = 0, vlFilt = "alle", VLICON = { buch: "📖", voegel: "🐦", akku: "🔋", geld: "💶", bilder: "🖼", ki: "💬", bereich: "👆", musik: "🎵", ruhe: "😴", flug: "✈️", cockpit: "📱" };
   var VLF = [["alle", "Alles"], ["ki", "Gespräche"], ["medien", "Musik & Fotos"], ["cockpit", "Von der Familie"], ["sonst", "Sonstiges"]];
   function vlGruppe(e) { return e.a === "ki" ? "ki" : /musik|bilder/.test(e.a) ? "medien" : e.a === "cockpit" ? "cockpit" : "sonst"; }
   VLF.forEach(function (x) { var b = document.createElement("button"); b.textContent = x[1]; b.dataset.f = x[0]; b.onclick = function () { vlFilt = x[0]; vlZeichnen(); }; vlCard.querySelector("#vlFilter").appendChild(b); });
@@ -1490,19 +1490,24 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
   /* ---------- Aufräumen: Butler oben, Verlauf darunter, alles andere in „Von Hand“ ---------- */
   var werk = document.createElement("details"); werk.className = "werkzeug"; werk.innerHTML = "<summary>🧰 Von Hand: Riesig zeigen, Besuch, Musik, Laufband, Gerät …</summary>";
   /* ---------- Omas Chronik: ihre Erzählungen nach Kapiteln, als Buch für die Enkel ---------- */
-  var chCard = el("div", "card butler", '<h2>Omas Chronik</h2><div class="muted" style="font-size:15px">Die KI befragt sie Kapitel für Kapitel. Hier sammeln sich ihre Erzählungen – wörtlich.</div><div id="chListe" style="margin-top:10px"></div>' +
+  var chCard = el("div", "card butler", '<h2>„Mein Leben“ – Omas Buch</h2><div class="muted" style="font-size:15px">Sie schreibt es mit der KI, Kapitel für Kapitel, in ihren Worten. Jeder Abschnitt, den sie freigibt, steht hier.</div><div id="chListe" style="margin-top:10px"></div>' +
     '<div class="bchips" style="margin-top:10px"><button id="chLaden">Als Text herunterladen</button></div>');
-  function chDaten() { var g = {}; (window.__vlAlle || []).slice().reverse().forEach(function (e) { var s = e.s || {}; if (e.a !== "ki" || !s.thema) return;
-      var sie = (s.gs || []).filter(function (x) { return x.w === "sie"; }).map(function (x) { return x.t.trim(); }).filter(Boolean); if (!sie.length && s.du) sie = [s.du];
-      if (!sie.length) return; (g[s.thema] = g[s.thema] || []).push({ t: e.t, frage: ((s.gs || []).filter(function (x) { return x.w === "ki"; })[0] || {}).t || "", sie: sie }); }); return g; }
+  var buchRows = [];
+  function buchCockpitLaden() { if (!token) return; crypto.subtle.digest("SHA-256", new TextEncoder().encode("nahbei-buch:" + token)).then(function (h) { return crypto.subtle.importKey("raw", h, "AES-GCM", false, ["decrypt"]); }).then(function (k) {
+      return fetch(SUPA_URL + "/rest/v1/antworten?select=text&an=eq._buch&order=id.asc&limit=1000", { headers: { apikey: SUPA_KEY } }).then(function (r) { return r.ok ? r.json() : []; }).then(function (l) {
+        return Promise.all(l.map(function (x) { var bin = atob(x.text), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+          return crypto.subtle.decrypt({ name: "AES-GCM", iv: u.slice(0, 12) }, k, u.slice(12)).then(function (p) { return JSON.parse(new TextDecoder().decode(p)); }).catch(function () { return null; }); })); }); })
+      .then(function (a) { buchRows = (a || []).filter(Boolean); chronikZeichnen(); }).catch(function () {}); }
+  setTimeout(buchCockpitLaden, 500); setInterval(function () { if ($("vHome") && $("vHome").offsetParent) buchCockpitLaden(); }, 120000);
+  function chDaten() { var g = {}; buchRows.forEach(function (e) { (g[e.k] = g[e.k] || []).push({ t: e.ts, sie: [e.t] }); }); return g; }
   window.chronikZeichnen = function () { var g = chDaten(), box = $("chListe"); if (!box) return; box.innerHTML = ""; var th = Object.keys(g);
-    if (!th.length) { box.innerHTML = '<div class="muted">Noch keine Kapitel. Sobald sie der KI etwas erzählt, erscheint es hier.</div>'; return; }
+    if (!th.length) { box.innerHTML = '<div class="muted">Noch keine Abschnitte. Sobald sie einen mit der KI aufschreibt, steht er hier.</div>'; return; }
     th.forEach(function (t) { var d = document.createElement("details"); d.className = "werkzeug"; var su = document.createElement("summary"); su.textContent = t + " (" + g[t].length + ")"; d.appendChild(su);
       g[t].forEach(function (x) { var b = document.createElement("div"); b.className = "vlb sie"; b.style.maxWidth = "100%"; var sm = document.createElement("small"); sm.textContent = new Date(x.t).toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" }); b.appendChild(sm); b.appendChild(document.createTextNode(x.sie.join(" "))); d.appendChild(b); });
       box.appendChild(d); }); };
-  chCard.querySelector("#chLaden").onclick = function () { var g = chDaten(), txt = "Omas Chronik\n\n";
+  chCard.querySelector("#chLaden").onclick = function () { var g = chDaten(), txt = "Mein Leben\n\n";
     Object.keys(g).forEach(function (t) { txt += t.toUpperCase() + "\n\n"; g[t].forEach(function (x) { txt += "(" + new Date(x.t).toLocaleDateString("de-DE") + ")\n" + x.sie.join(" ") + "\n\n"; }); });
-    var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], { type: "text/plain;charset=utf-8" })); a.download = "Omas Chronik.txt"; a.click(); };
+    var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], { type: "text/plain;charset=utf-8" })); a.download = "Mein Leben.txt"; a.click(); };
   var _vlZ = vlZeichnen; vlZeichnen = function () { _vlZ(); chronikZeichnen(); };
 
   /* ---------- Familienwissen für die KI (nur verschlüsselt gespeichert) ---------- */

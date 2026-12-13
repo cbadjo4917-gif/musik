@@ -19,7 +19,7 @@
   window.familienWissen = function () {
     if (!wissen) return "";
     return "Hintergrund über ihre Familie (von der Familie aufgeschrieben, vertraulich – nur behutsam und passend nutzen, nie aufzählen): " + wissen +
-      " Verstorbene Angehörige sprichst du nie von dir aus an. Erwähnt sie sie selbst, sei warm, ruhig und hör zu; keine Floskeln. " +
+      " Halte dich genau an die Hinweise darin, wen du nicht von dir aus ansprechen sollst (z. B. Stefanie). Über Werner darf sie gern erzählen, auch für ihr Buch. Erwähnt sie Verstorbene selbst, sei warm, ruhig und hör zu; keine Floskeln. " +
       "Steht in den nächsten Tagen ein Geburtstag an, darfst du sie freundlich daran erinnern. ";
   };
 
@@ -43,11 +43,69 @@
     var n = lesen("chronikNr", 0), k = KAPITEL[n % KAPITEL.length], f = k[1][Math.floor(n / KAPITEL.length) % k[1].length];
     schreiben("chronikNr", n + 1); window.__chronikThema = k[0]; return { thema: k[0], frage: f };
   };
-  window.chronikAuftrag = function () {
-    var c = chronikNaechste(); if (window.kiGanzOhr) kiGanzOhr(60);
-    return "(Du bist jetzt ihre Chronistin: Die Familie schreibt mit ihr zusammen ihre Lebensgeschichte für die Enkel auf, Kapitel „" + c.thema + "“. " +
-      "Erklär das in einem Satz herzlich, falls es neu für sie ist, und stell dann diese Frage: „" + c.frage + "“ Hör geduldig und lange zu, unterbrich nicht, " +
-      "frag ein-, zweimal interessiert nach Einzelheiten (Namen, Orte, Gerüche, wie es sich angefühlt hat). Bedank dich am Ende und sag, dass ihre Geschichte jetzt in ihrer Chronik steht und die Enkel sich darauf freuen. " +
-      "Will sie gerade nicht, ist das völlig in Ordnung.)";
+  window.chronikAuftrag = function (thema) {
+    var c = chronikNaechste(); if (thema) { c.thema = thema; window.__chronikThema = thema; var k = KAPITEL.filter(function (x) { return x[0] === thema; })[0]; if (k) c.frage = k[1][Math.floor(Math.random() * k[1].length)]; }
+    if (window.kiGanzOhr) kiGanzOhr(60);
+    var n = buchAnzahl();
+    return "(Du schreibst mit ihr zusammen ein ECHTES BUCH: ihre Lebensgeschichte „Mein Leben“, Kapitel für Kapitel – es wird wirklich aufgeschrieben, sie kann es jederzeit unter „Mein Buch“ ansehen und sich vorlesen lassen, und die Familie bekommt es später gedruckt. " +
+      (n ? "Es hat schon " + n + " Abschnitte. " : "Es ist noch ganz neu – heute beginnt es. ") +
+      "Sag ihr das mit Begeisterung in eigenen Worten, und auch, dass es nicht nur für sie ist: Johannes würde sich ganz enorm darüber freuen, und die Enkel später auch. Kapitel jetzt: „" + c.thema + "“. " +
+      "Stell diese Frage: „" + c.frage + "“ Hör geduldig und lange zu, unterbrich nicht, frag ein-, zweimal interessiert nach Einzelheiten (Namen, Orte, Gerüche, wie es sich angefühlt hat). " +
+      "Dann schreib daraus einen schönen Buch-Abschnitt in IHRER Ich-Form und mit ihren Worten (3 bis 8 Sätze, nichts dazuerfinden), lies ihn ihr vor und frag: „Soll das so in Ihr Buch?“ Bei Ja ruf buch_abschnitt_speichern auf (bei Änderungswunsch erst anpassen). " +
+      "Sag danach stolz, dass der Abschnitt jetzt in ihrem Buch steht. Will sie gerade nicht, ist das völlig in Ordnung.)";
   };
+
+  /* ---------- „Mein Buch“: echte Abschnitte, verschlüsselt gespeichert, auf dem iPad lesbar und vorlesbar ---------- */
+  var buch = lesen("buch", []);   // [{k: Kapitel, t: Text, ts}]
+  function buchKey(art) { var t = tok(); return crypto.subtle.digest("SHA-256", new TextEncoder().encode("nahbei-buch:" + t)).then(function (h) { return crypto.subtle.importKey("raw", h, "AES-GCM", false, [art]); }); }
+  function b64(u) { var s = ""; for (var i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s); }
+  function buchLaden() {
+    var t = tok(); if (!t || !window.crypto || !crypto.subtle || typeof SUPA_URL === "undefined") return;
+    fetch(SUPA_URL + "/rest/v1/antworten?select=text&an=eq._buch&order=id.asc&limit=1000", { headers: { apikey: SUPA_KEY } }).then(function (r) { return r.ok ? r.json() : []; }).then(function (l) {
+      return buchKey("decrypt").then(function (k) { return Promise.all(l.map(function (x) { var bin = atob(x.text), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+        return crypto.subtle.decrypt({ name: "AES-GCM", iv: u.slice(0, 12) }, k, u.slice(12)).then(function (p) { return JSON.parse(new TextDecoder().decode(p)); }).catch(function () { return null; }); })); });
+    }).then(function (a) { if (!a) return; a = a.filter(Boolean); if (a.length >= buch.length) { buch = a; schreiben("buch", buch); } }).catch(function () {});
+  }
+  setTimeout(buchLaden, 3000); setInterval(buchLaden, 30 * 60000);
+  function buchAnzahl() { return buch.length; }
+  window.buchSpeichern = function (kapitel, text) {
+    var e = { k: String(kapitel || "Erinnerungen").slice(0, 60), t: String(text || "").trim().slice(0, 3000), ts: Date.now() }; if (!e.t) return Promise.resolve(false);
+    buch.push(e); schreiben("buch", buch); if (window.verlauf) verlauf("buch", "Neuer Abschnitt in „Mein Buch“ – Kapitel " + e.k, { gs: [{ w: "sie", t: e.t }], thema: e.k });
+    if (!tok() || !window.ECHT_GERAET) return Promise.resolve(true);
+    return buchKey("encrypt").then(function (k) { var iv = crypto.getRandomValues(new Uint8Array(12)); return crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, k, new TextEncoder().encode(JSON.stringify(e))).then(function (c) {
+      var ct = new Uint8Array(c), all = new Uint8Array(12 + ct.length); all.set(iv); all.set(ct, 12);
+      return fetch(SUPA_URL + "/rest/v1/antworten", { method: "POST", headers: { apikey: SUPA_KEY, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify({ an: "_buch", text: b64(all) }) }); }); })
+      .then(function () { return true; }).catch(function () { return true; });
+  };
+  window.buchInhalt = function () { var g = {}; buch.forEach(function (e) { (g[e.k] = g[e.k] || []).push(e.t); }); return g; };
+  window.buchKapitelNamen = function () { return KAPITEL.map(function (k) { return k[0]; }); };
+
+  // Bildschirm „Mein Buch“
+  var css = document.createElement("style");
+  css.textContent = "#buch .bkap{display:block;padding:20px;margin:0 0 10px;border-radius:18px;background:#fff;border:2px solid #e7dccb;font:800 25px Figtree,sans-serif;color:#3b2314}#buch .bkap small{display:block;font:600 17px Figtree,sans-serif;color:#7a6a5a;margin-top:2px}" +
+    "#buch .bseite{background:#fffdf7;border:2px solid #e7dccb;border-radius:20px;padding:22px 24px;font:500 25px/1.6 Georgia,serif;color:#2b1d12;box-shadow:0 4px 14px rgba(0,0,0,.08)}#buch .bseite p{margin:0 0 18px}" +
+    "#buch .btitel{font:900 40px Fraunces,Georgia,serif;color:#3b2314;margin:4px 0 0}#buch .bunter{font:600 20px Figtree,sans-serif;color:#7a6a5a;margin:0 0 16px}#buch .bknoepfe{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}#buch .bknoepfe .big{margin:0!important}";
+  document.head.appendChild(css);
+  var sec = document.createElement("section"); sec.id = "buch"; sec.className = "screen";
+  sec.innerHTML = '<div class="big back" data-act="buchZurueck">← Zurück</div><div id="buchInhalt"></div>';
+  var nach = document.getElementById("post") || document.querySelector(".screen:last-of-type"); nach.parentNode.insertBefore(sec, nach.nextSibling);
+  if (typeof GO_OK !== "undefined") GO_OK.push("buch");
+  var buchKap = "";
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function buchZeichnen() { var g = buchInhalt(), el = document.getElementById("buchInhalt");
+    if (!buchKap) { var n = buch.length;
+      el.innerHTML = '<div class="btitel">Mein Leben</div><div class="bunter">Mein Buch · ' + (n ? n + " Abschnitte" : "noch leer – erzählen Sie der KI einfach etwas") + "</div>" +
+        '<div class="big" data-act="buchSchreiben" style="background:#15803d;margin-bottom:14px!important">✍️ Weiterschreiben mit der KI</div>' +
+        KAPITEL.map(function (k) { var a = (g[k[0]] || []).length; return '<div class="bkap" data-act="buchKapitel" data-a="' + esc(k[0]) + '">' + esc(k[0]) + "<small>" + (a ? a + (a === 1 ? " Abschnitt" : " Abschnitte") : "noch nichts – antippen und erzählen") + "</small></div>"; }).join("") +
+        Object.keys(g).filter(function (k) { return !KAPITEL.some(function (x) { return x[0] === k; }); }).map(function (k) { return '<div class="bkap" data-act="buchKapitel" data-a="' + esc(k) + '">' + esc(k) + "<small>" + g[k].length + " Abschnitte</small></div>"; }).join("");
+      return; }
+    var t = g[buchKap] || [];
+    el.innerHTML = '<div class="btitel">' + esc(buchKap) + '</div><div class="bunter">aus „Mein Leben“</div>' +
+      (t.length ? '<div class="bseite">' + t.map(function (x) { return "<p>" + esc(x) + "</p>"; }).join("") + "</div>" : '<div class="bseite"><p>Dieses Kapitel ist noch leer. Tippen Sie unten auf „Erzählen“ – die KI fragt Sie, und zusammen schreiben Sie es auf.</p></div>') +
+      '<div class="bknoepfe">' + (t.length ? '<div class="big" data-act="buchVorlesen" style="background:#6b3fa0">Vorlesen</div>' : "") + '<div class="big" data-act="buchSchreiben" style="background:#15803d">✍️ ' + (t.length ? "Weiterschreiben" : "Erzählen") + "</div></div>"; window.scrollTo(0, 0); }
+  ACT.buchKapitel = function (k) { buchKap = k; buchZeichnen(); };
+  ACT.buchZurueck = function () { if (buchKap) { buchKap = ""; buchZeichnen(); } else show("home"); };
+  ACT.buchVorlesen = function () { var t = (buchInhalt()[buchKap] || []).join(" "); if (!t) return; if (!(window.kiVorlesen && kiVorlesen(buchKap + ". " + t)) && window.sag) sag(buchKap + ". " + t); };
+  ACT.buchSchreiben = function () { try { if (window.kiMessung) kiMessung("angebot_chronik"); if (window.kiErzaehle) kiErzaehle(chronikAuftrag(buchKap || "")); } catch (e) {} };
+  var _sB = show; show = function (id) { _sB(id); if (id === "buch") buchZeichnen(); };
 })();
