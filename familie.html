@@ -1499,7 +1499,9 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
           return crypto.subtle.decrypt({ name: "AES-GCM", iv: u.slice(0, 12) }, k, u.slice(12)).then(function (p) { return JSON.parse(new TextDecoder().decode(p)); }).catch(function () { return null; }); })); }); })
       .then(function (a) { buchRows = (a || []).filter(Boolean); chronikZeichnen(); }).catch(function () {}); }
   setTimeout(buchCockpitLaden, 500); setInterval(function () { if ($("vHome") && $("vHome").offsetParent) buchCockpitLaden(); }, 120000);
-  function chDaten() { var g = {}; buchRows.forEach(function (e) { (g[e.k] = g[e.k] || []).push({ t: e.ts, sie: e.t ? [e.t] : [], ton: e.a || "" }); }); return g; }
+  function chDaten() { var l = [];   // Änderungen (ändern/verschieben/löschen) wie auf dem iPad anwenden
+    buchRows.forEach(function (e) { if (e.op === "meta") return; if (e.op) { var z = l.filter(function (x) { return x.ts === e.ref; })[0]; if (!z) return; if (e.op === "del") l.splice(l.indexOf(z), 1); if (e.op === "set") z.t = e.t; if (e.op === "move") z.k = e.k; return; } l.push({ k: e.k, t: e.t, a: e.a, ts: e.ts }); });
+    var g = {}; l.forEach(function (e) { (g[e.k] = g[e.k] || []).push({ t: e.ts, sie: e.t ? [e.t] : [], ton: e.a || "" }); }); return g; }
   window.chronikZeichnen = function () { var g = chDaten(), box = $("chListe"); if (!box) return; box.innerHTML = ""; var th = Object.keys(g);
     if (!th.length) { box.innerHTML = '<div class="muted">Noch keine Abschnitte. Sobald sie einen mit der KI aufschreibt, steht er hier.</div>'; return; }
     th.forEach(function (t) { var d = document.createElement("details"); d.className = "werkzeug"; var su = document.createElement("summary"); su.textContent = t + " (" + g[t].length + ")"; d.appendChild(su);

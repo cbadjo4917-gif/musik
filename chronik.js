@@ -70,21 +70,35 @@
     }).then(function (a) { if (!a) return; a = a.filter(Boolean); if (a.length >= buch.length) { buch = a; schreiben("buch", buch); } }).catch(function () {});
   }
   setTimeout(buchLaden, 3000); setInterval(buchLaden, 30 * 60000);
-  function buchAnzahl() { return buch.length; }
-  function buchUeberblick() { var g = {}; buch.forEach(function (e) { g[e.k] = (g[e.k] || 0) + 1; }); var l = Object.keys(g).map(function (k) { return k + " (" + g[k] + ")"; });
+  function buchAnzahl() { return aktuell().length; }
+  function buchUeberblick() { var g = {}; aktuell().forEach(function (e) { g[e.k] = (g[e.k] || 0) + 1; }); var l = Object.keys(g).map(function (k) { return k + " (" + g[k] + ")"; });
     var leer = KAPITEL.map(function (k) { return k[0]; }).filter(function (k) { return !g[k]; }); return (l.length ? "geschrieben: " + l.join(", ") : "noch nichts geschrieben") + (leer.length ? "; noch leer: " + leer.join(", ") : "") + (buchTon().length ? "; Stimmaufnahmen: " + buchTon().length : "; noch keine Stimmaufnahme"); }
   window.buchUeberblick = buchUeberblick;
   window.buchSpeichern = function (kapitel, text, ton) {
     var e = { k: String(kapitel || "Erinnerungen").slice(0, 60), t: String(text || "").trim().slice(0, 3000), ts: Date.now() }; if (ton) e.a = ton; if (!e.t && !e.a) return Promise.resolve(false);
-    buch.push(e); schreiben("buch", buch); if (window.verlauf) verlauf("buch", "Neuer Abschnitt in „Mein Buch“ – Kapitel " + e.k, { gs: [{ w: "sie", t: e.t }], thema: e.k });
-    if (!tok() || !window.ECHT_GERAET) return Promise.resolve(true);
+    if (window.verlauf) verlauf("buch", "Neuer Abschnitt in „Mein Buch“ – Kapitel " + e.k, { gs: e.t ? [{ w: "sie", t: e.t }] : [], thema: e.k });
+    return anhaengen(e); };
+  // Änderungen werden als eigene Einträge angehängt (op: set/move/del auf ts) – so bleibt alles nachvollziehbar und verschlüsselt
+  function aktuell() { var l = [], meta = {};
+    buch.forEach(function (e) { if (e.op === "meta") { if (e.titel) meta.titel = e.titel; if (e.widmung != null) meta.widmung = e.widmung; return; }
+      if (e.op) { var z = l.filter(function (x) { return x.ts === e.ref; })[0]; if (!z) return; if (e.op === "del") l.splice(l.indexOf(z), 1); if (e.op === "set") z.t = e.t; if (e.op === "move") z.k = e.k; return; }
+      l.push({ k: e.k, t: e.t, a: e.a, ts: e.ts }); });
+    l.meta = meta; return l; }
+  window.buchAktuell = aktuell;
+  window.buchInhalt = function () { var g = {}; aktuell().forEach(function (e) { if (e.t) (g[e.k] = g[e.k] || []).push(e.t); }); return g; };
+  window.buchTon = function (k) { return aktuell().filter(function (e) { return e.a && (!k || e.k === k); }); };
+  function anhaengen(e) { buch.push(e); schreiben("buch", buch); if (!tok() || !window.ECHT_GERAET) return Promise.resolve(true);
     return buchKey("encrypt").then(function (k) { var iv = crypto.getRandomValues(new Uint8Array(12)); return crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, k, new TextEncoder().encode(JSON.stringify(e))).then(function (c) {
       var ct = new Uint8Array(c), all = new Uint8Array(12 + ct.length); all.set(iv); all.set(ct, 12);
-      return fetch(SUPA_URL + "/rest/v1/antworten", { method: "POST", headers: { apikey: SUPA_KEY, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify({ an: "_buch", text: b64(all) }) }); }); })
-      .then(function () { return true; }).catch(function () { return true; });
-  };
-  window.buchInhalt = function () { var g = {}; buch.forEach(function (e) { if (e.t) (g[e.k] = g[e.k] || []).push(e.t); }); return g; };
-  window.buchTon = function (k) { return buch.filter(function (e) { return e.a && (!k || e.k === k); }); };
+      return fetch(SUPA_URL + "/rest/v1/antworten", { method: "POST", headers: { apikey: SUPA_KEY, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify({ an: "_buch", text: b64(all) }) }); }); }).then(function () { return true; }).catch(function () { return true; }); }
+  window.buchAendern = function (kapitel, nr, aktion, text, neuK) {
+    var l = aktuell().filter(function (e) { return e.k === kapitel && e.t; }); if (!l.length) return Promise.resolve({ ok: false, fehler: "In diesem Kapitel steht noch nichts." });
+    var z = l[nr < 0 ? l.length + nr : nr - 1]; if (!z) return Promise.resolve({ ok: false, fehler: "Diesen Abschnitt gibt es nicht. Das Kapitel hat " + l.length + " Abschnitte." });
+    var op = aktion === "loeschen" ? { op: "del", ref: z.ts, ts: Date.now() } : aktion === "verschieben" ? { op: "move", ref: z.ts, k: String(neuK || kapitel).slice(0, 60), ts: Date.now() } : { op: "set", ref: z.ts, t: String(text || "").trim().slice(0, 3000), ts: Date.now() };
+    if (op.op === "set" && !op.t) return Promise.resolve({ ok: false, fehler: "Kein neuer Text." });
+    if (window.verlauf) verlauf("buch", "Buch geändert: " + kapitel + " (" + (aktion || "aendern") + ")");
+    return anhaengen(op).then(function () { if (cur === "buch") buchZeichnen(); return { ok: true }; }); };
+  window.buchMeta = function (titel, widmung) { var e = { op: "meta", ts: Date.now() }; if (titel) e.titel = String(titel).slice(0, 80); if (widmung != null) e.widmung = String(widmung).slice(0, 300); return anhaengen(e).then(function () { if (cur === "buch") buchZeichnen(); }); };
   // ihre Stimme ins Buch: ein paar Sätze aufnehmen, die Kinder und Enkel noch in Jahrzehnten hören können
   window.buchStimme = function (kapitel) { if (!window.stimmeAufnehmen) return false; var k = kapitel || buchKap || "Meine Stimme";
     stimmeAufnehmen(null, "", function (url, dauer) { return buchSpeichern(k, "", url).then(function () { if (cur === "buch") buchZeichnen(); }); }); return true; };
@@ -104,8 +118,8 @@
   var buchKap = "";
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function buchZeichnen() { var g = buchInhalt(), el = document.getElementById("buchInhalt");
-    if (!buchKap) { var n = buch.length;
-      el.innerHTML = '<div class="btitel">Mein Leben</div><div class="bunter">Mein Buch · ' + (n ? n + " Abschnitte" : "noch leer – erzählen Sie der KI einfach etwas") + "</div>" +
+    if (!buchKap) { var akt = aktuell(), n = akt.length, meta = akt.meta || {};
+      el.innerHTML = '<div class="btitel">' + esc(meta.titel || "Mein Leben") + '</div>' + (meta.widmung ? '<div class="bunter" style="font-style:italic">' + esc(meta.widmung) + "</div>" : "") + '<div class="bunter">Mein Buch · ' + (n ? n + " Abschnitte" : "noch leer – erzählen Sie der KI einfach etwas") + "</div>" +
         '<div class="big" data-act="buchSchreiben" style="background:#15803d;margin-bottom:14px!important">✍️ Weiterschreiben mit der KI</div>' +
         KAPITEL.map(function (k) { var a = (g[k[0]] || []).length; return '<div class="bkap" data-act="buchKapitel" data-a="' + esc(k[0]) + '">' + esc(k[0]) + "<small>" + (a ? a + (a === 1 ? " Abschnitt" : " Abschnitte") : "noch nichts – antippen und erzählen") + "</small></div>"; }).join("") +
         Object.keys(g).filter(function (k) { return !KAPITEL.some(function (x) { return x[0] === k; }); }).map(function (k) { return '<div class="bkap" data-act="buchKapitel" data-a="' + esc(k) + '">' + esc(k) + "<small>" + g[k].length + " Abschnitte</small></div>"; }).join("");
