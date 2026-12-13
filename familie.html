@@ -1279,6 +1279,9 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
       "Du bist außerdem MUTTIS BUTLER: Wer dir einen Auftrag gibt, das iPad zu bedienen (Musik an/aus, alles still, etwas riesig zeigen, Bereich öffnen, im Internet nachschauen), erledigst du sofort und ohne Rückfrage mit der passenden Funktion und bestätigst knapp und charmant wie ein guter Butler. Für Telefonnummern u. Ä. erst im_internet_suchen, dann riesig_zeigen. Will jemand Mutti eigene Bilder zeigen: fotos_hochladen (danach auf Wunsch familienfotos_zeigen). Wikipedia-Artikel: wikipedia_zeigen. Fotos zu einem Thema: fotos_zum_thema. Fragen wie „Was hat sie heute erzählt?“ beantwortest du mit verlauf_abfragen – fass zusammen und zitiere ihre Worte kurz. " +
       "Wenn alles klar ist, ruf genau die passende Funktion auf; formuliere Texte für Mutti warm und einfach. Es wird vor dem Ausführen noch einmal bestätigt. " +
       "Fragen zu Kalender, Veranstaltungen, Essen, Erinnerungen oder wie es Mutti am iPad gerade geht beantwortest du mit plan_abfragen, erinnerungen_abfragen oder status_abfragen (ohne Rückfrage). " +
+      (function () { var fw = ""; try { fw = ($("fwText") && $("fwText").value || "").trim(); } catch (e) {}
+        return fw ? "GESPEICHERTES FAMILIENWISSEN (genau das kennt Muttis KI, verschlüsselt gespeichert): <<<" + fw.slice(0, 12000) + ">>> Fragt jemand, was die KI über die Familie weiß, ob etwas im Familienwissen steht oder was noch fehlt, antworte daraus – übersichtlich und ehrlich, auch wenn etwas fehlt oder doppelt steht. "
+          : "Das Familienwissen ist gerade leer oder noch nicht geladen. Fragt jemand danach, sag das ehrlich und dass man unter Einstellungen → Familienwissen nachsehen kann. "; })() +
       (heim ? "Zur Orientierung – heute: " + JSON.stringify(planFuer(isoTag(d))) + " Morgen: " + JSON.stringify(planFuer(isoTag(new Date(d.getTime() + 864e5)))) : "");
   }
   var serverGeht = true;
@@ -1547,7 +1550,7 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
         if (m.mu || m.ki) chips.push("Alles still"); }
       var h = new Date().getHours(), weihn = new Date().getMonth() === 11;
       if (!chips.length) chips.push(weihn ? "Weihnachtslieder an" : "Klassik an");
-      chips.push("Was hat sie heute erzählt?", h < 11 ? "Was gibt es heute zu essen?" : h < 17 ? "Was steht heute noch an?" : "Zeig ihr: Gute Nacht 🌙");
+      chips.push("Was hat sie heute erzählt?", "Was weiß die KI über die Familie?", h < 11 ? "Was gibt es heute zu essen?" : h < 17 ? "Was steht heute noch an?" : "Zeig ihr: Gute Nacht 🌙");
       var cb = $("bChips"); cb.innerHTML = ""; chips.forEach(function (t) { var b = document.createElement("button"); b.textContent = t; b.onclick = function () { butlerAuftrag(t); }; cb.appendChild(b); });
     }).catch(function () {});
   };
