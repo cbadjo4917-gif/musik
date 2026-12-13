@@ -133,12 +133,12 @@
   var live = document.createElement("div"); live.id = "kiLive"; live.innerHTML = "<b><i></i><span>Die KI ist AN – sie hört zu</span></b>"; document.body.appendChild(live);
   function liveAktual() { document.body.classList.toggle("kilive", !!lauf);
     var t = zustand === "spricht" ? "Die KI ist AN – sie spricht" : zustand === "denkt" ? "Die KI ist AN – sie überlegt" : "Die KI ist AN – sie hört zu", sp = live.querySelector("span"); if (sp.textContent !== t) sp.textContent = t; }
-  function floAktual() { if (einfach()) { var z2 = cur !== "ki" && cur !== "kbs" && cur !== "setup"; var c2 = z2 ? "on gross" + (lauf ? "" : " ruht") : ""; if (flo.className !== c2) flo.className = c2; return; }
+  function floAktual() { if (einfach()) { var z2 = cur !== "ki" && cur !== "kbs" && cur !== "setup"; var c2 = z2 ? "on gross" + (lauf ? (spieltNoch() ? " spricht" : "") : " ruht") : ""; if (flo.className !== c2) flo.className = c2; return; }
     // auf jeder Unterseite unten rechts: Mund + „Hier tippen zum Sprechen“; läuft die KI, deutlich grün mit „Ich höre zu“
     var nie = ["home", "ki", "kbs", "setup", "confirm", "game"], video = ["watch", "tvwatch", "lvplay"];
     var zeigen = nie.indexOf(cur) < 0 && !!ls("kiKey", "");
-    var c1 = zeigen ? "on" + (lauf ? " aktiv" : " ruht") : ""; if (flo.className !== c1) flo.className = c1;
-    var t = lauf ? "KI ausschalten" : "Hier tippen";
+    var c1 = zeigen ? "on" + (lauf ? " aktiv" + (spieltNoch() ? " spricht" : "") : " ruht") : ""; if (flo.className !== c1) flo.className = c1;
+    var t = lauf ? (spieltNoch() ? "STOPP – hier tippen" : "KI ausschalten") : "Hier tippen";
     var u = lauf ? "hier tippen" : "zum Sprechen";
     var h = "<b>" + t + "</b><small>" + u + "</small>"; if (floTxt.innerHTML !== h) floTxt.innerHTML = h; }
   setInterval(function () { floAktual(); liveAktual(); }, 400);
@@ -150,6 +150,10 @@
     "body:not(.einfach) #kiFloat.aktiv{background:#dc2626;border-color:#fff;padding-left:12px!important;animation:kflp 1.6s ease-in-out infinite}@keyframes kflp{0%,100%{box-shadow:0 5px 14px rgba(0,0,0,.35),0 0 0 0 rgba(220,38,38,.7)}50%{box-shadow:0 5px 14px rgba(0,0,0,.35),0 0 0 14px rgba(220,38,38,0)}}" +
     "body:not(.einfach) #kiFloat.aktiv canvas{display:none!important}body:not(.einfach) #kiFloat.aktiv::before{content:'✕';flex:none;width:62px;height:62px;border-radius:50%;background:#fff;color:#dc2626;font:900 40px/62px Figtree,system-ui,sans-serif;text-align:center}" +
     "body:not(.einfach) #kiFloat.aktiv .kfl b{font-size:clamp(22px,3vw,28px)!important;font-weight:900}" +
+    // spricht die KI gerade: der Stopp-Knopf blinkt kräftig (rot ⇄ gelb), wird größer und liegt über allem
+    "#kiFloat.spricht{z-index:9800!important;animation:kfsp .9s steps(1,end) infinite,kfgr .9s ease-in-out infinite!important}#kiFloat.aktiv{z-index:9800!important}body:not(.einfach) #kiFloat.aktiv.spricht{animation:kfsp .9s steps(1,end) infinite,kfgr .9s ease-in-out infinite!important}" +
+    "@keyframes kfsp{0%{background:#dc2626;color:#fff}50%{background:#facc15;color:#7f1d1d}}@keyframes kfgr{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}" +
+    "body:not(.einfach) #kiFloat.aktiv.spricht .kfl b,body:not(.einfach) #kiFloat.aktiv.spricht .kfl small{color:inherit!important}" +
     "@media (max-width:520px){body:not(.einfach) #kiFloat.aktiv::before{width:42px;height:42px;font-size:28px;line-height:42px}body:not(.einfach) #kiFloat.aktiv .kfl b{font-size:16px!important}body:not(.einfach) #kiFloat.aktiv .kfl small{font-size:15px}body:not(.einfach) #kiFloat.aktiv{max-width:calc(100vw - 200px);padding-left:6px!important;padding-right:10px!important;gap:6px!important}body:not(.einfach) #kiFloat.aktiv .kfl{overflow:hidden}}" +
     "body:not(.einfach) #kiFloat.aktiv .kfl small{color:#fee2e2;font-weight:800;font-size:clamp(17px,2.4vw,21px)}@media (max-width:520px){body:not(.einfach) #kiFloat canvas{width:56px!important;height:56px!important}body:not(.einfach) #kiFloat.on{padding-right:12px}}";
   document.head.appendChild(fcss);
