@@ -46,17 +46,18 @@ Deno.serve(async (req) => {
   const nutz = { systemInstruction: body.systemInstruction, contents: (body.contents || []).slice(-30), tools: body.tools };
   if (JSON.stringify(nutz).length > 60000) return antwort({ fehler: "Zu lang" }, 413);
   try {
-    const liste = await findeModelle(); let r: Response | null = null, d: any = null;
-    for (let i = 0; i < liste.length && i < 2; i++) {      // ist ein Modell überlastet, das nächste probieren
-      try { r = await fetch(`https://generativelanguage.googleapis.com/v1beta/${liste[i]}:generateContent?key=${KEY}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(nutz), signal: AbortSignal.timeout(19000) }); }
+    const liste = await findeModelle(); let r: Response | null = null, d: any = null, kontingent = 0; const start = Date.now();
+    for (let i = 0; i < liste.length && Date.now() - start < 30000; i++) {   // nächstes Modell, solange Zeit ist (429/503 kommen schnell zurück)      // ist ein Modell überlastet, das nächste probieren
+      try { r = await fetch(`https://generativelanguage.googleapis.com/v1beta/${liste[i]}:generateContent?key=${KEY}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(nutz), signal: AbortSignal.timeout(Math.max(5000, Math.min(19000, 38000 - (Date.now() - start)))) }); }
       catch (_) { r = new Response("{}", { status: 503 }); d = { error: { message: "timeout" } }; continue; }   // zu langsam: nächstes Modell
       d = await r.json().catch(() => ({}));
       if (d?.error && /not found/i.test(d.error.message || "")) { modelle = []; continue; }
       if (!ueberlastet(r, d)) break;
-      await new Promise((ok) => setTimeout(ok, 600));
+      if (r.status === 429 || /quota|RESOURCE_EXHAUSTED/i.test(String(d?.error?.message || d?.error?.status || ""))) { kontingent++; continue; }   // Kontingent dieses Modells aufgebraucht: gleich das nächste
+      await new Promise((ok) => setTimeout(ok, 400));
     }
     fetch(`${SB}/rest/v1/antworten`, { method: "POST", headers: { apikey: SR, Authorization: `Bearer ${SR}`, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify({ an: "_assist", text: "1" }) }).catch(() => {});
-    if (r && ueberlastet(r, d)) return antwort({ fehler: "Die KI ist gerade bei Google überlastet. Bitte gleich noch einmal versuchen." }, 503);
+    if (r && ueberlastet(r, d)) return antwort({ fehler: kontingent >= liste.length ? "Das kostenlose Tageskontingent bei Google ist für heute aufgebraucht (setzt sich um 9 Uhr zurück)." : "Die KI ist gerade bei Google überlastet. Bitte gleich noch einmal versuchen." }, 503);
     return antwort(d, r && r.ok ? 200 : 502);
   } catch (e) { return antwort({ fehler: "Gerade nicht verfügbar: " + String(e).slice(0, 80) }, 502); }
 });
