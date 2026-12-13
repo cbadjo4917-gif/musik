@@ -1399,7 +1399,7 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
   var rechts = vH.querySelector(".zwei > div:last-child") || vH; rechts.appendChild(erCard);
 
   /* ---------- „Heute bei Oma“: Verlauf als Zeitleiste (verschlüsselt mit dem Zugangscode) ---------- */
-  var vlCard = el("div", "card butler", '<h2>📖 Bei Oma</h2><div class="vlnav"><button id="vlZur">‹</button><b id="vlTag">Heute</b><button id="vlVor">›</button></div>' +
+  var vlCard = el("div", "card butler", '<h2>Verlauf</h2><div class="vlnav"><button id="vlZur">‹</button><b id="vlTag">Heute</b><button id="vlVor">›</button></div>' +
     '<div class="vlsum" id="vlSum">Wird geladen …</div><div class="vlfilter" id="vlFilter"></div><div id="vlListe"></div>');
   var vlSchl = null, vlTagOff = 0, vlFilt = "alle", VLICON = { akku: "🔋", geld: "💶", bilder: "🖼", ki: "💬", bereich: "👆", musik: "🎵", ruhe: "😴", flug: "✈️", cockpit: "📱" };
   var VLF = [["alle", "Alles"], ["ki", "Gespräche"], ["medien", "Musik & Fotos"], ["cockpit", "Von der Familie"], ["sonst", "Sonstiges"]];
@@ -1453,7 +1453,7 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
       else { var akku = m.ak ? m.ak.p : null, offline = alt > 15, leer = akku != null && akku <= 15 && !(m.ak && m.ak.l);
         box.className = "bstatus" + (offline || leer ? " rot" : akku != null && akku <= 30 && !(m.ak && m.ak.l) ? " gelb" : "");
         box.innerHTML = ""; var z1 = document.createElement("div");
-        z1.textContent = (offline ? "⚠️ Seit " + (alt < 120 ? alt + " Min." : Math.round(alt / 60) + " Std.") + " keine Meldung" : "✓ Alles in Ordnung") + " · " + ((typeof STATUS_NAMEN !== "undefined" && STATUS_NAMEN[m.s]) || m.s || "") +
+        z1.textContent = (offline ? "⚠ Seit " + (alt < 120 ? alt + " Min." : Math.round(alt / 60) + " Std.") + " keine Meldung" : "✓ Alles in Ordnung") + " · " + ((typeof STATUS_NAMEN !== "undefined" && STATUS_NAMEN[m.s]) || m.s || "") +
           (akku != null ? " · 🔋 " + akku + " %" + (m.ak.l ? " ⚡" : "") : "") + " · v" + (m.v || "?"); box.appendChild(z1);
         function zeile(t, knopf, auftrag) { var z = document.createElement("div"); z.className = "bz"; var s = document.createElement("span"); s.textContent = t; z.appendChild(s);
           if (knopf) { var b = document.createElement("button"); b.textContent = knopf; b.onclick = function () { butlerAuftrag(auftrag); }; z.appendChild(b); } box.appendChild(z); }
@@ -1542,5 +1542,6 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
 })();
 start();
 </script>
+<script src="symbole.js?v=230"></script>
 </body>
 </html>
