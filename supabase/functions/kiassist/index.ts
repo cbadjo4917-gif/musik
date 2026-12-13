@@ -47,8 +47,8 @@ Deno.serve(async (req) => {
   if (JSON.stringify(nutz).length > 60000) return antwort({ fehler: "Zu lang" }, 413);
   try {
     const liste = await findeModelle(); let r: Response | null = null, d: any = null;
-    for (let i = 0; i < liste.length && i < 3; i++) {      // ist ein Modell überlastet, das nächste probieren
-      try { r = await fetch(`https://generativelanguage.googleapis.com/v1beta/${liste[i]}:generateContent?key=${KEY}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(nutz), signal: AbortSignal.timeout(12000) }); }
+    for (let i = 0; i < liste.length && i < 2; i++) {      // ist ein Modell überlastet, das nächste probieren
+      try { r = await fetch(`https://generativelanguage.googleapis.com/v1beta/${liste[i]}:generateContent?key=${KEY}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(nutz), signal: AbortSignal.timeout(19000) }); }
       catch (_) { r = new Response("{}", { status: 503 }); d = { error: { message: "timeout" } }; continue; }   // zu langsam: nächstes Modell
       d = await r.json().catch(() => ({}));
       if (d?.error && /not found/i.test(d.error.message || "")) { modelle = []; continue; }
