@@ -101,7 +101,11 @@
   window.liveAnsage = function (c) {
     if (!c.t) return; wecken(); try { gong(); } catch (e) {}
     var wer = String(c.wer || "die Familie").slice(0, 40);
-    setTimeout(function () { sprich("(Nachricht von " + wer + ", sag sie ihr jetzt von dir aus, freundlich und in deinen Worten: „" + String(c.t).slice(0, 500) + "“ Danach kurz abwarten, ob sie etwas dazu sagen möchte.)", String(c.t)); }, 1400);
+    // danach ganz Ohr: sie kann gleich antworten, die Antwort geht direkt an den Absender
+    setTimeout(function () { if (window.kiGanzOhr) kiGanzOhr(60);
+      sprich("(Nachricht von " + wer + ", sag sie ihr jetzt von dir aus, freundlich und in deinen Worten: „" + String(c.t).slice(0, 500) + "“ Frag sie dann, ob sie " + wer + " gleich etwas dazu sagen möchte – du schickst es " + wer + " sofort. " +
+        "Hör geduldig zu. Antwortet sie, schick ihre Antwort möglichst in ihren eigenen Worten SOFORT mit nachricht_senden an " + wer + " – in diesem Fall ohne vorher noch einmal vorzulesen oder nachzufragen – und sag kurz, dass es unterwegs ist. Will sie nichts sagen, ist das völlig in Ordnung.)", String(c.t));
+      setTimeout(function () { if (window.kiGanzOhr && !(window.kiLaeuft && kiLaeuft())) kiGanzOhr(0); }, 120000); }, 1400);
   };
 
   /* ---------- Erinnerungen ---------- */

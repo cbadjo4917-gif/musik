@@ -16,7 +16,8 @@
     if (/^angebot_/.test(m.art) && window.angebotErgebnis) angebotErgebnis(m.antw);
     var row = { g: typeof geraetId !== "undefined" ? geraetId : "", app: 1, art: m.art, t: m.t, antw: m.antw, antS: m.antS, stopp: m.stopp, angen: m.angen, dauer: Math.round((Date.now() - m.t) / 1000), ev: m.x.ev || "", ber: b };
     try { fetch(SUPA_URL + "/rest/v1/antworten", { method: "POST", headers: { apikey: SUPA_KEY, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify({ an: "_angebot", text: JSON.stringify(row) }) }).catch(function () {}); } catch (e) {} }
-  var ANTWORT_WARTEN = 25, kiFertig = 0;   // hat die KI ausgeredet und sie sagt 25 Sekunden lang nichts, hört die KI von selbst auf
+  var ANTWORT_WARTEN = 25, kiFertig = 0, ohrSek = 0;   // ohrSek: nach einer Familien-Nachricht länger ganz Ohr sein
+  window.kiGanzOhr = function (s) { ohrSek = +s || 0; };   // hat die KI ausgeredet und sie sagt 25 Sekunden lang nichts, hört die KI von selbst auf
   // „Stopp“, „sei still“, „hör auf“ … beendet sofort
   var STOPP = /(^|[^a-zäöüß])(stopp?|halt stopp?|sei (doch |jetzt |mal |bitte )*(still|ruhig)|ruhe( jetzt| bitte| da)?|hör(en sie)? (jetzt |mal |bitte )*auf|aufhören|schluss jetzt|jetzt ist schluss|schluss für heute|genug jetzt|jetzt reicht( e|'|s)?s?|es reicht|halt (die|deine|ihre) (klappe|mund|schnauze)|tschüss|auf wiedersehen|ich will nicht mehr (reden|sprechen)|lass mich (in ruhe|jetzt)|sei leise)([^a-zäöüß]|$)/i;
   var WS_URL = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=";
@@ -725,7 +726,7 @@
       if (Date.now() - start > (aufn ? 20 : MAX_MIN_GESPRAECH) * 60000) { zeig("kiSie", anr("Wir machen eine kleine Pause. Tippen Sie einfach wieder auf den Kreis.", "Wir machen eine kleine Pause. Tipp einfach wieder auf den Kreis.")); beenden(); }
       else if (window.DEMO && Date.now() - start > 180000) { zeig("kiSie", "Das war die Vorführung – drei Minuten sind um. Schön, dass Sie es ausprobiert haben!"); beenden(); }
       else if (!spieltNoch() && Date.now() - letzteSprache > STILLE_ENDE * 1000) beenden();
-      else if (!spieltNoch() && kiFertig && letzteSprache < kiFertig && Date.now() - kiFertig > ANTWORT_WARTEN * 1000) beenden();   // keine Antwort auf das, was die KI gesagt hat
+      else if (!spieltNoch() && kiFertig && letzteSprache < kiFertig && Date.now() - kiFertig > (ohrSek || ANTWORT_WARTEN) * 1000) beenden();   // keine Antwort auf das, was die KI gesagt hat
     }, 2000);
   };
   /* Was die KI gerade nennt, wird auf dem offenen Bildschirm gezeigt: hinscrollen und gelb hervorheben – zeitgleich mit der Stimme */
@@ -759,7 +760,7 @@
     stumm(); proc = src = stream = null;
     try { if (ctx) ctx.close(); } catch (e) {} ctx = null;
   }
-  function beenden() { if (!lauf) return; lauf = false; clearTimeout(notT);
+  function beenden() { if (!lauf) return; lauf = false; clearTimeout(notT); ohrSek = 0;
     try { var s0 = sitz; sitz = null; if (s0 && window.verlaufSitzung) verlaufSitzung(s0, messung ? messung.art : ""); } catch (e) {}
     messungFertig(); try { if (ws) ws.close(); } catch (e) {} ws = null; aufraeumen();
     var n = nachher; nachher = null; endeNachAntwort = false;
