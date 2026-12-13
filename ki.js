@@ -554,7 +554,7 @@
     s.start(playT); playT += b.duration;
     quellen.push(s); s.onended = function () { var i = quellen.indexOf(s); if (i > -1) quellen.splice(i, 1); if (!spieltNoch() && lauf) { if (endeNachAntwort) setTimeout(beenden, 400); else { kiFertig = Date.now(); status("Ich höre zu …", "hoert"); } } };
   }
-  var vorlauf = [], lautDauer = 0, ueberhoeren = false, turnOffen = false, UNTERBRECHEN_PEGEL = 0.045;   // ueberhoeren: Rest der unterbrochenen Antwort nicht mehr abspielen
+  var vorlauf = [], lautDauer = 0, ueberhoeren = false, turnOffen = false, UNTERBRECHEN_PEGEL = 0.03;   // ueberhoeren: Rest der unterbrochenen Antwort nicht mehr abspielen
   function stumm() { quellen.forEach(function (s) { try { s.stop(); } catch (e) {} }); quellen = []; if (ctx) playT = ctx.currentTime; }
   function mikro() {
     return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }).then(function (st) {
@@ -569,7 +569,7 @@
         // Dann verstummt die KI sofort, und das Gesagte (samt dem Anfang) geht an die KI – wie in einem echten Gespräch.
         if (spieltNoch()) { var rms = Math.sqrt(q / Math.max(1, m)); vorlauf.push(o); if (vorlauf.length > 6) vorlauf.shift();
           if (rms > UNTERBRECHEN_PEGEL) lautDauer += x.length / ctx.sampleRate; else lautDauer = Math.max(0, lautDauer - x.length / ctx.sampleRate);
-          if (lautDauer < 0.4) return;
+          if (lautDauer < 0.25) return;   // kurz und nicht zu laut genügt – damit auch ein schnelles „Stopp, stopp“ durchkommt
           lautDauer = 0; stumm(); ueberhoeren = turnOffen; zeig("kiSie", ""); status("Ich höre zu …", "hoert");
           vorlauf.forEach(function (t) { ws.send(JSON.stringify({ realtimeInput: { audio: { data: b64(t.buffer), mimeType: "audio/pcm;rate=16000" } } })); }); vorlauf = []; return; }
         vorlauf = []; lautDauer = 0;
@@ -674,7 +674,8 @@
     if (sc.interrupted) { stumm(); ueberhoeren = false; turnOffen = false; }
     if (sc.modelTurn) turnOffen = true;
     if (sc.inputTranscription && sc.inputTranscription.text) { try { localStorage.setItem("angefasst", Date.now()); } catch (e) {} if (sie) { sieLetzt = sie; ich = ""; sie = ""; zeig("kiSie", ""); } ich += sc.inputTranscription.text; if (sitz) sitz.du += sc.inputTranscription.text; zeig("kiDu", ich); letzteSprache = Date.now(); if (/[a-zäöüß]{3,}/i.test(ich)) { sieSprach = true; if (messung && !messung.antw) { messung.antw = 1; messung.antS = Math.round((Date.now() - messung.t) / 1000); } }
-      if (STOPP.test(ich.trim()) && ich.trim().split(/\s+/).length <= 8) { if (messung) messung.stopp = 1; nachher = null; beenden(); if (cur === "ki") status("Zum Sprechen auf den Kreis tippen", "start"); return; } }
+      // Stopp auch am Satzende („… Stopp, stopp!“)
+      if ((STOPP.test(ich.trim()) && ich.trim().split(/\s+/).length <= 8) || /^(stopp?|halt)[ ,.!]+(stopp?|halt)\b/i.test(ich.trim().split(/\s+/).slice(-4).join(" "))) { if (messung) messung.stopp = 1; nachher = null; beenden(); if (cur === "ki") status("Zum Sprechen auf den Kreis tippen", "start"); return; } }
     if (sc.outputTranscription && sc.outputTranscription.text) { if (sitz && sitz.ki.length < 400) sitz.ki += sc.outputTranscription.text; sie += sc.outputTranscription.text; zeig("kiSie", sie); folgen(); }
     if (sc.modelTurn && sc.modelTurn.parts) sc.modelTurn.parts.forEach(function (p) {
       if (p.inlineData && p.inlineData.data && /audio/.test(p.inlineData.mimeType || "audio") && !ueberhoeren) { var r = /rate=(\d+)/.exec(p.inlineData.mimeType || ""); status("Ich spreche …", "spricht"); abspielen(p.inlineData.data, r ? +r[1] : 24000); if (grussMit) { grussMit.teile.push(p.inlineData.data); if (r) grussMit.rate = +r[1]; } }
