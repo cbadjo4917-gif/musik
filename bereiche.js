@@ -82,15 +82,17 @@
   // Unten rechts neben dem Konto: „Mein Buch“. Im Dezember klebt der Adventskalender klein und schräg als Aufkleber oben auf der Kachel.
   var buchK = kachel("buch", "c2", SVG.buch, "Mein Buch"); grid.appendChild(buchK); document.body.classList.add("hatadv");
   if (new Date().getMonth() === 11) { var st = document.createElement("div"); st.className = "advsticker"; st.setAttribute("data-act", "go"); st.setAttribute("data-a", "advent"); var zeitK = grid.querySelector('.ht[data-a="zeit"]') || buchK; zeitK.appendChild(st);
-    var advTxt = function () { var h = typeof advToday === "function" ? advToday() : new Date().getDate(); st.innerHTML = "<b>Advents&shy;kalender</b><small>" + (h >= 1 && h <= 24 ? "Türchen " + h : "Frohe Weihnachten!") + "</small>"; };
+    var advTxt = function () { var h = typeof advToday === "function" ? advToday() : new Date().getDate(); st.innerHTML = "<b>Advents&shy;kalender</b><small>🎄 " + (h >= 1 && h <= 24 ? "Türchen " + h : "Frohe Weihnachten!") + "</small>"; };
     advTxt(); setInterval(advTxt, 3600000); }
   {
     var acss = document.createElement("style");
     acss.textContent = "body.hatadv:not(.mitte) #home .ht[data-a=\"buch\"],body.hatadv:not(.mitte) #home .ht[data-a=\"geld\"]{grid-column:span 1!important}" +
       "#home .ht[data-a=\"buch\"],#home .ht[data-a=\"zeit\"]{position:relative;overflow:visible!important}" +
-      "#home .advsticker{position:absolute;top:-12px;right:6px;z-index:3;transform:rotate(-7deg);color:#fff;border:3px solid #fff;border-radius:14px;padding:6px 11px;box-shadow:0 4px 10px rgba(0,0,0,.25);text-align:center;line-height:1.1;max-width:66%;" +
-      "background:linear-gradient(135deg,#e11d48 0%,#f59e0b 30%,#16a34a 55%,#2563eb 78%,#9333ea 100%);text-shadow:0 1px 2px rgba(0,0,0,.45)}" +
-      "#home .advsticker b{display:block;font:900 clamp(12px,1.9vw,17px) Figtree,sans-serif}#home .advsticker small{display:block;font:700 clamp(11px,1.6vw,14px) Figtree,sans-serif}";
+      "#home .advsticker{position:absolute;top:-14px;right:-2px;z-index:3;transform:rotate(-8deg);color:#fff;border:3px solid #facc15;border-radius:12px;padding:4px 9px 6px;box-shadow:0 4px 10px rgba(0,0,0,.3);text-align:center;line-height:1.05;max-width:60%;white-space:nowrap;" +
+      "background:repeating-linear-gradient(135deg,#b91c1c 0 10px,#c62828 10px 20px);text-shadow:0 1px 2px rgba(0,0,0,.5)}" +
+      "#home .advsticker::before{content:'★';position:absolute;top:-13px;left:50%;transform:translateX(-50%);color:#facc15;font-size:20px;text-shadow:0 1px 2px rgba(0,0,0,.4)}" +
+      "#home .advsticker::after{content:'';position:absolute;left:8px;right:8px;bottom:-3px;height:5px;border-radius:3px;background:#15803d}" +
+      "#home .advsticker b{display:block;font:900 clamp(10px,1.5vw,14px) Figtree,sans-serif}#home .advsticker small{display:block;font:800 clamp(10px,1.4vw,13px) Figtree,sans-serif;color:#fde68a}";
     document.head.appendChild(acss); setTimeout(function () { if (cur === "home") show("home"); }, 0); }
   // Zurück aus den Unterseiten führt in die richtige Mappe
   var ZURUECK = { post: "familie", anrufen: "familie", fotos: "familie", himmel: "welt", karte: "welt", weltraum: "welt", buch: "familie", hoeren: "zeit", lex: "zeit", spiele: "zeit", advent: "zeit" };
