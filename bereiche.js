@@ -66,6 +66,7 @@
     familie: '<svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="17" cy="15" r="6"/><circle cx="33" cy="17" r="5"/><path d="M5 40c1-8 6-12 12-12s11 4 12 12M28 40c1-6 3-9 6-9 4 0 8 3 9 9"/></svg>',
     wetter: '<svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="17" r="7"/><path d="M18 3v4M18 27v4M4 17h4M28 17h4M8 7l3 3M25 24l3 3M8 27l3-3M25 10l3-3"/><path d="M20 40h18a7 7 0 0 0 0-14 10 10 0 0 0-18 3 6 6 0 0 0 0 11z" fill="rgba(255,255,255,.25)"/></svg>',
     welt: '<svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="18"/><path d="M6 24h36M24 6c6 6 6 30 0 36M24 6c-6 6-6 30 0 36"/></svg>',
+    buch: '<svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M24 12c-4-3-10-4-17-3v27c7-1 13 0 17 3 4-3 10-4 17-3V9c-7-1-13 0-17 3zM24 12v27"/></svg>',
     zeit: '<svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 8h14v8a4 4 0 1 0 0 8v8H8zM26 8h14v24h-8a4 4 0 1 1-8 0"/></svg>'
   };
   // das „Neu“-Zeichen der Post wandert mit auf die Kachel „Familie“
@@ -78,15 +79,17 @@
   var famK = kachel("familie", "c1", SVG.familie, "Familie"); if (badge) famK.appendChild(badge);
   var neu = [ki, famK, musik, tv, kachel("wetter", "c10", SVG.wetter, "Wetter"), kachel("welt", "c5", SVG.welt, "Himmel &amp; Welt"), kachel("zeit", "c3", SVG.zeit, "Zeitvertreib"), geld];
   neu.forEach(function (e) { if (e) grid.appendChild(e); });   // feste Reihenfolge
-  // Im Dezember: der bunte Adventskalender als eigene Kachel unten rechts neben dem Konto (bedienung.js schmückt ihn aus)
-  if (new Date().getMonth() === 11) { var advK = kachel("advent", "c2", "", "Adventskalender"); grid.appendChild(advK); document.body.classList.add("hatadv");
+  // Unten rechts neben dem Konto: „Mein Buch“. Im Dezember klebt der Adventskalender klein und schräg als Aufkleber oben auf der Kachel.
+  var buchK = kachel("buch", "c2", SVG.buch, "Mein Buch"); grid.appendChild(buchK); document.body.classList.add("hatadv");
+  if (new Date().getMonth() === 11) { var st = document.createElement("div"); st.className = "advsticker"; st.setAttribute("data-act", "go"); st.setAttribute("data-a", "advent"); buchK.appendChild(st);
+    var advTxt = function () { var h = typeof advToday === "function" ? advToday() : new Date().getDate(); st.innerHTML = "<b>Advents&shy;kalender</b><small>" + (h >= 1 && h <= 24 ? "Türchen " + h : "Frohe Weihnachten!") + "</small>"; };
+    advTxt(); setInterval(advTxt, 3600000); }
+  {
     var acss = document.createElement("style");
-    acss.textContent = "body.hatadv:not(.mitte) #home .ht.advw{grid-column:span 1!important;flex-direction:column!important;gap:6px!important;justify-content:center;padding:8px 10px!important}" +
-      "body.hatadv:not(.mitte) #home .ht[data-a=\"geld\"]{grid-column:span 1!important}" +
-      "body.hatadv:not(.mitte) #home .advw .at{text-align:center!important;hyphens:none!important;-webkit-hyphens:none!important;word-break:keep-all;white-space:nowrap;font-size:clamp(13px,calc(var(--rh,100px)*.13),22px)}body.hatadv:not(.mitte) #home .advw .at br{display:none}" +
-      "body.hatadv:not(.mitte) #home .advw .ag{flex:none!important;width:100%;max-width:340px;grid-template-columns:repeat(8,1fr)}" +
-      "body.hatadv:not(.mitte) #home .advw .ag i{font-size:clamp(9px,calc(var(--rh,100px)*.085),15px)!important;aspect-ratio:1.15}" +
-      "@media (max-height:700px){body.hatadv:not(.mitte) #home .advw .ag i:nth-child(n+17){display:none}}";
+    acss.textContent = "body.hatadv:not(.mitte) #home .ht[data-a=\"buch\"],body.hatadv:not(.mitte) #home .ht[data-a=\"geld\"]{grid-column:span 1!important}" +
+      "#home .ht[data-a=\"buch\"]{position:relative;overflow:visible!important}" +
+      "#home .advsticker{position:absolute;top:-12px;right:6px;z-index:3;transform:rotate(9deg);background:#b91c1c;color:#fff;border:3px solid #fff;border-radius:14px;padding:6px 10px;box-shadow:0 4px 10px rgba(0,0,0,.25);text-align:center;line-height:1.1;max-width:62%}" +
+      "#home .advsticker b{display:block;font:900 clamp(12px,1.9vw,17px) Figtree,sans-serif}#home .advsticker small{display:block;font:700 clamp(11px,1.6vw,14px) Figtree,sans-serif;opacity:.95}";
     document.head.appendChild(acss); setTimeout(function () { if (cur === "home") show("home"); }, 0); }
   // Zurück aus den Unterseiten führt in die richtige Mappe
   var ZURUECK = { post: "familie", anrufen: "familie", fotos: "familie", himmel: "welt", karte: "welt", weltraum: "welt", buch: "familie", hoeren: "zeit", lex: "zeit", spiele: "zeit", advent: "zeit" };

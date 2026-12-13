@@ -136,7 +136,7 @@
   function buchZeichnen() { var g = buchInhalt(), el = document.getElementById("buchInhalt");
     if (!buchKap) { var akt = aktuell(), n = akt.length, meta = akt.meta || {};
       el.innerHTML = '<div class="btitel">' + esc(meta.titel || "Mein Leben") + '</div>' + (meta.widmung ? '<div class="bunter" style="font-style:italic">' + esc(meta.widmung) + "</div>" : "") + '<div class="bunter">Mein Buch · ' + (n ? n + " Abschnitte" : "noch leer – erzählen Sie der KI einfach etwas") + "</div>" +
-        '<div class="big" data-act="buchSchreiben" style="background:#15803d;margin-bottom:14px!important">✍️ Weiterschreiben mit der KI</div>' +
+        '<div class="bknoepfe" style="margin:0 0 14px"><div class="big" data-act="buchSchreiben" style="background:#15803d">✍️ Erzählen</div>' + (n ? '<div class="big" data-act="buchAllesVorlesen" style="background:#6b3fa0">🔊 Vorlesen</div>' : '<div class="big" data-act="buchHilfe" style="background:#6b3fa0">❓ Wie geht das?</div>') + "</div>" +
         KAPITEL.map(function (k) { var a = (g[k[0]] || []).length; return '<div class="bkap" data-act="buchKapitel" data-a="' + esc(k[0]) + '">' + esc(k[0]) + "<small>" + (a ? a + (a === 1 ? " Abschnitt" : " Abschnitte") : "noch nichts – antippen und erzählen") + "</small></div>"; }).join("") +
         Object.keys(g).filter(function (k) { return !KAPITEL.some(function (x) { return x[0] === k; }); }).map(function (k) { return '<div class="bkap" data-act="buchKapitel" data-a="' + esc(k) + '">' + esc(k) + "<small>" + g[k].length + " Abschnitte</small></div>"; }).join("");
       return; }
@@ -146,6 +146,8 @@
       (t.length ? '<div class="bseite">' + t.map(function (x) { return "<p>" + esc(x) + "</p>"; }).join("") + "</div>" : '<div class="bseite"><p>Dieses Kapitel ist noch leer. Tippen Sie unten auf „Erzählen“ – die KI fragt Sie, und zusammen schreiben Sie es auf.</p></div>') +
       '<div class="bknoepfe">' + (t.length ? '<div class="big" data-act="buchVorlesen" style="background:#6b3fa0">Vorlesen</div>' : "") + '<div class="big" data-act="buchSchreiben" style="background:#15803d">✍️ ' + (t.length ? "Weiterschreiben" : "Erzählen") + "</div></div>" +
       '<div class="big" data-act="buchStimme" style="background:#b45309">🎙 Meine Stimme ins Buch aufnehmen</div><div class="bunter" style="margin-top:6px">Ein paar Sätze in Ihrer eigenen Stimme – damit Kinder und Enkel Sie auch in vielen Jahren noch hören können.</div>'; window.scrollTo(0, 0); }
+  ACT.buchAllesVorlesen = function () { var g = buchInhalt(), t = Object.keys(g).map(function (k) { return k + ". " + g[k].join(" "); }).join(" "); if (!t) return; if (!(window.kiVorlesen && kiVorlesen(t.slice(0, 4000))) && window.sag) sag(t.slice(0, 4000)); };
+  ACT.buchHilfe = function () { var s = "Ganz einfach: Tippen Sie auf Erzählen und erzählen Sie mir etwas aus Ihrem Leben. Ich schreibe es für Sie auf und lese es Ihnen vor. Wenn es Ihnen gefällt, sagen Sie ja – dann steht es in Ihrem Buch."; if (!(window.kiVorlesen && kiVorlesen(s)) && window.sag) sag(s); };
   ACT.buchHoeren = function (url) { if (window.tonSpielen) tonSpielen(url); };
   ACT.buchKapitel = function (k) { buchKap = k; buchZeichnen(); };
   ACT.buchZurueck = function () { if (buchKap) { buchKap = ""; buchZeichnen(); } else show("home"); };
