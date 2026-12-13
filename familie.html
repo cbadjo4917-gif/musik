@@ -126,10 +126,18 @@
 <!-- Hauptansicht -->
 <div id="vMain" class="hidden">
   <div class="top"><span id="meAv"></span><div class="who">Post an Mutti</div></div>
+  <div class="card" id="riesigCard">
+    <h2>🔠 Riesig zeigen</h2>
+    <input id="rsEin" placeholder="Text eintippen oder suchen, z. B. „Hausarzt Reinbek Telefon“" style="width:100%;font-size:18px;padding:12px;border-radius:12px;border:2px solid #d6cfc4;box-sizing:border-box">
+    <div class="bchips" style="margin-top:8px"><button onclick="rsText()">🔠 So riesig zeigen</button><button onclick="rsSuche()">🔍 Im Internet suchen</button><label style="font-size:15px;display:flex;align-items:center;gap:6px"><input type="checkbox" id="rsVor"> vorlesen</label></div>
+    <div id="rsErg" style="margin-top:10px"></div>
+    <div class="muted" style="margin-top:10px">Schnellknöpfe <span style="font-size:13px">(lange drücken = entfernen)</span></div>
+    <div class="bchips" id="rsSchnell" style="margin-top:6px"></div>
+    <div class="muted" id="rsSt" style="margin-top:6px"></div>
+  </div>
   <div class="card" id="musikCard">
     <h2>🎵 Musik bei Mutti</h2>
     <div class="bchips"><button onclick="musikFern('weihnachten')">Weihnachtslieder starten</button><button onclick="musikFern('klassik')">Klassik starten</button><button onclick="musikFern('aus')" style="background:#b91c1c;color:#fff;font-weight:800">⏹ Sofort alles still</button></div>
-      <div style="display:flex;gap:8px;margin:10px 0 0"><button onclick="riesigFern('polizei',this)" style="flex:1;padding:14px;border:0;border-radius:14px;background:#1e3a8a;color:#fff;font:800 18px Figtree,sans-serif">👮 Polizei-Nummer riesig zeigen</button><button onclick="riesigFern('text',this)" style="flex:1;padding:14px;border:0;border-radius:14px;background:#3b2314;color:#fff;font:800 18px Figtree,sans-serif">🔠 Eigenen Text riesig zeigen</button></div>
     <div class="muted" id="musikSt" style="margin-top:6px">Läuft 10 Minuten mit großem „Musik aus“-Knopf auf dem iPad.</div>
   </div>
   <div class="card" id="besuchCard">
@@ -173,7 +181,6 @@
 <div id="vSteuer" class="hidden">
   <div class="top"><div class="who">Muttis Gerät</div></div>
   <button onclick="musikFern('aus');this.textContent='⏹ Wird still geschaltet …';var b=this;setTimeout(function(){b.textContent='⏹ Sofort alles still (Musik, Radio, Film)'},4000)" style="display:block;width:100%;margin:0 0 12px;padding:16px;border:0;border-radius:14px;background:#b91c1c;color:#fff;font:800 20px Figtree,sans-serif">⏹ Sofort alles still (Musik, Radio, Film)</button>
-  <div style="display:flex;gap:8px;margin:0 0 12px"><button onclick="riesigFern('polizei',this)" style="flex:1;padding:14px;border:0;border-radius:14px;background:#1e3a8a;color:#fff;font:800 18px Figtree,sans-serif">👮 Polizei-Nummer riesig zeigen</button><button onclick="riesigFern('text',this)" style="flex:1;padding:14px;border:0;border-radius:14px;background:#3b2314;color:#fff;font:800 18px Figtree,sans-serif">🔠 Eigenen Text riesig zeigen</button></div>
 
   <div class="two">
     <div>
@@ -641,6 +648,45 @@ window.vorschauAct = function (n, a, b) {
   var c = n === "go" ? { c: "go", a: a } : { c: "act", n: n }; if (n !== "go") { if (a !== null) c.a = a; if (b !== null) c.b = b; }
   sendCmd(c, "An Mutti gesendet ✓");
 };
+/* ---------- Riesig zeigen: Text oder Suchergebnis bildschirmfüllend auf Muttis iPad ---------- */
+var RS_STANDARD = [{ t: "👮 Polizei Reinbek", g: "040 727 70 70", u: "Polizeirevier Reinbek · rund um die Uhr", n: 1 }, { t: "🚑 Notruf", g: "110 · 112", u: "Polizei 110 · Feuerwehr und Rettung 112" }, { t: "", g: "Gleich kommt Besuch! 😊", u: "" }];
+function rsListe() { try { return JSON.parse(localStorage.getItem("riesigSchnell") || "null") || RS_STANDARD.slice(); } catch (e) { return RS_STANDARD.slice(); } }
+function rsSpeichern(l) { try { localStorage.setItem("riesigSchnell", JSON.stringify(l.slice(0, 16))); } catch (e) {} rsZeichnen(); }
+function rsSenden(o) { if (!$("rsSt")) return; o = JSON.parse(JSON.stringify(o)); if ($("rsVor") && $("rsVor").checked) o.v = 1; $("rsSt").textContent = "Wird gesendet …";
+  supaSiegel("_steuerung", { c: "act", n: "riesigZeigen", a: o }).then(function () { $("rsSt").textContent = "✓ Erscheint gleich riesig auf Muttis iPad: " + (o.g || o.t); }).catch(function () { $("rsSt").textContent = "Hat nicht geklappt – bitte noch einmal."; }); }
+function rsKnopf(o, extra) { var b = document.createElement("button"); b.textContent = (o.t ? o.t + ": " : "") + o.g; b.onclick = function () { rsSenden(o); }; if (extra) extra(b); return b; }
+function rsZeichnen() { var box = $("rsSchnell"); if (!box) return; box.innerHTML = "";
+  rsListe().forEach(function (o, i) { box.appendChild(rsKnopf(o, function (b) { var t = null;
+    b.addEventListener("pointerdown", function () { t = setTimeout(function () { t = "lang"; if (confirm("Schnellknopf „" + (o.t || o.g) + "“ entfernen?")) { var l = rsListe(); l.splice(i, 1); rsSpeichern(l); } }, 800); });
+    b.addEventListener("pointerup", function () { if (t !== "lang") clearTimeout(t); }); b.onclick = function () { if (t !== "lang") rsSenden(o); t = null; }; })); });
+  var h = document.createElement("button"); h.textContent = "＋ Datum & Uhrzeit"; h.onclick = function () { var d = new Date(); rsSenden({ t: d.toLocaleDateString("de-DE", { weekday: "long" }), g: d.toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" }), u: d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) + " Uhr" }); }; box.appendChild(h); }
+function rsText() { var t = ($("rsEin").value || "").trim(); if (!t) return; rsSenden({ t: "", g: t.slice(0, 140), u: "" }); }
+function rsErgebnis(o, quellen) { var k = document.createElement("div"); k.style.cssText = "border:2px solid #d6cfc4;border-radius:14px;padding:10px 12px;margin:8px 0;background:#fff";
+  var a = document.createElement("div"); a.style.cssText = "font-weight:800"; a.textContent = o.t || ""; k.appendChild(a);
+  var g = document.createElement("div"); g.style.cssText = "font-size:24px;font-weight:900;margin:2px 0"; g.textContent = o.g || ""; k.appendChild(g);
+  if (o.u) { var u = document.createElement("div"); u.className = "muted"; u.textContent = o.u; k.appendChild(u); }
+  var bz = document.createElement("div"); bz.className = "bchips"; bz.style.marginTop = "6px";
+  var b1 = document.createElement("button"); b1.textContent = "🔠 Riesig zeigen"; b1.onclick = function () { rsSenden(o); }; bz.appendChild(b1);
+  var b2 = document.createElement("button"); b2.textContent = "＋ Als Schnellknopf"; b2.onclick = function () { var l = rsListe(); l.push(o); rsSpeichern(l); b2.textContent = "✓ gespeichert"; }; bz.appendChild(b2); k.appendChild(bz);
+  if (quellen && quellen.length) { var q = document.createElement("div"); q.style.cssText = "font-size:13px;margin-top:6px"; q.appendChild(document.createTextNode("Quelle: "));
+    quellen.slice(0, 2).forEach(function (s, i) { var l = document.createElement("a"); l.href = s.uri; l.target = "_blank"; l.rel = "noopener"; l.textContent = s.title || "Link"; if (i) q.appendChild(document.createTextNode(" · ")); q.appendChild(l); }); k.appendChild(q); }
+  return k; }
+function rsSuche() { var q = ($("rsEin").value || "").trim(), box = $("rsErg"); if (!q) return;
+  if (!token) { box.textContent = "Suchen geht nur mit Zugangscode."; return; }
+  box.innerHTML = '<div class="muted">🔍 Suche läuft … (bis zu 20 Sekunden)</div>';
+  var anfrage = { systemInstruction: { parts: [{ text: "Du hilfst einer Familie, ihrer 95-jährigen Oma in einem Seniorenheim in Reinbek bei Hamburg etwas riesig auf dem iPad anzuzeigen. Suche im Internet und antworte NUR mit JSON ohne weiteren Text: {\"ergebnisse\":[{\"t\":\"kurze Überschrift mit passendem Emoji\",\"g\":\"das Wichtigste, sehr kurz, z. B. Telefonnummer mit Leerzeichen gruppiert oder Uhrzeit\",\"u\":\"eine kurze Zusatzzeile, z. B. Adresse oder Öffnungszeiten\"}]} mit 1 bis 3 Ergebnissen. Bei Orten ohne Ortsangabe: Reinbek und Umgebung bevorzugen. Nichts erfinden: Findest du nichts Verlässliches, gib ein leeres Array." }] },
+    contents: [{ role: "user", parts: [{ text: q }] }], tools: [{ google_search: {} }] };
+  var ctl = window.AbortController ? new AbortController() : null; if (ctl) setTimeout(function () { ctl.abort(); }, 40000);
+  fetch(SUPA_URL + "/functions/v1/kiassist", { method: "POST", headers: { "Content-Type": "application/json", "x-fam": token }, body: JSON.stringify(anfrage), signal: ctl ? ctl.signal : undefined })
+    .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error((d && (d.fehler || (d.error && d.error.message))) || r.status); return d; }); })
+    .then(function (d) { var c = d.candidates && d.candidates[0], txt = ((c && c.content && c.content.parts) || []).map(function (p) { return p.text || ""; }).join("");
+      var quellen = ((c && c.groundingMetadata && c.groundingMetadata.groundingChunks) || []).map(function (x) { return x.web; }).filter(Boolean);
+      var m = txt.match(/\{[\s\S]*\}/), l = []; try { l = (JSON.parse(m ? m[0] : "{}").ergebnisse || []).filter(function (o) { return o && o.g; }); } catch (e) {}
+      box.innerHTML = ""; if (!l.length) { box.innerHTML = '<div class="muted">Nichts Verlässliches gefunden. Anders suchen oder selbst eintippen.</div>'; return; }
+      l.slice(0, 3).forEach(function (o) { box.appendChild(rsErgebnis({ t: String(o.t || ""), g: String(o.g || ""), u: String(o.u || "") }, quellen)); });
+      var h = document.createElement("div"); h.className = "muted"; h.style.fontSize = "13px"; h.textContent = "Gefunden mit Google über die KI – bitte kurz prüfen, bevor du es zeigst."; box.appendChild(h); })
+    .catch(function (e) { box.innerHTML = '<div class="muted">Suche ging nicht: ' + String(e.message || e).slice(0, 120) + "</div>"; }); }
+setTimeout(rsZeichnen, 0);
 function riesigFern(was, b) { var t = "";
   if (was === "text") { t = prompt("Welcher Text soll riesig auf Muttis iPad erscheinen?", ""); if (!t) return; }
   var alt = b.textContent; b.textContent = "Wird gesendet …";
@@ -1300,6 +1346,9 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
   // in die Übersicht: Assistent ganz oben, Erinnerungen und „Ich komme vorbei“ dazu
   var vH = $("vHome"); var nachTitel = vH.querySelector(".top"); vH.insertBefore(kiCard, nachTitel.nextSibling);
   var bc = $("besuchCard"); if (bc) vH.insertBefore(bc, kiCard.nextSibling); var mc = $("musikCard"); if (mc) vH.insertBefore(mc, (bc || kiCard).nextSibling);
+  // „Riesig zeigen“ oben in der Übersicht – und beim Fernsteuern direkt unter „Sofort alles still“
+  var rc = $("riesigCard"); function rcHin(v) { if (!rc) return; if (v === "vSteuer") { var st = $("vSteuer"); st.insertBefore(rc, st.children[2] || null); } else if (rc.parentNode !== vH) vH.insertBefore(rc, kiCard); }
+  rcHin("vHome"); var _shR = show; show = function (v) { _shR(v); rcHin(v); };
   var rechts = vH.querySelector(".zwei > div:last-child") || vH; rechts.appendChild(erCard);
 
   /* ---------- Verlauf: was zuletzt auf Muttis iPad passiert ist (verschlüsselt mit dem Zugangscode) ---------- */

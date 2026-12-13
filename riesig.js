@@ -14,5 +14,8 @@
   }
   ACT.riesigZu = function () { r.classList.remove("on"); };
   ACT.polizeiZeigen = function () { zeig("👮 Polizei Reinbek", "040 727 70 70", "Polizeirevier Reinbek · rund um die Uhr", true); };
+  // vom Cockpit: { t: Überschrift, g: groß, u: darunter, n: Notruf-Zeile, v: vorlesen }
+  ACT.riesigZeigen = function (o) { if (!o || typeof o !== "object") return; zeig(String(o.t || "").slice(0, 80), String(o.g || "").slice(0, 140), String(o.u || "").slice(0, 160), !!o.n);
+    if (o.v) { var satz = [o.t, o.g, o.u].filter(Boolean).join(". "); if (!(window.kiVorlesen && kiVorlesen(satz)) && window.sag) sag(satz); } };
   ACT.riesigText = function (t) { t = String(t || "").slice(0, 120); if (t) zeig("", t, "", false); };
 })();
