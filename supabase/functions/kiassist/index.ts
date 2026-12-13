@@ -27,6 +27,13 @@ Deno.serve(async (req) => {
   if (!KEY || !FAM) return antwort({ fehler: "nicht eingerichtet" }, 503);
   const code = req.headers.get("x-fam") || "";
   if (!code || (await sha("nahbei-fam:" + code)) !== FAM) return antwort({ fehler: "Kein Zugang" }, 401);
+  // Verschlüsselte Familiendaten speichern (Familienwissen, Buch): mit Familien-Zugangscode, an der Tabellen-Sperre vorbei, nur diese Postfächer
+  if (new URL(req.url).searchParams.get("speichern")) {
+    let b: any = {}; try { b = await req.json(); } catch (_) { return antwort({ fehler: "Ungültig" }, 400); }
+    if (!["_familie", "_buch", "_verlauf"].includes(b.an) || typeof b.text !== "string" || b.text.length > 60000) return antwort({ fehler: "Nicht erlaubt" }, 400);
+    const r = await fetch(`${SB}/rest/v1/antworten`, { method: "POST", headers: { apikey: SR, Authorization: `Bearer ${SR}`, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify({ an: b.an, text: b.text }) });
+    return antwort(r.ok ? { ok: true } : { fehler: "Speichern ging nicht (" + r.status + ")" }, r.ok ? 200 : 502);
+  }
   const heute = new Date(); heute.setUTCHours(0, 0, 0, 0);
   try {
     const r = await fetch(`${SB}/rest/v1/antworten?select=id&an=eq._assist&created_at=gte.${heute.toISOString()}`, { headers: { apikey: SR, Authorization: `Bearer ${SR}`, Prefer: "count=exact", Range: "0-0" } });

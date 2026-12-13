@@ -1272,8 +1272,8 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
       return key("decrypt").then(function (k) { return crypto.subtle.decrypt({ name: "AES-GCM", iv: u.slice(0, 12) }, k, u.slice(12)); }).then(function (p) { return new TextDecoder().decode(p); }); })
       .then(function (alt) { var t = (alt ? alt + "\n" : "") + neu.trim(); return key("encrypt").then(function (k) { var iv = crypto.getRandomValues(new Uint8Array(12));
         return crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, k, new TextEncoder().encode(t)).then(function (c) { var ct = new Uint8Array(c), all = new Uint8Array(12 + ct.length); all.set(iv); all.set(ct, 12); var s = ""; for (var i = 0; i < all.length; i++) s += String.fromCharCode(all[i]);
-          return fetch(SUPA_URL + "/rest/v1/antworten", { method: "POST", headers: { apikey: SUPA_KEY, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify({ an: "_familie", text: btoa(s) }) }); }); }); })
-      .then(function (r) { if (!r.ok) throw new Error(r.status); try { if ($("fwText")) $("fwText").value = ""; } catch (e) {} setTimeout(function () { try { fwLaden(); } catch (e) {} }, 500); }); }
+          return fetch(SUPA_URL + "/functions/v1/kiassist?speichern=1", { method: "POST", headers: { "Content-Type": "application/json", "x-fam": token }, body: JSON.stringify({ an: "_familie", text: btoa(s) }) }); }); }); })   // über den Server: die Tabelle nimmt so lange Einträge direkt nicht an
+      .then(function (r) { if (!r.ok) return r.json().catch(function () { return {}; }).then(function (d) { throw new Error((d && d.fehler) || r.status); }); try { if ($("fwText")) $("fwText").value = ""; } catch (e) {} setTimeout(function () { try { fwLaden(); } catch (e) {} }, 500); }); }
   function fragen(text, versuch) {
     if (text) serverGeht = true;   // bei jeder neuen Eingabe wieder zuerst den Server versuchen (ein kurzer Netzaussetzer soll nicht hängen bleiben)
     if (text && token && (/^familienwissen\s*:/i.test(text) || text.length > 400)) { chat("u", esc(text.slice(0, 200)) + (text.length > 200 ? " …" : "")); st("kiStatus", "Wird verschlüsselt ins Familienwissen übernommen …", true);
@@ -1540,7 +1540,7 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
   fwCard.querySelector("#fwSpeichern").onclick = function () { var t = $("fwText").value.trim(); if (!token) { st("fwSt", "Nur mit Zugangscode.", false); return; } st("fwSt", "Wird verschlüsselt gespeichert …", true);
     fwKey("encrypt").then(function (k) { var iv = crypto.getRandomValues(new Uint8Array(12)); return crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, k, new TextEncoder().encode(t)).then(function (c) {
       var ct = new Uint8Array(c), all = new Uint8Array(12 + ct.length); all.set(iv); all.set(ct, 12); var s = ""; for (var i = 0; i < all.length; i++) s += String.fromCharCode(all[i]);
-      return fetch(SUPA_URL + "/rest/v1/antworten", { method: "POST", headers: { apikey: SUPA_KEY, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify({ an: "_familie", text: btoa(s) }) }); }); })
+      return fetch(SUPA_URL + "/functions/v1/kiassist?speichern=1", { method: "POST", headers: { "Content-Type": "application/json", "x-fam": token }, body: JSON.stringify({ an: "_familie", text: btoa(s) }) }); }); })
       .then(function (r) { if (!r.ok) throw new Error(r.status); st("fwSt", "✓ Gespeichert. Muttis KI kennt es spätestens in einer halben Stunde.", true); }).catch(function (e) { st("fwSt", "Ging nicht: " + e.message, false); }); };
 
   vH.insertBefore(vlCard, kiCard.nextSibling); vH.insertBefore(chCard, vlCard.nextSibling); vH.insertBefore(werk, chCard.nextSibling);

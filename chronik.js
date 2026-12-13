@@ -104,7 +104,9 @@
   function anhaengen(e) { buch.push(e); schreiben("buch", buch); if (!tok() || !window.ECHT_GERAET) return Promise.resolve(true);
     return buchKey("encrypt").then(function (k) { var iv = crypto.getRandomValues(new Uint8Array(12)); return crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, k, new TextEncoder().encode(JSON.stringify(e))).then(function (c) {
       var ct = new Uint8Array(c), all = new Uint8Array(12 + ct.length); all.set(iv); all.set(ct, 12);
-      return fetch(SUPA_URL + "/rest/v1/antworten", { method: "POST", headers: { apikey: SUPA_KEY, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify({ an: "_buch", text: b64(all) }) }); }); }).then(function () { return true; }).catch(function () { return true; }); }
+      var body = JSON.stringify({ an: "_buch", text: b64(all) });
+      return fetch(SUPA_URL + "/rest/v1/antworten", { method: "POST", headers: { apikey: SUPA_KEY, "Content-Type": "application/json", Prefer: "return=minimal" }, body: body })
+        .then(function (r) { if (r.ok) return r; return fetch(SUPA_URL + "/functions/v1/kiassist?speichern=1", { method: "POST", headers: { "Content-Type": "application/json", "x-fam": tok() }, body: body }); }); }); }).then(function () { return true; }).catch(function () { return true; }); }   // nimmt die Tabelle es nicht direkt, über den Server
   window.buchAendern = function (kapitel, nr, aktion, text, neuK) {
     var l = aktuell().filter(function (e) { return e.k === kapitel && e.t; }); if (!l.length) return Promise.resolve({ ok: false, fehler: "In diesem Kapitel steht noch nichts." });
     var z = l[nr < 0 ? l.length + nr : nr - 1]; if (!z) return Promise.resolve({ ok: false, fehler: "Diesen Abschnitt gibt es nicht. Das Kapitel hat " + l.length + " Abschnitte." });
