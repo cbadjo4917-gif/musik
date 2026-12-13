@@ -438,7 +438,7 @@
         var id = finde(a.person); if (!id) return { ok: false, fehler: "Diese Person ist nicht in der Familienliste. Familie: " + familieText() };
         if (!(a.text || "").trim()) return { ok: false, fehler: "Kein Text." };
         var gefragt = /\?/.test(sieLetzt) && /schick|send|abschick|so an/i.test(sieLetzt), jaa = /\b(ja|jawohl|genau|gerne?|ok|okay|richtig|passt|mach das|schick)/i.test(ich || "");
-        if (!(gefragt && jaa))
+        if (!(gefragt && jaa) && !(ohrSek && ich.trim()))   // Antwort auf eine Familien-Nachricht: gleich senden, ohne nochmal zu fragen
           return { ok: false, fehler: "Noch nicht bestätigt. Lies ihr die Nachricht vor und frag, ob du sie so an " + cname(id) + " schicken sollst. Bei Ja erneut aufrufen." };
         return fetch(SUPA_URL + "/rest/v1/antworten", { method: "POST", headers: { apikey: SUPA_KEY, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify({ an: id, text: a.text.trim() }) })
           .then(function (r) { if (!r.ok) throw 0; try { postCache = null; } catch (e) {} zeig("kiSie", "✓ Nachricht an " + cname(id) + " gesendet: „" + a.text.trim() + "“"); return { ok: true, gesendet_an: cname(id) }; })
