@@ -77,6 +77,7 @@
     var d = new Date(), m = d.getHours() * 60 + d.getMinutes(); if (m < 9 * 60 || m > 19 * 60 + 50) return;
     var essen = [a.mittag || "12:00", a.abend || "18:00"].some(function (z) { var p = z.split(":"), s = +p[0] * 60 + (+p[1] || 0); return m >= s - 5 && m < s + 60; }); if (essen) return;   // beim Essen ist sie nicht da
     var nr = document.getElementById("nachtruhe"); if (nr && nr.classList.contains("on")) return;
+    if (window.VORSCHAU) return;   // in der Cockpit-Vorschau nie von selbst Musik
     if ((window.laeuftEtwas && laeuftEtwas()) || (window.kiLaeuft && kiLaeuft()) || ["game", "kbs", "confirm"].indexOf(cur) > -1) return;
     var angefasst = 0, zuletzt = 0; try { angefasst = +localStorage.getItem("angefasst") || 0; zuletzt = +localStorage.getItem("musikSelbst") || 0; } catch (e) {}
     if (!angefasst) { try { localStorage.setItem("angefasst", Date.now()); } catch (e) {} return; }

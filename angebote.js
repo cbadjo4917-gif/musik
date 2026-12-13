@@ -149,6 +149,6 @@
       if (!ok) { if (window.kiMessung) kiMessung(null); if (window.kiAnsage) kiAnsage(x.auftrag); }
     });
   }
-  setInterval(function () { try { einmalig(); } catch (e) {} }, 15000);
-  setInterval(function () { try { morgen(); mittag(); anbieten(); } catch (e) {} }, 60000);
+  setInterval(function () { if (window.VORSCHAU) return; try { einmalig(); } catch (e) {} }, 15000);   // Vorschau im Cockpit: keine Angebote
+  setInterval(function () { if (window.VORSCHAU) return; try { morgen(); mittag(); anbieten(); } catch (e) {} }, 60000);
 })();

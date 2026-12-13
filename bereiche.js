@@ -231,6 +231,7 @@
   setInterval(function () {
     if (dia.classList.contains("on") && diaRahmen && diaEnde && Date.now() > diaEnde) { diaEnde = 0; diaStopp(); return; }
     var a = ansicht(), h = new Date().getHours(), nacht = $("nachtruhe"), dauer = a.bilderrahmen === true, abUndZu = a.bilderAbUndZu !== false;
+    if (window.VORSCHAU) return;
     if ((!dauer && !abUndZu) || h < 8 || h >= 21 || document.hidden || dia.classList.contains("on") || cur !== "home") return;
     if (nacht && nacht.classList.contains("on")) return;
     if ((window.kiLaeuft && kiLaeuft()) || (window.dauermusikLaeuft && dauermusikLaeuft()) || (window.ruheJetzt && ruheJetzt())) return;
