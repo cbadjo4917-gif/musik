@@ -1499,14 +1499,14 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
           return crypto.subtle.decrypt({ name: "AES-GCM", iv: u.slice(0, 12) }, k, u.slice(12)).then(function (p) { return JSON.parse(new TextDecoder().decode(p)); }).catch(function () { return null; }); })); }); })
       .then(function (a) { buchRows = (a || []).filter(Boolean); chronikZeichnen(); }).catch(function () {}); }
   setTimeout(buchCockpitLaden, 500); setInterval(function () { if ($("vHome") && $("vHome").offsetParent) buchCockpitLaden(); }, 120000);
-  function chDaten() { var g = {}; buchRows.forEach(function (e) { (g[e.k] = g[e.k] || []).push({ t: e.ts, sie: [e.t] }); }); return g; }
+  function chDaten() { var g = {}; buchRows.forEach(function (e) { (g[e.k] = g[e.k] || []).push({ t: e.ts, sie: e.t ? [e.t] : [], ton: e.a || "" }); }); return g; }
   window.chronikZeichnen = function () { var g = chDaten(), box = $("chListe"); if (!box) return; box.innerHTML = ""; var th = Object.keys(g);
     if (!th.length) { box.innerHTML = '<div class="muted">Noch keine Abschnitte. Sobald sie einen mit der KI aufschreibt, steht er hier.</div>'; return; }
     th.forEach(function (t) { var d = document.createElement("details"); d.className = "werkzeug"; var su = document.createElement("summary"); su.textContent = t + " (" + g[t].length + ")"; d.appendChild(su);
-      g[t].forEach(function (x) { var b = document.createElement("div"); b.className = "vlb sie"; b.style.maxWidth = "100%"; var sm = document.createElement("small"); sm.textContent = new Date(x.t).toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" }); b.appendChild(sm); b.appendChild(document.createTextNode(x.sie.join(" "))); d.appendChild(b); });
+      g[t].forEach(function (x) { var b = document.createElement("div"); b.className = "vlb sie"; b.style.maxWidth = "100%"; var sm = document.createElement("small"); sm.textContent = new Date(x.t).toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" }); b.appendChild(sm); if (x.sie.length) b.appendChild(document.createTextNode(x.sie.join(" "))); if (x.ton) { var au = document.createElement("audio"); au.controls = true; au.preload = "none"; au.src = x.ton; au.style.cssText = "width:100%;margin-top:4px"; b.appendChild(document.createTextNode("Ihre Stimme:")); b.appendChild(au); } d.appendChild(b); });
       box.appendChild(d); }); };
   chCard.querySelector("#chLaden").onclick = function () { var g = chDaten(), txt = "Mein Leben\n\n";
-    Object.keys(g).forEach(function (t) { txt += t.toUpperCase() + "\n\n"; g[t].forEach(function (x) { txt += "(" + new Date(x.t).toLocaleDateString("de-DE") + ")\n" + x.sie.join(" ") + "\n\n"; }); });
+    Object.keys(g).forEach(function (t) { txt += t.toUpperCase() + "\n\n"; g[t].forEach(function (x) { txt += "(" + new Date(x.t).toLocaleDateString("de-DE") + ")\n" + (x.sie.join(" ") || "") + (x.ton ? "[Tonaufnahme: " + x.ton + "]" : "") + "\n\n"; }); });
     var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], { type: "text/plain;charset=utf-8" })); a.download = "Mein Leben.txt"; a.click(); };
   var _vlZ = vlZeichnen; vlZeichnen = function () { _vlZ(); chronikZeichnen(); };
 

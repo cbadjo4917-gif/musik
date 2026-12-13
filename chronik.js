@@ -52,7 +52,10 @@
       "Sag ihr das mit Begeisterung in eigenen Worten, und auch, dass es nicht nur für sie ist: Johannes würde sich ganz enorm darüber freuen, und die Enkel später auch. Kapitel jetzt: „" + c.thema + "“. " +
       "Stell diese Frage: „" + c.frage + "“ Hör geduldig und lange zu, unterbrich nicht, frag ein-, zweimal interessiert nach Einzelheiten (Namen, Orte, Gerüche, wie es sich angefühlt hat). " +
       "Dann schreib daraus einen schönen Buch-Abschnitt in IHRER Ich-Form und mit ihren Worten (3 bis 8 Sätze, nichts dazuerfinden), lies ihn ihr vor und frag: „Soll das so in Ihr Buch?“ Bei Ja ruf buch_abschnitt_speichern auf (bei Änderungswunsch erst anpassen). " +
-      "Sag danach stolz, dass der Abschnitt jetzt in ihrem Buch steht. Will sie gerade nicht, ist das völlig in Ordnung.)";
+      "Sag danach stolz, dass der Abschnitt jetzt in ihrem Buch steht. " +
+      "Sei auch die Lektorin: Mach aktiv Vorschläge zur Struktur – in welches Kapitel eine Erzählung am besten passt, ob ein neues Kapitel sinnvoll wäre (z. B. „Meine Brüder“, „Die Weingalerie von Torge“), welche Kapitel noch fehlen und womit es als Nächstes weitergehen könnte. Bisher: " + buchUeberblick() + ". " +
+      "Und regt sie ab und zu (nicht jedes Mal) an, ein paar Sätze mit ihrer eigenen Stimme ins Buch aufzunehmen – z. B. einen Gruß an die Enkel oder eine Lieblingserinnerung –, damit Kinder und Enkel sie auch in Jahrzehnten noch hören können. Sagt sie ja, ruf buch_stimme_aufnehmen auf. " +
+      "Will sie gerade nicht, ist das völlig in Ordnung.)";
   };
 
   /* ---------- „Mein Buch“: echte Abschnitte, verschlüsselt gespeichert, auf dem iPad lesbar und vorlesbar ---------- */
@@ -68,8 +71,11 @@
   }
   setTimeout(buchLaden, 3000); setInterval(buchLaden, 30 * 60000);
   function buchAnzahl() { return buch.length; }
-  window.buchSpeichern = function (kapitel, text) {
-    var e = { k: String(kapitel || "Erinnerungen").slice(0, 60), t: String(text || "").trim().slice(0, 3000), ts: Date.now() }; if (!e.t) return Promise.resolve(false);
+  function buchUeberblick() { var g = {}; buch.forEach(function (e) { g[e.k] = (g[e.k] || 0) + 1; }); var l = Object.keys(g).map(function (k) { return k + " (" + g[k] + ")"; });
+    var leer = KAPITEL.map(function (k) { return k[0]; }).filter(function (k) { return !g[k]; }); return (l.length ? "geschrieben: " + l.join(", ") : "noch nichts geschrieben") + (leer.length ? "; noch leer: " + leer.join(", ") : "") + (buchTon().length ? "; Stimmaufnahmen: " + buchTon().length : "; noch keine Stimmaufnahme"); }
+  window.buchUeberblick = buchUeberblick;
+  window.buchSpeichern = function (kapitel, text, ton) {
+    var e = { k: String(kapitel || "Erinnerungen").slice(0, 60), t: String(text || "").trim().slice(0, 3000), ts: Date.now() }; if (ton) e.a = ton; if (!e.t && !e.a) return Promise.resolve(false);
     buch.push(e); schreiben("buch", buch); if (window.verlauf) verlauf("buch", "Neuer Abschnitt in „Mein Buch“ – Kapitel " + e.k, { gs: [{ w: "sie", t: e.t }], thema: e.k });
     if (!tok() || !window.ECHT_GERAET) return Promise.resolve(true);
     return buchKey("encrypt").then(function (k) { var iv = crypto.getRandomValues(new Uint8Array(12)); return crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, k, new TextEncoder().encode(JSON.stringify(e))).then(function (c) {
@@ -77,7 +83,12 @@
       return fetch(SUPA_URL + "/rest/v1/antworten", { method: "POST", headers: { apikey: SUPA_KEY, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify({ an: "_buch", text: b64(all) }) }); }); })
       .then(function () { return true; }).catch(function () { return true; });
   };
-  window.buchInhalt = function () { var g = {}; buch.forEach(function (e) { (g[e.k] = g[e.k] || []).push(e.t); }); return g; };
+  window.buchInhalt = function () { var g = {}; buch.forEach(function (e) { if (e.t) (g[e.k] = g[e.k] || []).push(e.t); }); return g; };
+  window.buchTon = function (k) { return buch.filter(function (e) { return e.a && (!k || e.k === k); }); };
+  // ihre Stimme ins Buch: ein paar Sätze aufnehmen, die Kinder und Enkel noch in Jahrzehnten hören können
+  window.buchStimme = function (kapitel) { if (!window.stimmeAufnehmen) return false; var k = kapitel || buchKap || "Meine Stimme";
+    stimmeAufnehmen(null, "", function (url, dauer) { return buchSpeichern(k, "", url).then(function () { if (cur === "buch") buchZeichnen(); }); }); return true; };
+  ACT.buchStimme = function () { buchStimme(buchKap); };
   window.buchKapitelNamen = function () { return KAPITEL.map(function (k) { return k[0]; }); };
 
   // Bildschirm „Mein Buch“
@@ -99,10 +110,13 @@
         KAPITEL.map(function (k) { var a = (g[k[0]] || []).length; return '<div class="bkap" data-act="buchKapitel" data-a="' + esc(k[0]) + '">' + esc(k[0]) + "<small>" + (a ? a + (a === 1 ? " Abschnitt" : " Abschnitte") : "noch nichts – antippen und erzählen") + "</small></div>"; }).join("") +
         Object.keys(g).filter(function (k) { return !KAPITEL.some(function (x) { return x[0] === k; }); }).map(function (k) { return '<div class="bkap" data-act="buchKapitel" data-a="' + esc(k) + '">' + esc(k) + "<small>" + g[k].length + " Abschnitte</small></div>"; }).join("");
       return; }
-    var t = g[buchKap] || [];
+    var t = g[buchKap] || [], tone = buchTon(buchKap);
     el.innerHTML = '<div class="btitel">' + esc(buchKap) + '</div><div class="bunter">aus „Mein Leben“</div>' +
+      (tone.length ? tone.map(function (e, i) { return '<div class="big" data-act="buchHoeren" data-a="' + esc(e.a) + '" style="background:#0f766e;margin:0 0 10px!important">▶ Meine Stimme anhören (' + new Date(e.ts).toLocaleDateString("de-DE") + ")</div>"; }).join("") : "") +
       (t.length ? '<div class="bseite">' + t.map(function (x) { return "<p>" + esc(x) + "</p>"; }).join("") + "</div>" : '<div class="bseite"><p>Dieses Kapitel ist noch leer. Tippen Sie unten auf „Erzählen“ – die KI fragt Sie, und zusammen schreiben Sie es auf.</p></div>') +
-      '<div class="bknoepfe">' + (t.length ? '<div class="big" data-act="buchVorlesen" style="background:#6b3fa0">Vorlesen</div>' : "") + '<div class="big" data-act="buchSchreiben" style="background:#15803d">✍️ ' + (t.length ? "Weiterschreiben" : "Erzählen") + "</div></div>"; window.scrollTo(0, 0); }
+      '<div class="bknoepfe">' + (t.length ? '<div class="big" data-act="buchVorlesen" style="background:#6b3fa0">Vorlesen</div>' : "") + '<div class="big" data-act="buchSchreiben" style="background:#15803d">✍️ ' + (t.length ? "Weiterschreiben" : "Erzählen") + "</div></div>" +
+      '<div class="big" data-act="buchStimme" style="background:#b45309">🎙 Meine Stimme ins Buch aufnehmen</div><div class="bunter" style="margin-top:6px">Ein paar Sätze in Ihrer eigenen Stimme – damit Kinder und Enkel Sie auch in vielen Jahren noch hören können.</div>'; window.scrollTo(0, 0); }
+  ACT.buchHoeren = function (url) { if (window.tonSpielen) tonSpielen(url); };
   ACT.buchKapitel = function (k) { buchKap = k; buchZeichnen(); };
   ACT.buchZurueck = function () { if (buchKap) { buchKap = ""; buchZeichnen(); } else show("home"); };
   ACT.buchVorlesen = function () { var t = (buchInhalt()[buchKap] || []).join(" "); if (!t) return; if (!(window.kiVorlesen && kiVorlesen(buchKap + ". " + t)) && window.sag) sag(buchKap + ". " + t); };

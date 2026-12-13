@@ -65,7 +65,7 @@
   /* Ihre Stimme aufnehmen und an ein Familienmitglied schicken (nach Frage der KI) */
   var aufn = null;
   function tonTyp() { var l = ["audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/webm;codecs=opus", "audio/webm"]; for (var i = 0; i < l.length; i++) if (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(l[i])) return l[i]; return ""; }
-  window.stimmeAufnehmen = function (anId, anName) {
+  window.stimmeAufnehmen = function (anId, anName, nachher) {   // nachher(url, dauer): statt Post z. B. ins Buch legen
     if (!window.MediaRecorder || aufn) return;
     var i = box.querySelector(".lzi"), k = box.querySelector(".lzk"); i.innerHTML = ""; k.textContent = "";
     box.querySelector(".lzv").textContent = "🎙 Ich nehme auf – sprechen Sie jetzt zu " + anName;
@@ -90,9 +90,10 @@
         box.querySelector(".lzv").textContent = "Wird verschickt …"; i.innerHTML = ""; k.textContent = "";
         var mime = r.mimeType || typ || "audio/mp4", ext = /webm/.test(mime) ? "webm" : "m4a", name = "ton-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7) + "." + ext, dauer = Math.round((Date.now() - start) / 1000);
         fetch(SUPA_URL + "/storage/v1/object/mutti-fotos/" + name, { method: "POST", headers: { apikey: SUPA_KEY, "Content-Type": mime.split(";")[0] }, body: new Blob(st, { type: mime.split(";")[0] }) })
-          .then(function (rr) { if (!rr.ok) throw new Error(rr.status); return fetch(SUPA_URL + "/rest/v1/antworten", { method: "POST", headers: { apikey: SUPA_KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
+          .then(function (rr) { if (!rr.ok) throw new Error(rr.status); if (nachher) return Promise.resolve(nachher(SUPA_URL + "/storage/v1/object/public/mutti-fotos/" + name, dauer)).then(function () { return { ok: true, buch: true }; });
+            return fetch(SUPA_URL + "/rest/v1/antworten", { method: "POST", headers: { apikey: SUPA_KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
             body: JSON.stringify({ an: anId, text: "🎙 Sprachnachricht (" + dauer + " Sek.)", foto: SUPA_URL + "/storage/v1/object/public/mutti-fotos/" + name }) }); })
-          .then(function (rr) { if (!rr.ok) throw new Error(rr.status); box.querySelector(".lzv").textContent = "✓ Verschickt! " + anName + " hört gleich Ihre Stimme."; try { postCache = null; } catch (e) {} zuT = setTimeout(ACT.liveZu, 6000); })
+          .then(function (rr) { if (!rr.ok) throw new Error(rr.status); box.querySelector(".lzv").textContent = rr.buch ? "✓ Ihre Stimme ist jetzt in Ihrem Buch – für Kinder und Enkel, auch noch in vielen Jahren." : "✓ Verschickt! " + anName + " hört gleich Ihre Stimme."; try { postCache = null; } catch (e) {} zuT = setTimeout(ACT.liveZu, 6000); })
           .catch(function () { box.querySelector(".lzv").textContent = "Das hat leider nicht geklappt."; zuT = setTimeout(ACT.liveZu, 8000); }); };
       r.start(1000);
     }).catch(function () { box.querySelector(".lzv").textContent = "Das Mikrofon geht gerade nicht."; x.setAttribute("data-act", "liveZu"); x.textContent = "Schließen"; });
