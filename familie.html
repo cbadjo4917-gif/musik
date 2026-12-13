@@ -693,7 +693,7 @@ function rsErgebnis(o, quellen) { var k = document.createElement("div"); k.style
 function rsSuche() { var q = ($("rsEin").value || "").trim(), box = $("rsErg"); if (!q) return;
   if (!token) { box.textContent = "Suchen geht nur mit Zugangscode."; return; }
   box.innerHTML = '<div class="muted">🔍 Suche läuft … (bis zu 20 Sekunden)</div>';
-  var anfrage = { systemInstruction: { parts: [{ text: "Du hilfst einer Familie, ihrer 95-jährigen Oma in einem Seniorenheim in Reinbek bei Hamburg etwas riesig auf dem iPad anzuzeigen. Suche im Internet und antworte NUR mit JSON ohne weiteren Text: {\"ergebnisse\":[{\"t\":\"kurze Überschrift mit passendem Emoji\",\"g\":\"das Wichtigste, sehr kurz, z. B. Telefonnummer mit Leerzeichen gruppiert oder Uhrzeit\",\"u\":\"eine kurze Zusatzzeile, z. B. Adresse oder Öffnungszeiten\"}]} mit 1 bis 3 Ergebnissen. Bei Orten ohne Ortsangabe: Reinbek und Umgebung bevorzugen. Nichts erfinden: Findest du nichts Verlässliches, gib ein leeres Array." }] },
+  var anfrage = { systemInstruction: { parts: [{ text: "Du hilfst einer Familie, ihrer 95-jährigen Großmutter (Mutti) in einem Seniorenheim in Reinbek bei Hamburg etwas riesig auf dem iPad anzuzeigen. Suche im Internet und antworte NUR mit JSON ohne weiteren Text: {\"ergebnisse\":[{\"t\":\"kurze Überschrift mit passendem Emoji\",\"g\":\"das Wichtigste, sehr kurz, z. B. Telefonnummer mit Leerzeichen gruppiert oder Uhrzeit\",\"u\":\"eine kurze Zusatzzeile, z. B. Adresse oder Öffnungszeiten\"}]} mit 1 bis 3 Ergebnissen. Bei Orten ohne Ortsangabe: Reinbek und Umgebung bevorzugen. Nichts erfinden: Findest du nichts Verlässliches, gib ein leeres Array." }] },
     contents: [{ role: "user", parts: [{ text: q }] }], tools: [{ google_search: {} }] };
   var ctl = window.AbortController ? new AbortController() : null; if (ctl) setTimeout(function () { ctl.abort(); }, 40000);
   fetch(SUPA_URL + "/functions/v1/kiassist", { method: "POST", headers: { "Content-Type": "application/json", "x-fam": token }, body: JSON.stringify(anfrage), signal: ctl ? ctl.signal : undefined })
@@ -1432,7 +1432,7 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
   rcHin("vHome"); var _shR = show; show = function (v) { _shR(v); rcHin(v); };
   var rechts = vH.querySelector(".zwei > div:last-child") || vH; rechts.appendChild(erCard);
 
-  /* ---------- „Heute bei Oma“: Verlauf als Zeitleiste (verschlüsselt mit dem Zugangscode) ---------- */
+  /* ---------- Verlauf: Verlauf als Zeitleiste (verschlüsselt mit dem Zugangscode) ---------- */
   var vlCard = el("div", "card butler", '<h2>Verlauf</h2><div class="vlnav"><button id="vlZur">‹</button><b id="vlTag">Heute</b><button id="vlVor">›</button></div>' +
     '<div class="vlsum" id="vlSum">Wird geladen …</div><div class="vlfilter" id="vlFilter"></div><div id="vlListe"></div>');
   var vlSchl = null, vlTagOff = 0, vlFilt = "alle", VLICON = { buch: "📖", voegel: "🐦", akku: "🔋", geld: "💶", bilder: "🖼", ki: "💬", bereich: "👆", musik: "🎵", ruhe: "😴", flug: "✈️", cockpit: "📱" };
@@ -1460,7 +1460,7 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
       if (e.a === "ki") { var k = document.createElement("div"); k.className = "vlgespr";
         var kopf = document.createElement("div"); kopf.className = "vlgk"; kopf.innerHTML = "<span>💬 " + esc(e.x) + "</span><b>" + uhr(e.t) + "</b>"; k.appendChild(kopf);
         var gs = s.gs && s.gs.length ? s.gs : [].concat(s.ki ? [{ w: "ki", t: s.ki }] : [], s.du ? [{ w: "sie", t: s.du }] : s.sw ? [{ w: "sie", t: "(Stichworte) " + s.sw }] : []);
-        gs.forEach(function (x) { var bl = document.createElement("div"); bl.className = "vlb " + (x.w === "sie" ? "sie" : "ki"); var sm = document.createElement("small"); sm.textContent = x.w === "sie" ? "Oma" : "KI"; bl.appendChild(sm); bl.appendChild(document.createTextNode(x.t)); k.appendChild(bl); });
+        gs.forEach(function (x) { var bl = document.createElement("div"); bl.className = "vlb " + (x.w === "sie" ? "sie" : "ki"); var sm = document.createElement("small"); sm.textContent = x.w === "sie" ? "Mutti" : "KI"; bl.appendChild(sm); bl.appendChild(document.createTextNode(x.t)); k.appendChild(bl); });
         if (s.tat && s.tat.length) { var ta = document.createElement("div"); ta.className = "vltat"; var TN = { app_oeffnen: "geöffnet", musik_abspielen: "Musik gespielt", musik_laufen_lassen: "Musik an", musik_aus: "Musik aus", ruhe_einschalten: "Ruhezeit", konto_freigeben: "Konto geöffnet", karte_zeigen: "Karte", weltraum_zeigen: "Weltraum", lexikon_zeigen: "Lexikon", film_abspielen: "Film", nachricht_senden: "Nachricht geschickt", sprachnachricht_aufnehmen: "Sprachnachricht", bitte_melden: "⚠️ Bitte melden" };
           ta.textContent = "Daraufhin: " + s.tat.map(function (t) { var p = t.split(": "); return (TN[p[0]] || p[0].replace(/_/g, " ")) + (p[1] ? " (" + p[1] + ")" : ""); }).join(" · "); k.appendChild(ta); }
         box.appendChild(k); }
@@ -1506,8 +1506,8 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
 
   /* ---------- Aufräumen: Butler oben, Verlauf darunter, alles andere in „Von Hand“ ---------- */
   var werk = document.createElement("details"); werk.className = "werkzeug"; werk.innerHTML = "<summary>🧰 Von Hand: Riesig zeigen, Besuch, Musik, Laufband, Gerät …</summary>";
-  /* ---------- Omas Chronik: ihre Erzählungen nach Kapiteln, als Buch für die Enkel ---------- */
-  var chCard = el("div", "card butler", '<h2>„Mein Leben“ – Omas Buch</h2><div class="muted" style="font-size:15px">Sie schreibt es mit der KI, Kapitel für Kapitel, in ihren Worten. Jeder Abschnitt, den sie freigibt, steht hier.</div><div id="chListe" style="margin-top:10px"></div>' +
+  /* ---------- Muttis Chronik: ihre Erzählungen nach Kapiteln, als Buch für die Enkel ---------- */
+  var chCard = el("div", "card butler", '<h2>„Mein Leben“ – Muttis Buch</h2><div class="muted" style="font-size:15px">Sie schreibt es mit der KI, Kapitel für Kapitel, in ihren Worten. Jeder Abschnitt, den sie freigibt, steht hier.</div><div id="chListe" style="margin-top:10px"></div>' +
     '<div class="bchips" style="margin-top:10px"><button id="chLaden">Als Text herunterladen</button></div>');
   var buchRows = [];
   function buchCockpitLaden() { if (!token) return; crypto.subtle.digest("SHA-256", new TextEncoder().encode("nahbei-buch:" + token)).then(function (h) { return crypto.subtle.importKey("raw", h, "AES-GCM", false, ["decrypt"]); }).then(function (k) {

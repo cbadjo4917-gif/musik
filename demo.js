@@ -23,7 +23,7 @@
     [3, 10, 12, "peter", { type: "text", text: "Guten Morgen, Mama! Ich hoffe, du hast gut geschlafen. Am Sonntag komme ich mit Kuchen vorbei." }],
     [2, 16, 40, "anna", { type: "foto", foto: "bilder/demo-see.svg", text: "Spaziergang am See – das Wetter war herrlich!" }],
     [2, 17, 5, "mutti", { type: "text", text: "Wie schön! Da wäre ich gern dabei gewesen." }],
-    [1, 9, 30, "lena", { type: "foto", foto: "bilder/demo-kuchen.svg", text: "Ich habe deinen Apfelkuchen nachgebacken, Uroma!" }],
+    [1, 9, 30, "lena", { type: "foto", foto: "bilder/demo-kuchen.svg", text: "Ich habe deinen Apfelkuchen nachgebacken – genau wie deiner! 🍎" }],
     [1, 11, 2, "lena", { type: "video", video: "e68h3Qwm2OA", vtitle: "Weihnachtliche Musik", text: "Das hat mir so gut gefallen – hör mal rein." }],
     [0, 8, 15, "anna", { type: "foto", foto: "bilder/demo-blumen.svg", text: "Blumen vom Markt, die erinnern mich an deinen Garten." }],
     [0, 9, 40, "peter", { type: "text", text: "Denk dran: Heute Nachmittag ist Sitzgymnastik. Viel Spaß!" }]

@@ -1,4 +1,4 @@
-/* ---------- Familienwissen (verschlüsselt) und Omas Lebens-Chronik ----------
+/* ---------- Familienwissen (verschlüsselt) und Muttis Lebens-Chronik ----------
    Familienwissen: Die Familie trägt es im Cockpit ein; es liegt nur verschlüsselt (Zugangscode) in der Datenbank
    und kommt nie in den öffentlichen Programmcode. Die KI bekommt es als Hintergrund.
    Chronik: Die KI befragt sie Kapitel für Kapitel wie eine Journalistin; ihre Erzählungen sammelt das Cockpit zu einem Buch für die Enkel. */

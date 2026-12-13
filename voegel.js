@@ -40,7 +40,7 @@
   window.voegelErgebnis = function () { return Object.keys(zahl).filter(function (k) { return zahl[k] > 0; }).map(function (k) { return zahl[k] + "× " + k; }).join(", "); };
   ACT.vgFertig = function () {
     clearInterval(uhr); box.classList.remove("on"); var erg = voegelErgebnis(), min = Math.round((Date.now() - start) / 60000);
-    if (!erg) return; var text = (aktionJetzt() ? "🐦 Stunde der Wintervögel – Omas Zählung (" + min + " Min., Kursana Villa Reinbek): " : "🐦 Omas Vogel-Tagebuch (" + min + " Min.): ") + erg + (aktionJetzt() ? ". Bitte beim NABU melden (Meldeformular auf nabu.de)." : "");
+    if (!erg) return; var text = (aktionJetzt() ? "🐦 Stunde der Wintervögel – Muttis Zählung (" + min + " Min., Kursana Villa Reinbek): " : "🐦 Muttis Vogel-Tagebuch (" + min + " Min.): ") + erg + (aktionJetzt() ? ". Bitte beim NABU melden (Meldeformular auf nabu.de)." : "");
     if (window.verlauf) verlauf("voegel", text);
     try { var jo = Object.keys(typeof contacts !== "undefined" ? contacts : {}).filter(function (id) { return /^jo(hannes)?\b/i.test(contacts[id].name || "") || id === "jo"; })[0];
       if (jo && window.ECHT_GERAET) fetch(SUPA_URL + "/rest/v1/antworten", { method: "POST", headers: { apikey: SUPA_KEY, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify({ an: jo, text: text }) }).catch(function () {}); } catch (e) {}
