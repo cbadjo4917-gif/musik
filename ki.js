@@ -9,6 +9,8 @@
   var messung = null;
   window.kiMessung = function (art, extra) { if (!art) { messung = null; return; } messung = { art: art, t: Date.now(), antw: 0, antS: 0, stopp: 0, angen: "", x: extra || {} }; };
   var sitz = null;   // für den Verlauf im Cockpit: was in diesem Gespräch passiert ist
+  function gsDazu(wer, t) { if (!sitz || !t) return; var l = sitz.gs, n = l.reduce(function (s, x) { return s + x.t.length; }, 0); if (n > 1500) return;   // Gesprächsverlauf Satz für Satz
+    if (l.length && l[l.length - 1].w === wer) l[l.length - 1].t += t; else l.push({ w: wer, t: t }); }
   function messungFertig() { var m = messung; messung = null; if (!m || !window.ECHT_GERAET) return;
     var b = 0; try { b = window.zuletztBeruehrtMin ? zuletztBeruehrtMin() : 0; } catch (e) {}
     if (/^angebot_/.test(m.art) && window.angebotErgebnis) angebotErgebnis(m.antw);
@@ -676,10 +678,10 @@
     var sc = m.serverContent; if (!sc) { if (m.goAway) beenden(); return; }
     if (sc.interrupted) { stumm(); ueberhoeren = false; turnOffen = false; }
     if (sc.modelTurn) turnOffen = true;
-    if (sc.inputTranscription && sc.inputTranscription.text) { try { localStorage.setItem("angefasst", Date.now()); } catch (e) {} if (sie) { sieLetzt = sie; ich = ""; sie = ""; zeig("kiSie", ""); } ich += sc.inputTranscription.text; if (sitz) sitz.du += sc.inputTranscription.text; zeig("kiDu", ich); letzteSprache = Date.now(); if (/[a-zäöüß]{3,}/i.test(ich)) { sieSprach = true; if (messung && !messung.antw) { messung.antw = 1; messung.antS = Math.round((Date.now() - messung.t) / 1000); } }
+    if (sc.inputTranscription && sc.inputTranscription.text) { try { localStorage.setItem("angefasst", Date.now()); } catch (e) {} if (sie) { sieLetzt = sie; ich = ""; sie = ""; zeig("kiSie", ""); } ich += sc.inputTranscription.text; if (sitz) { sitz.du += sc.inputTranscription.text; gsDazu("sie", sc.inputTranscription.text); } zeig("kiDu", ich); letzteSprache = Date.now(); if (/[a-zäöüß]{3,}/i.test(ich)) { sieSprach = true; if (messung && !messung.antw) { messung.antw = 1; messung.antS = Math.round((Date.now() - messung.t) / 1000); } }
       // Stopp auch am Satzende („… Stopp, stopp!“)
       if ((STOPP.test(ich.trim()) && ich.trim().split(/\s+/).length <= 8) || /^(stopp?|halt)[ ,.!]+(stopp?|halt)\b/i.test(ich.trim().split(/\s+/).slice(-4).join(" "))) { if (messung) messung.stopp = 1; nachher = null; beenden(); if (cur === "ki") status("Zum Sprechen auf den Kreis tippen", "start"); return; } }
-    if (sc.outputTranscription && sc.outputTranscription.text) { if (sitz && sitz.ki.length < 400) sitz.ki += sc.outputTranscription.text; sie += sc.outputTranscription.text; zeig("kiSie", sie); folgen(); }
+    if (sc.outputTranscription && sc.outputTranscription.text) { if (sitz) { if (sitz.ki.length < 600) sitz.ki += sc.outputTranscription.text; gsDazu("ki", sc.outputTranscription.text); } sie += sc.outputTranscription.text; zeig("kiSie", sie); folgen(); }
     if (sc.modelTurn && sc.modelTurn.parts) sc.modelTurn.parts.forEach(function (p) {
       if (p.inlineData && p.inlineData.data && /audio/.test(p.inlineData.mimeType || "audio") && !ueberhoeren) { var r = /rate=(\d+)/.exec(p.inlineData.mimeType || ""); status("Ich spreche …", "spricht"); abspielen(p.inlineData.data, r ? +r[1] : 24000); if (grussMit) { grussMit.teile.push(p.inlineData.data); if (r) grussMit.rate = +r[1]; } }
     });
@@ -698,7 +700,7 @@
     if (heuteMin() >= maxTag()) { status("Für heute genug geplaudert.", "aus"); zeig("kiSie", "Morgen geht es wieder. Bei Fragen gern die Familie anrufen."); meldenKachel("Für heute genug geplaudert", "Morgen bin ich wieder da."); return; }
     if (!window.WebSocket || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { status("Geht auf diesem Gerät leider nicht.", "aus"); return; }
     if (aufn && Date.now() - aufn.start > 30 * 60000) aufn = null; $("kiRec").style.display = aufn ? "" : "none";
-    sitz = { t: Date.now(), du: "", ki: "", taten: [] };
+    sitz = { t: Date.now(), du: "", ki: "", taten: [], gs: [] };
     lauf = true; aktiv = true; ueberhoeren = false; turnOffen = false; vorlauf = []; lautDauer = 0; versuch = 0; endeNachAntwort = false; nachher = null; bleib = false; ich = ""; sie = ""; zeig("kiDu", ""); zeig("kiSie", "");
     try { speechSynthesis.cancel(); } catch (e) {}
     status("Einen Moment …", "denkt");

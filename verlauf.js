@@ -27,7 +27,7 @@
     var dauer = Math.round((Date.now() - s.t) / 1000), sprach = s.du.trim().length > 0;
     var an = art ? (ARTEN[art] || ARTEN[art.split("_")[0]] || art) + (/^angebot_/.test(art) ? ": " + art.slice(8) : "") : "";
     var text = (an ? "KI von selbst – " + an : "Gespräch (sie hat angefangen)") + " · " + (dauer < 60 ? dauer + " Sek." : Math.round(dauer / 60) + " Min.") + (sprach ? "" : " · keine Antwort");
-    var ex = {}; if (s.ki.trim()) ex.ki = s.ki.trim().slice(0, 200); if (sprach) ex.sw = stichworte(s.du); if (s.taten.length) ex.tat = s.taten.slice(0, 8);
+    var ex = {}; if (s.ki.trim()) ex.ki = s.ki.trim().slice(0, 400); if (sprach) { ex.sw = stichworte(s.du); ex.du = s.du.trim().slice(0, 700); } if (s.taten.length) ex.tat = s.taten.slice(0, 8); if (s.gs && s.gs.length) ex.gs = s.gs.map(function (x) { return { w: x.w, t: x.t.trim().slice(0, 500) }; }).filter(function (x) { return x.t; }).slice(0, 24);
     verlauf("ki", text, ex);
   };
   function senden() {

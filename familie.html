@@ -85,6 +85,24 @@
   details summary { font-weight: 700; cursor: pointer; padding: 4px 0; } details p { margin: 8px 0 4px; } .card > details { border-top: 1px solid var(--line); padding: 8px 0; } .card > details:first-of-type { border-top: none; }
   .bchips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .bchips button { margin: 0; padding: 13px 4px; font-size: 16px; font-weight: 800; }
   .banders { margin-top: 10px; } .banders summary { cursor: pointer; font-weight: 700; color: var(--acc); } .brow { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; } .brow input { flex: 1 1 130px; margin: 0; } .brow button { width: auto; margin: 0; padding: 10px 16px; }
+.butler{background:linear-gradient(180deg,#fff,#faf6ef);border:2px solid #e7dccb}.butler h2{margin:0}.bsub{font-size:15px;margin-top:2px}
+.bstatus{margin:12px 0 4px;padding:12px 14px;border-radius:14px;background:#ecfdf5;color:#065f46;font-weight:700;font-size:16px;line-height:1.4}.bstatus.gelb{background:#fffbeb;color:#92400e}.bstatus.rot{background:#fef2f2;color:#991b1b}
+.bstatus .bz{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;padding-top:6px;border-top:1px solid rgba(0,0,0,.08)}.bstatus .bz button{padding:6px 12px;border-radius:10px;border:0;background:#fff;font-weight:800;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.borb{display:block;margin:16px auto 4px;width:112px;height:112px;border-radius:50%;border:0;background:radial-gradient(circle at 35% 30%,#7dd3fc,#2563eb 55%,#1e3a8a);color:#fff;font-size:44px;box-shadow:0 0 0 6px rgba(37,99,235,.15),0 0 30px rgba(37,99,235,.45);cursor:pointer;animation:borb 3.2s ease-in-out infinite}
+.borb.live{background:radial-gradient(circle at 35% 30%,#fca5a5,#dc2626 55%,#7f1d1d);box-shadow:0 0 0 8px rgba(220,38,38,.18),0 0 40px rgba(220,38,38,.55);animation-duration:1.2s}
+@keyframes borb{50%{transform:scale(1.05);box-shadow:0 0 0 12px rgba(37,99,235,.08),0 0 44px rgba(37,99,235,.55)}}.bmictext{text-align:center;font-size:14px;color:#6b5b4b;margin-bottom:10px}
+.butler .kieing{display:flex;gap:6px}.butler .kieing input{flex:1;min-width:0}.butler #kiChat:empty{display:none}
+.bchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.bchips button{padding:7px 12px;border-radius:999px;border:1px solid #d6cfc4;background:#fff;font-size:14px;cursor:pointer}
+.vlnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0}.vlnav button{padding:6px 14px;border-radius:10px;border:1px solid #d6cfc4;background:#fff;font-size:18px;font-weight:800}
+.vlsum{padding:10px 12px;border-radius:12px;background:#f5efe6;font-size:15px;margin:6px 0 10px}.vlfilter{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.vlfilter button{padding:5px 11px;border-radius:999px;border:1px solid #d6cfc4;background:#fff;font-size:13px}.vlfilter button.on{background:#3b2314;color:#fff;border-color:#3b2314}
+.vlgespr{border:1px solid #e7dccb;border-radius:14px;padding:10px;margin:8px 0;background:#fff}.vlgk{display:flex;justify-content:space-between;font-size:13px;color:#6b5b4b;margin-bottom:6px}
+.vlb{max-width:85%;padding:8px 11px;border-radius:14px;margin:4px 0;font-size:15px;line-height:1.35}.vlb.ki{background:#eef2ff;border-bottom-left-radius:4px}.vlb.sie{background:#dcfce7;margin-left:auto;border-bottom-right-radius:4px}.vlb small{display:block;font-size:11px;color:#6b7280;margin-bottom:2px}
+.vlklein{font-size:14px;color:#6b5b4b;padding:4px 2px}.vltat{font-size:12px;color:#6b7280;margin-top:4px}
+#vHome .bchips button,#vHome .vlnav button,#vHome .vlfilter button,#vHome .bstatus .bz button{width:auto!important;min-height:0!important;margin:0!important;color:#3b2314!important;background:#fff!important;font-family:inherit}
+#vHome .vlfilter button.on{background:#3b2314!important;color:#fff!important}#vHome .vlnav button{min-width:56px}#vHome .vlnav button:disabled{opacity:.35}
+.butler h2{font-size:24px!important;text-transform:none!important;letter-spacing:0!important;color:#3b2314!important}#vHome .borb{width:112px!important;height:112px!important;padding:0!important;color:#fff!important}
+#vHome .vlgespr+.vlgespr{margin-top:10px}#vHome h2{scroll-margin-top:60px}
+details.werkzeug>summary{cursor:pointer;font-weight:800;font-size:18px;padding:12px 4px;list-style:none}details.werkzeug>summary::before{content:"▸ "}details.werkzeug[open]>summary::before{content:"▾ "}
 </style>
 <script src="siegel.js?v=109"></script>
 </head>
@@ -1176,8 +1194,11 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
     erinnerungNeu({ text: t, zeit: z, tage: d ? [] : tageWahl.slice(), datum: d || "", ansage: erAnsage }).then(function () { $("erText").value = ""; }); };
 
   /* ---------- Cockpit-KI ---------- */
-  var kiCard = el("div", "card", '<h2>💬 Was soll Mutti erfahren?</h2><div id="kiChat"><div class="k">Tipp auf 🎤 und sprich einfach mit mir – oder schreib. Sag mir, was Mutti erfahren soll; ich frage nach, ob ich es ihr jetzt ansagen, ins Laufband setzen, der KI für später mitgeben oder als Erinnerung einstellen soll.</div></div>' +
-    '<div class="kieing"><button id="kiMic" title="Gespräch mit Stimme starten">🎤</button><input type="text" id="kiIn" placeholder="z. B. Sag Mutti, dass ich morgen um 15 Uhr komme"><button id="kiGo">Senden</button></div><div class="status" id="kiStatus"></div>');
+  var kiCard = el("div", "card butler", '<div class="bkopf"><div><h2>🎩 Muttis Butler</h2><div class="muted bsub">Sag oder schreib einfach, was auf Muttis iPad passieren soll.</div></div></div>' +
+    '<div id="bStatus" class="bstatus">Status wird geladen …</div>' +
+    '<button id="kiMic" class="borb" title="Mit dem Butler sprechen"><span>🎙</span></button><div class="bmictext" id="bMicText">Tippen und sprechen</div>' +
+    '<div class="kieing"><input type="text" id="kiIn" placeholder="z. B. „Mach Weihnachtslieder an“ oder „Was hat sie heute erzählt?“"><button id="kiGo">Senden</button></div>' +
+    '<div class="bchips" id="bChips"></div><div id="kiChat"></div><div class="status" id="kiStatus"></div>');
   var verlauf = [], modell = "";
   function chat(cls, html) { var d = el("div", cls, html); $("kiChat").appendChild(d); $("kiChat").scrollTop = 1e6; return d; }
   function kiSchluessel() { var k = ""; try { k = localStorage.getItem("hoerKey") || ""; } catch (e) {}
@@ -1197,11 +1218,17 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
     { name: "zwischendurch", description: "Die KI erwähnt etwas regelmäßig nebenbei (z. B. einmal am Tag zu wechselnden Zeiten) bis zu einem Enddatum – für Grüße, Sprüche, Erinnerungen ohne feste Uhrzeit.", parameters: { type: "OBJECT", properties: { text: { type: S, description: "Was die KI sagen soll, als ganzer Satz" }, bis: { type: S, description: "YYYY-MM-DD" }, pro_tag: { type: "NUMBER", description: "Wie oft am Tag, Standard 1" } }, required: ["text"] } },
     { name: "besuch", description: "Kündigt einen Besuch des Absenders an: es klingelt bei Mutti und die KI sagt es an.", parameters: { type: "OBJECT", properties: { in_minuten: { type: "NUMBER" }, datum: { type: S, description: "YYYY-MM-DD, wenn an einem anderen Tag" }, uhrzeit: { type: S, description: "HH:MM, optional" } } } },
     { name: "text_zeigen", description: "Zeigt einen kurzen Text sofort groß auf Muttis Bildschirm.", parameters: { type: "OBJECT", properties: { text: { type: S } }, required: ["text"] } },
+    { name: "alles_still", description: "Sofort alles auf Muttis iPad still: Musik, Radio, Film, KI. Ohne Rückfrage.", parameters: { type: "OBJECT", properties: {} } },
+    { name: "musik_starten", description: "Startet auf Muttis iPad 10 Minuten Musik mit großem Aus-Knopf. Ohne Rückfrage.", parameters: { type: "OBJECT", properties: { art: { type: S, enum: ["weihnachten", "klassik"] } }, required: ["art"] } },
+    { name: "riesig_zeigen", description: "Zeigt etwas bildschirmfüllend riesig auf Muttis iPad (z. B. Telefonnummer, Uhrzeit, kurze Botschaft) bis sie Schließen tippt. Ohne Rückfrage.", parameters: { type: "OBJECT", properties: { titel: { type: S, description: "kurze Überschrift mit Emoji, optional" }, gross: { type: S, description: "das Wichtigste, sehr kurz" }, unter: { type: S, description: "Zusatzzeile, optional" }, vorlesen: { type: "BOOLEAN" } }, required: ["gross"] } },
+    { name: "bereich_oeffnen", description: "Öffnet auf Muttis iPad einen Bereich. Ohne Rückfrage.", parameters: { type: "OBJECT", properties: { bereich: { type: S, enum: ["home", "post", "musik", "tv", "spiele", "karte", "weltraum", "himmel", "geld", "heute", "anrufen", "hoeren"] } }, required: ["bereich"] } },
+    { name: "im_internet_suchen", description: "Sucht im Internet (Google), z. B. Telefonnummern, Öffnungszeiten, Adressen, Wetter. Ohne Rückfrage aufrufen; danach Ergebnis kurz nennen und bei Bedarf riesig_zeigen.", parameters: { type: "OBJECT", properties: { frage: { type: S } }, required: ["frage"] } },
+    { name: "verlauf_abfragen", description: "Was auf Muttis iPad zuletzt passiert ist und was sie in Gesprächen mit der KI wörtlich gesagt hat. Ohne Rückfrage aufrufen.", parameters: { type: "OBJECT", properties: { tage: { type: "NUMBER", description: "wie viele Tage zurück, Standard 1" } } } },
     { name: "plan_abfragen", description: "Liest Veranstaltungen und Speiseplan im Heim für einen Tag (Kalender und Essen). Ohne Rückfrage aufrufen.", parameters: { type: "OBJECT", properties: { datum: { type: S, description: "YYYY-MM-DD, Standard heute" } } } },
     { name: "status_abfragen", description: "Was Mutti gerade auf dem iPad offen hat, wann sie zuletzt aktiv war, Akku und KI-Minuten heute. Ohne Rückfrage aufrufen." , parameters: { type: "OBJECT", properties: {} } },
     { name: "erinnerungen_abfragen", description: "Liste der eingestellten Erinnerungen. Ohne Rückfrage aufrufen.", parameters: { type: "OBJECT", properties: {} } }
   ];
-  var ABFRAGE = { plan_abfragen: 1, status_abfragen: 1, erinnerungen_abfragen: 1 };
+  var ABFRAGE = { plan_abfragen: 1, status_abfragen: 1, erinnerungen_abfragen: 1, im_internet_suchen: 1, verlauf_abfragen: 1 }, SOFORT = { alles_still: 1, musik_starten: 1, riesig_zeigen: 1, bereich_oeffnen: 1 };
   var heim = null; fetch("heim.json?t=" + Math.floor(Date.now() / 3600000)).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { heim = d; }).catch(function () {});
   function isoTag(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
   function planFuer(datum) { if (!heim) return { hinweis: "Plan noch nicht geladen" };
@@ -1216,11 +1243,15 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
   function abfrage(f) { var a = f.args || {};
     if (f.name === "plan_abfragen") return Promise.resolve(planFuer(a.datum || isoTag(new Date())));
     if (f.name === "status_abfragen") return statusHolen();
+    if (f.name === "im_internet_suchen") return butlerSuche(a.frage || "");
+    if (f.name === "verlauf_abfragen") { var seit = Date.now() - (a.tage || 1) * 864e5; return Promise.resolve({ eintraege: (window.__vlAlle || []).filter(function (e) { return e.t > seit; }).slice(0, 40).map(function (e) { var s = e.s || {};
+      return { zeit: new Date(e.t).toLocaleString("de-DE", { weekday: "short", hour: "2-digit", minute: "2-digit" }), was: e.x, gespraech: (s.gs || []).map(function (x) { return (x.w === "sie" ? "Mutti: " : "KI: ") + x.t; }).join(" | ").slice(0, 900) || (s.du ? "Mutti: " + s.du : "") }; }) }); }
     if (f.name === "erinnerungen_abfragen") return (erGeladen ? Promise.resolve() : erLaden()).then(function () { return { erinnerungen: erList.map(function (r) { return r.text + " – " + erText(r); }) }; });
     return Promise.resolve({}); }
   function anweisung() { var d = new Date();
     return "Du bist der Assistent im Familien-Cockpit einer App für Frau Thies (95, genannt Mutti, lebt im Seniorenheim). Gerade schreibt dir " + ich() + " aus der Familie. Heute ist " + d.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + ", " + d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) + " Uhr. " +
       "Finde heraus, was Mutti erfahren soll und auf welchem Weg: sofort ansagen, Laufband, der KI für später mitgeben, Erinnerung (wiederkehrend oder einmalig), Besuch ankündigen oder Text groß zeigen. Ist der Weg oder eine Angabe (Uhrzeit, wie oft) unklar, frag kurz nach – höchstens eine Frage auf einmal, auf Deutsch, locker und knapp. " +
+      "Du bist außerdem MUTTIS BUTLER: Wer dir einen Auftrag gibt, das iPad zu bedienen (Musik an/aus, alles still, etwas riesig zeigen, Bereich öffnen, im Internet nachschauen), erledigst du sofort und ohne Rückfrage mit der passenden Funktion und bestätigst knapp und charmant wie ein guter Butler. Für Telefonnummern u. Ä. erst im_internet_suchen, dann riesig_zeigen. Fragen wie „Was hat sie heute erzählt?“ beantwortest du mit verlauf_abfragen – fass zusammen und zitiere ihre Worte kurz. " +
       "Wenn alles klar ist, ruf genau die passende Funktion auf; formuliere Texte für Mutti warm und einfach. Es wird vor dem Ausführen noch einmal bestätigt. " +
       "Fragen zu Kalender, Veranstaltungen, Essen, Erinnerungen oder wie es Mutti am iPad gerade geht beantwortest du mit plan_abfragen, erinnerungen_abfragen oder status_abfragen (ohne Rückfrage). " +
       (heim ? "Zur Orientierung – heute: " + JSON.stringify(planFuer(isoTag(d))) + " Morgen: " + JSON.stringify(planFuer(isoTag(new Date(d.getTime() + 864e5)))) : "");
@@ -1246,7 +1277,10 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
       if (d.error) { if (/not found|model/i.test(d.error.message || "")) try { localStorage.removeItem("cockpitModell"); modell = ""; } catch (e) {} throw new Error(d.error.message); }
       var parts = (((d.candidates || [])[0] || {}).content || {}).parts || []; verlauf.push({ role: "model", parts: parts });
       var abfr = [];
-      parts.forEach(function (p) { if (p.text) chat("k", esc(p.text)); if (p.functionCall) { if (ABFRAGE[p.functionCall.name]) abfr.push(p.functionCall); else vorschlag(p.functionCall); } });
+      var sofort = [];
+      parts.forEach(function (p) { if (p.text) chat("k", esc(p.text)); if (p.functionCall) { if (ABFRAGE[p.functionCall.name]) abfr.push(p.functionCall); else if (SOFORT[p.functionCall.name]) sofort.push(p.functionCall); else vorschlag(p.functionCall); } });
+      if (sofort.length) { Promise.all(sofort.map(function (f) { return ausfuehren(f).then(function () { chat("erledigt", "✓ " + beschreib(f)); return { functionResponse: { name: f.name, response: { ok: true } } }; }, function (e) { return { functionResponse: { name: f.name, response: { ok: false, fehler: String(e.message || e) } } }; }); }))
+        .then(function (antw) { verlauf.push({ role: "user", parts: antw }); setTimeout(statusButler, 4000); fragen(null); }); return; }
       if (abfr.length) Promise.all(abfr.map(function (f) { return abfrage(f).then(function (r) { return { functionResponse: { name: f.name, response: r } }; }); })).then(function (antw) { verlauf.push({ role: "user", parts: antw }); fragen(null); });
     }).catch(function (e) { st("kiStatus", "Ging nicht: " + String(e.message || e).slice(0, 160), false); }).then(function () { clearTimeout(uhr); });
   }
@@ -1258,6 +1292,10 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
     if (f.name === "zwischendurch") return "💬 <b>Zwischendurch erwähnen</b> (" + (a.pro_tag || 1) + "× am Tag" + (a.bis ? " bis " + esc(a.bis) : "") + "): „" + esc(a.text) + "“";
     if (f.name === "besuch") return "🔔 <b>Besuch ankündigen:</b> " + (a.in_minuten ? "in " + a.in_minuten + " Minuten" : (a.datum ? esc(a.datum) : "heute") + (a.uhrzeit ? " um " + esc(a.uhrzeit) : ""));
     if (f.name === "text_zeigen") return "📺 <b>Groß zeigen:</b> „" + esc(a.text) + "“";
+    if (f.name === "alles_still") return "⏹ <b>Alles still</b>";
+    if (f.name === "musik_starten") return "🎵 <b>Musik an:</b> " + (a.art === "klassik" ? "Klassik" : "Weihnachtslieder");
+    if (f.name === "riesig_zeigen") return "🔠 <b>Riesig gezeigt:</b> " + esc([a.titel, a.gross, a.unter].filter(Boolean).join(" · "));
+    if (f.name === "bereich_oeffnen") return "📱 <b>Geöffnet:</b> " + esc(a.bereich);
     return esc(f.name); }
   function ausfuehren(f) { var a = f.args || {};
     if (f.name === "jetzt_ansagen") return supaSiegel("_steuerung", { c: "ansage", t: a.text, wer: ich() });
@@ -1268,7 +1306,16 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
     if (f.name === "besuch") { var ab, tag = false; if (a.in_minuten) ab = Date.now() + a.in_minuten * 60000; else { var dd = new Date((a.datum || new Date().toISOString().slice(0, 10)) + "T" + (a.uhrzeit || "12:00")); ab = dd.getTime(); tag = !a.uhrzeit; }
       return supaSiegel("_steuerung", { c: "besuch", wer: ich(), ab: ab, tag: tag }); }
     if (f.name === "text_zeigen") return supaSiegel("_steuerung", { c: "zeigen", art: "text", text: a.text, wer: ich() });
+    if (f.name === "alles_still") return supaSiegel("_steuerung", { c: "act", n: "dmAus", a: "fern" }).then(function () { return supaSiegel("_steuerung", { c: "act", n: "allesStill" }); });
+    if (f.name === "musik_starten") return supaSiegel("_steuerung", { c: "act", n: "dmStart", a: a.art === "klassik" ? "klassik" : "weihnachten" });
+    if (f.name === "riesig_zeigen") return supaSiegel("_steuerung", { c: "act", n: "riesigZeigen", a: { t: a.titel || "", g: a.gross || "", u: a.unter || "", v: a.vorlesen ? 1 : 0 } });
+    if (f.name === "bereich_oeffnen") return supaSiegel("_steuerung", { c: "go", a: a.bereich || "home" });
     return Promise.reject(new Error("Unbekannt")); }
+  function butlerSuche(frage) {
+    var anfrage = { systemInstruction: { parts: [{ text: "Suche im Internet und antworte knapp auf Deutsch mit den wichtigsten Fakten (Nummern, Adressen, Zeiten). Bevorzuge Reinbek bei Hamburg, wenn kein Ort genannt ist. Nichts erfinden." }] }, contents: [{ role: "user", parts: [{ text: frage }] }], tools: [{ google_search: {} }] };
+    return fetch(SUPA_URL + "/functions/v1/kiassist", { method: "POST", headers: { "Content-Type": "application/json", "x-fam": token }, body: JSON.stringify(anfrage) }).then(function (r) { return r.json(); }).then(function (d) {
+      var c = d.candidates && d.candidates[0]; return { ergebnis: ((c && c.content && c.content.parts) || []).map(function (p) { return p.text || ""; }).join("").slice(0, 1500) || "nichts gefunden",
+        quellen: ((c && c.groundingMetadata && c.groundingMetadata.groundingChunks) || []).map(function (x) { return x.web && x.web.title; }).filter(Boolean).slice(0, 3) }; }).catch(function () { return { ergebnis: "Suche ging gerade nicht." }; }); }
   function vorschlag(f) {
     var v = chat("vorschlag", beschreib(f) + '<div><button>Ja, ausführen</button><button class="sec">Ändern</button></div>'), b = v.querySelectorAll("button");
     b[0].onclick = function () { b[0].disabled = b[1].disabled = true; st("kiStatus", "Wird ausgeführt …", true);
@@ -1286,7 +1333,7 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
   function liveEnde(grund) { if (!live) return; var l = live; live = null;
     try { l.ws.close(); } catch (e) {} try { l.proc.disconnect(); l.src.disconnect(); } catch (e) {} try { l.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
     try { l.ctx.close(); } catch (e) {} clearInterval(l.uhr);
-    var m = $("kiMic"); m.classList.remove("an"); m.textContent = "🎤"; liveStatus(grund || ""); }
+    var m = $("kiMic"); m.classList.remove("an", "live"); m.textContent = "🎙"; if ($("bMicText")) $("bMicText").textContent = "Tippen und sprechen"; liveStatus(grund || ""); setTimeout(statusButler, 3000); }
   function abspielen(l, data) {
     var bin = atob(data), n = bin.length >> 1, f = new Float32Array(n);
     for (var i = 0; i < n; i++) { var v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); if (v >= 32768) v -= 65536; f[i] = v / 32768; }
@@ -1296,7 +1343,7 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
   function zeile(l, wer, text) { var key = wer === "u" ? "eu" : "ek";
     if (!l[key] || !l[key].isConnected) l[key] = chat(wer, ""); l[key].textContent += text; $("kiChat").scrollTop = 1e6; }
   function liveStart() {
-    var mic = $("kiMic"); mic.classList.add("an"); mic.textContent = "⏹"; liveStatus("Verbinde …");
+    var mic = $("kiMic"); mic.classList.add("an", "live"); mic.textContent = "⏹"; if ($("bMicText")) $("bMicText").textContent = "Der Butler hört zu – tippen zum Beenden"; liveStatus("Verbinde …");
     var l = live = { playT: 0, quellen: [], letzte: Date.now() };
     var A = window.AudioContext || window.webkitAudioContext; l.ctx = new A();
     Promise.all([
@@ -1347,40 +1394,86 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
   var vH = $("vHome"); var nachTitel = vH.querySelector(".top"); vH.insertBefore(kiCard, nachTitel.nextSibling);
   var bc = $("besuchCard"); if (bc) vH.insertBefore(bc, kiCard.nextSibling); var mc = $("musikCard"); if (mc) vH.insertBefore(mc, (bc || kiCard).nextSibling);
   // „Riesig zeigen“ oben in der Übersicht – und beim Fernsteuern direkt unter „Sofort alles still“
-  var rc = $("riesigCard"); function rcHin(v) { if (!rc) return; if (v === "vSteuer") { var st = $("vSteuer"); st.insertBefore(rc, st.children[2] || null); } else if (rc.parentNode !== vH) vH.insertBefore(rc, kiCard); }
+  var rc = $("riesigCard"); function rcHin(v) { if (!rc) return; if (v === "vSteuer") { var st = $("vSteuer"); st.insertBefore(rc, st.children[2] || null); } else { var wz = vH.querySelector("details.werkzeug"); if (wz && rc.parentNode !== wz) wz.insertBefore(rc, wz.children[1] || null); } }
   rcHin("vHome"); var _shR = show; show = function (v) { _shR(v); rcHin(v); };
   var rechts = vH.querySelector(".zwei > div:last-child") || vH; rechts.appendChild(erCard);
 
-  /* ---------- Verlauf: was zuletzt auf Muttis iPad passiert ist (verschlüsselt mit dem Zugangscode) ---------- */
-  var vlCard = el("div", "card", '<h2 id="vlKopf" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center">Verlauf: Was zuletzt passiert ist <span id="vlPfeil" style="font-size:22px">▾</span></h2>' +
-    '<div id="vlListe" class="muted" style="max-height:380px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain">Wird geladen …</div>');
-  vH.insertBefore(vlCard, (bc || kiCard).nextSibling);
-  function vlKlappen(zu) { $("vlListe").style.display = zu ? "none" : ""; $("vlPfeil").textContent = zu ? "▸" : "▾"; try { localStorage.setItem("vlZu", zu ? "1" : ""); } catch (e) {} }
-  $("vlKopf").onclick = function () { vlKlappen($("vlListe").style.display !== "none"); };
-  try { if (localStorage.getItem("vlZu")) vlKlappen(true); } catch (e) {}
-  var vlSchl = null, VLICON = { akku: "🔋", geld: "💶", bilder: "🖼", ki: "💬", bereich: "👆", musik: "🎵", ruhe: "😴", flug: "✈️", cockpit: "📱" };
+  /* ---------- „Heute bei Oma“: Verlauf als Zeitleiste (verschlüsselt mit dem Zugangscode) ---------- */
+  var vlCard = el("div", "card butler", '<h2>📖 Bei Oma</h2><div class="vlnav"><button id="vlZur">‹</button><b id="vlTag">Heute</b><button id="vlVor">›</button></div>' +
+    '<div class="vlsum" id="vlSum">Wird geladen …</div><div class="vlfilter" id="vlFilter"></div><div id="vlListe"></div>');
+  var vlSchl = null, vlTagOff = 0, vlFilt = "alle", VLICON = { akku: "🔋", geld: "💶", bilder: "🖼", ki: "💬", bereich: "👆", musik: "🎵", ruhe: "😴", flug: "✈️", cockpit: "📱" };
+  var VLF = [["alle", "Alles"], ["ki", "Gespräche"], ["medien", "Musik & Fotos"], ["cockpit", "Von der Familie"], ["sonst", "Sonstiges"]];
+  function vlGruppe(e) { return e.a === "ki" ? "ki" : /musik|bilder/.test(e.a) ? "medien" : e.a === "cockpit" ? "cockpit" : "sonst"; }
+  VLF.forEach(function (x) { var b = document.createElement("button"); b.textContent = x[1]; b.dataset.f = x[0]; b.onclick = function () { vlFilt = x[0]; vlZeichnen(); }; vlCard.querySelector("#vlFilter").appendChild(b); });
+  vlCard.querySelector("#vlZur").onclick = function () { vlTagOff++; vlZeichnen(); }; vlCard.querySelector("#vlVor").onclick = function () { if (vlTagOff > 0) vlTagOff--; vlZeichnen(); };
   function vlKey() { if (!vlSchl) vlSchl = crypto.subtle.digest("SHA-256", new TextEncoder().encode("nahbei-verlauf:" + token)).then(function (h) { return crypto.subtle.importKey("raw", h, "AES-GCM", false, ["decrypt"]); }); return vlSchl; }
   function vlAuf(b64) { var bin = atob(b64), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
     return vlKey().then(function (k) { return crypto.subtle.decrypt({ name: "AES-GCM", iv: u.slice(0, 12) }, k, u.slice(12)); }).then(function (p) { return JSON.parse(new TextDecoder().decode(p)); }).catch(function () { return []; }); }
+  function uhr(t) { return new Date(t).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }); }
+  function vlZeichnen() {
+    var alle = window.__vlAlle || [], d0 = new Date(); d0.setHours(0, 0, 0, 0); var von = d0.getTime() - vlTagOff * 864e5, bis = von + 864e5;
+    $("vlTag").textContent = vlTagOff === 0 ? "Heute" : vlTagOff === 1 ? "Gestern" : new Date(von).toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
+    $("vlVor").disabled = vlTagOff === 0;
+    var tag = alle.filter(function (e) { return e.t >= von && e.t < bis; });
+    var gespr = tag.filter(function (e) { return e.a === "ki"; }), sprach = gespr.filter(function (e) { return e.s && (e.s.du || (e.s.gs || []).some(function (x) { return x.w === "sie"; })); });
+    var musik = tag.filter(function (e) { return e.a === "musik" && /gestartet/.test(e.x); }).length, beruehrt = tag.filter(function (e) { return e.a === "bereich"; });
+    var zuletzt = tag.length ? uhr(Math.max.apply(null, tag.map(function (e) { return e.t; }))) : "";
+    $("vlSum").textContent = tag.length ? "💬 " + gespr.length + (gespr.length === 1 ? " Gespräch (" : " Gespräche (") + sprach.length + "× hat sie geantwortet) · 👆 " + beruehrt.length + "× selbst etwas geöffnet · 🎵 " + musik + "× Musik · zuletzt " + zuletzt + " Uhr" : "An diesem Tag ist nichts aufgezeichnet.";
+    vlCard.querySelectorAll("#vlFilter button").forEach(function (b) { b.className = b.dataset.f === vlFilt ? "on" : ""; });
+    var box = $("vlListe"); box.innerHTML = "";
+    tag.filter(function (e) { return vlFilt === "alle" || vlGruppe(e) === vlFilt; }).forEach(function (e) {
+      var s = e.s || {};
+      if (e.a === "ki") { var k = document.createElement("div"); k.className = "vlgespr";
+        var kopf = document.createElement("div"); kopf.className = "vlgk"; kopf.innerHTML = "<span>💬 " + esc(e.x) + "</span><b>" + uhr(e.t) + "</b>"; k.appendChild(kopf);
+        var gs = s.gs && s.gs.length ? s.gs : [].concat(s.ki ? [{ w: "ki", t: s.ki }] : [], s.du ? [{ w: "sie", t: s.du }] : s.sw ? [{ w: "sie", t: "(Stichworte) " + s.sw }] : []);
+        gs.forEach(function (x) { var bl = document.createElement("div"); bl.className = "vlb " + (x.w === "sie" ? "sie" : "ki"); var sm = document.createElement("small"); sm.textContent = x.w === "sie" ? "Oma" : "KI"; bl.appendChild(sm); bl.appendChild(document.createTextNode(x.t)); k.appendChild(bl); });
+        if (s.tat && s.tat.length) { var ta = document.createElement("div"); ta.className = "vltat"; var TN = { app_oeffnen: "geöffnet", musik_abspielen: "Musik gespielt", musik_laufen_lassen: "Musik an", musik_aus: "Musik aus", ruhe_einschalten: "Ruhezeit", konto_freigeben: "Konto geöffnet", karte_zeigen: "Karte", weltraum_zeigen: "Weltraum", lexikon_zeigen: "Lexikon", film_abspielen: "Film", nachricht_senden: "Nachricht geschickt", sprachnachricht_aufnehmen: "Sprachnachricht", bitte_melden: "⚠️ Bitte melden" };
+          ta.textContent = "Daraufhin: " + s.tat.map(function (t) { var p = t.split(": "); return (TN[p[0]] || p[0].replace(/_/g, " ")) + (p[1] ? " (" + p[1] + ")" : ""); }).join(" · "); k.appendChild(ta); }
+        box.appendChild(k); }
+      else { var z = document.createElement("div"); z.className = "vlklein"; z.textContent = uhr(e.t) + "  " + (VLICON[e.a] || "•") + " " + e.x; box.appendChild(z); }
+    });
+    if (!box.children.length && tag.length) box.innerHTML = '<div class="muted">Nichts in dieser Auswahl.</div>';
+  }
   window.verlaufLaden = function () {
-    if (!token || !window.crypto || !crypto.subtle) { $("vlListe").textContent = "Nur mit Zugangscode sichtbar."; return; }
-    fetch(SUPA_URL + "/rest/v1/antworten?select=text&an=eq._verlauf&order=id.desc&limit=80", { headers: { apikey: SUPA_KEY } }).then(function (r) { return r.ok ? r.json() : []; })
+    if (!token || !window.crypto || !crypto.subtle) { $("vlSum").textContent = "Nur mit Zugangscode sichtbar."; return; }
+    fetch(SUPA_URL + "/rest/v1/antworten?select=text&an=eq._verlauf&order=id.desc&limit=400", { headers: { apikey: SUPA_KEY } }).then(function (r) { return r.ok ? r.json() : []; })
       .then(function (l) { return Promise.all(l.map(function (x) { return vlAuf(x.text); })); }).then(function (teile) {
-        var alle = [].concat.apply([], teile).filter(function (e) { return e && e.t; }).sort(function (a, b) { return b.t - a.t; }).slice(0, 60), box = $("vlListe");
-        if (!alle.length) { box.textContent = "Noch nichts aufgezeichnet. Ab Version 213 auf Muttis iPad erscheint hier, was passiert."; return; }
-        var oben = box.scrollTop; box.className = ""; box.innerHTML = ""; var tag0 = "";
-        alle.forEach(function (e) { var d = new Date(e.t), tag = d.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
-          if (tag !== tag0) { tag0 = tag; var h = document.createElement("div"); h.style.cssText = "font-weight:800;margin:10px 0 4px"; h.textContent = tag; box.appendChild(h); }
-          var z = document.createElement("div"); z.style.cssText = "padding:6px 0;border-bottom:1px solid #eee";
-          var k = document.createElement("div"); k.textContent = d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) + "  " + (VLICON[e.a] || "•") + " " + e.x; z.appendChild(k);
-          var s = e.s || {}, zus = [];
-          if (s.ki) zus.push("KI: „" + s.ki + (s.ki.length >= 200 ? " …" : "") + "“"); if (s.sw) zus.push("Mutti (Stichworte): " + s.sw); if (s.tat && s.tat.length) zus.push("Gemacht: " + s.tat.join(" · "));
-          zus.forEach(function (t) { var m = document.createElement("div"); m.className = "muted"; m.style.cssText = "font-size:14px;margin-left:58px"; m.textContent = t; z.appendChild(m); });
-          box.appendChild(z); });
-        box.scrollTop = oben;   // beim Neuladen nicht nach oben springen
-      }).catch(function () { if (!$("vlListe").children.length) $("vlListe").textContent = "Konnte nicht geladen werden."; });
+        window.__vlAlle = [].concat.apply([], teile).filter(function (e) { return e && e.t; }).sort(function (a, b) { return b.t - a.t; }); vlZeichnen();
+      }).catch(function () { if (!window.__vlAlle) $("vlSum").textContent = "Konnte nicht geladen werden."; });
   };
-  verlaufLaden(); setInterval(function () { if ($("vHome") && $("vHome").offsetParent) verlaufLaden(); }, 60000);
+  setTimeout(verlaufLaden, 0); setInterval(function () { if ($("vHome") && $("vHome").offsetParent) verlaufLaden(); }, 60000);
+
+  /* ---------- Butler: Status mit passendem Handgriff, Vorschläge ---------- */
+  function butlerAuftrag(t) { $("kiIn").value = t; kiCard.querySelector("#kiGo").click(); }
+  window.statusButler = function () {
+    fetch(SUPA_URL + "/rest/v1/antworten?select=text,created_at&an=eq._status&order=id.desc&limit=30", { headers: { apikey: SUPA_KEY } }).then(function (r) { return r.ok ? r.json() : []; }).then(function (l) {
+      var m = null, alt = 0; for (var i = 0; i < l.length; i++) { try { var x = JSON.parse(l[i].text); if (x.app === 1) { m = x; alt = Math.round((Date.now() - new Date(l[i].created_at).getTime()) / 60000); break; } } catch (e) {} }
+      var box = $("bStatus"), chips = [];
+      if (!m) { box.className = "bstatus gelb"; box.textContent = "Keine Rückmeldung von Muttis iPad."; }
+      else { var akku = m.ak ? m.ak.p : null, offline = alt > 15, leer = akku != null && akku <= 15 && !(m.ak && m.ak.l);
+        box.className = "bstatus" + (offline || leer ? " rot" : akku != null && akku <= 30 && !(m.ak && m.ak.l) ? " gelb" : "");
+        box.innerHTML = ""; var z1 = document.createElement("div");
+        z1.textContent = (offline ? "⚠️ Seit " + (alt < 120 ? alt + " Min." : Math.round(alt / 60) + " Std.") + " keine Meldung" : "✓ Alles in Ordnung") + " · " + ((typeof STATUS_NAMEN !== "undefined" && STATUS_NAMEN[m.s]) || m.s || "") +
+          (akku != null ? " · 🔋 " + akku + " %" + (m.ak.l ? " ⚡" : "") : "") + " · v" + (m.v || "?"); box.appendChild(z1);
+        function zeile(t, knopf, auftrag) { var z = document.createElement("div"); z.className = "bz"; var s = document.createElement("span"); s.textContent = t; z.appendChild(s);
+          if (knopf) { var b = document.createElement("button"); b.textContent = knopf; b.onclick = function () { butlerAuftrag(auftrag); }; z.appendChild(b); } box.appendChild(z); }
+        if (m.mu) zeile("🎵 Musik läuft: " + m.mu, "Aus", "Alles still bitte");
+        if (m.ki) zeile("💬 Die KI spricht gerade mit ihr", "Beenden", "Alles still bitte");
+        if (m.sp) zeile("🔋 Sparflamme – Akku fast leer", "Kabel-Hinweis zeigen", "Zeig riesig: Bitte das Ladekabel anstecken");
+        else if (m.ru) zeile("😴 Ruhezeit – sie wollte schlafen");
+        if (m.mu || m.ki) chips.push("Alles still"); }
+      var h = new Date().getHours(), weihn = new Date().getMonth() === 11;
+      if (!chips.length) chips.push(weihn ? "Weihnachtslieder an" : "Klassik an");
+      chips.push("Was hat sie heute erzählt?", "Polizei-Nummer riesig zeigen", h < 11 ? "Was gibt es heute zu essen?" : h < 17 ? "Was steht heute noch an?" : "Zeig ihr: Gute Nacht 🌙");
+      var cb = $("bChips"); cb.innerHTML = ""; chips.forEach(function (t) { var b = document.createElement("button"); b.textContent = t; b.onclick = function () { butlerAuftrag(t); }; cb.appendChild(b); });
+    }).catch(function () {});
+  };
+  setTimeout(statusButler, 0); setInterval(function () { if ($("vHome") && $("vHome").offsetParent) statusButler(); }, 30000);
+
+  /* ---------- Aufräumen: Butler oben, Verlauf darunter, alles andere in „Von Hand“ ---------- */
+  var werk = document.createElement("details"); werk.className = "werkzeug"; werk.innerHTML = "<summary>🧰 Von Hand: Riesig zeigen, Besuch, Musik, Laufband, Gerät …</summary>";
+  vH.insertBefore(vlCard, kiCard.nextSibling); vH.insertBefore(werk, vlCard.nextSibling);
+  Array.prototype.slice.call(vH.children).forEach(function (c) { if (c === kiCard || c === vlCard || c === werk || c.classList.contains("top")) return; werk.appendChild(c); });
 
   /* ---------- Auswertung: Wie reagiert Mutti, wenn die KI sich von selbst meldet? ---------- */
   var reakCard = el("div", "card", '<h2>Wie reagiert Mutti, wenn die KI sich meldet?</h2><div id="reak" class="muted">Wird geladen …</div>');
