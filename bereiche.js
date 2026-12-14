@@ -186,6 +186,7 @@
   home.parentNode.insertBefore(fsec, home.nextSibling);
   var dia = document.createElement("div"); dia.id = "diashow"; dia.innerHTML = '<div class="duhr" id="diaUhr"></div><div class="dtext" id="diaText"></div><div class="dpfeil l" data-r="-1">‹</div><div class="dpfeil r" data-r="1">›</div><div class="dzu">✕ Schließen</div>'; document.body.appendChild(dia);
   var fotoListe = [];
+  window.fotosHolenKachel = function () { return fotosHolen(); };
   function fotosHolen() {
     if (typeof loadPostData !== "function") return Promise.resolve([]);
     return loadPostData().then(function (l) { fotoListe = l.filter(function (j) { return j.type === "foto" && j.foto && j.from !== "mutti"; }); return fotoListe; });
