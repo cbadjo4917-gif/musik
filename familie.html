@@ -1484,6 +1484,7 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
 
   // in die Übersicht: Assistent ganz oben, Erinnerungen und „Ich komme vorbei“ dazu
   var vH = $("vHome"); var nachTitel = vH.querySelector(".top"); vH.insertBefore(kiCard, nachTitel.nextSibling);
+  (function () { var r = $("tnRec"), c = r && r.closest(".card"); if (c) { vH.insertBefore(c, kiCard.nextSibling); var h = c.querySelector("h2"); if (h) h.innerHTML = "🎙 Mit deiner Stimme – Durchsage bei Mutti"; } })();   // Sprachnachricht direkt unter den Butler (war im Reiter Post versteckt)
   var bc = $("besuchCard"); if (bc) vH.insertBefore(bc, kiCard.nextSibling); var mc = $("musikCard"); if (mc) vH.insertBefore(mc, (bc || kiCard).nextSibling);
   // „Riesig zeigen“ oben in der Übersicht – und beim Fernsteuern direkt unter „Sofort alles still“
   var rc = $("riesigCard"); function rcHin(v) { if (!rc) return; if (v === "vSteuer") { var st = $("vSteuer"); st.insertBefore(rc, st.children[2] || null); } else { var wz = vH.querySelector("details.werkzeug"); if (wz && rc.parentNode !== wz) wz.insertBefore(rc, wz.children[1] || null); } }
