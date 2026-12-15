@@ -342,8 +342,11 @@
     if (document.hidden || karte.classList.contains("on")) return false;
     if (["watch", "tvwatch", "lvplay", "ki", "kbs", "chat"].indexOf(cur) > -1 || (window.kiLaeuft && kiLaeuft())) return false;
     var nachts = document.getElementById("nachtruhe"); if (nachts && nachts.classList.contains("on")) return false;
-    var jetzt = Date.now(); ansagen = ansagen.filter(function (t) { return jetzt - t < 3600000; });
-    if (ansagen.length >= 4 || (ansagen.length && jetzt - ansagen[ansagen.length - 1] < 6 * 60000)) return false;
+    // seltener: höchstens alle 40 Minuten, höchstens 5 am Tag – bei schlechter Sicht nur alle 2 Stunden
+    var jetzt = Date.now(), tag = new Date().toDateString(), z = { t: "", n: 0, l: 0 }; try { z = JSON.parse(localStorage.getItem("flugAnsagen") || "{}"); } catch (e) {}
+    if (z.t !== tag) z = { t: tag, n: 0, l: z.l || 0 };
+    var abstand = sicht().chance === "schlecht" ? 120 : 40;
+    if (z.n >= 5 || jetzt - (z.l || 0) < abstand * 60000) return false;
     return true;
   }
   function gong() { try { var c = window.kiAudio ? kiAudio() : null; if (!c) return; [660, 880].forEach(function (fq, i) { var o = c.createOscillator(), g = c.createGain(); o.frequency.value = fq; o.connect(g); g.connect(c.destination);
@@ -367,11 +370,29 @@
     var kand = flieger.filter(function (f) { return nah(f) && !gemeldet[f.hex] && (f.alt || 0) > 150; }).sort(function (a, b) { return a.l.schraeg - b.l.schraeg; })[0];
     if (!kand || !darfMelden() || (window.ruheJetzt && ruheJetzt())) return;
     gemeldet[kand.hex] = Date.now(); ansagen.push(Date.now());
+    try { var zz = JSON.parse(localStorage.getItem("flugAnsagen") || "{}"), tg = new Date().toDateString(); if (zz.t !== tg) zz = { t: tg, n: 0 }; zz.n++; zz.l = Date.now(); localStorage.setItem("flugAnsagen", JSON.stringify(zz)); } catch (e) {}
     kand.angesagt = true; zeigeFlug(kand, true); gong();   // Karte legt sich über jede Seite, ohne die Seite zu wechseln
-    var a = airlineVon(kand), z = zielText(kand);
-    var satz = "Gerade fliegt " + (a ? "ein Flugzeug von " + a : "ein Flugzeug") + " vorbei" + (z ? ", es " + z : "") + ". Schau " + richtungText(kand.l.az, kand.l.el) + "!";
-    var si = sicht(); if (si.chance === "schlecht") satz += " Allerdings " + si.grund + " – sehen wirst du ihn wohl kaum, vielleicht hörst du ihn."; else if (si.chance === "mäßig") satz += " Weil " + si.grund + ", ist er vielleicht schwer zu entdecken.";
-    setTimeout(function () { if (kartenFlug === kand) { if (window.kiMessung) kiMessung("flugzeug"); if (window.verlauf) verlauf("flug", satz); if (window.kiAnsage) kiAnsage(satz); else if (window.kiVorlesen) kiVorlesen(satz); } }, 1300);
+    var a = airlineVon(kand), z = zielText(kand), ty = typVon(kand), r0 = kand.route || {}, si = sicht(), wo = richtungText(kand.l.az, kand.l.el);
+    // Jedes Mal anders: ein anderer Einstieg und ein anderes Thema, über das die KI ein, zwei Sätze erzählt
+    var EIN = ["Gerade fliegt " + (a ? "ein Flugzeug von " + a : "ein Flugzeug") + " vorbei", "Da oben ist wieder einer unterwegs" + (a ? " – " + a : ""), "Da brummt gerade " + (a ? "ein Flieger von " + a : "ein Flieger") + " über uns", (a ? a : "Ein Flugzeug") + " zieht gerade über Reinbek", "Da oben kommt " + (ty ? "ein " + ty : "ein Flugzeug")];
+    var THEMEN = [
+      r0.nach ? "etwas Schönes oder Überraschendes über das Ziel " + deStadt(r0.nach) + " (Sehenswürdigkeit, Essen, Klima, eine kleine Geschichte)" : "",
+      r0.von ? "etwas über den Startort " + deStadt(r0.von) + " und wie lange der Flug von dort ungefähr dauert" : "",
+      ty ? "etwas über den Flugzeugtyp " + ty + ": wo er gebaut wird (viele Airbusse entstehen ganz in der Nähe in Hamburg-Finkenwerder!), wie viele Menschen hineinpassen, wie lang er ist – in Bildern aus ihrem Alltag" : "",
+      a ? "eine kleine Geschichte oder Anekdote über die Fluggesellschaft " + a : "",
+      kand.alt ? "wie hoch das Flugzeug gerade ist (" + hoehe(kand.alt) + ") – mit einem Vergleich, den man sich vorstellen kann (z. B. wie viele Michel-Türme übereinander)" : "",
+      kand.kmh ? "wie schnell es ist (etwa " + Math.round(kand.kmh / 10) * 10 + " km/h) – verglichen mit einem Auto oder einem Zug" : "",
+      "wie das Fliegen früher war, als sie jung war, und frag sie, ob sie selbst schon einmal geflogen ist und wohin"
+    ].filter(Boolean);
+    var thema = THEMEN[Math.floor(Math.random() * THEMEN.length)], einst = EIN[Math.floor(Math.random() * EIN.length)];
+    var satz = einst + (z ? ", " + z.replace(/^fliegt /, "unterwegs ") : "") + ". Schau " + wo + "!";
+    if (si.chance === "schlecht") satz += " Allerdings " + si.grund + " – sehen wirst du ihn wohl kaum, vielleicht hörst du ihn."; else if (si.chance === "mäßig") satz += " Weil " + si.grund + ", ist er vielleicht schwer zu entdecken.";
+    var auftrag = "(Flugzeug-Ansage. Fakten: " + [a && "Fluggesellschaft " + a, ty && "Typ " + ty, r0.von && "von " + deStadt(r0.von), r0.nach && "nach " + deStadt(r0.nach), kand.alt && hoehe(kand.alt), "zu sehen: " + wo].filter(Boolean).join(", ") +
+      (si.chance !== "gut" && si.grund ? ". Sicht: " + si.grund + " – sag ehrlich, dass man ihn wohl eher hört als sieht" : "") +
+      ". Sag in EINEM kurzen Satz, wo sie hinschauen soll, mit eigenen Worten und nicht wie sonst. Dann erzähl in ein, zwei Sätzen " + thema + ". Keine Zahlenkolonnen, kein Vortrag, locker und mit Witz. Dann Schluss – frag höchstens kurz, ob sie ihn entdeckt hat.)";
+    setTimeout(function () { if (kartenFlug === kand) { if (window.kiMessung) kiMessung("flugzeug"); if (window.verlauf) verlauf("flug", satz);
+      var ok = false; try { ok = window.kiErzaehle && kiErzaehle(auftrag); } catch (e) {}
+      if (!ok) { if (window.kiAnsage) kiAnsage(satz); else if (window.kiVorlesen) kiVorlesen(satz); } } }, 1300);
   }
 
   /* ---------- ISS: Bahn berechnen, sichtbare Überflüge finden ---------- */
