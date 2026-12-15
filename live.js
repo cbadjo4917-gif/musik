@@ -43,14 +43,25 @@
         }, 1200); }); }, 1600);
       return;
     }
-    if (c.art === "foto" && c.pfad) { var im = document.createElement("img"); im.alt = ""; i.appendChild(im);
+    var viele = c.art === "foto" && Array.isArray(c.pfade) && c.pfade.length > 1 ? c.pfade.slice(0, 30) : null;
+    if (viele) {   // mehrere Fotos: große Pfeile, „2 von 5“, blättert auch von selbst weiter
+      box.querySelector(".lzv").textContent = wer + " zeigt " + (window.anr ? anr("Ihnen", "dir") : "Ihnen") + " " + viele.length + " Fotos";
+      var im2 = document.createElement("img"); im2.alt = ""; var nr = 0, auto = 0;
+      var zl = document.createElement("div"); zl.style.cssText = "display:flex;align-items:center;justify-content:center;gap:18px;width:100%";
+      function pfeil(t, d) { var b = document.createElement("button"); b.textContent = t; b.style.cssText = "flex:none;width:90px;height:90px;border-radius:50%;border:0;background:#ffd400;color:#111;font:900 46px/1 system-ui;cursor:pointer"; b.onclick = function (e) { e.stopPropagation(); zeig(nr + d, true); }; return b; }
+      function zeig(n, hand) { nr = (n + viele.length) % viele.length; (window.imgUrl ? imgUrl(viele[nr]) : Promise.resolve(viele[nr])).then(function (u) { im2.src = u; }).catch(function () {});
+        k.textContent = (c.text ? c.text + " · " : "") + "Foto " + (nr + 1) + " von " + viele.length;
+        clearInterval(auto); auto = setInterval(function () { if (!box.classList.contains("on")) { clearInterval(auto); return; } zeig(nr + 1); }, hand ? 25000 : 12000); }
+      zl.appendChild(pfeil("‹", -1)); zl.appendChild(im2); zl.appendChild(pfeil("›", 1)); i.appendChild(zl);
+      im2.style.maxWidth = "calc(100% - 230px)"; zeig(0);
+    } else if (c.art === "foto" && c.pfad) { var im = document.createElement("img"); im.alt = ""; i.appendChild(im);
       (window.imgUrl ? imgUrl(c.pfad) : Promise.resolve(c.pfad)).then(function (u) { im.src = u; }).catch(function () {}); if (c.text) k.textContent = c.text; }
     else { var t = document.createElement("div"); t.className = "lzt"; t.textContent = c.text || ""; i.appendChild(t); }
     box.classList.add("on"); clearTimeout(zuT); zuT = setTimeout(ACT.liveZu, 15 * 60000);
     try { gong(); } catch (e) {}
-    setTimeout(function () { sprich("(" + wer + " zeigt dir gerade " + (c.art === "foto" ? "ein Foto" : "etwas") + " auf dem Bildschirm" + (c.text ? ", dazu steht: „" + c.text + "“" : "") +
+    setTimeout(function () { sprich("(" + wer + " zeigt dir gerade " + (viele ? viele.length + " Fotos (sie kann mit den gelben Pfeilen blättern)" : c.art === "foto" ? "ein Foto" : "etwas") + " auf dem Bildschirm" + (c.text ? ", dazu steht: „" + c.text + "“" : "") +
       ". Du siehst es selbst nicht. Sag ihr kurz und herzlich in ein, zwei Sätzen, dass " + wer + " ihr das gerade zeigt" + (c.art !== "foto" && c.text ? ", und lies den Text vor" : "") + ".)",
-      wer + " zeigt Ihnen " + (c.art === "foto" ? "ein Foto." : "etwas: " + (c.text || ""))); }, 1500);
+      wer + " zeigt Ihnen " + (viele ? viele.length + " Fotos." : c.art === "foto" ? "ein Foto." : "etwas: " + (c.text || ""))); }, 1500);
   };
   /* Sprachnachricht abspielen (aus der Post oder sofort aus dem Cockpit) */
   var tonEl = null;

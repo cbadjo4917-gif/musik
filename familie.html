@@ -1088,7 +1088,7 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
   /* ---------- Fotos ---------- */
   var vF = view("vFotos", "Fotos");
   var live = el("div", "card", '<h2>📺 Jetzt bei Mutti zeigen</h2><p class="muted" style="margin-top:0">Erscheint sofort groß auf ihrem Bildschirm, mit Ton und Ansage.</p>' +
-    '<label class="btn" for="lzFile">📷 Foto auswählen und sofort zeigen</label><input type="file" id="lzFile" accept="image/*" class="hidden">' +
+    '<label class="btn" for="lzFile">📷 Fotos auswählen und sofort zeigen (auch mehrere)</label><input type="file" id="lzFile" accept="image/*" multiple class="hidden">' +
     '<input type="text" id="lzText" placeholder="Text groß zeigen, z. B. „Wir denken an dich!“ – oder einen YouTube-Link"><button class="sec" id="lzSend">Text oder Video jetzt zeigen</button><div class="status" id="lzStatus"></div>');
   vF.appendChild(live);
   /* Sprachnachricht: aufnehmen, anhören, dann sofort bei Mutti abspielen oder nur in die Post legen */
@@ -1131,10 +1131,13 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
   function ytId(s) { var m = /(?:youtu\.be\/|v=|shorts\/|embed\/|live\/)([\w-]{11})/.exec(s || ""); return m ? m[1] : null; }
   window.zeigenSenden = function (c, statusId) { c.c = "zeigen"; c.wer = ich(); st(statusId, "Wird gezeigt …", true);
     return supaSiegel("_steuerung", c).then(function () { st(statusId, "✓ Erscheint in wenigen Sekunden bei Mutti.", true); }).catch(function (e) { st(statusId, "Ging nicht: " + e.message, false); }); };
-  $("lzFile").addEventListener("change", function () { var f = $("lzFile").files[0]; if (!f) return; st("lzStatus", "Wird vorbereitet …", true);
-    resize(f, 1600).then(function (u) { st("lzStatus", "Wird hochgeladen …", true); var path = "bilder/live " + stamp() + " " + me + "-" + rnd() + ".jpg";
-      return put(path, u.split(",")[1], "Live-Foto").then(function () { $("lzFile").value = ""; var tx = $("lzText").value.trim(); return zeigenSenden({ art: "foto", pfad: path, text: tx }, "lzStatus").then(function (x) { post({ type: "foto", foto: path, text: tx }, "Foto").catch(function () {}); return x; }); }); })   // bleibt danach in ihrer Galerie
-      .catch(function (e) { st("lzStatus", "Ging nicht: " + e.message, false); }); });
+  $("lzFile").addEventListener("change", function () { var fs = Array.prototype.slice.call($("lzFile").files || [], 0, 30); if (!fs.length) return; var tx = $("lzText").value.trim(), pfade = [];
+    st("lzStatus", "Wird vorbereitet …", true);
+    fs.reduce(function (p, f, n) { return p.then(function () { st("lzStatus", "Wird hochgeladen … " + (fs.length > 1 ? (n + 1) + " von " + fs.length : ""), true);
+      return resize(f, 1600).then(function (u) { var path = "bilder/live " + stamp() + " " + me + "-" + rnd() + ".jpg";
+        return put(path, u.split(",")[1], "Live-Foto").then(function () { pfade.push(path); post({ type: "foto", foto: path, text: tx }, "Foto").catch(function () {}); }); }); }); }, Promise.resolve())   // jedes Foto bleibt auch in ihrer Galerie
+      .then(function () { $("lzFile").value = ""; return zeigenSenden({ art: "foto", pfad: pfade[0], pfade: pfade, text: tx }, "lzStatus"); })
+      .catch(function (e) { $("lzFile").value = ""; st("lzStatus", "Ging nicht: " + e.message, false); }); });
   $("lzSend").onclick = function () { var t = $("lzText").value.trim(); if (!t) { st("lzStatus", "Bitte Text oder Link eingeben.", false); return; }
     var v = ytId(t); zeigenSenden(v ? { art: "video", video: v } : { art: "text", text: t }, "lzStatus").then(function () { $("lzText").value = ""; }); };
   $("fbZu").onclick = function () { big.classList.remove("on"); };
