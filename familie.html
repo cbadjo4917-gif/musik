@@ -376,10 +376,14 @@ function rawImg(p) {
   return gh(p, { headers: { Accept: "application/vnd.github.raw" } }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.blob(); })
     .then(function (b) { return (blobs[p] = URL.createObjectURL(b)); });
 }
-function put(path, b64, msg, sha) {
-  var body = { message: msg, content: b64 }; if (sha) body.sha = sha;
+function put(path, b64, msg, sha, versuch) {
+  var body = { message: msg, content: b64 }; if (sha) body.sha = sha; versuch = versuch || 0;
   return gh(path, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
-    .then(function (r) { if (!r.ok) return r.json().then(function (e) { throw new Error(e.message || r.status); }); return r.json(); });
+    .then(function (r) { if (!r.ok) return r.json().catch(function () { return {}; }).then(function (e) {
+      var m = String(e.message || r.status);
+      // zwei Uploads gleichzeitig („is at … but expected …“ / 409): kurz warten und nochmal – sonst bricht z. B. das Hochladen mehrerer Fotos ab
+      if ((r.status === 409 || /but expected|conflict/i.test(m)) && !sha && versuch < 5) return new Promise(function (ok) { setTimeout(ok, 700 + versuch * 900 + Math.random() * 500); }).then(function () { return put(path, b64, msg, sha, versuch + 1); });
+      throw new Error(m); }); return r.json(); });
 }
 function b64(s) { return btoa(unescape(encodeURIComponent(s))); }
 function stamp() { var d = new Date(), p = function (n) { return ("0" + n).slice(-2); };
@@ -1135,7 +1139,7 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
     st("lzStatus", "Wird vorbereitet …", true);
     fs.reduce(function (p, f, n) { return p.then(function () { st("lzStatus", "Wird hochgeladen … " + (fs.length > 1 ? (n + 1) + " von " + fs.length : ""), true);
       return resize(f, 1600).then(function (u) { var path = "bilder/live " + stamp() + " " + me + "-" + rnd() + ".jpg";
-        return put(path, u.split(",")[1], "Live-Foto").then(function () { pfade.push(path); post({ type: "foto", foto: path, text: tx }, "Foto").catch(function () {}); }); }); }); }, Promise.resolve())   // jedes Foto bleibt auch in ihrer Galerie
+        return put(path, u.split(",")[1], "Live-Foto").then(function () { pfade.push(path); return post({ type: "foto", foto: path, text: tx }, "Foto").catch(function () {}); }); }); }); }, Promise.resolve())   // jedes Foto bleibt auch in ihrer Galerie
       .then(function () { $("lzFile").value = ""; return zeigenSenden({ art: "foto", pfad: pfade[0], pfade: pfade, text: tx }, "lzStatus"); })
       .catch(function (e) { $("lzFile").value = ""; st("lzStatus", "Ging nicht: " + e.message, false); }); });
   $("lzSend").onclick = function () { var t = $("lzText").value.trim(); if (!t) { st("lzStatus", "Bitte Text oder Link eingeben.", false); return; }
