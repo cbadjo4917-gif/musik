@@ -334,7 +334,7 @@
 
   /* ---------- Ansagen: nur wenn wirklich nah, tagsüber, selten ---------- */
   var gemeldet = {}, ansagen = [];
-  function darfMelden() {
+  function darfMelden(sehrNah) {
     if (typeof VORSCHAU !== "undefined" && VORSCHAU) return false;
     var a = {}; try { a = JSON.parse(localStorage.getItem("ansicht") || "{}"); } catch (e) {}
     if (a.himmelAnsage === false || (a.aus || []).indexOf("himmel") > -1) return false;
@@ -345,8 +345,9 @@
     // seltener: höchstens alle 40 Minuten, höchstens 5 am Tag – bei schlechter Sicht nur alle 2 Stunden
     var jetzt = Date.now(), tag = new Date().toDateString(), z = { t: "", n: 0, l: 0 }; try { z = JSON.parse(localStorage.getItem("flugAnsagen") || "{}"); } catch (e) {}
     if (z.t !== tag) z = { t: tag, n: 0, l: z.l || 0 };
-    var abstand = sicht().chance === "schlecht" ? 120 : 40;
-    if (z.n >= 5 || jetzt - (z.l || 0) < abstand * 60000) return false;
+    // alle 15 Minuten, höchstens 15 am Tag; fliegt einer GANZ nah drüber, schon nach 5 Minuten wieder – bei schlechter Sicht nur stündlich
+    var abstand = sicht().chance === "schlecht" ? 60 : (sehrNah ? 5 : 15);
+    if (z.n >= 15 || jetzt - (z.l || 0) < abstand * 60000) return false;
     return true;
   }
   function gong() { try { var c = window.kiAudio ? kiAudio() : null; if (!c) return; [660, 880].forEach(function (fq, i) { var o = c.createOscillator(), g = c.createGain(); o.frequency.value = fq; o.connect(g); g.connect(c.destination);
@@ -368,7 +369,7 @@
   window.himmelSicht = sicht; wetterHolen(); setInterval(wetterHolen, 10 * 60000);
   function pruefeAnsage() {
     var kand = flieger.filter(function (f) { return nah(f) && !gemeldet[f.hex] && (f.alt || 0) > 150; }).sort(function (a, b) { return a.l.schraeg - b.l.schraeg; })[0];
-    if (!kand || !darfMelden() || (window.ruheJetzt && ruheJetzt())) return;
+    if (!kand || !darfMelden(kand.l.schraeg <= 6 && kand.l.el >= 35) || (window.ruheJetzt && ruheJetzt())) return;
     gemeldet[kand.hex] = Date.now(); ansagen.push(Date.now());
     try { var zz = JSON.parse(localStorage.getItem("flugAnsagen") || "{}"), tg = new Date().toDateString(); if (zz.t !== tg) zz = { t: tg, n: 0 }; zz.n++; zz.l = Date.now(); localStorage.setItem("flugAnsagen", JSON.stringify(zz)); } catch (e) {}
     kand.angesagt = true; zeigeFlug(kand, true); gong();   // Karte legt sich über jede Seite, ohne die Seite zu wechseln
@@ -387,7 +388,7 @@
     var thema = THEMEN[Math.floor(Math.random() * THEMEN.length)], einst = EIN[Math.floor(Math.random() * EIN.length)];
     var satz = einst + (z ? ", " + z.replace(/^fliegt /, "unterwegs ") : "") + ". Schau " + wo + "!";
     if (si.chance === "schlecht") satz += " Allerdings " + si.grund + " – sehen wirst du ihn wohl kaum, vielleicht hörst du ihn."; else if (si.chance === "mäßig") satz += " Weil " + si.grund + ", ist er vielleicht schwer zu entdecken.";
-    var auftrag = "(Flugzeug-Ansage. Fakten: " + [a && "Fluggesellschaft " + a, ty && "Typ " + ty, r0.von && "von " + deStadt(r0.von), r0.nach && "nach " + deStadt(r0.nach), kand.alt && hoehe(kand.alt), "zu sehen: " + wo].filter(Boolean).join(", ") +
+    var auftrag = "(Flugzeug-Ansage" + (kand.l.schraeg <= 6 ? ", diesmal GANZ NAH – das darf man ruhig mit Begeisterung sagen" : "") + ". Fakten: " + [a && "Fluggesellschaft " + a, ty && "Typ " + ty, r0.von && "von " + deStadt(r0.von), r0.nach && "nach " + deStadt(r0.nach), kand.alt && hoehe(kand.alt), "zu sehen: " + wo].filter(Boolean).join(", ") +
       (si.chance !== "gut" && si.grund ? ". Sicht: " + si.grund + " – sag ehrlich, dass man ihn wohl eher hört als sieht" : "") +
       ". Sag in EINEM kurzen Satz, wo sie hinschauen soll, mit eigenen Worten und nicht wie sonst. Dann erzähl in ein, zwei Sätzen " + thema + ". Keine Zahlenkolonnen, kein Vortrag, locker und mit Witz. Dann Schluss – frag höchstens kurz, ob sie ihn entdeckt hat.)";
     setTimeout(function () { if (kartenFlug === kand) { if (window.kiMessung) kiMessung("flugzeug"); if (window.verlauf) verlauf("flug", satz);
