@@ -1605,6 +1605,7 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
 
   vH.insertBefore(vlCard, kiCard.nextSibling); vH.insertBefore(chCard, vlCard.nextSibling); vH.insertBefore(werk, chCard.nextSibling);
   Array.prototype.slice.call(vH.children).forEach(function (c) { if (c === kiCard || c === vlCard || c === chCard || c === werk || c.classList.contains("top")) return; werk.appendChild(c); });
+  (function () { var r = $("tnRec"), c = r && r.closest(".card"); if (c) vH.insertBefore(c, kiCard.nextSibling); })();   // Durchsage mit eigener Stimme gleich unter dem Butler, nicht im „Von Hand“-Fach
 
   /* ---------- Auswertung: Wie reagiert Mutti, wenn die KI sich von selbst meldet? ---------- */
   var reakCard = el("div", "card", '<h2>Wie reagiert Mutti, wenn die KI sich meldet?</h2><div id="reak" class="muted">Wird geladen …</div>');
