@@ -99,6 +99,7 @@
     if (SENDER[i][2]) spiele(i, SENDER[i][2]); else { info("Suche den Sender …"); suche(i).then(function (u) { if (aktuell === i) spiele(i, u); }, function () { info("Dieser Sender geht gerade nicht."); }); }
     anzeigen();
   };
+  window.radioAktuell = function () { return aktuell; };
   window.radioAus = function () { aktuell = -1; try { au.pause(); au.removeAttribute("src"); au.load(); } catch (e) {} anzeigen(); };
   ACT.radioAn = function (i) { radioAn(i); if (cur !== "radio") show("radio"); window.scrollTo(0, 0); };
   ACT.radioAus = function () { radioAus(); };
