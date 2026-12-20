@@ -17,7 +17,7 @@
     return d; }
   var S = lies();
   function r2(x) { return Math.round(x * 100) / 100; } function r3(x) { return Math.round(x * 1000) / 1000; }
-  function sichern() { try { if (welt) S.coins = muenzen.map(function (c) { var p = c.b.translation(), q = c.b.rotation(); return [r2(p.x), r2(p.y), r2(p.z), r3(q.x), r3(q.y), r3(q.z), r3(q.w), c.g ? 1 : 0]; }); localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+  function sichern() { try { if (welt) S.coins = muenzen.map(function (c) { var p = c.b.translation(), q = c.b.rotation(); return [r2(p.x), r2(p.y), r2(p.z), r3(q.x), r3(q.y), r3(q.z), r3(q.w), c.f ? 2 : c.g ? 1 : 0]; }); localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 
   /* ---------- Münzen verdienen (gilt in der ganzen App, auch wenn das Spiel gerade nicht offen ist) ---------- */
   function gutschrift(n, grund) { if (!welt) S = lies(); S.b += n; sichern(); hud();
@@ -90,6 +90,7 @@
 
   function bauen() {
     welt = new RP.World({ x: 0, y: -32, z: 0 }); welt.timestep = 1 / 60;
+    try { if (window.fotosHolenKachel) fotosHolenKachel().then(function (l) { fotos = (l || []).slice().sort(function () { return Math.random() - .5; }); if (fotos.length && !muenzen.some(function (c) { return c.f; })) for (var i = 0; i < 2; i++) { var fm = fotoMesh(); if (fm) neueMuenze(-2.5 + i * 5, 2.2, 5.2 + i * 0.8, false, null, fm); } }).catch(function () {}); } catch (e) {}
     scene = new T.Scene();
     renderer = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
@@ -145,7 +146,7 @@
     var fg = new T.BufferGeometry(); fg.setAttribute("position", new T.Float32BufferAttribute(new Float32Array(60 * 3), 3)); fg.setAttribute("color", new T.Float32BufferAttribute(new Float32Array(60 * 3), 3));
     funkel = new T.Points(fg, new T.PointsMaterial({ size: 0.95, map: sternBild(), vertexColors: true, transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending, sizeAttenuation: true })); funkel.frustumCulled = false; scene.add(funkel);
     // Münzen auf den Tisch
-    if (S.coins && S.coins.length > 15) { S.coins.forEach(function (c) { neueMuenze(c[0], c[1], c[2], !!c[7], [c[3], c[4], c[5], c[6]]); }); return; }
+    if (S.coins && S.coins.length > 15) { S.coins.forEach(function (c) { neueMuenze(c[0], c[1], c[2], c[7] === 1, [c[3], c[4], c[5], c[6]], c[7] === 2 ? fotoMesh() : null); }); return; }
     { var n = 0; for (var lage = 0; lage < 3; lage++) for (var z = 4.6; z <= 8.25; z += 1.22) for (var x = -4.25 + ((n++ + lage) % 2) * 0.6; x <= 4.3; x += 1.26) { if (lage === 2 && Math.random() < 0.4) continue; neueMuenze(x + (Math.random() - .5) * 0.2, 0.15 + lage * 0.3, z + (Math.random() - .5) * 0.2 - lage * 0.25, Math.random() < 0.02); } }
     vorlaufen();
   }
@@ -153,31 +154,49 @@
   var stumm = false;
   function wurfDirekt(gold) { var x = SLOTS[Math.floor(Math.random() * 5)] + (Math.random() - .5) * 1.8; x = Math.max(-4.3, Math.min(4.3, x)); var c = neueMuenze(x, 2.5, 2.75, gold, [0.2, 0, 0, 0.98]); c.b.setLinvel({ x: (Math.random() - .5) * 1.5, y: -3, z: 1.6 + Math.random() * 0.5 }, true); return c; }
   function vorlaufen() { stumm = true; for (var i = 0; i < 1500; i++) { if (i % 28 === 0 && i < 1300) wurfDirekt(Math.random() < 0.02); schritt(1 / 60); } stumm = false; }
-  function neueMuenze(x, y, z, gold, q) {
+  /* Foto-Plättchen: ein kleines Bild aus der Familien-Galerie liegt zwischen den Münzen. Fällt es in die Schale, öffnet sich das Foto groß. */
+  var fotos = [], FOTO_JEDE = 20, FB = 0.82;
+  function fotoBild(bild) { var c = document.createElement("canvas"); c.width = c.height = 256; var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, 256, 256);
+    if (bild) { var s = Math.min(bild.width, bild.height); g.drawImage(bild, (bild.width - s) / 2, (bild.height - s) / 2, s, s, 16, 16, 224, 196); }
+    else { g.fillStyle = "#38bdf8"; g.fillRect(16, 16, 224, 196); g.fillStyle = "#fff"; g.font = "120px system-ui"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("📷", 128, 118); }
+    g.fillStyle = "#0369a1"; g.font = "900 30px system-ui"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("FOTO", 128, 234); return c; }
+  function fotoMesh() { if (!fotos.length) return null; S.fi = ((S.fi || 0) + 1) % fotos.length; var eintrag = fotos[S.fi];
+    var tex = new T.CanvasTexture(fotoBild(null)); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4;
+    var rand = new T.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.5, emissive: 0x0369a1, emissiveIntensity: 0.5 }), oben = new T.MeshStandardMaterial({ map: tex, roughness: 0.55, metalness: 0, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.25 });
+    var m = new T.Mesh(new T.BoxGeometry(FB * 2, HH * 3.2, FB * 2), [rand, rand, oben, oben, rand, rand]); m.castShadow = true; m.receiveShadow = true; m.userData.eintrag = eintrag; scene.add(m);
+    try { imgUrl(eintrag.foto).then(function (u) { m.userData.url = u; var im = new Image(); im.onload = function () { try { tex.image = fotoBild(im); tex.needsUpdate = true; } catch (e) {} }; im.src = u; }).catch(function () {}); } catch (e) {}
+    return m; }
+  function fotoGewinn(c) { var e = c.m && c.m.userData.eintrag; if (!e) return; S.b += 3; fanfare();
+    var zeig = function (u) { var wer = e.from ? String(e.from).charAt(0).toUpperCase() + String(e.from).slice(1) : "", p = panel("<h3 style=\"font-size:clamp(20px,3vw,28px)\">📷 Ein Foto gewonnen!  +3 Münzen</h3>" + (u ? '<img alt="" src="' + u + '" style="max-width:92%;max-height:48%;border:6px solid #fff;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.5)">' : "") +
+        "<p>" + (e.text ? String(e.text).replace(/</g, "&lt;") : "") + (wer ? (e.text ? " – " : "Von ") + wer : "") + '</p><button class="zu" data-v="zu">Weiter spielen</button>'); p.onclick = function (ev) { if (ev.target.closest("button")) panelZu(); }; };
+    try { if (window.verlauf) verlauf("spiel", "Münzschieber: Foto gewonnen" + (e.text ? " – " + e.text : "")); } catch (x) {}
+    if (c.m.userData.url) zeig(c.m.userData.url); else try { imgUrl(e.foto).then(zeig, function () { zeig(""); }); } catch (x) { zeig(""); } }
+  function entfernen(i) { var c = muenzen[i]; if (c.m) { scene.remove(c.m); try { c.m.material[2].map.dispose(); c.m.geometry.dispose(); } catch (e) {} } welt.removeRigidBody(c.b); muenzen.splice(i, 1); }
+  function neueMuenze(x, y, z, gold, q, foto) {
     var d = RP.RigidBodyDesc.dynamic().setTranslation(x, y, z).setLinearDamping(0.25).setAngularDamping(0.7); if (q) d.setRotation({ x: q[0], y: q[1], z: q[2], w: q[3] });
-    var b = welt.createRigidBody(d); welt.createCollider(RP.ColliderDesc.cylinder(gold ? HH * 1.3 : HH, gold ? R * GF : R).setFriction(0.36).setRestitution(0.12).setDensity(2), b);
-    var c = { b: b, g: !!gold }; muenzen.push(c); return c; }
+    var b = welt.createRigidBody(d); welt.createCollider((foto ? RP.ColliderDesc.cuboid(FB, HH * 1.6, FB) : RP.ColliderDesc.cylinder(gold ? HH * 1.3 : HH, gold ? R * GF : R)).setFriction(0.36).setRestitution(0.12).setDensity(2), b);
+    var c = { b: b, g: !!gold && !foto }; if (foto) { c.f = true; c.m = foto; } muenzen.push(c); return c; }
 
   /* ---------- Einwerfen: durchs Nagelbrett ---------- */
   var letzterWurf = 0;
   function einwerfen(slot) {
     if (!welt || Date.now() - letzterWurf < 330) return; ctx();
     if (S.b <= 0) { verdienen(true); return; }
-    letzterWurf = Date.now(); S.b--; S.wurf++; var gold = S.wurf % GOLD_JEDE === 0;
+    letzterWurf = Date.now(); S.b--; S.wurf++; var gold = S.wurf % GOLD_JEDE === 0, fm = !gold && S.wurf % FOTO_JEDE === 10 && muenzen.filter(function (c) { return c.f; }).length < 4 ? fotoMesh() : null;
     if (gruen()) ziel("takt", 1);
     var x = SLOTS[slot], weg = [[x, SLOT_Y]];
     REIHEN.forEach(function (y) { x += (Math.random() < 0.5 ? -1 : 1) * 0.45; x = Math.max(-4.3, Math.min(4.3, x)); weg.push([x, y]); });
     weg.push([x + (Math.random() - .5) * 0.3, 2.5]);
     var pc = pegCoins.filter(function (p) { return !p.an; })[0];
-    if (!pc) { neueMuenze(x, 2.7, 2.75, gold).b.setLinvel({ x: 0, y: -2, z: 1.3 }, true); }
-    else { pc.an = true; pc.t = 0; pc.weg = weg; pc.gold = gold; pc.m.material = (gold ? meshG : meshN).material; pc.m.scale.setScalar(gold ? GF : 1); pc.m.visible = true; pc.schritt = -1; }
+    if (!pc) { neueMuenze(x, 2.7, 2.75, gold, null, fm).b.setLinvel({ x: 0, y: -2, z: 1.3 }, true); }
+    else { pc.an = true; pc.t = 0; pc.weg = weg; pc.gold = gold; pc.fm = fm; if (fm) fm.visible = true; pc.m.material = (gold ? meshG : meshN).material; pc.m.scale.setScalar(gold ? GF : 1); pc.m.visible = !fm; pc.schritt = -1; }
     klink(2700, 0.05, 0.2); hud(); knopfBlitz(slot);
   }
   function pegSchritt(dt) { pegCoins.forEach(function (p) { if (!p.an) return; p.t += dt / 0.19; var i = Math.floor(p.t), f = p.t - i;
-    if (i >= p.weg.length - 1) { p.an = false; p.m.visible = false; var e = p.weg[p.weg.length - 1], c = neueMuenze(e[0], e[1], 2.75, p.gold, [0.2, 0, 0, 0.98]);
+    if (i >= p.weg.length - 1) { p.an = false; p.m.visible = false; var e = p.weg[p.weg.length - 1], c = neueMuenze(e[0], e[1], 2.75, p.gold, [0.2, 0, 0, 0.98], p.fm); p.fm = null;
       c.b.setLinvel({ x: (Math.random() - .5) * 1.5, y: -3, z: 1.6 + Math.random() * 0.5 }, true); c.b.setAngvel({ x: -1.5, y: (Math.random() - .5) * 6, z: (Math.random() - .5) * 1.5 }, true); c.neu = Date.now(); return; }
     if (i !== p.schritt) { p.schritt = i; if (i > 0) klink(3000 + Math.random() * 500, 0.035, 0.12); }
-    var a = p.weg[i], b = p.weg[i + 1]; p.m.position.set(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f * f + Math.sin(f * Math.PI) * 0.12, WAND + 0.36); p.m.rotation.set(Math.PI / 2, 0, p.t * 1.7); }); }
+    var a = p.weg[i], b = p.weg[i + 1], pm = p.fm || p.m; pm.position.set(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f * f + Math.sin(f * Math.PI) * 0.12, WAND + 0.36); pm.rotation.set(Math.PI / 2, 0, p.fm ? Math.sin(p.t * 2) * 0.4 : p.t * 1.7); }); }
 
   /* ---------- Gewinnen, Kombos, Ziele ---------- */
   var kette = 0, ketteZeit = 0, zaehl = { vorn: 0, seite: 0 }, ZIELE = [
@@ -192,7 +211,7 @@
     var bonus = kette === 4 ? 1 : kette === 8 ? 2 : 0, mal = bonus ? 2 : 1, w = (c.g ? GOLDWERT : 1) + bonus;   // Kombo: 4 Münzen kurz nacheinander = +1 dazu, 8 = +2
     if (bonus) { mitte(kette === 4 ? "Kombo!  +1 dazu" : "Riesen-Kombo!  +2 dazu"); ziel("kombo", kette === 4 ? 1 : 0); }
     S.b += w; S.heute += w; if (S.heute > S.rekord) S.rekord = S.heute;
-    ziel("gewinn", 1); if (c.g) { ziel("gold", 1); mitte("⭐ Goldmünze!  +" + w); }
+    ziel("gewinn", 1); if (c.f) { mitte("📷 Foto gewonnen!"); fotoGewinn(c); } if (c.g) { ziel("gold", 1); mitte("⭐ Goldmünze!  +" + w); }
     gewinnTon(c.g, Math.min(5, kette - 1)); plus(p, "+" + w, c.g || mal > 1); hud();
   }
   function verloren(p) { if (!wrap) return; var v = new T.Vector3(p.x > 0 ? HB + 0.4 : -HB - 0.4, 0.2, Math.min(VORN, Math.max(SEITE, p.z))).project(camera), e = document.createElement("div"); e.className = "mzplus weg"; e.textContent = "✗";
@@ -207,9 +226,9 @@
   function schritt(dt) {
     sim += dt; kipp = (kipp + 1) % 20; var z = pz(sim); schieber.b.setNextKinematicTranslation({ x: 0, y: PH / 2 + 0.01, z: z - 3 }); welt.step();
     for (var i = muenzen.length - 1; i >= 0; i--) { var c = muenzen[i], p = c.b.translation();
-      if (c.won) { if (sim - c.won > 1.7 || p.y < -6) { welt.removeRigidBody(c.b); muenzen.splice(i, 1); } }
+      if (c.won) { if (sim - c.won > 1.7 || p.y < -6) entfernen(i); }
       else if (p.y < -1.2 && p.z > VORN - 0.2 && Math.abs(p.x) < HB + 0.3) { c.won = sim; gewonnen(c, p); }
-      else if (p.y < -3.5) { zaehl.seite++; if (!stumm) verloren(p); welt.removeRigidBody(c.b); muenzen.splice(i, 1); }
+      else if (p.y < -3.5) { zaehl.seite++; if (!stumm) verloren(p); entfernen(i); }
       else if (kipp === 0 && !c.neu) { var q = c.b.rotation(), uy = 1 - 2 * (q.x * q.x + q.z * q.z), v = c.b.linvel(); if (Math.abs(uy) < 0.8 && v.x * v.x + v.y * v.y + v.z * v.z < 0.6) { c.b.applyImpulse({ x: (Math.random() - .5) * 0.25, y: 0.05, z: 0.3 }, true); c.b.applyTorqueImpulse({ x: (Math.random() - .5) * 0.12, y: 0, z: (Math.random() - .5) * 0.12 }, true); } }
       else if (c.neu && Date.now() - c.neu > 260) { c.neu = 0; klink(2100 + Math.random() * 500, 0.06, 0.3); } }
   }
@@ -218,9 +237,9 @@
     var sp = schieber.b.translation(); schieber.m.position.set(sp.x, sp.y, sp.z);
     var n = 0, g = 0, fp = funkel.geometry.attributes.position.array, fc = funkel.geometry.attributes.color.array, k = 0, t = performance.now() / 1000;
     for (var i = 0; i < muenzen.length; i++) { var c = muenzen[i], p = c.b.translation(), q = c.b.rotation(); P3.set(p.x, p.y, p.z); Q4.set(q.x, q.y, q.z, q.w); M4.compose(P3, Q4, S3);
-      if (c.g) meshG.setMatrixAt(g++, M4); else meshN.setMatrixAt(n++, M4);
+      if (c.m) { c.m.position.copy(P3); c.m.quaternion.copy(Q4); } else if (c.g) meshG.setMatrixAt(g++, M4); else meshN.setMatrixAt(n++, M4);
       // kurz vorm Fallen: funkeln (Münze ragt schon über die Kante)
-      if (k < 60 && ((p.z > VORN - R * 0.55 && p.y > -0.3 && p.y < 1.2) || (c.g && i % 1 === 0 && Math.sin(t * 2.2 + i) > 0.2))) { var h = 0.55 + 0.45 * Math.sin(t * 7 + i * 1.7); fp[k * 3] = p.x + Math.sin(t * 3 + i) * 0.2; fp[k * 3 + 1] = p.y + 0.25; fp[k * 3 + 2] = p.z + 0.25; fc[k * 3] = h * 0.8; fc[k * 3 + 1] = h * 0.7; fc[k * 3 + 2] = h * 0.35; k++; } }
+      if (k < 60 && ((p.z > VORN - R * 0.55 && p.y > -0.3 && p.y < 1.2) || ((c.g || c.f) && Math.sin(t * 2.2 + i) > 0.2))) { var h = 0.55 + 0.45 * Math.sin(t * 7 + i * 1.7); fp[k * 3] = p.x + Math.sin(t * 3 + i) * 0.2; fp[k * 3 + 1] = p.y + 0.25; fp[k * 3 + 2] = p.z + 0.25; fc[k * 3] = h * 0.8; fc[k * 3 + 1] = h * 0.7; fc[k * 3 + 2] = h * 0.35; k++; } }
     meshN.count = n; meshG.count = g; meshN.instanceMatrix.needsUpdate = true; meshG.instanceMatrix.needsUpdate = true;
     funkel.geometry.setDrawRange(0, k); funkel.geometry.attributes.position.needsUpdate = true; funkel.geometry.attributes.color.needsUpdate = true;
     renderer.render(scene, camera);
@@ -344,5 +363,5 @@
   };
   window.addEventListener("resize", function () { if (aktiv()) groesse(); });
   window.addEventListener("pagehide", function () { if (welt) sichern(); });
-  window.__mz = { test: function (n) { var v0 = zaehl.vorn, s0 = zaehl.seite, b0 = S.b, old = klink; S.b += n; for (var i = 0; i < n; i++) { S.b--; S.wurf++; wurfDirekt(S.wurf % GOLD_JEDE === 0); for (var k = 0; k < 70; k++) schritt(1 / 60); } var gold = muenzen.filter(function (c) { return c.g; }).length; return { vorn: zaehl.vorn - v0, seite: zaehl.seite - s0, netto: S.b - b0, liegen: muenzen.length, gold: gold, ziel: S.ziel.i }; }, cam: function (a, b, c, d, e, f, fov, asp) { camera.position.set(a, b, c); camera.fov = fov; if (asp) ASP = asp; camera.lookAt(d, e, f); groesse(); }, zustand: function () { return { n: muenzen.length, w: S.wurf, b: S.b, heute: S.heute, sparsam: sparsam, gruen: welt ? gruen() : null }; } };
+  window.__mz = { foto: function () { var c = muenzen.filter(function (c) { return c.f && !c.won; })[0]; if (!c) return fotos.length; c.b.setTranslation({ x: 0, y: 0.6, z: VORN + 0.8 }, true); return "ok"; }, test: function (n) { var v0 = zaehl.vorn, s0 = zaehl.seite, b0 = S.b, old = klink; S.b += n; for (var i = 0; i < n; i++) { S.b--; S.wurf++; wurfDirekt(S.wurf % GOLD_JEDE === 0); for (var k = 0; k < 70; k++) schritt(1 / 60); } var gold = muenzen.filter(function (c) { return c.g; }).length; return { vorn: zaehl.vorn - v0, seite: zaehl.seite - s0, netto: S.b - b0, liegen: muenzen.length, gold: gold, ziel: S.ziel.i }; }, cam: function (a, b, c, d, e, f, fov, asp) { camera.position.set(a, b, c); camera.fov = fov; if (asp) ASP = asp; camera.lookAt(d, e, f); groesse(); }, zustand: function () { return { n: muenzen.length, w: S.wurf, b: S.b, heute: S.heute, sparsam: sparsam, gruen: welt ? gruen() : null }; } };
 })();
