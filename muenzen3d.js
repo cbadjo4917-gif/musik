@@ -1,0 +1,333 @@
+/* Münzschieber in 3D – eigener Nachbau des Coin-Dozer-Prinzips (ohne Werbung, ohne Käufe, ohne echtes Geld).
+   • Fünf Einwurf-Schlitze („Hier tippen“): ein Tipp wirft eine Münze ein, sie hüpft durch ein Nagelbrett und landet ungefähr dort.
+   • Timing: Ist der Schieber hinten, ist Platz frei – dann leuchten die Schlitze grün („Jetzt!“). Einwerfen geht immer.
+   • Münzen sind nicht unendlich: Neue verdient sie mit dem Buch, einer Aktivität im Haus, Geschichtsfragen oder einem Gedicht.
+   • Kombos, kleine Ziele, Glitzern an der Kante. Echte Physik (Rapier) und 3D (three.js) – beides liegt im Ordner vendor/, kein fremder Server. */
+(function () {
+  var KEY = "mz3", START = 30;
+  var LOHN = { buch: 30, akt: 20, quiz: 15, gedicht: 10 }, MAXTAG = { quiz: 4, gedicht: 3, akt: 1 };
+  var GOLDWERT = 5, GOLD_JEDE = 30;
+  function A(sie, du) { return window.anr ? anr(sie, du) : sie; }
+  function heute() { return new Date().toDateString(); }
+  function lies() { var d = null; try { d = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
+    if (!d || typeof d.b !== "number") d = { b: START, heute: 0, tag: heute(), rekord: 0, wurf: 0, ziel: { i: 0, p: 0 }, v: { tag: heute() } };
+    if (d.tag !== heute()) { d.tag = heute(); d.heute = 0; }
+    if (!d.v || d.v.tag !== heute()) d.v = { tag: heute() };
+    if (!d.ziel) d.ziel = { i: 0, p: 0 };
+    return d; }
+  var S = lies();
+  function r2(x) { return Math.round(x * 100) / 100; } function r3(x) { return Math.round(x * 1000) / 1000; }
+  function sichern() { try { if (welt) S.coins = muenzen.map(function (c) { var p = c.b.translation(), q = c.b.rotation(); return [r2(p.x), r2(p.y), r2(p.z), r3(q.x), r3(q.y), r3(q.z), r3(q.w), c.g ? 1 : 0]; }); localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+  /* ---------- Münzen verdienen (gilt in der ganzen App, auch wenn das Spiel gerade nicht offen ist) ---------- */
+  function gutschrift(n, grund) { if (!welt) S = lies(); S.b += n; sichern(); hud();
+    try { if (window.verlauf) verlauf("spiel", "Münzschieber: " + n + " Münzen verdient – " + grund); } catch (e) {}
+    banner("🪙 " + n + " Münzen verdient!", grund); gewinnTon(true); }
+  window.muenzenGutschrift = gutschrift;
+  function darf(art) { if (!welt) S = lies(); return (S.v[art] || 0) < (MAXTAG[art] || 99); }
+  function gezaehlt(art) { S.v[art] = (S.v[art] || 0) + 1; }
+  var bn = null;
+  function banner(titel, text) {
+    if (!bn) { bn = document.createElement("div"); bn.id = "mzBanner"; document.body.appendChild(bn); }
+    var imSpiel = aktiv();
+    bn.innerHTML = "<b>" + titel + "</b><span>" + text + "</span>" + (imSpiel ? "" : '<button type="button">▶ Weiter Münzen schieben</button>');
+    var k = bn.querySelector("button"); if (k) k.onclick = function () { bn.classList.remove("on"); try { speechSynthesis.cancel(); } catch (e) {} if (window.ACT && ACT.openGame) ACT.openGame(window.MUENZ_NR || 0); };
+    bn.classList.add("on"); clearTimeout(bn._t); bn._t = setTimeout(function () { bn.classList.remove("on"); }, imSpiel ? 3500 : 30000); }
+  // Buch: Sobald ein Abschnitt gespeichert wird, gibt es Münzen
+  setTimeout(function () { if (!window.buchSpeichern || buchSpeichern._mz) return; var alt = window.buchSpeichern;
+    window.buchSpeichern = function (k, t, ton) { var r = alt.apply(this, arguments); try { if (String(t || "").trim().length >= 40 || ton) Promise.resolve(r).then(function (ok) { if (ok !== false) gutschrift(LOHN.buch, "für den neuen Abschnitt im Buch"); }); } catch (e) {} return r; };
+    window.buchSpeichern._mz = 1; }, 3000);
+  // Gedicht: vorlesen lassen (Knopf „Vorlesen“) oder eine Weile beim Gedicht bleiben
+  var gedSeit = 0, gedGezahlt = "";
+  setInterval(function () { if (typeof cur === "undefined") return;
+    if (cur !== "gedicht") { gedSeit = 0; return; } if (!gedSeit) gedSeit = Date.now();
+    var titel = (document.getElementById("gTitle") || {}).textContent || "", spricht = false; try { spricht = speechSynthesis.speaking; } catch (e) {}
+    if (titel && titel !== gedGezahlt && Date.now() - gedSeit > (spricht ? 15000 : 40000) && darf("gedicht")) { gedGezahlt = titel; gezaehlt("gedicht"); gutschrift(LOHN.gedicht, "für das Gedicht „" + titel + "“"); } }, 3000);
+
+  /* ---------- Ton ---------- */
+  var tonCtx = null;
+  function ctx() { try { if (window.kiAudio) return kiAudio(); if (!tonCtx) tonCtx = new (window.AudioContext || window.webkitAudioContext)(); return tonCtx; } catch (e) { return null; } }
+  function klink(hoch, laut, lang) { if (stumm) return; var c = ctx(); if (!c) return; try { var t = c.currentTime, f0 = (hoch || 2300) * (0.94 + Math.random() * 0.12);
+    [1, 2.32, 3.86, 5.1].forEach(function (f, i) { var o = c.createOscillator(), g = c.createGain(); o.type = "sine"; o.frequency.value = f0 * f; o.connect(g); g.connect(c.destination);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime((laut || 0.07) / (1 + i * 1.3), t + 0.003); g.gain.exponentialRampToValueAtTime(0.0006, t + (lang || 0.32) / (1 + i * 0.5)); o.start(t); o.stop(t + (lang || 0.32) + 0.05); });
+    var n = c.createBufferSource(), nb = c.createBuffer(1, 600, c.sampleRate), d = nb.getChannelData(0); for (var i = 0; i < 600; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / 600);
+    var ng = c.createGain(); ng.gain.value = (laut || 0.07) * 0.6; n.buffer = nb; n.connect(ng); ng.connect(c.destination); n.start(t); } catch (e) {} }
+  function gewinnTon(gross, stufe) { var n = gross ? 7 : 3; for (var i = 0; i < n; i++) (function (i) { setTimeout(function () { klink(1700 + i * 190 + (stufe || 0) * 260, 0.06, 0.4); }, i * 75); })(i); }
+  function fanfare() { var c = ctx(); if (!c) return; try { [523, 659, 784, 1047].forEach(function (f, i) { var o = c.createOscillator(), g = c.createGain(); o.type = "triangle"; o.frequency.value = f; o.connect(g); g.connect(c.destination);
+    var t = c.currentTime + i * 0.13; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.12, t + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + 0.5); o.start(t); o.stop(t + 0.55); }); } catch (e) {} }
+
+  /* ---------- Welt ---------- */
+  var T = null, RP = null, welt = null, renderer, scene, camera, wrap = null, raf = 0, ladeP = null;
+  var muenzen = [], schieber, meshN, meshG, funkel, pegCoins = [], sim = 0, letzt = 0, akku = 0, bildZeit = [], sparsam = false;
+  var HB = 5, R = 0.6, HH = 0.065, VORN = 9, WAND = 2.0, PH = 0.55, PMIN = 2.3, PHUB = 2.0, TAKT = 5.2;
+  var SLOTS = [-3.6, -1.8, 0, 1.8, 3.6], REIHEN = [4.7, 4.0, 3.3], SLOT_Y = 5.5, WH = 6.3, ASP = 1.5, SEITE = 3.9;
+  function pz(t) { return PMIN + PHUB * (0.5 - 0.5 * Math.cos(2 * Math.PI * t / TAKT)); }
+  function gruen() { return pz(sim) < PMIN + 0.62; }
+
+  function laden() { if (ladeP) return ladeP;
+    ladeP = Promise.all([import("./vendor/three.min.js"), import("./vendor/rapier.min.js")]).then(function (m) { T = m[0]; RP = m[1].default || m[1]; return RP.init(); }).then(bauen);
+    ladeP.catch(function () { ladeP = null; }); return ladeP; }
+
+  function muenzBild(gold) { var c = document.createElement("canvas"); c.width = c.height = 256; var g = c.getContext("2d");
+    var gr = g.createRadialGradient(100, 90, 10, 128, 128, 135); gr.addColorStop(0, gold ? "#fff3b0" : "#fff8d6"); gr.addColorStop(0.55, gold ? "#f7b500" : "#f1c95a"); gr.addColorStop(1, gold ? "#b86a00" : "#b98a22");
+    g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+    g.strokeStyle = gold ? "rgba(120,60,0,.55)" : "rgba(120,85,10,.5)"; g.lineWidth = 9; g.beginPath(); g.arc(128, 128, 104, 0, 7); g.stroke();
+    g.lineWidth = 3; g.beginPath(); g.arc(128, 128, 90, 0, 7); g.stroke();
+    for (var i = 0; i < 40; i++) { var a = i / 40 * 6.283; g.fillStyle = "rgba(110,70,5,.45)"; g.beginPath(); g.arc(128 + Math.cos(a) * 118, 128 + Math.sin(a) * 118, 2.6, 0, 7); g.fill(); }
+    g.font = "900 " + (gold ? 120 : 112) + "px Georgia,serif"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillStyle = "rgba(255,255,255,.4)"; g.fillText(gold ? "5" : "1", 125, 131);
+    g.fillStyle = gold ? "rgba(110,50,0,.8)" : "rgba(115,80,10,.72)"; g.fillText(gold ? "5" : "1", 128, 134);
+    var t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; }
+  function sternBild() { var c = document.createElement("canvas"); c.width = c.height = 64; var g = c.getContext("2d"), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.2, "rgba(255,250,200,.9)"); gr.addColorStop(1, "rgba(255,220,120,0)"); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    g.strokeStyle = "rgba(255,255,255,.95)"; g.lineWidth = 2.5; g.beginPath(); g.moveTo(32, 2); g.lineTo(32, 62); g.moveTo(2, 32); g.lineTo(62, 32); g.stroke(); return new T.CanvasTexture(c); }
+  function filzBild() { var c = document.createElement("canvas"); c.width = c.height = 256; var g = c.getContext("2d"); g.fillStyle = "#0f5132"; g.fillRect(0, 0, 256, 256);
+    for (var i = 0; i < 9000; i++) { g.fillStyle = Math.random() < 0.5 ? "rgba(255,255,255,.035)" : "rgba(0,0,0,.06)"; g.fillRect(Math.random() * 256, Math.random() * 256, 1.5, 1.5); }
+    var t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(4, 4); return t; }
+
+  function fest(hx, hy, hz, x, y, z, reib) { var b = welt.createRigidBody(RP.RigidBodyDesc.fixed().setTranslation(x, y, z)); welt.createCollider(RP.ColliderDesc.cuboid(hx, hy, hz).setFriction(reib == null ? 0.5 : reib), b); return b; }
+  function kasten(hx, hy, hz, x, y, z, mat, schatten) { var m = new T.Mesh(new T.BoxGeometry(hx * 2, hy * 2, hz * 2), mat); m.position.set(x, y, z); m.receiveShadow = true; m.castShadow = !!schatten; scene.add(m); return m; }
+
+  function bauen() {
+    welt = new RP.World({ x: 0, y: -32, z: 0 }); welt.timestep = 1 / 60;
+    scene = new T.Scene();
+    renderer = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
+    renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15; renderer.outputColorSpace = T.SRGBColorSpace;
+    var pm = new T.PMREMGenerator(renderer); scene.environment = pm.fromScene(new T.RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.9;
+    camera = new T.PerspectiveCamera(37, ASP, 0.5, 80); camera.position.set(0, 13.6, 19.8); camera.lookAt(0, 1.55, 4.9);
+    var sonne = new T.DirectionalLight(0xfff1d6, 2.2); sonne.position.set(-5, 14, 12); sonne.castShadow = true; sonne.shadow.mapSize.set(1024, 1024);
+    var sc = sonne.shadow.camera; sc.left = -8; sc.right = 8; sc.top = 9; sc.bottom = -9; sc.near = 2; sc.far = 40; sonne.shadow.bias = -0.0015; sonne.shadow.normalBias = 0.02; sonne.target.position.set(0, 0, 5); scene.add(sonne); scene.add(sonne.target);
+    scene.add(new T.HemisphereLight(0xfff4e0, 0x202040, 0.55));
+    var warm = new T.PointLight(0xffc46b, 30, 30, 1.6); warm.position.set(0, 6.5, 9); scene.add(warm);
+
+    var filz = new T.MeshStandardMaterial({ map: filzBild(), roughness: 0.95, metalness: 0 });
+    var holz = new T.MeshStandardMaterial({ color: 0x3b1f14, roughness: 0.55, metalness: 0.1 });
+    var chrom = new T.MeshStandardMaterial({ color: 0xdfe6ee, roughness: 0.18, metalness: 1 });
+    var brett = new T.MeshStandardMaterial({ color: 0x1e2a5a, roughness: 0.5, metalness: 0.2 });
+    var messing = new T.MeshStandardMaterial({ color: 0xe8b84a, roughness: 0.25, metalness: 1 });
+    var dunkel = new T.MeshStandardMaterial({ color: 0x08090f, roughness: 1 });
+    // Tisch
+    fest(HB, 0.5, VORN / 2, 0, -0.5, VORN / 2, 0.42); kasten(HB, 0.5, VORN / 2, 0, -0.5, VORN / 2, filz);
+    // Rückwand mit Nagelbrett (der Schieber fährt darunter hervor; die Wand streift Münzen vom Schieber)
+    fest(HB, (WH - PH) / 2, 1.5, 0, PH + 0.02 + (WH - PH) / 2, WAND - 1.5, 0.2); kasten(HB + 0.5, (WH - PH) / 2, 1.5, 0, PH + 0.02 + (WH - PH) / 2, WAND - 1.5, brett);
+    REIHEN.forEach(function (y, r) { for (var x = -4.5 + (r % 2) * 0.45; x <= 4.51; x += 0.9) { var p = new T.Mesh(new T.CylinderGeometry(0.09, 0.09, 0.35, 10), messing); p.rotation.x = Math.PI / 2; p.position.set(x, y, WAND + 0.17); scene.add(p); } });
+    SLOTS.forEach(function (x) { var rahmen = new T.Mesh(new T.BoxGeometry(1.65, 0.54, 0.06), messing); rahmen.position.set(x, SLOT_Y, WAND); scene.add(rahmen);
+      var s = new T.Mesh(new T.BoxGeometry(1.45, 0.34, 0.1), dunkel); s.position.set(x, SLOT_Y, WAND + 0.03); scene.add(s); });
+    // Seitenwände: hinten geschlossen, im vorderen Drittel offen (dort können Münzen seitlich verloren gehen)
+    [-1, 1].forEach(function (s) { fest(0.3, 1.2, SEITE / 2, s * (HB + 0.3), 0.7, SEITE / 2, 0.2); kasten(0.3, 1.2, SEITE / 2, s * (HB + 0.3), 0.7, SEITE / 2, holz, true); kasten(0.3, WH / 2 + 0.3, 1.6, s * (HB + 0.8), WH / 2, WAND - 1.4, holz);
+      kasten(0.55, 0.5, (VORN - SEITE) / 2 + 0.3, s * (HB + 0.55), -1.1, SEITE + (VORN - SEITE) / 2, dunkel); });
+    // Schale vorne
+    kasten(HB + 1.1, 0.25, 1.3, 0, -2.6, VORN + 1.2, new T.MeshStandardMaterial({ color: 0x5a1220, roughness: 0.8 })); kasten(HB + 1.1, 0.6, 0.12, 0, -2.0, VORN + 2.5, messing);
+    kasten(HB + 0.02, 0.06, 0.06, 0, 0.0, VORN, messing);
+    // Schieber
+    schieber = { b: welt.createRigidBody(RP.RigidBodyDesc.kinematicPositionBased().setTranslation(0, PH / 2 + 0.01, PMIN - 3)), m: null };
+    welt.createCollider(RP.ColliderDesc.cuboid(HB - 0.02, PH / 2, 3).setFriction(0.5), schieber.b);
+    schieber.m = kasten(HB - 0.02, PH / 2, 3, 0, PH / 2 + 0.01, PMIN - 3, chrom, true);
+    // Münzen (zwei Instanz-Netze: normal und Gold)
+    var geo = new T.CylinderGeometry(R, R, HH * 2, 40, 1);
+    function netz(gold) { var bild = muenzBild(gold), seite = new T.MeshStandardMaterial({ color: gold ? 0xf5a800 : 0xe9bd4f, roughness: 0.3, metalness: 1 }),
+      deckel = new T.MeshStandardMaterial({ map: bild, bumpMap: bild, bumpScale: 0.6, roughness: gold ? 0.22 : 0.3, metalness: 1 });
+      var im = new T.InstancedMesh(geo, [seite, deckel, deckel], 220); im.instanceMatrix.setUsage(T.DynamicDrawUsage); im.castShadow = true; im.receiveShadow = true; im.count = 0; im.frustumCulled = false; scene.add(im); return im; }
+    meshN = netz(false); meshG = netz(true);
+    for (var i = 0; i < 6; i++) { var pc = new T.Mesh(geo, meshN.material); pc.visible = false; pc.castShadow = true; scene.add(pc); pegCoins.push({ m: pc, an: false }); }
+    // Glitzern an der Kante
+    var fg = new T.BufferGeometry(); fg.setAttribute("position", new T.Float32BufferAttribute(new Float32Array(60 * 3), 3)); fg.setAttribute("color", new T.Float32BufferAttribute(new Float32Array(60 * 3), 3));
+    funkel = new T.Points(fg, new T.PointsMaterial({ size: 0.95, map: sternBild(), vertexColors: true, transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending, sizeAttenuation: true })); funkel.frustumCulled = false; scene.add(funkel);
+    // Münzen auf den Tisch
+    if (S.coins && S.coins.length > 15) { S.coins.forEach(function (c) { neueMuenze(c[0], c[1], c[2], !!c[7], [c[3], c[4], c[5], c[6]]); }); return; }
+    { var n = 0; for (var lage = 0; lage < 3; lage++) for (var z = 4.6; z <= 8.25; z += 1.22) for (var x = -4.25 + ((n++ + lage) % 2) * 0.6; x <= 4.3; x += 1.26) { if (lage === 2 && Math.random() < 0.4) continue; neueMuenze(x + (Math.random() - .5) * 0.2, 0.15 + lage * 0.3, z + (Math.random() - .5) * 0.2 - lage * 0.25, Math.random() < 0.02); } }
+    vorlaufen();
+  }
+  // Frischer Tisch: im Hintergrund „einspielen“, bis er voll ist und die ersten Münzen schon an der Kante liegen
+  var stumm = false;
+  function wurfDirekt(gold) { var x = SLOTS[Math.floor(Math.random() * 5)] + (Math.random() - .5) * 1.8; x = Math.max(-4.3, Math.min(4.3, x)); var c = neueMuenze(x, 2.5, 2.75, gold, [0.2, 0, 0, 0.98]); c.b.setLinvel({ x: (Math.random() - .5) * 1.5, y: -3, z: 1.6 + Math.random() * 0.5 }, true); return c; }
+  function vorlaufen() { stumm = true; for (var i = 0; i < 1500; i++) { if (i % 28 === 0 && i < 1300) wurfDirekt(Math.random() < 0.02); schritt(1 / 60); } stumm = false; }
+  function neueMuenze(x, y, z, gold, q) {
+    var d = RP.RigidBodyDesc.dynamic().setTranslation(x, y, z).setLinearDamping(0.25).setAngularDamping(0.7); if (q) d.setRotation({ x: q[0], y: q[1], z: q[2], w: q[3] });
+    var b = welt.createRigidBody(d); welt.createCollider(RP.ColliderDesc.cylinder(HH, R).setFriction(0.36).setRestitution(0.12).setDensity(2), b);
+    var c = { b: b, g: !!gold }; muenzen.push(c); return c; }
+
+  /* ---------- Einwerfen: durchs Nagelbrett ---------- */
+  var letzterWurf = 0;
+  function einwerfen(slot) {
+    if (!welt || Date.now() - letzterWurf < 330) return; ctx();
+    if (S.b <= 0) { verdienen(true); return; }
+    letzterWurf = Date.now(); S.b--; S.wurf++; var gold = S.wurf % GOLD_JEDE === 0;
+    if (gruen()) ziel("takt", 1);
+    var x = SLOTS[slot], weg = [[x, SLOT_Y]];
+    REIHEN.forEach(function (y) { x += (Math.random() < 0.5 ? -1 : 1) * 0.45; x = Math.max(-4.3, Math.min(4.3, x)); weg.push([x, y]); });
+    weg.push([x + (Math.random() - .5) * 0.3, 2.5]);
+    var pc = pegCoins.filter(function (p) { return !p.an; })[0];
+    if (!pc) { neueMuenze(x, 2.7, 2.75, gold).b.setLinvel({ x: 0, y: -2, z: 1.3 }, true); }
+    else { pc.an = true; pc.t = 0; pc.weg = weg; pc.gold = gold; pc.m.material = (gold ? meshG : meshN).material; pc.m.visible = true; pc.schritt = -1; }
+    klink(2700, 0.05, 0.2); hud(); knopfBlitz(slot);
+  }
+  function pegSchritt(dt) { pegCoins.forEach(function (p) { if (!p.an) return; p.t += dt / 0.19; var i = Math.floor(p.t), f = p.t - i;
+    if (i >= p.weg.length - 1) { p.an = false; p.m.visible = false; var e = p.weg[p.weg.length - 1], c = neueMuenze(e[0], e[1], 2.75, p.gold, [0.2, 0, 0, 0.98]);
+      c.b.setLinvel({ x: (Math.random() - .5) * 1.5, y: -3, z: 1.6 + Math.random() * 0.5 }, true); c.b.setAngvel({ x: -1.5, y: (Math.random() - .5) * 6, z: (Math.random() - .5) * 1.5 }, true); c.neu = Date.now(); return; }
+    if (i !== p.schritt) { p.schritt = i; if (i > 0) klink(3000 + Math.random() * 500, 0.035, 0.12); }
+    var a = p.weg[i], b = p.weg[i + 1]; p.m.position.set(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f * f + Math.sin(f * Math.PI) * 0.12, WAND + 0.36); p.m.rotation.set(Math.PI / 2, 0, p.t * 1.7); }); }
+
+  /* ---------- Gewinnen, Kombos, Ziele ---------- */
+  var kette = 0, ketteZeit = 0, zaehl = { vorn: 0, seite: 0 }, ZIELE = [
+    { t: "8 Münzen über die Kante schieben", a: "gewinn", n: 8, l: 2 }, { t: "10-mal im grünen Moment einwerfen", a: "takt", n: 10, l: 2 }, { t: "Eine Kombo schaffen (4 Münzen kurz nacheinander)", a: "kombo", n: 1, l: 2 },
+    { t: "15 Münzen über die Kante schieben", a: "gewinn", n: 15, l: 3 }, { t: "Eine Goldmünze herunterschieben", a: "gold", n: 1, l: 3 }, { t: "15-mal im grünen Moment einwerfen", a: "takt", n: 15, l: 3 },
+    { t: "25 Münzen über die Kante schieben", a: "gewinn", n: 25, l: 4 }, { t: "Zwei Kombos schaffen", a: "kombo", n: 2, l: 3 }];
+  function ziel(art, n) { var z = ZIELE[S.ziel.i % ZIELE.length]; if (z.a !== art || !n) return; S.ziel.p += n;
+    if (S.ziel.p >= z.n) { S.ziel.i++; S.ziel.p = 0; S.b += z.l; fanfare(); mitte("🎯 Ziel geschafft!  +" + z.l + " Münzen"); } hud(); }
+  function gewonnen(c, p) {
+    zaehl.vorn++; if (stumm) return;
+    kette = sim - ketteZeit < 1.6 ? kette + 1 : 1; ketteZeit = sim;
+    var bonus = kette === 4 ? 1 : kette === 8 ? 2 : 0, mal = bonus ? 2 : 1, w = (c.g ? GOLDWERT : 1) + bonus;   // Kombo: 4 Münzen kurz nacheinander = +1 dazu, 8 = +2
+    if (bonus) { mitte(kette === 4 ? "Kombo!  +1 dazu" : "Riesen-Kombo!  +2 dazu"); ziel("kombo", kette === 4 ? 1 : 0); }
+    S.b += w; S.heute += w; if (S.heute > S.rekord) S.rekord = S.heute;
+    ziel("gewinn", 1); if (c.g) { ziel("gold", 1); mitte("⭐ Goldmünze!  +" + w); }
+    gewinnTon(c.g, Math.min(5, kette - 1)); plus(p, "+" + w, c.g || mal > 1); hud();
+  }
+  function plus(p, txt, gross) { if (!wrap) return; var v = new T.Vector3(p.x, 0.2, VORN).project(camera), e = document.createElement("div"); e.className = "mzplus" + (gross ? " gr" : ""); e.textContent = txt;
+    e.style.left = ((v.x + 1) / 2 * 100) + "%"; e.style.top = ((1 - v.y) / 2 * 100) + "%"; wrap.querySelector(".mzbuehne").appendChild(e); setTimeout(function () { e.remove(); }, 1200);
+    var b = wrap.querySelector(".mzboerse"); if (b) { b.classList.remove("hops"); void b.offsetWidth; b.classList.add("hops"); } }
+  function mitte(t) { if (!wrap) return; var h = wrap.querySelector(".mzmitte"); h.textContent = t; h.classList.remove("on"); void h.offsetWidth; h.classList.add("on"); }
+
+  /* ---------- Schleife ---------- */
+  var kipp = 0, M4 = null, P3 = null, Q4 = null, S3 = null;
+  function schritt(dt) {
+    sim += dt; kipp = (kipp + 1) % 20; var z = pz(sim); schieber.b.setNextKinematicTranslation({ x: 0, y: PH / 2 + 0.01, z: z - 3 }); welt.step();
+    for (var i = muenzen.length - 1; i >= 0; i--) { var c = muenzen[i], p = c.b.translation();
+      if (p.y < -1.6) { if (p.z > VORN - 0.3 && Math.abs(p.x) < HB + 0.4) gewonnen(c, p); else zaehl.seite++; welt.removeRigidBody(c.b); muenzen.splice(i, 1); }
+      else if (kipp === 0 && !c.neu) { var q = c.b.rotation(), uy = 1 - 2 * (q.x * q.x + q.z * q.z), v = c.b.linvel(); if (Math.abs(uy) < 0.8 && v.x * v.x + v.y * v.y + v.z * v.z < 0.6) { c.b.applyImpulse({ x: (Math.random() - .5) * 0.25, y: 0.05, z: 0.3 }, true); c.b.applyTorqueImpulse({ x: (Math.random() - .5) * 0.12, y: 0, z: (Math.random() - .5) * 0.12 }, true); } }
+      else if (c.neu && Date.now() - c.neu > 260) { c.neu = 0; klink(2100 + Math.random() * 500, 0.06, 0.3); } }
+  }
+  function zeichnen() {
+    if (!M4) { M4 = new T.Matrix4(); P3 = new T.Vector3(); Q4 = new T.Quaternion(); S3 = new T.Vector3(1, 1, 1); }
+    var sp = schieber.b.translation(); schieber.m.position.set(sp.x, sp.y, sp.z);
+    var n = 0, g = 0, fp = funkel.geometry.attributes.position.array, fc = funkel.geometry.attributes.color.array, k = 0, t = performance.now() / 1000;
+    for (var i = 0; i < muenzen.length; i++) { var c = muenzen[i], p = c.b.translation(), q = c.b.rotation(); P3.set(p.x, p.y, p.z); Q4.set(q.x, q.y, q.z, q.w); M4.compose(P3, Q4, S3);
+      if (c.g) meshG.setMatrixAt(g++, M4); else meshN.setMatrixAt(n++, M4);
+      // kurz vorm Fallen: funkeln (Münze ragt schon über die Kante)
+      if (k < 60 && p.z > VORN - R * 0.55 && p.y > -0.3 && p.y < 1.2) { var h = 0.55 + 0.45 * Math.sin(t * 7 + i * 1.7); fp[k * 3] = p.x + Math.sin(t * 3 + i) * 0.2; fp[k * 3 + 1] = p.y + 0.25; fp[k * 3 + 2] = p.z + 0.25; fc[k * 3] = h * 0.8; fc[k * 3 + 1] = h * 0.7; fc[k * 3 + 2] = h * 0.35; k++; } }
+    meshN.count = n; meshG.count = g; meshN.instanceMatrix.needsUpdate = true; meshG.instanceMatrix.needsUpdate = true;
+    funkel.geometry.setDrawRange(0, k); funkel.geometry.attributes.position.needsUpdate = true; funkel.geometry.attributes.color.needsUpdate = true;
+    renderer.render(scene, camera);
+  }
+  function aktiv() { return !!(wrap && document.body.contains(wrap) && wrap.offsetParent); }
+  var gesichert = 0;
+  function schleife(jetzt) {
+    if (!aktiv()) { raf = 0; sichern(); return; }
+    var dt = Math.min(0.1, (jetzt - (letzt || jetzt)) / 1000); letzt = jetzt; akku += dt; var n = 0;
+    while (akku >= 1 / 60 && n < 3) { schritt(1 / 60); akku -= 1 / 60; n++; } if (akku > 0.1) akku = 0;
+    pegSchritt(dt); zeichnen(); ampel();
+    // zu langsam? Dann ohne Schatten und in einfacher Auflösung (ältere iPads)
+    if (!sparsam && dt > 0) { bildZeit.push(dt); if (bildZeit.length >= 120) { var m = bildZeit.reduce(function (a, b) { return a + b; }, 0) / bildZeit.length; bildZeit = []; if (m > 0.03) { sparsam = true; renderer.shadowMap.enabled = false; scene.traverse(function (o) { if (o.material) [].concat(o.material).forEach(function (x) { x.needsUpdate = true; }); }); renderer.setPixelRatio(1); groesse(); } } }
+    if (Date.now() - gesichert > 5000) { gesichert = Date.now(); sichern(); }
+    raf = requestAnimationFrame(schleife);
+  }
+
+  /* ---------- Oberfläche ---------- */
+  var css = document.createElement("style");
+  css.textContent =
+    ".mz3{max-width:980px;margin:0 auto;user-select:none;-webkit-user-select:none;touch-action:manipulation}" +
+    ".mzkopf{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 2px 8px}.mzboerse{background:#fef3c7;border:2px solid #f59e0b;border-radius:16px;padding:4px 16px;font-size:24px;white-space:nowrap}.mzboerse b{font-size:36px}" +
+    ".mzboerse.hops{animation:mzh .35s}@keyframes mzh{40%{transform:scale(1.18)}}.mzboerse.leer{background:#fee2e2;border-color:#dc2626}" +
+    ".mzheute{font-size:20px;opacity:.85;flex:1;min-width:150px}.mzheute b{font-size:26px}" +
+    ".mzverd{border:0;border-radius:16px;background:#0f766e;color:#fff;font:800 22px/1.1 system-ui,sans-serif;padding:14px 18px;cursor:pointer}" +
+    ".mzziel{position:absolute;left:0;right:0;bottom:0;background:rgba(15,12,35,.78);color:#fff;padding:7px 14px 9px;font:700 clamp(15px,2.1vw,19px) system-ui,sans-serif;pointer-events:none;text-align:center}.mzziel i{display:block;height:8px;border-radius:4px;background:rgba(255,255,255,.25);margin-top:5px;overflow:hidden}.mzziel i u{display:block;height:100%;background:#fde047;border-radius:5px;transition:width .4s}" +
+    ".mzbuehne{position:relative;border-radius:24px;overflow:hidden;background:radial-gradient(ellipse at 50% 0%,#3b2a6b,#150f2e 70%);box-shadow:0 12px 34px rgba(0,0,0,.35);min-height:240px}.mzbuehne canvas{display:block;width:100%;height:100%;cursor:pointer}" +
+    ".mzslot{position:absolute;top:5px;transform:translate(-50%,0);border:4px solid #fff;border-radius:16px;background:#475569;color:#fff;font:800 clamp(12px,1.9vw,18px)/1.05 system-ui,sans-serif;text-align:center;padding:7px 0 5px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.4);transition:background .25s,transform .1s}" +
+    ".mzslot small{display:block;font-size:1.5em;line-height:.9}.mzslot.jetzt{background:#16a34a;animation:mzp 1s ease-in-out infinite}.mzslot.blitz{transform:translate(-50%,4px) scale(.94)}" +
+    "@keyframes mzp{50%{box-shadow:0 0 0 7px rgba(34,197,94,.45),0 4px 12px rgba(0,0,0,.4)}}" +
+    ".mzplus{position:absolute;transform:translate(-50%,-50%);font:900 34px system-ui;color:#fff;text-shadow:0 2px 6px #000;pointer-events:none;animation:mzpl 1.2s ease-out forwards}.mzplus.gr{font-size:52px;color:#fde047}@keyframes mzpl{to{transform:translate(-50%,-260%);opacity:0}}" +
+    ".mzmitte{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%) scale(.7);font:900 clamp(26px,5vw,48px) system-ui;color:#fde047;text-shadow:0 3px 12px #000,0 0 30px rgba(250,204,21,.6);opacity:0;pointer-events:none;white-space:nowrap}.mzmitte.on{animation:mzm 1.8s ease-out}@keyframes mzm{12%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}70%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0}}" +
+    ".mzlade{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font:700 26px system-ui;text-align:center;padding:20px}" +
+    ".mzpanel{position:absolute;inset:0;background:rgba(15,12,35,.93);color:#fff;display:none;flex-direction:column;align-items:center;justify-content:safe center;gap:8px;padding:10px 14px;overflow:auto;text-align:center}.mzpanel.on{display:flex}" +
+    ".mzpanel h3{font-size:clamp(24px,4vw,34px);margin:0}.mzpanel p{font-size:clamp(18px,2.6vw,24px);margin:0;opacity:.9;max-width:640px}" +
+    ".mzpanel button{width:min(640px,100%);border:0;border-radius:18px;background:#fff;color:#111827;font:800 clamp(19px,2.8vw,26px)/1.15 system-ui;padding:12px 16px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left}" +
+    ".mzpanel button em{font-style:normal;background:#fde047;border-radius:12px;padding:4px 12px;white-space:nowrap}.mzpanel button:disabled{opacity:.45}.mzpanel button.zu{background:transparent;color:#fff;border:3px solid #fff;justify-content:center}.mzpanel button.gut{background:#bbf7d0}.mzpanel button.falsch{background:#fecaca}" +
+    "#mzBanner{position:fixed;left:50%;bottom:24px;transform:translate(-50%,160%);z-index:9700;background:#111827;color:#fff;border:4px solid #fde047;border-radius:22px;padding:14px 22px;display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.45);transition:transform .4s;max-width:92vw}" +
+    "#mzBanner.on{transform:translate(-50%,0)}#mzBanner b{font:900 30px system-ui;color:#fde047}#mzBanner span{font:600 20px system-ui}#mzBanner button{margin-top:6px;border:0;border-radius:16px;background:#fde047;color:#111;font:800 24px system-ui;padding:14px 22px;cursor:pointer}";
+  document.head.appendChild(css);
+
+  function hud() { if (!wrap) return; var b = wrap.querySelector(".mzboerse"); b.innerHTML = "🪙 <b>" + S.b + "</b> " + (S.b === 1 ? "Münze" : "Münzen"); b.classList.toggle("leer", S.b <= 0);
+    wrap.querySelector(".mzheute").innerHTML = "Heute gewonnen: <b>" + S.heute + "</b>" + (S.rekord > S.heute ? " · Rekord " + S.rekord : "");
+    var z = ZIELE[S.ziel.i % ZIELE.length]; wrap.querySelector(".mzziel").innerHTML = "🎯 " + z.t + " – " + Math.min(S.ziel.p, z.n) + " von " + z.n + ' <span style="opacity:.7">(+' + z.l + ' Münzen)</span><i><u style="width:' + Math.min(100, S.ziel.p / z.n * 100) + '%"></u></i>'; }
+  var ampelAlt = null;
+  function ampel() { var g = gruen() && S.b > 0; if (g === ampelAlt) return; ampelAlt = g; [].forEach.call(wrap.querySelectorAll(".mzslot"), function (k) { k.classList.toggle("jetzt", g); k.firstChild.textContent = g ? "Jetzt!" : "Hier tippen"; }); }
+  function knopfBlitz(i) { var k = wrap.querySelectorAll(".mzslot")[i]; if (!k) return; k.classList.add("blitz"); setTimeout(function () { k.classList.remove("blitz"); }, 120); }
+  function groesse() { if (!wrap || !renderer) return; var bu = wrap.querySelector(".mzbuehne"), oben = bu.getBoundingClientRect().top, platz = window.innerHeight - oben - 104, w = Math.min(wrap.clientWidth, Math.max(300, platz * ASP)), h = Math.round(w / ASP);
+    bu.style.width = w + "px"; bu.style.height = h + "px"; bu.style.margin = "0 auto"; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); camera.updateMatrixWorld(true);
+    var ks = wrap.querySelectorAll(".mzslot"), v = new T.Vector3(), l = new T.Vector3(SLOTS[0], SLOT_Y, WAND).project(camera), r = new T.Vector3(SLOTS[1], SLOT_Y, WAND).project(camera), breit = (r.x - l.x) / 2 * w * 0.9;
+    SLOTS.forEach(function (x, i) { v.set(x, SLOT_Y - 0.1, WAND).project(camera); ks[i].style.width = breit + "px"; ks[i].style.left = ((v.x + 1) / 2 * w) + "px"; }); }
+
+  /* ---------- Münzen verdienen ---------- */
+  var FRAGEN = [
+    ["In welchem Jahr fiel die Berliner Mauer?", "1989", "1979", "1961"], ["Wer war der erste Bundeskanzler der Bundesrepublik?", "Konrad Adenauer", "Willy Brandt", "Ludwig Erhard"],
+    ["Wie hieß die deutsche Währung vor dem Euro?", "D-Mark", "Schilling", "Gulden"], ["In welchem Jahr wurde Deutschland zum ersten Mal Fußball-Weltmeister?", "1954", "1966", "1974"],
+    ["In welcher Stadt gewann Deutschland 1954 das Endspiel?", "In Bern", "In Wien", "In Rom"], ["In welchem Jahr war die große Sturmflut in Hamburg?", "1962", "1952", "1972"],
+    ["Welcher Hamburger Senator wurde durch die Sturmflut bekannt?", "Helmut Schmidt", "Herbert Wehner", "Max Brauer"], ["In welchem Jahr betraten die ersten Menschen den Mond?", "1969", "1959", "1975"],
+    ["Wer erfand den Buchdruck mit beweglichen Lettern?", "Johannes Gutenberg", "Martin Luther", "Albrecht Dürer"], ["In welchem Jahr wurde das Grundgesetz verkündet?", "1949", "1945", "1955"],
+    ["Welche Stadt war Regierungssitz der alten Bundesrepublik?", "Bonn", "Frankfurt", "München"], ["Wer schrieb den „Faust“?", "Goethe", "Schiller", "Lessing"],
+    ["Wer komponierte die 9. Sinfonie mit der „Ode an die Freude“?", "Beethoven", "Mozart", "Bach"], ["Welcher Volkswagen wurde zum Symbol des Wirtschaftswunders?", "Der Käfer", "Der Golf", "Der Passat"],
+    ["In welchem Jahr wurde der Euro als Bargeld eingeführt?", "2002", "1995", "2010"], ["Welches Hamburger Wahrzeichen nennt man den „Michel“?", "Die Kirche St. Michaelis", "Den Fernsehturm", "Das Rathaus"],
+    ["In welchem Jahr wurde die Elbphilharmonie eröffnet?", "2017", "2007", "1997"], ["In welchem Jahr kam mit der Währungsreform die D-Mark?", "1948", "1958", "1938"],
+    ["Wer war Bundeskanzler bei der Wiedervereinigung 1990?", "Helmut Kohl", "Helmut Schmidt", "Gerhard Schröder"], ["An welchem Datum ist der Tag der Deutschen Einheit?", "3. Oktober", "9. November", "17. Juni"],
+    ["Welcher Bundeskanzler kniete 1970 in Warschau nieder?", "Willy Brandt", "Konrad Adenauer", "Kurt Georg Kiesinger"], ["Welche Stadt wurde 1948/49 über die Luftbrücke versorgt?", "Berlin", "Hamburg", "Dresden"],
+    ["Wer übersetzte auf der Wartburg das Neue Testament ins Deutsche?", "Martin Luther", "Philipp Melanchthon", "Johannes Calvin"], ["Wer malte die „Mona Lisa“?", "Leonardo da Vinci", "Michelangelo", "Rembrandt"],
+    ["Wer erreichte 1492 mit seinen Schiffen Amerika?", "Christoph Kolumbus", "Vasco da Gama", "James Cook"], ["Welches Schiff sank 1912 auf seiner ersten Fahrt?", "Die Titanic", "Die Bismarck", "Die Gorch Fock"],
+    ["Wer schrieb die „Buddenbrooks“?", "Thomas Mann", "Theodor Fontane", "Theodor Storm"], ["In welcher Stadt spielen die „Buddenbrooks“?", "Lübeck", "Bremen", "Kiel"],
+    ["Wer war die erste Bundeskanzlerin?", "Angela Merkel", "Annemarie Renger", "Rita Süssmuth"], ["Welcher Fluss fließt durch Hamburg in die Nordsee?", "Die Elbe", "Die Weser", "Die Oder"],
+    ["Welcher Hamburger Schauspieler sang „Auf der Reeperbahn nachts um halb eins“?", "Hans Albers", "Heinz Rühmann", "Heinz Erhardt"], ["Wer war der erste Bundespräsident?", "Theodor Heuss", "Heinrich Lübke", "Gustav Heinemann"]];
+  function panel(html) { var p = wrap.querySelector(".mzpanel"); p.innerHTML = html; p.classList.add("on"); return p; }
+  function panelZu() { if (wrap) wrap.querySelector(".mzpanel").classList.remove("on"); }
+  function verdienen(leer) {
+    var p = panel("<h3>" + (leer ? "Die Börse ist leer" : "Münzen verdienen") + "</h3><p>" + A("So bekommen Sie neue Münzen:", "So bekommst du neue Münzen:") + "</p>" +
+      '<button data-v="buch">📖 Etwas für mein Buch erzählen <em>+' + LOHN.buch + "</em></button>" +
+      '<button data-v="akt"' + (darf("akt") ? "" : " disabled") + ">🏠 Ich war heute bei etwas im Haus dabei <em>+" + LOHN.akt + "</em></button>" +
+      '<button data-v="quiz"' + (darf("quiz") ? "" : " disabled") + ">🎓 Drei Fragen zur Geschichte <em>+" + LOHN.quiz + "</em></button>" +
+      '<button data-v="gedicht"' + (darf("gedicht") ? "" : " disabled") + ">📜 Ein Gedicht vorlesen lassen <em>+" + LOHN.gedicht + "</em></button>" +
+      (S.b > 0 ? '<button class="zu" data-v="zu">Zurück zum Spiel</button>' : ""));
+    p.onclick = function (e) { var k = e.target.closest("button"); if (!k || k.disabled) return; var v = k.getAttribute("data-v");
+      if (v === "zu") panelZu();
+      else if (v === "quiz") quiz(0, pick3());
+      else if (v === "akt") aktFrage();
+      else if (v === "gedicht") { panelZu(); try { ACT.gedOpen(Math.floor(Math.random() * GEDICHTE.length)); ACT.gedSay(); } catch (x) { try { show("hoeren"); } catch (y) {} } }
+      else if (v === "buch") { panelZu(); try { show("buch"); if (localStorage.getItem("kiKey") && ACT.buchSchreiben) ACT.buchSchreiben(); } catch (x) {} } };
+  }
+  function pick3() { return FRAGEN.slice().sort(function () { return Math.random() - .5; }).slice(0, 3); }
+  function quiz(i, l, richtig) { richtig = richtig || 0;
+    if (i >= l.length) { gezaehlt("quiz"); panel("<h3>🎓 Geschafft!</h3><p>" + richtig + " von 3 richtig.</p><button class=\"zu\" data-v=\"zu\">Weiter spielen</button>").onclick = panelZu; gutschrift(LOHN.quiz, "für die drei Geschichtsfragen"); return; }
+    var f = l[i], opts = f.slice(1).sort(function () { return Math.random() - .5; });
+    var p = panel("<p>Frage " + (i + 1) + " von 3</p><h3>" + f[0] + "</h3>" + opts.map(function (o) { return '<button data-o="' + o.replace(/"/g, "&quot;") + '">' + o + "</button>"; }).join(""));
+    var fertig = false; p.onclick = function (e) { var k = e.target.closest("button"); if (!k || fertig) return; fertig = true; var ok = k.getAttribute("data-o") === f[1];
+      [].forEach.call(p.querySelectorAll("button"), function (b) { if (b.getAttribute("data-o") === f[1]) b.classList.add("gut"); else if (b === k) b.classList.add("falsch"); });
+      if (ok) klink(2000, 0.07, 0.5); setTimeout(function () { quiz(i + 1, l, richtig + (ok ? 1 : 0)); }, ok ? 1100 : 2400); }; }
+  function aktFrage() { var was = ""; try { was = window.heimText ? (heimText(new Date(), true) || "").split("Essen:")[0].trim() : ""; } catch (e) {}
+    var p = panel("<h3>🏠 Heute im Haus</h3><p>" + (was ? was.slice(0, 260) + "<br><br>" : "") + A("Waren Sie heute bei einer Veranstaltung dabei?", "Warst du heute bei einer Veranstaltung dabei?") + '</p><button data-v="ja">Ja, ich war dabei <em>+' + LOHN.akt + '</em></button><button class="zu" data-v="nein">Nein, heute nicht</button>');
+    p.onclick = function (e) { var k = e.target.closest("button"); if (!k) return; if (k.getAttribute("data-v") === "ja") { gezaehlt("akt"); panelZu(); gutschrift(LOHN.akt, "fürs Mitmachen im Haus");
+        try { if (window.kiErzaehle) kiErzaehle("(Sie hat gerade im Münzspiel angegeben, dass sie heute bei einer Veranstaltung im Haus dabei war. Freu dich kurz mit ihr und frag in einem Satz, wobei sie war und wie es ihr gefallen hat.)"); } catch (x) {} }
+      else verdienen(S.b <= 0); }; }
+
+  window.MUENZ_SPIEL = {
+    name: "Münzschieber", icon: "🪙",
+    start: function () {
+      var a = document.getElementById("gameArea"); if (wrap && a.contains(wrap)) { hud(); return; }
+      if (!welt) S = lies();
+      if (!wrap) { wrap = document.createElement("div"); wrap.className = "mz3";
+        wrap.innerHTML = '<div class="mzkopf"><span class="mzboerse"></span><span class="mzheute"></span><button type="button" class="mzverd">＋ Münzen verdienen</button></div>' +
+          '<div class="mzbuehne"><div class="mzziel"></div><div class="mzlade">Der Münzschieber wird aufgebaut …<br>(beim ersten Mal dauert es einen Moment)</div>' + SLOTS.map(function (x, i) { return '<button type="button" class="mzslot" data-s="' + i + '">Hier tippen<small>▼</small></button>'; }).join("") + '<div class="mzmitte"></div><div class="mzpanel"></div></div>';
+        wrap.querySelector(".mzverd").onclick = function () { verdienen(false); };
+        [].forEach.call(wrap.querySelectorAll(".mzslot"), function (k) { k.style.visibility = "hidden"; k.addEventListener("pointerdown", function (e) { e.preventDefault(); e.stopPropagation(); einwerfen(+k.getAttribute("data-s")); }); }); }
+      a.innerHTML = ""; a.appendChild(wrap); hud();
+      laden().then(function () { var bu = wrap.querySelector(".mzbuehne"), l = bu.querySelector(".mzlade"); if (l) l.remove();
+        if (!bu.contains(renderer.domElement)) { bu.insertBefore(renderer.domElement, bu.firstChild);
+          renderer.domElement.addEventListener("pointerdown", function (e) { e.preventDefault(); var r = renderer.domElement.getBoundingClientRect(), x = e.clientX - r.left, best = 0, d = 1e9; [].forEach.call(wrap.querySelectorAll(".mzslot"), function (k, i) { var dx = Math.abs(parseFloat(k.style.left) - x); if (dx < d) { d = dx; best = i; } }); einwerfen(best); }); }
+        [].forEach.call(wrap.querySelectorAll(".mzslot"), function (k) { k.style.visibility = ""; });
+        groesse(); letzt = 0; ampelAlt = null; if (!raf) raf = requestAnimationFrame(schleife); if (S.b <= 0) verdienen(true);
+      }).catch(function (e) { var l = wrap.querySelector(".mzlade"); if (l) l.innerHTML = "Der Münzschieber konnte gerade nicht geladen werden.<br>Bitte später noch einmal versuchen."; try { console.error(e); } catch (x) {} });
+    },
+    tap: function () {}
+  };
+  window.addEventListener("resize", function () { if (aktiv()) groesse(); });
+  window.addEventListener("pagehide", function () { if (welt) sichern(); });
+  window.__mz = { test: function (n) { var v0 = zaehl.vorn, s0 = zaehl.seite, b0 = S.b, old = klink; S.b += n; for (var i = 0; i < n; i++) { S.b--; S.wurf++; wurfDirekt(S.wurf % GOLD_JEDE === 0); for (var k = 0; k < 70; k++) schritt(1 / 60); } var gold = muenzen.filter(function (c) { return c.g; }).length; return { vorn: zaehl.vorn - v0, seite: zaehl.seite - s0, netto: S.b - b0, liegen: muenzen.length, gold: gold, ziel: S.ziel.i }; }, cam: function (a, b, c, d, e, f, fov, asp) { camera.position.set(a, b, c); camera.fov = fov; if (asp) ASP = asp; camera.lookAt(d, e, f); groesse(); }, zustand: function () { return { n: muenzen.length, w: S.wurf, b: S.b, heute: S.heute, sparsam: sparsam, gruen: welt ? gruen() : null }; } };
+})();
