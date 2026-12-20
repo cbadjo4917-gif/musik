@@ -159,7 +159,7 @@
       tap: function (a, b) {
         if (a === "next") { this.next(); return; }
         if (answered) return;
-        answered = true; total++; if (q.opts[+b] === q.a) { right++; xpAdd(10); }
+        answered = true; total++; if (q.opts[+b] === q.a) { right++; xpAdd(10); try { if (window.muenzenVogel) muenzenVogel(); } catch (e) {} }
         this.draw(+b);
       }
     };
@@ -728,6 +728,7 @@
   var xb = document.createElement("div"); xb.id = "xpBox"; $("gameTiles").parentNode.insertBefore(xb, $("gameTiles")); xpShow();
   // Gewinne in allen anderen Spielen: sobald eine Gewinn-Meldung erscheint, gibt es 30 Punkte
   var winSeen = false; new MutationObserver(function () { var w = area().querySelector(".gwin"); if (w && !winSeen) { winSeen = true; if (cur !== ENGLISCH && cur !== VOGEL) xpAdd(30); } if (!w) winSeen = false; }).observe(area(), { childList: true });
+  window.SPIEL_NR = function (teil) { for (var i = 0; i < GAMES.length; i++) if (GAMES[i].name.indexOf(teil) > -1) return i; return 0; }; window.MUENZ_NR = window.SPIEL_NR("Münzschieber");
   ACT.openGame = function (i) { cur = GAMES[+i]; xpShow(); $("gameName").textContent = cur.icon + " " + cur.name; show("game"); cur.start(); };
   ACT.gNew = function () { if (cur) cur.start(); };
   ACT.g = function (a, b) { if (cur) cur.tap(a, b); };

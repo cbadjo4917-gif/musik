@@ -5,7 +5,7 @@
    • Kombos, kleine Ziele, Glitzern an der Kante. Echte Physik (Rapier) und 3D (three.js) – beides liegt im Ordner vendor/, kein fremder Server. */
 (function () {
   var KEY = "mz3", START = 30;
-  var LOHN = { buch: 30, akt: 20, quiz: 15, gedicht: 10 }, MAXTAG = { quiz: 4, gedicht: 3, akt: 1 };
+  var LOHN = { buch: 30, akt: 20, quiz: 15, vogel: 15, gedicht: 10 }, MAXTAG = { quiz: 4, vogel: 4, gedicht: 3, akt: 1 };
   var GOLDWERT = 5, GOLD_JEDE = 30, GF = 1.25;
   function A(sie, du) { return window.anr ? anr(sie, du) : sie; }
   function heute() { return new Date().toDateString(); }
@@ -249,7 +249,8 @@
   function schleife(jetzt) {
     if (!aktiv()) { raf = 0; sichern(); return; }
     var dt = Math.min(0.1, (jetzt - (letzt || jetzt)) / 1000); letzt = jetzt; akku += dt; var n = 0;
-    while (akku >= 1 / 60 && n < 3) { schritt(1 / 60); akku -= 1 / 60; n++; } if (akku > 0.1) akku = 0;
+    var pause = wrap.querySelector(".mzpanel").classList.contains("on");   // solange ein Fenster offen ist, steht der Tisch still
+    while (!pause && akku >= 1 / 60 && n < 3) { schritt(1 / 60); akku -= 1 / 60; n++; } if (akku > 0.1) akku = 0;
     pegSchritt(dt); zeichnen(); ampel();
     // zu langsam? Dann ohne Schatten und in einfacher Auflösung (ältere iPads)
     if (!sparsam && dt > 0) { bildZeit.push(dt); if (bildZeit.length >= 120) { var m = bildZeit.reduce(function (a, b) { return a + b; }, 0) / bildZeit.length; bildZeit = []; if (m > 0.03) { sparsam = true; renderer.shadowMap.enabled = false; scene.traverse(function (o) { if (o.material) [].concat(o.material).forEach(function (x) { x.needsUpdate = true; }); }); renderer.setPixelRatio(1); groesse(); } } }
@@ -274,7 +275,7 @@
     ".mzplus{position:absolute;transform:translate(-50%,-50%);font:900 34px system-ui;color:#fff;text-shadow:0 2px 6px #000;pointer-events:none;animation:mzpl 1.2s ease-out forwards}.mzplus.gr{font-size:52px;color:#fde047}.mzplus.weg{color:#f87171;font-size:30px}@keyframes mzpl{to{transform:translate(-50%,-260%);opacity:0}}" +
     ".mzmitte{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%) scale(.7);font:900 clamp(26px,5vw,48px) system-ui;color:#fde047;text-shadow:0 3px 12px #000,0 0 30px rgba(250,204,21,.6);opacity:0;pointer-events:none;white-space:nowrap}.mzmitte.on{animation:mzm 1.8s ease-out}@keyframes mzm{12%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}70%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0}}" +
     ".mzlade{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font:700 26px system-ui;text-align:center;padding:20px}" +
-    ".mzpanel{position:absolute;inset:0;background:rgba(15,12,35,.93);color:#fff;display:none;flex-direction:column;align-items:center;justify-content:safe center;gap:8px;padding:10px 14px;overflow:auto;text-align:center}.mzpanel.on{display:flex}" +
+    ".mzpanel{position:absolute;inset:0;z-index:6;background:rgba(15,12,35,.93);color:#fff;display:none;flex-direction:column;align-items:center;justify-content:safe center;gap:8px;padding:10px 14px;overflow:auto;text-align:center}.mzpanel.on{display:flex}" +
     ".mzpanel h3{font-size:clamp(24px,4vw,34px);margin:0}.mzpanel p{font-size:clamp(18px,2.6vw,24px);margin:0;opacity:.9;max-width:640px}" +
     ".mzpanel button{width:min(640px,100%);border:0;border-radius:18px;background:#fff;color:#111827;font:800 clamp(19px,2.8vw,26px)/1.15 system-ui;padding:12px 16px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left}" +
     ".mzpanel button em{font-style:normal;background:#fde047;border-radius:12px;padding:4px 12px;white-space:nowrap}.mzpanel button:disabled{opacity:.45}.mzpanel button.zu{background:transparent;color:#fff;border:3px solid #fff;justify-content:center}.mzpanel button.gut{background:#bbf7d0}.mzpanel button.falsch{background:#fecaca}" +
@@ -294,47 +295,76 @@
     SLOTS.forEach(function (x, i) { v.set(x, SLOT_Y + 0.42, WAND).project(camera); ks[i].style.left = ((v.x + 1) / 2 * w) + "px"; ks[i].style.top = Math.max(ks[i].offsetHeight + 2, (1 - v.y) / 2 * h) + "px"; }); }
 
   /* ---------- Münzen verdienen ---------- */
-  var FRAGEN = [
-    ["In welchem Jahr fiel die Berliner Mauer?", "1989", "1979", "1961"], ["Wer war der erste Bundeskanzler der Bundesrepublik?", "Konrad Adenauer", "Willy Brandt", "Ludwig Erhard"],
-    ["Wie hieß die deutsche Währung vor dem Euro?", "D-Mark", "Schilling", "Gulden"], ["In welchem Jahr wurde Deutschland zum ersten Mal Fußball-Weltmeister?", "1954", "1966", "1974"],
-    ["In welcher Stadt gewann Deutschland 1954 das Endspiel?", "In Bern", "In Wien", "In Rom"], ["In welchem Jahr war die große Sturmflut in Hamburg?", "1962", "1952", "1972"],
-    ["Welcher Hamburger Senator wurde durch die Sturmflut bekannt?", "Helmut Schmidt", "Herbert Wehner", "Max Brauer"], ["In welchem Jahr betraten die ersten Menschen den Mond?", "1969", "1959", "1975"],
-    ["Wer erfand den Buchdruck mit beweglichen Lettern?", "Johannes Gutenberg", "Martin Luther", "Albrecht Dürer"], ["In welchem Jahr wurde das Grundgesetz verkündet?", "1949", "1945", "1955"],
-    ["Welche Stadt war Regierungssitz der alten Bundesrepublik?", "Bonn", "Frankfurt", "München"], ["Wer schrieb den „Faust“?", "Goethe", "Schiller", "Lessing"],
-    ["Wer komponierte die 9. Sinfonie mit der „Ode an die Freude“?", "Beethoven", "Mozart", "Bach"], ["Welcher Volkswagen wurde zum Symbol des Wirtschaftswunders?", "Der Käfer", "Der Golf", "Der Passat"],
-    ["In welchem Jahr wurde der Euro als Bargeld eingeführt?", "2002", "1995", "2010"], ["Welches Hamburger Wahrzeichen nennt man den „Michel“?", "Die Kirche St. Michaelis", "Den Fernsehturm", "Das Rathaus"],
-    ["In welchem Jahr wurde die Elbphilharmonie eröffnet?", "2017", "2007", "1997"], ["In welchem Jahr kam mit der Währungsreform die D-Mark?", "1948", "1958", "1938"],
-    ["Wer war Bundeskanzler bei der Wiedervereinigung 1990?", "Helmut Kohl", "Helmut Schmidt", "Gerhard Schröder"], ["An welchem Datum ist der Tag der Deutschen Einheit?", "3. Oktober", "9. November", "17. Juni"],
-    ["Welcher Bundeskanzler kniete 1970 in Warschau nieder?", "Willy Brandt", "Konrad Adenauer", "Kurt Georg Kiesinger"], ["Welche Stadt wurde 1948/49 über die Luftbrücke versorgt?", "Berlin", "Hamburg", "Dresden"],
-    ["Wer übersetzte auf der Wartburg das Neue Testament ins Deutsche?", "Martin Luther", "Philipp Melanchthon", "Johannes Calvin"], ["Wer malte die „Mona Lisa“?", "Leonardo da Vinci", "Michelangelo", "Rembrandt"],
-    ["Wer erreichte 1492 mit seinen Schiffen Amerika?", "Christoph Kolumbus", "Vasco da Gama", "James Cook"], ["Welches Schiff sank 1912 auf seiner ersten Fahrt?", "Die Titanic", "Die Bismarck", "Die Gorch Fock"],
-    ["Wer schrieb die „Buddenbrooks“?", "Thomas Mann", "Theodor Fontane", "Theodor Storm"], ["In welcher Stadt spielen die „Buddenbrooks“?", "Lübeck", "Bremen", "Kiel"],
-    ["Wer war die erste Bundeskanzlerin?", "Angela Merkel", "Annemarie Renger", "Rita Süssmuth"], ["Welcher Fluss fließt durch Hamburg in die Nordsee?", "Die Elbe", "Die Weser", "Die Oder"],
-    ["Welcher Hamburger Schauspieler sang „Auf der Reeperbahn nachts um halb eins“?", "Hans Albers", "Heinz Rühmann", "Heinz Erhardt"], ["Wer war der erste Bundespräsident?", "Theodor Heuss", "Heinrich Lübke", "Gustav Heinemann"]];
+  /* Wissensfakten: drei erstaunliche Fakten zum Anhören – jedes Mal neu.
+     1. von der KI frisch ausgedacht-recherchiert (wenn auf dem Gerät ein KI-Schlüssel liegt), 2. sonst „Was geschah an einem zufälligen Tag“ aus Wikipedia, 3. sonst aus einem kleinen Vorrat. */
+  var VORRAT = [
+    ["Beethovens Neunte", "Als Beethoven 1824 seine neunte Sinfonie uraufführte, war er bereits fast völlig taub. Den tosenden Applaus bemerkte er erst, als ihn eine Sängerin zum Publikum umdrehte."],
+    ["Honig verdirbt nicht", "In ägyptischen Gräbern fand man Töpfe mit Honig, der nach über dreitausend Jahren noch essbar war. Honig enthält so wenig Wasser, dass Bakterien darin nicht überleben."],
+    ["Der kürzeste Krieg", "Der kürzeste Krieg der Geschichte fand 1896 zwischen Großbritannien und Sansibar statt. Er dauerte nicht einmal eine Dreiviertelstunde."],
+    ["Bach zu Fuß", "Der junge Johann Sebastian Bach wanderte 1705 von Arnstadt nach Lübeck – gut vierhundert Kilometer zu Fuß –, nur um den berühmten Organisten Dietrich Buxtehude zu hören."],
+    ["Van Goghs Verkäufe", "Vincent van Gogh hat zu Lebzeiten kaum Bilder verkauft – sicher belegt ist nur ein einziges. Heute gehören seine Gemälde zu den teuersten der Welt."],
+    ["Licht von der Sonne", "Das Licht der Sonne braucht etwa acht Minuten bis zur Erde. Wir sehen die Sonne also immer so, wie sie vor acht Minuten war."],
+    ["Die Schlacht im Teutoburger Wald", "Im Jahr 9 nach Christus vernichteten germanische Stämme unter Arminius drei römische Legionen. Kaiser Augustus soll danach gerufen haben: Varus, gib mir meine Legionen wieder!"],
+    ["Mozarts Gedächtnis", "Der vierzehnjährige Mozart hörte in Rom ein streng gehütetes Chorwerk, das Miserere von Allegri, und schrieb es anschließend aus dem Gedächtnis nieder."],
+    ["Oktopus-Herzen", "Ein Oktopus hat drei Herzen und blaues Blut. Zwei Herzen pumpen das Blut durch die Kiemen, das dritte durch den übrigen Körper."],
+    ["Die Sixtinische Kapelle", "Michelangelo malte vier Jahre lang an der Decke der Sixtinischen Kapelle – im Stehen auf einem Gerüst, den Kopf in den Nacken gelegt. Er selbst sah sich eigentlich als Bildhauer."],
+    ["Bäume und Blitze", "Jede Sekunde schlagen auf der Erde etwa hundert Blitze ein. Ein einzelner Blitz ist rund fünfmal heißer als die Oberfläche der Sonne."],
+    ["Waterloo und das Wetter", "Vor der Schlacht bei Waterloo 1815 regnete es so stark, dass Napoleon den Angriff um Stunden verschob. Diese Verzögerung half den Preußen unter Blücher, rechtzeitig einzutreffen."]];
+  function gehoert() { try { return JSON.parse(localStorage.getItem("mzFakten") || "[]"); } catch (e) { return []; } }
+  function merkeFakt(t) { var l = gehoert(); l.push(t); try { localStorage.setItem("mzFakten", JSON.stringify(l.slice(-80))); } catch (e) {} }
+  function faktenKI() { var k = ""; try { k = localStorage.getItem("kiKey") || ""; } catch (e) {} if (!k || k === "DEMO") return Promise.reject(0);
+    var THEMEN = ["Geschichte der Antike", "Mittelalter", "deutsche Geschichte", "Entdeckungen und Seefahrt", "Astronomie", "Physik", "Chemie", "Biologie und Tiere", "Medizingeschichte", "Erfindungen", "klassische Komponisten", "Oper und Konzert", "berühmte Maler", "Bildhauer und Architekten", "Dichter und Schriftsteller", "berühmte Schlachten", "Kriege und Friedensschlüsse", "Könige und Kaiser", "Hamburg und Norddeutschland", "Geologie und Wetter"];
+    var drei = THEMEN.sort(function () { return Math.random() - .5; }).slice(0, 3);
+    var modell = function () { var m = ""; try { m = localStorage.getItem("mzModell") || ""; } catch (e) {} if (m) return Promise.resolve(m);
+      return fetch("https://generativelanguage.googleapis.com/v1beta/models?key=" + encodeURIComponent(k)).then(function (r) { return r.json(); }).then(function (d) {
+        var l = (d.models || []).filter(function (x) { return /flash/i.test(x.name) && !/tts|live|image|audio|embed|lite|preview-0/i.test(x.name) && (x.supportedGenerationMethods || []).indexOf("generateContent") > -1; }).map(function (x) { return x.name.replace(/^models\//, ""); }).sort().reverse();
+        if (!l.length) throw 0; try { localStorage.setItem("mzModell", l[0]); } catch (e) {} return l[0]; }); };
+    return modell().then(function (m) { var ctl = window.AbortController ? new AbortController() : null; setTimeout(function () { if (ctl) ctl.abort(); }, 14000);
+      return fetch("https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent?key=" + encodeURIComponent(k), { method: "POST", signal: ctl ? ctl.signal : undefined, headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contents: [{ parts: [{ text: "Nenne drei erstaunliche, wahre und gut belegte Wissensfakten für eine gebildete, 95-jährige Dame aus Hamburg – je einen zu diesen Themen: " + drei.join("; ") + ". Nichts Erfundenes, keine Legenden als Tatsache, im Zweifel ein sichereres Thema wählen. Jeder Fakt: ein kurzer Titel (höchstens 5 Wörter) und ein Text zum Vorlesen aus 3 bis 4 lebendigen, einfachen Sätzen, der mit dem Erstaunlichen beginnt. Nicht diese schon gehörten Themen: " + gehoert().slice(-40).join(" | ") + ". Zufallszahl " + Math.floor(Math.random() * 1e6) + ". Antworte nur als JSON-Liste: [{\"titel\":\"…\",\"text\":\"…\"}]" }] }], generationConfig: { responseMimeType: "application/json", temperature: 1.1 } }) }); })
+      .then(function (r) { if (!r.ok) { try { localStorage.removeItem("mzModell"); } catch (e) {} throw 0; } return r.json(); })
+      .then(function (d) { var l = JSON.parse(d.candidates[0].content.parts[0].text).filter(function (x) { return x && x.titel && x.text; }).slice(0, 3).map(function (x) { return [String(x.titel).slice(0, 80), String(x.text).slice(0, 700)]; }); if (l.length < 3) throw 0; return l; }); }
+  function faktenWiki() { var MON = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"], m = 1 + Math.floor(Math.random() * 12), t = 1 + Math.floor(Math.random() * 28);
+    return fetch("https://de.wikipedia.org/api/rest_v1/feed/onthisday/selected/" + ("0" + m).slice(-2) + "/" + ("0" + t).slice(-2)).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
+      var alt = gehoert(), l = (d.selected || []).filter(function (e) { return e.text && e.year && alt.indexOf(e.year + " – " + t + ". " + MON[m - 1]) < 0; }).sort(function () { return Math.random() - .5; }).slice(0, 3)
+        .map(function (e) { var seite = (e.pages || [])[0], mehr = seite && seite.extract ? " " + (seite.extract.match(/[^.!?]+[.!?]+/g) || [seite.extract]).slice(0, 2).join(" ").trim() : ""; return [e.year + " – " + t + ". " + MON[m - 1], "Am " + t + ". " + MON[m - 1] + " " + e.year + ": " + e.text.replace(/\.?$/, ".") + mehr.slice(0, 420)]; });
+      if (l.length < 3) throw 0; return l; }); }
+  function faktenVorrat() { var alt = gehoert(), l = VORRAT.filter(function (f) { return alt.indexOf(f[0]) < 0; }); if (l.length < 3) { try { localStorage.removeItem("mzFakten"); } catch (e) {} l = VORRAT.slice(); } return l.sort(function () { return Math.random() - .5; }).slice(0, 3); }
+  var liesStop = function () {};
+  function vorlesen(text, ende) { liesStop(); var fertig = false, zu = function () { if (!fertig) { fertig = true; ende(); } }, not = setTimeout(zu, Math.min(60000, 6000 + text.length * 75));
+    liesStop = function () { clearTimeout(not); fertig = true; try { if (window.vorleseStop) vorleseStop(); } catch (e) {} try { speechSynthesis.cancel(); } catch (e) {} };
+    try { if (window.kiVorlesen && kiVorlesen(text, zu)) return; } catch (e) {}
+    try { speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(text); u.lang = "de-DE"; u.rate = 0.88; u.onend = zu; speechSynthesis.speak(u); } catch (e) {} }
+  function fakten() { panel("<h3>🎓 Drei erstaunliche Fakten</h3><p>Einen Moment, ich suche etwas Neues heraus …</p>");
+    faktenKI().catch(faktenWiki).catch(faktenVorrat).then(function (l) { fakt(0, l); }); }
+  function fakt(i, l) {
+    if (i >= l.length) { liesStop(); gezaehlt("quiz"); panel('<h3>🎓 Das waren die drei!</h3><button class="zu" data-v="zu">Weiter spielen</button>').onclick = panelZu; gutschrift(LOHN.quiz, "für die drei Wissensfakten"); return; }
+    var f = l[i]; merkeFakt(f[0]);
+    var p = panel("<p>Fakt " + (i + 1) + " von 3</p><h3>" + esc(f[0]) + '</h3><p style="font-size:clamp(17px,2.5vw,23px);line-height:1.35;opacity:1">' + esc(f[1]) + '</p><button data-v="nochmal" style="justify-content:center">🔊 Noch einmal anhören</button><button class="zu" data-v="weiter" disabled>' + (i < 2 ? "Weiter zum nächsten ▶" : "Fertig – Münzen abholen ▶") + "</button>");
+    var frei = function () { var k = p.querySelector('[data-v="weiter"]'); if (k) k.disabled = false; };
+    vorlesen(f[0] + ". " + f[1], frei); setTimeout(frei, 12000);
+    p.onclick = function (e) { var k = e.target.closest("button"); if (!k || k.disabled) return; if (k.getAttribute("data-v") === "nochmal") vorlesen(f[0] + ". " + f[1], frei); else { liesStop(); fakt(i + 1, l); } }; }
+  function esc(t) { return String(t).replace(/[&<>]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]; }); }
+  /* Vogelstimmen: drei richtig erraten = Münzen */
+  window.muenzenVogel = function () { if (!welt) S = lies(); if (!S.vz) return; S.vz.n++; if (S.vz.n >= 3) { S.vz = null; gezaehlt("vogel"); gutschrift(LOHN.vogel, "für drei richtig erkannte Vogelstimmen"); } else { sichern(); banner("🐦 " + S.vz.n + " von 3 richtig", "Noch " + (3 - S.vz.n) + ", dann gibt es " + LOHN.vogel + " Münzen"); } };
   function panel(html) { var p = wrap.querySelector(".mzpanel"); p.innerHTML = html; p.classList.add("on"); return p; }
-  function panelZu() { if (wrap) wrap.querySelector(".mzpanel").classList.remove("on"); }
+  function panelZu() { liesStop(); if (wrap) wrap.querySelector(".mzpanel").classList.remove("on"); }
   function verdienen(leer) {
     var p = panel("<h3>" + (leer ? "Die Börse ist leer" : "Münzen verdienen") + "</h3><p>" + A("So bekommen Sie neue Münzen:", "So bekommst du neue Münzen:") + "</p>" +
       '<button data-v="buch">📖 Etwas für mein Buch erzählen <em>+' + LOHN.buch + "</em></button>" +
       '<button data-v="akt"' + (darf("akt") ? "" : " disabled") + ">🏠 Ich war heute bei etwas im Haus dabei <em>+" + LOHN.akt + "</em></button>" +
-      '<button data-v="quiz"' + (darf("quiz") ? "" : " disabled") + ">🎓 Drei Fragen zur Geschichte <em>+" + LOHN.quiz + "</em></button>" +
+      '<button data-v="quiz"' + (darf("quiz") ? "" : " disabled") + ">🎓 Drei erstaunliche Fakten anhören <em>+" + LOHN.quiz + "</em></button>" +
+      '<button data-v="vogel"' + (darf("vogel") ? "" : " disabled") + ">🐦 Drei Vogelstimmen richtig erraten <em>+" + LOHN.vogel + "</em></button>" +
       '<button data-v="gedicht"' + (darf("gedicht") ? "" : " disabled") + ">📜 Ein Gedicht vorlesen lassen <em>+" + LOHN.gedicht + "</em></button>" +
       (S.b > 0 ? '<button class="zu" data-v="zu">Zurück zum Spiel</button>' : ""));
     p.onclick = function (e) { var k = e.target.closest("button"); if (!k || k.disabled) return; var v = k.getAttribute("data-v");
       if (v === "zu") panelZu();
-      else if (v === "quiz") quiz(0, pick3());
+      else if (v === "quiz") fakten();
+      else if (v === "vogel") { panelZu(); S.vz = { n: 0 }; sichern(); try { ACT.openGame(window.SPIEL_NR ? SPIEL_NR("Vogel") : 3); } catch (x) {} }
       else if (v === "akt") aktFrage();
       else if (v === "gedicht") { panelZu(); try { ACT.gedOpen(Math.floor(Math.random() * GEDICHTE.length)); ACT.gedSay(); } catch (x) { try { show("hoeren"); } catch (y) {} } }
       else if (v === "buch") { panelZu(); try { show("buch"); if (localStorage.getItem("kiKey") && ACT.buchSchreiben) ACT.buchSchreiben(); } catch (x) {} } };
   }
-  function pick3() { return FRAGEN.slice().sort(function () { return Math.random() - .5; }).slice(0, 3); }
-  function quiz(i, l, richtig) { richtig = richtig || 0;
-    if (i >= l.length) { gezaehlt("quiz"); panel("<h3>🎓 Geschafft!</h3><p>" + richtig + " von 3 richtig.</p><button class=\"zu\" data-v=\"zu\">Weiter spielen</button>").onclick = panelZu; gutschrift(LOHN.quiz, "für die drei Geschichtsfragen"); return; }
-    var f = l[i], opts = f.slice(1).sort(function () { return Math.random() - .5; });
-    var p = panel("<p>Frage " + (i + 1) + " von 3</p><h3>" + f[0] + "</h3>" + opts.map(function (o) { return '<button data-o="' + o.replace(/"/g, "&quot;") + '">' + o + "</button>"; }).join(""));
-    var fertig = false; p.onclick = function (e) { var k = e.target.closest("button"); if (!k || fertig) return; fertig = true; var ok = k.getAttribute("data-o") === f[1];
-      [].forEach.call(p.querySelectorAll("button"), function (b) { if (b.getAttribute("data-o") === f[1]) b.classList.add("gut"); else if (b === k) b.classList.add("falsch"); });
-      if (ok) klink(2000, 0.07, 0.5); setTimeout(function () { quiz(i + 1, l, richtig + (ok ? 1 : 0)); }, ok ? 1100 : 2400); }; }
   function aktFrage() { var was = ""; try { was = window.heimText ? (heimText(new Date(), true) || "").split("Essen:")[0].trim() : ""; } catch (e) {}
     var p = panel("<h3>🏠 Heute im Haus</h3><p>" + (was ? was.slice(0, 260) + "<br><br>" : "") + A("Waren Sie heute bei einer Veranstaltung dabei?", "Warst du heute bei einer Veranstaltung dabei?") + '</p><button data-v="ja">Ja, ich war dabei <em>+' + LOHN.akt + '</em></button><button class="zu" data-v="nein">Nein, heute nicht</button>');
     p.onclick = function (e) { var k = e.target.closest("button"); if (!k) return; if (k.getAttribute("data-v") === "ja") { gezaehlt("akt"); panelZu(); gutschrift(LOHN.akt, "fürs Mitmachen im Haus");

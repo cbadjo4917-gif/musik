@@ -1048,6 +1048,7 @@
       var l = (d.models || []).filter(function (mo) { return /tts/i.test(mo.name) && (mo.supportedGenerationMethods || []).indexOf("generateContent") > -1; }).map(function (mo) { return mo.name.replace(/^models\//, ""); });
       l.sort(function (a, b) { return (/pro/i.test(a) ? 1 : 0) - (/pro/i.test(b) ? 1 : 0); }); if (l[0]) lsSet("kiTts", l[0]); return l[0] || ""; });
   }
+  window.vorleseStop = function () { vorleseStop(); };
   function vorleseStop() { vToken++; vAn = false; vQ.forEach(function (x) { try { x.stop(); } catch (e) {} }); vQ = []; try { speechSynthesis.cancel(); } catch (e) {} }
   function teile(t) { var out = [], cur = ""; t.split(/\n\s*\n/).forEach(function (abs) { if ((cur + "\n\n" + abs).length > 900 && cur) { out.push(cur); cur = abs; } else cur = cur ? cur + "\n\n" + abs : abs; }); if (cur) out.push(cur); return out; }
   // liest Text mit natürlicher Stimme; ende() wird am Schluss aufgerufen; gibt false zurück, wenn kein Schlüssel da ist
