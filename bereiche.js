@@ -12,7 +12,7 @@
   var MAPPEN = {
     familie: { titel: "Familie", teile: [["buch", "📘", "Mein Buch", "Meine Lebensgeschichte"], ["post", "📮", "Post", "Nachrichten lesen und antworten"], ["anrufen", "📞", "Anrufen", ""], ["fotos", "📷", "Alle Fotos", "Was die Familie geschickt hat"]] },
     welt: { titel: "Himmel & Welt", teile: [["himmel", "✈", "Himmel über Reinbek", "Flugzeuge live"], ["karte", "🗺", "Karte", "Zuhause und die ganze Welt"], ["weltraum", "🪐", "Weltraum", "Planeten und Galaxien"]] },
-    zeit: { titel: "Zeitvertreib", teile: [["heim", "🗓", "Heute im Haus", "Veranstaltungen und Essen"], ["advent", "🎁", "Adventskalender", ""], ["hoeren", "📖", "Gedichte & Geschichten", ""], ["lex", "🌍", "Lexikon", ""], ["spiele", "🎲", "Spiele", ""]] }
+    zeit: { titel: "Zeitvertreib", teile: [["heim", "🗓", "Heute im Haus", "Veranstaltungen und Essen"], ["welt", "✈", "Himmel & Welt", "Flugzeuge, Karte, Weltraum"], ["wetter", "🌤", "Wetter", ""], ["advent", "🎁", "Adventskalender", ""], ["hoeren", "📖", "Gedichte & Geschichten", ""], ["lex", "🌍", "Lexikon", ""], ["spiele", "🎲", "Spiele", ""]] }
   };
   var css = document.createElement("style");
   css.textContent = ".mappe{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.mappe .tile{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:150px;font-size:24px;font-weight:800}" +
@@ -77,16 +77,23 @@
   var adv = home.querySelector(".advw"); if (adv) adv.parentNode.removeChild(adv);
   var ki = grid.querySelector(".ht.c13"), musik = grid.querySelector('.ht[data-a="musik"]'), tv = grid.querySelector('.ht[data-a="tv"]'), geld = grid.querySelector('.ht[data-a="geld"]');
   var famK = kachel("familie", "c1", SVG.familie, "Familie"); if (badge) famK.appendChild(badge);
-  var neu = [ki, famK, musik, tv, kachel("wetter", "c10", SVG.wetter, "Wetter"), kachel("welt", "c5", SVG.welt, "Himmel &amp; Welt"), kachel("zeit", "c3", SVG.zeit, "Zeitvertreib"), geld];
+  // Münzschieber mit kleiner, laufender Animation (Schieber fährt, eine Münze fällt über die Kante)
+  var MZ_SVG = '<svg viewBox="2 8 44 30" class="mzmini"><rect x="5" y="30" width="38" height="5" rx="1.5" fill="#fff" opacity=".9"/><rect class="mzs" x="5" y="20" width="14" height="10" rx="1.5" fill="#cbd5e1" stroke="#fff" stroke-width="1.6"/>' +
+    '<g class="mzr"><ellipse cx="25" cy="27.2" rx="5" ry="2.6" fill="#facc15" stroke="#fff" stroke-width="1.4"/><ellipse cx="34" cy="27.2" rx="5" ry="2.6" fill="#facc15" stroke="#fff" stroke-width="1.4"/><ellipse cx="29.5" cy="24" rx="5" ry="2.6" fill="#fde047" stroke="#fff" stroke-width="1.4"/></g>' +
+    '<ellipse class="mzf" cx="41" cy="27.2" rx="5" ry="2.6" fill="#facc15" stroke="#fff" stroke-width="1.4"/><path class="mzst" d="M41 12v6M38 15h6" stroke="#fde047" stroke-width="2" stroke-linecap="round"/></svg>';
+  var mzK = kachel("muenz", "c2", MZ_SVG, "Münz&shy;schieber"); mzK.setAttribute("data-act", "muenzSpiel"); mzK.removeAttribute("data-a");
+  ACT.muenzSpiel = function () { if (ACT.openGame) ACT.openGame(window.MUENZ_NR || 0); };
+  var mzcss = document.createElement("style"); mzcss.textContent = ".mzmini .mzs{animation:mzmS 3.2s ease-in-out infinite}.mzmini .mzr{animation:mzmR 3.2s ease-in-out infinite}.mzmini .mzf{animation:mzmF 3.2s ease-in infinite}.mzmini .mzst{animation:mzmT 1.1s ease-in-out infinite;transform-origin:41px 15px}" +
+    "@keyframes mzmS{0%,100%{transform:translateX(0)}50%{transform:translateX(5px)}}@keyframes mzmR{0%,100%{transform:translateX(0)}50%{transform:translateX(4px)}}" +
+    "@keyframes mzmF{0%,30%{transform:translate(0,0);opacity:1}50%{transform:translate(4px,0);opacity:1}75%{transform:translate(7px,16px) rotate(25deg);opacity:1}90%,100%{transform:translate(7px,22px);opacity:0}}@keyframes mzmT{50%{transform:scale(.4);opacity:.3}}" +
+    "@media (prefers-reduced-motion:reduce){.mzmini *{animation:none!important}}"; document.head.appendChild(mzcss);
+  var neu = [ki, famK, musik, tv, kachel("zeit", "c3", SVG.zeit, "Zeitvertreib"), mzK, geld];
   neu.forEach(function (e) { if (e) grid.appendChild(e); });   // feste Reihenfolge
   // Unten rechts neben dem Konto: „Mein Buch“. Im Dezember klebt der Adventskalender klein und schräg als Aufkleber oben auf der Kachel.
-  var buchK = kachel("buch", "c2", SVG.buch, "Mein Buch"); grid.appendChild(buchK); document.body.classList.add("hatadv");
-  if (new Date().getMonth() === 11) { var st = document.createElement("div"); st.className = "advsticker"; st.setAttribute("data-act", "go"); st.setAttribute("data-a", "advent"); var zeitK = grid.querySelector('.ht[data-a="zeit"]') || buchK; zeitK.appendChild(st);
-    var advTxt = function () { var h = typeof advToday === "function" ? advToday() : new Date().getDate(); st.innerHTML = "<b>Advents&shy;kalender</b><small>🎄 " + (h >= 1 && h <= 24 ? "Türchen " + h : "Frohe Weihnachten!") + "</small>"; };
-    advTxt(); setInterval(advTxt, 3600000); }
+  // „Mein Buch“ steht unter Familie, Wetter und Adventskalender unter Zeitvertreib – nicht mehr auf der Startseite
   {
     var acss = document.createElement("style");
-    acss.textContent = "body.hatadv:not(.mitte) #home .ht[data-a=\"buch\"],body.hatadv:not(.mitte) #home .ht[data-a=\"geld\"]{grid-column:span 1!important}" +
+    acss.textContent = "body:not(.mitte) #home .ht[data-act=\"muenzSpiel\"],body:not(.mitte) #home .ht[data-a=\"geld\"]{grid-column:span 2!important}#home .ht .mzmini{width:clamp(110px,15vw,170px)!important;height:clamp(74px,10vw,114px)!important;overflow:visible;margin-bottom:14px;display:block}#home .ht[data-act=\"muenzSpiel\"] .ic{width:auto!important;height:auto!important}" +
       "#home .ht[data-a=\"buch\"],#home .ht[data-a=\"zeit\"]{position:relative;overflow:visible!important}" +
       "#home .advsticker{position:absolute;top:-14px;right:-2px;z-index:3;transform:rotate(-8deg);color:#fff;border:3px solid #facc15;border-radius:12px;padding:4px 9px 6px;box-shadow:0 4px 10px rgba(0,0,0,.3);text-align:center;line-height:1.05;max-width:60%;white-space:nowrap;" +
       "background:repeating-linear-gradient(135deg,#b91c1c 0 10px,#c62828 10px 20px);text-shadow:0 1px 2px rgba(0,0,0,.5)}" +
