@@ -346,8 +346,10 @@
     var jetzt = Date.now(), tag = new Date().toDateString(), z = { t: "", n: 0, l: 0 }; try { z = JSON.parse(localStorage.getItem("flugAnsagen") || "{}"); } catch (e) {}
     if (z.t !== tag) z = { t: tag, n: 0, l: z.l || 0 };
     // alle 15 Minuten, höchstens 15 am Tag; fliegt einer GANZ nah drüber, schon nach 5 Minuten wieder – bei schlechter Sicht nur stündlich
-    var abstand = sicht().chance === "schlecht" ? 60 : (sehrNah ? 5 : 15);
-    if (z.n >= 15 || jetzt - (z.l || 0) < abstand * 60000) return false;
+    // nur bei klarem Himmel, und selten: höchstens alle 90 Minuten (ganz nah: 45), höchstens 4 am Tag
+    if (sicht().chance !== "gut") return false;
+    var abstand = sehrNah ? 45 : 90;
+    if (z.n >= 4 || jetzt - (z.l || 0) < abstand * 60000) return false;
     return true;
   }
   function gong() { try { var c = window.kiAudio ? kiAudio() : null; if (!c) return; [660, 880].forEach(function (fq, i) { var o = c.createOscillator(), g = c.createGain(); o.frequency.value = fq; o.connect(g); g.connect(c.destination);
