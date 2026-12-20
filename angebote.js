@@ -50,7 +50,9 @@
   ];
   function naechsteArt() { var i = lesen("angebotArtI", 0); schreiben("angebotArtI", (i + 1) % ARTEN.length); return ARTEN[i % ARTEN.length]; }
 
+  var NUR_AKTIVITAETEN = true;   // auf false setzen, damit die KI wieder von sich aus Angebote macht
   function anbieten() {
+    if (NUR_AKTIVITAETEN) return;   // zurzeit: die KI meldet sich nur noch zu Aktivitäten (Haus-Programm, Essen, Morgen-Überblick, geplante Fragen der Familie)
     var a = A(); if (a.angebote === false) return;
     var abstand = (+a.angeboteMin || 60) * 60000, still = lesen("angebotStill", 0);     // unbeantwortet in Folge → Abstand wächst (bis 3 Std.)
     abstand = Math.min(180 * 60000, abstand * (1 + Math.min(2, still * 0.5)));

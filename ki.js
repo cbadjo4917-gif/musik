@@ -928,7 +928,7 @@
     var an = {}; try { an = JSON.parse(localStorage.getItem("ansicht") || "{}") || {}; } catch (e) {}
     // Vorstellen nur ab und zu (etwa jedes dritte Mal, höchstens zweimal am Tag) und jedes Mal anders
     var vh = "", vz = 0; try { vh = localStorage.getItem("vorstellTag") || ""; vz = +localStorage.getItem("vorstellZahl") || 0; } catch (e) {} var heuteV = new Date().toDateString(); if (vh !== heuteV) vz = 0;
-    if (an.kennenlernen !== false && vz < 2 && Math.random() < 0.35) { try { localStorage.setItem("vorstellTag", heuteV); localStorage.setItem("vorstellZahl", vz + 1); } catch (e) {}
+    if (false && an.kennenlernen !== false && vz < 2 && Math.random() < 0.35) {   // zurzeit kein Vorstellen von sich aus try { localStorage.setItem("vorstellTag", heuteV); localStorage.setItem("vorstellZahl", vz + 1); } catch (e) {}
       var STIL = ["frech und kurz, wie ein Nachbar, der den Kopf zur Tür reinsteckt", "mit einem kleinen Augenzwinkern über dich als Computer", "wie ein Radiosprecher, der sich kurz meldet", "ganz beiläufig, mitten im Satz", "mit einer kleinen Übertreibung"];
       text = "(Zuerst – " + STIL[Math.floor(Math.random() * STIL.length)] + " – in einem Satz und mit eigenen Worten: dass sie einfach mit dir reden kann, ohne Knopf, einfach antworten. Sag NICHT „Stimme aus dem iPad“ oder „kleine Stimme“. Dann:) " + text; }
     anstossText = text; ACT.kiStart(); bleib = true; try { kachel(); } catch (e) {} return lauf;

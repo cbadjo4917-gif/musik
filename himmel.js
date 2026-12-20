@@ -371,6 +371,7 @@
   window.himmelSicht = sicht; wetterHolen(); setInterval(wetterHolen, 10 * 60000);
   function pruefeAnsage() {
     var kand = flieger.filter(function (f) { return nah(f) && !gemeldet[f.hex] && (f.alt || 0) > 150; }).sort(function (a, b) { return a.l.schraeg - b.l.schraeg; })[0];
+    if (kand && (kand.l.el < 25 || kand.l.schraeg > 10)) kand = null;   // nur wenn er wirklich gut zu sehen ist: steil genug und nah
     if (!kand || !darfMelden(kand.l.schraeg <= 6 && kand.l.el >= 35) || (window.ruheJetzt && ruheJetzt())) return;
     gemeldet[kand.hex] = Date.now(); ansagen.push(Date.now());
     try { var zz = JSON.parse(localStorage.getItem("flugAnsagen") || "{}"), tg = new Date().toDateString(); if (zz.t !== tg) zz = { t: tg, n: 0 }; zz.n++; zz.l = Date.now(); localStorage.setItem("flugAnsagen", JSON.stringify(zz)); } catch (e) {}
@@ -389,9 +390,7 @@
     ].filter(Boolean);
     var thema = THEMEN[Math.floor(Math.random() * THEMEN.length)], einst = EIN[Math.floor(Math.random() * EIN.length)];
     var satz = einst + (z ? ", " + z.replace(/^fliegt /, "unterwegs ") : "") + ". Schau " + wo + "!";
-    if (si.chance === "schlecht") satz += " Allerdings " + si.grund + " – sehen wirst du ihn wohl kaum, vielleicht hörst du ihn."; else if (si.chance === "mäßig") satz += " Weil " + si.grund + ", ist er vielleicht schwer zu entdecken.";
     var auftrag = "(Flugzeug-Ansage" + (kand.l.schraeg <= 6 ? ", diesmal GANZ NAH – das darf man ruhig mit Begeisterung sagen" : "") + ". Fakten: " + [a && "Fluggesellschaft " + a, ty && "Typ " + ty, r0.von && "von " + deStadt(r0.von), r0.nach && "nach " + deStadt(r0.nach), kand.alt && hoehe(kand.alt), "zu sehen: " + wo].filter(Boolean).join(", ") +
-      (si.chance !== "gut" && si.grund ? ". Sicht: " + si.grund + " – sag ehrlich, dass man ihn wohl eher hört als sieht" : "") +
       ". Sag in EINEM kurzen Satz, wo sie hinschauen soll, mit eigenen Worten und nicht wie sonst. Dann erzähl in ein, zwei Sätzen " + thema + ". Keine Zahlenkolonnen, kein Vortrag, locker und mit Witz. Dann Schluss – frag höchstens kurz, ob sie ihn entdeckt hat.)";
     setTimeout(function () { if (kartenFlug === kand) { if (window.kiMessung) kiMessung("flugzeug"); if (window.verlauf) verlauf("flug", satz);
       var ok = false; try { ok = window.kiErzaehle && kiErzaehle(auftrag); } catch (e) {}
