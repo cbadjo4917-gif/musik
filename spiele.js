@@ -497,6 +497,9 @@
   function vFakt(v) { return jget(WAPI + "action=query&prop=extracts&exintro=1&explaintext=1&redirects=1&titles=" + encodeURIComponent(v[2])).then(function (d) {
     var p = d.query.pages, t = (p[Object.keys(p)[0]].extract || "").replace(/\s*\([^)]*\)/g, "").trim(); var s = (t.match(/[^.!?]+[.!?]+/g) || [t]).map(function (x) { return x.trim(); }).filter(function (x) { return x.length > 30; });
     if (s.length < 2) return t.slice(0, 400); var i = 1 + rnd(Math.max(1, s.length - 1)); return s[0] + " " + (s[i] || ""); }); }
+  // Eine Vogelstimmen-Frage für andere Stellen (z. B. Münzschieber): { snd, a, opts }
+  window.vogelStimmeFrage = function (versuch) { var P = VOEGEL.slice(0, V_L[0][1]), names = P.map(function (x) { return x[0]; }), v = P[rnd(P.length)];
+    return vStimme(v).then(function (u) { if (!u) throw 0; return { snd: u, a: v[0], opts: opts(v[0], names) }; }).catch(function () { if ((versuch || 0) < 5) return window.vogelStimmeFrage((versuch || 0) + 1); throw 0; }); };
   var VOGEL = (function () {
     var lv = 0, md = 3, menu = true, q = null, answered = false, right = 0, total = 0, loading = false, audio = null, zuletzt = [], vor = null, vorM = -1;
     try { lv = +localStorage.getItem("vgLv") || 0; md = localStorage.getItem("vgMd"); md = md === null ? 3 : +md; if (md >= V_M.length) md = 3; if (lv >= V_L.length) lv = 0; } catch (e) {}

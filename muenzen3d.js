@@ -353,11 +353,28 @@
     var frei = function () { var k = p.querySelector('[data-v="weiter"]'); if (k) k.disabled = false; };
     vorlesen(f[0] + ". " + f[1], frei); setTimeout(frei, 12000);
     p.onclick = function (e) { var k = e.target.closest("button"); if (!k || k.disabled) return; if (k.getAttribute("data-v") === "nochmal") vorlesen(f[0] + ". " + f[1], frei); else { liesStop(); fakt(i + 1, l); } }; }
+  /* Vogelstimmen direkt hier im Spiel: drei richtig erraten = Münzen */
+  var vAudio = null;
+  function vStopp() { try { if (vAudio) { vAudio.pause(); vAudio = null; } } catch (e) {} }
+  function vogelRunde(richtig) {
+    if (richtig >= 3) { vStopp(); gezaehlt("vogel"); panel('<h3>🐦 Drei richtig!</h3><button class="zu" data-v="zu">Weiter spielen</button>').onclick = panelZu; gutschrift(LOHN.vogel, "für drei richtig erkannte Vogelstimmen", "vogel"); return; }
+    panel("<h3>🐦 Welcher Vogel singt hier?</h3><p>Einen Moment, der Vogel wird geholt …</p>");
+    if (!window.vogelStimmeFrage) { panel('<h3>Die Vogelstimmen sind gerade nicht da.</h3><button class="zu" data-v="zu">Zurück</button>').onclick = function () { verdienen(S.b <= 0); }; return; }
+    vogelStimmeFrage().then(function (q) {
+      var p = panel("<p>" + richtig + " von 3 richtig</p><h3>🐦 Welcher Vogel singt hier?</h3>" + '<button data-v="play" style="justify-content:center;background:#fde047">🔊 Stimme abspielen</button>' +
+        q.opts.map(function (o) { return '<button data-o="' + esc(o).replace(/"/g, "&quot;") + '" style="justify-content:center">' + esc(o) + "</button>"; }).join("") + '<button class="zu" data-v="ende">Aufhören</button>');
+      var spiel = function () { vStopp(); try { vAudio = new Audio(q.snd); vAudio.play().catch(function () {}); } catch (e) {} }, fertig = false; spiel();
+      p.onclick = function (e) { var k = e.target.closest("button"); if (!k) return; var v = k.getAttribute("data-v");
+        if (v === "play") { spiel(); return; } if (v === "ende") { vStopp(); verdienen(S.b <= 0); return; } if (fertig) return; fertig = true;
+        var ok = k.getAttribute("data-o") === q.a; [].forEach.call(p.querySelectorAll("button[data-o]"), function (b) { if (b.getAttribute("data-o") === q.a) b.classList.add("gut"); else if (b === k) b.classList.add("falsch"); });
+        if (ok) klink(2000, 0.07, 0.5); setTimeout(function () { vStopp(); vogelRunde(richtig + (ok ? 1 : 0)); }, ok ? 1300 : 2600); };
+    }).catch(function () { panel('<h3>Die Vogelstimmen sind gerade nicht erreichbar.</h3><button class="zu" data-v="zu">Zurück</button>').onclick = function () { verdienen(S.b <= 0); }; });
+  }
   function esc(t) { return String(t).replace(/[&<>]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]; }); }
   /* Vogelstimmen: drei richtig erraten = Münzen */
   window.muenzenVogel = function () { if (!welt) S = lies(); if (!S.vz) return; S.vz.n++; if (S.vz.n >= 3) { S.vz = null; gezaehlt("vogel"); gutschrift(LOHN.vogel, "für drei richtig erkannte Vogelstimmen", "vogel"); } else { sichern(); banner("🐦 " + S.vz.n + " von 3 richtig", "Noch " + (3 - S.vz.n) + ", dann gibt es " + LOHN.vogel + " Münzen"); } };
   function panel(html) { var p = wrap.querySelector(".mzpanel"); p.innerHTML = html; p.classList.add("on"); return p; }
-  function panelZu() { liesStop(); if (wrap) wrap.querySelector(".mzpanel").classList.remove("on"); }
+  function panelZu() { liesStop(); vStopp(); if (wrap) wrap.querySelector(".mzpanel").classList.remove("on"); }
   function verdienen(leer) { if (runde) { runde.vo++; tat(); }
     var p = panel("<h3>" + (leer ? "Die Börse ist leer" : "Münzen verdienen") + "</h3><p>" + A("So bekommen Sie neue Münzen:", "So bekommst du neue Münzen:") + "</p>" +
       '<button data-v="buch">📖 Etwas für mein Buch erzählen <em>+' + LOHN.buch + "</em></button>" +
@@ -370,7 +387,7 @@
       if (runde && v !== "zu") runde.vw[v] = (runde.vw[v] || 0) + 1;
       if (v === "zu") panelZu();
       else if (v === "quiz") fakten();
-      else if (v === "vogel") { panelZu(); S.vz = { n: 0 }; sichern(); try { ACT.openGame(window.SPIEL_NR ? SPIEL_NR("Vogel") : 3); } catch (x) {} }
+      else if (v === "vogel") vogelRunde(0);
       else if (v === "akt") aktFrage();
       else if (v === "gedicht") { panelZu(); try { ACT.gedOpen(Math.floor(Math.random() * GEDICHTE.length)); ACT.gedSay(); } catch (x) { try { show("hoeren"); } catch (y) {} } }
       else if (v === "buch") { panelZu(); try { show("buch"); if (localStorage.getItem("kiKey") && ACT.buchSchreiben) ACT.buchSchreiben(); } catch (x) {} } };
