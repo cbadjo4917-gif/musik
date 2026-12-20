@@ -721,7 +721,7 @@
   var MUSIKQ = quizGame("Musik-Quiz", "🎼", function () { var m = MQ[rnd(MQ.length)]; return { q: "Wer komponierte " + m[0].replace(/^(Die|Den|Das|Eine) /, function (s) { return s.toLowerCase(); }) + "?", a: m[1], opts: opts(m[1], MQN) }; });
 
   /* ---------- Einbindung ---------- */
-  var GAMES = [SUDOKU, MEMORY, VOGEL, TET, ENGLISCH, MUSIKQ, SPRICH, SALAT, RECHNEN, SCHIEBE, VIER, TTT, STAEDTE, RATEN];
+  var GAMES = [window.MUENZ_SPIEL, SUDOKU, MEMORY, VOGEL, TET, ENGLISCH, MUSIKQ, SPRICH, SALAT, RECHNEN, SCHIEBE, VIER, TTT, STAEDTE, RATEN].filter(Boolean);
   var cur = null;
   var tiles = ""; GAMES.forEach(function (gm, i) { tiles += '<div class="tile" data-act="openGame" data-a="' + i + '"><span>' + gm.icon + "</span>" + gm.name + "</div>"; });
   $("gameTiles").innerHTML = tiles;
