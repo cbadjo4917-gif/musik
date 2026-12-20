@@ -56,14 +56,15 @@
   /* ---------- Ton ---------- */
   var tonCtx = null;
   function ctx() { try { if (window.kiAudio) return kiAudio(); if (!tonCtx) tonCtx = new (window.AudioContext || window.webkitAudioContext)(); return tonCtx; } catch (e) { return null; } }
-  function klink(hoch, laut, lang) { if (stumm) return; var c = ctx(); if (!c) return; try { var t = c.currentTime, f0 = (hoch || 2300) * (0.94 + Math.random() * 0.12);
+  var LEISE = 0.3;   // Spielgeräusche bewusst leise
+  function klink(hoch, laut, lang) { if (stumm) return; laut = (laut || 0.07) * LEISE; var c = ctx(); if (!c) return; try { var t = c.currentTime, f0 = (hoch || 2300) * (0.94 + Math.random() * 0.12);
     [1, 2.32, 3.86, 5.1].forEach(function (f, i) { var o = c.createOscillator(), g = c.createGain(); o.type = "sine"; o.frequency.value = f0 * f; o.connect(g); g.connect(c.destination);
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime((laut || 0.07) / (1 + i * 1.3), t + 0.003); g.gain.exponentialRampToValueAtTime(0.0006, t + (lang || 0.32) / (1 + i * 0.5)); o.start(t); o.stop(t + (lang || 0.32) + 0.05); });
     var n = c.createBufferSource(), nb = c.createBuffer(1, 600, c.sampleRate), d = nb.getChannelData(0); for (var i = 0; i < 600; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / 600);
     var ng = c.createGain(); ng.gain.value = (laut || 0.07) * 0.6; n.buffer = nb; n.connect(ng); ng.connect(c.destination); n.start(t); } catch (e) {} }
   function gewinnTon(gross, stufe) { var n = gross ? 7 : 3; for (var i = 0; i < n; i++) (function (i) { setTimeout(function () { klink(1700 + i * 190 + (stufe || 0) * 260, 0.06, 0.4); }, i * 75); })(i); }
   function fanfare() { var c = ctx(); if (!c) return; try { [523, 659, 784, 1047].forEach(function (f, i) { var o = c.createOscillator(), g = c.createGain(); o.type = "triangle"; o.frequency.value = f; o.connect(g); g.connect(c.destination);
-    var t = c.currentTime + i * 0.13; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.12, t + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + 0.5); o.start(t); o.stop(t + 0.55); }); } catch (e) {} }
+    var t = c.currentTime + i * 0.13; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.12 * LEISE, t + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + 0.5); o.start(t); o.stop(t + 0.55); }); } catch (e) {} }
 
   /* ---------- Welt ---------- */
   var T = null, RP = null, welt = null, renderer, scene, camera, wrap = null, raf = 0, ladeP = null;
