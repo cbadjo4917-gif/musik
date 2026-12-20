@@ -497,9 +497,40 @@
   function vFakt(v) { return jget(WAPI + "action=query&prop=extracts&exintro=1&explaintext=1&redirects=1&titles=" + encodeURIComponent(v[2])).then(function (d) {
     var p = d.query.pages, t = (p[Object.keys(p)[0]].extract || "").replace(/\s*\([^)]*\)/g, "").trim(); var s = (t.match(/[^.!?]+[.!?]+/g) || [t]).map(function (x) { return x.trim(); }).filter(function (x) { return x.length > 30; });
     if (s.length < 2) return t.slice(0, 400); var i = 1 + rnd(Math.max(1, s.length - 1)); return s[0] + " " + (s[i] || ""); }); }
+  /* Vogelstimmen für den Münzschieber: 54 Arten, bis zu 5 verschiedene Aufnahmen je Art.
+     Jede Art kommt erst wieder dran, wenn alle anderen dran waren (Reihenfolge wird gemerkt). */
+  var VOEGEL_MEHR = [["Singdrossel", "Turdus philomelos", "Singdrossel"], ["Mönchsgrasmücke", "Sylvia atricapilla", "Mönchsgrasmücke"], ["Zilpzalp", "Phylloscopus collybita", "Zilpzalp"], ["Fitis", "Phylloscopus trochilus", "Fitis"],
+    ["Goldammer", "Emberiza citrinella", "Goldammer"], ["Kleiber", "Sitta europaea", "Kleiber"], ["Heckenbraunelle", "Prunella modularis", "Heckenbraunelle"], ["Hausrotschwanz", "Phoenicurus ochruros", "Hausrotschwanz"],
+    ["Gartenrotschwanz", "Phoenicurus phoenicurus", "Gartenrotschwanz"], ["Pirol", "Oriolus oriolus", "Pirol"], ["Grünspecht", "Picus viridis", "Grünspecht"], ["Schwarzspecht", "Dryocopus martius", "Schwarzspecht"],
+    ["Mäusebussard", "Buteo buteo", "Mäusebussard"], ["Turmfalke", "Falco tinnunculus", "Turmfalke"], ["Uhu", "Bubo bubo", "Uhu"], ["Waldohreule", "Asio otus", "Waldohreule"],
+    ["Rabenkrähe", "Corvus corone", "Rabenkrähe"], ["Dohle", "Coloeus monedula", "Dohle"], ["Türkentaube", "Streptopelia decaocto", "Türkentaube"], ["Kiebitz", "Vanellus vanellus", "Kiebitz"],
+    ["Austernfischer", "Haematopus ostralegus", "Austernfischer"], ["Lachmöwe", "Chroicocephalus ridibundus", "Lachmöwe"], ["Graugans", "Anser anser", "Graugans"], ["Blässhuhn", "Fulica atra", "Blässhuhn"]];
+  function vStimmen(v) {   // Liste von Aufnahmen (als JSON gemerkt)
+    return vCache("vs3_" + v[1], function () {
+      var lat = v[1].toLowerCase();
+      var such = function (q) { return jget(CAPI + "action=query&list=search&srnamespace=6&srlimit=30&srsearch=" + encodeURIComponent(q)).then(function (d) { return (d.query.search || []).map(function (h) { return h.title; }); }, function () { return []; }); };
+      return Promise.all([such('intitle:"' + v[1] + '" filetype:audio'), such('deepcat:"' + v[1] + '" filetype:audio')]).then(function (r) {
+        var hits = r[0].concat(r[1]).filter(function (t, i, a) { return a.indexOf(t) === i; }).filter(function (t) { var x = t.toLowerCase().replace(/_/g, " "); return x.indexOf(lat) > -1 && !V_SCHLECHT.test(t); });
+        hits.sort(function (a, b) { var s = function (t) { return (/xc\d|xeno/i.test(t) ? 0 : 2) + (/song|gesang|singing/i.test(t) ? 0 : 1); }; return s(a) - s(b); });
+        if (!hits.length) return "[]";
+        return jget(CAPI + "action=query&prop=videoinfo&viprop=url|derivatives|size|mime&titles=" + encodeURIComponent(hits.slice(0, 14).join("|"))).then(function (e) {
+          var p = e.query.pages, liste = [];
+          Object.keys(p).forEach(function (k) { var vi = p[k].videoinfo && p[k].videoinfo[0]; if (!vi) return; if (vi.duration && (vi.duration < 3 || vi.duration > 120)) return;
+            var u = /\.mp3$/i.test(vi.url) ? vi.url : ""; (vi.derivatives || []).forEach(function (dv) { if (!u && (/mpeg|mp3/i.test(dv.type || "") || /\.mp3$/i.test(dv.src || ""))) u = dv.src; });
+            if (u) liste.push({ u: u, r: hits.indexOf(p[k].title) }); });
+          liste.sort(function (a, b) { return a.r - b.r; });
+          return JSON.stringify(liste.slice(0, 5).map(function (x) { return x.u; })); }); });
+    }).then(function (t) { try { return JSON.parse(t) || []; } catch (e) { return []; } }); }
+  function vBeutel() { var alle = VOEGEL.concat(VOEGEL_MEHR), b = []; try { b = JSON.parse(localStorage.getItem("vgBeutel") || "[]"); } catch (e) {}
+    b = b.filter(function (n) { return alle.some(function (x) { return x[0] === n; }); });
+    if (!b.length) b = alle.map(function (x) { return x[0]; }).sort(function () { return Math.random() - .5; });
+    var name = b.shift(); try { localStorage.setItem("vgBeutel", JSON.stringify(b)); } catch (e) {}
+    return alle.filter(function (x) { return x[0] === name; })[0]; }
+  window.vogelStimmenZahl = function () { return VOEGEL.length + VOEGEL_MEHR.length; };
   // Eine Vogelstimmen-Frage für andere Stellen (z. B. Münzschieber): { snd, a, opts }
-  window.vogelStimmeFrage = function (versuch) { var P = VOEGEL.slice(0, V_L[0][1]), names = P.map(function (x) { return x[0]; }), v = P[rnd(P.length)];
-    return vStimme(v).then(function (u) { if (!u) throw 0; return { snd: u, a: v[0], opts: opts(v[0], names) }; }).catch(function () { if ((versuch || 0) < 5) return window.vogelStimmeFrage((versuch || 0) + 1); throw 0; }); };
+  window.vogelStimmeFrage = function (versuch) { var alle = VOEGEL.concat(VOEGEL_MEHR), names = alle.map(function (x) { return x[0]; }), v = vBeutel();
+    return vStimmen(v).then(function (l) { if (!l.length) throw 0; var nr = 0; try { nr = (+localStorage.getItem("vgNr_" + v[1]) || 0) % l.length; localStorage.setItem("vgNr_" + v[1], nr + 1); } catch (e) {}
+      return { snd: l[nr], a: v[0], opts: opts(v[0], names) }; }).catch(function () { if ((versuch || 0) < 6) return window.vogelStimmeFrage((versuch || 0) + 1); throw 0; }); };
   var VOGEL = (function () {
     var lv = 0, md = 3, menu = true, q = null, answered = false, right = 0, total = 0, loading = false, audio = null, zuletzt = [], vor = null, vorM = -1;
     try { lv = +localStorage.getItem("vgLv") || 0; md = localStorage.getItem("vgMd"); md = md === null ? 3 : +md; if (md >= V_M.length) md = 3; if (lv >= V_L.length) lv = 0; } catch (e) {}
