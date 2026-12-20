@@ -1619,6 +1619,56 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
   Array.prototype.slice.call(vH.children).forEach(function (c) { if (c === kiCard || c === vlCard || c === chCard || c === werk || c.classList.contains("top")) return; werk.appendChild(c); });
   (function () { var r = $("tnRec"), c = r && r.closest(".card"); if (c) vH.insertBefore(c, kiCard.nextSibling); })();   // Durchsage mit eigener Stimme gleich unter dem Butler, nicht im „Von Hand“-Fach
 
+  /* ---------- Auswertung Münzschieber: spielt sie, wo hört sie auf, was müsste sich ändern? (reine Regeln, keine KI) ---------- */
+  var mzCard = el("div", "card", '<h2>Münzschieber – spielt sie?</h2><div id="mzAusw" class="muted">Wird geladen …</div>');
+  $("vAusw").insertBefore(mzCard, $("vAusw").querySelector(".top").nextSibling);
+  window.mzAuswLaden = function () {
+    fetch(SUPA_URL + "/rest/v1/antworten?select=text,created_at&an=eq._angebot&order=id.desc&limit=1000", { headers: { apikey: SUPA_KEY } }).then(function (r) { return r.ok ? r.json() : []; }).then(function (l) {
+      var jetzt = Date.now(), TAG = 86400000, ru = [], vd = [];
+      l.forEach(function (x) { var m; try { m = JSON.parse(x.text); } catch (e) { return; } if (!m || m.mz !== 1) return; m.t = m.t || new Date(x.created_at).getTime(); if (jetzt - m.t > 28 * TAG) return; if (m.a === "runde") ru.push(m); else if (m.a === "verdient") vd.push(m); });
+      if (!ru.length && !vd.length) { $("mzAusw").innerHTML = "Noch keine Spielrunde gemeldet. Sobald Mutti (mit der neuen Version) Münzen einwirft, erscheint hier die Auswertung.<div class='rkz' style='margin-top:8px'><b>Tipp</b><span>Beim nächsten Besuch einmal gemeinsam spielen – oder dem Butler sagen: „Öffne die Spiele“.</span></div>"; return; }
+      function sum(a, k) { return a.reduce(function (s, x) { return s + (x[k] || 0); }, 0); }
+      var w1 = ru.filter(function (x) { return jetzt - x.t <= 7 * TAG; }), w2 = ru.filter(function (x) { return jetzt - x.t > 7 * TAG && jetzt - x.t <= 14 * TAG; }), r14 = w1.concat(w2);
+      var tage = {}; r14.forEach(function (x) { tage[new Date(x.t).toDateString()] = 1; }); var nT = Object.keys(tage).length;
+      var n = r14.length, dauer = n ? sum(r14, "s") / n : 0, wurf = sum(r14, "w"), gew = sum(r14, "g"), gruen = sum(r14, "gr"), vo = sum(r14, "vo");
+      var leerEnde = r14.filter(function (x) { return x.b1 <= 0; }).length, kurz = r14.filter(function (x) { return x.w < 8; }).length;
+      var vw = {}; r14.forEach(function (x) { Object.keys(x.vw || {}).forEach(function (k) { vw[k] = (vw[k] || 0) + x.vw[k]; }); });
+      var vOk = {}; vd.filter(function (x) { return jetzt - x.t <= 14 * TAG; }).forEach(function (x) { vOk[x.wie || "?"] = (vOk[x.wie || "?"] || 0) + 1; });
+      var NAME = { buch: "Buch", akt: "Haus", haus: "Haus", quiz: "Fakten", fakten: "Fakten", vogel: "Vogelstimmen", gedicht: "Gedicht" }, gewaehlt = Object.keys(vw).reduce(function (s, k) { return s + vw[k]; }, 0), geschafft = Object.keys(vOk).reduce(function (s, k) { return s + vOk[k]; }, 0);
+      var std = {}; r14.forEach(function (x) { var h = new Date(x.t).getHours(), k = h < 11 ? "morgens" : h < 14 ? "mittags" : h < 18 ? "nachmittags" : "abends"; std[k] = (std[k] || 0) + 1; });
+      var beste = Object.keys(std).sort(function (a, b) { return std[b] - std[a]; })[0], letzte = ru.length ? ru.reduce(function (m, x) { return Math.max(m, x.t); }, 0) : 0;
+      function z(t, v) { return '<div class="rkz"><b>' + t + "</b><span>" + v + "</span></div>"; }
+      var h = '<div class="rkl">' +
+        z("Letzte 14 Tage", "an " + nT + " von 14 Tagen gespielt · " + n + " Runden · im Schnitt " + (dauer >= 90 ? Math.round(dauer / 60) + " Min." : Math.round(dauer) + " Sek.") + " · " + (n ? Math.round(wurf / n) : 0) + " Münzen pro Runde") +
+        z("Trend", "diese Woche " + w1.length + " Runden, Woche davor " + w2.length + (letzte ? " · zuletzt " + vorWann(jetzt - letzte) : "")) +
+        z("Erfolg im Spiel", (wurf ? Math.round(100 * gew / wurf) : 0) + " % der eingeworfenen Münzen kommen zurück · " + sum(r14, "go") + " Goldmünzen · " + sum(r14, "fo") + " Fotos gewonnen · " + (wurf ? Math.round(100 * gruen / wurf) : 0) + " % im grünen Moment") +
+        z("Wenn die Münzen ausgehen", leerEnde + " von " + n + " Runden enden mit leerer Börse · „Münzen verdienen“ " + vo + "× gesehen, " + gewaehlt + "× etwas gewählt, " + geschafft + "× geschafft") +
+        z("Womit verdient sie", ["buch", "haus", "fakten", "vogel", "gedicht"].map(function (k) { return NAME[k] + " " + (vOk[k] || 0); }).join(" · ")) +
+        (beste ? z("Wann", "am häufigsten " + beste + " (" + std[beste] + " von " + n + " Runden)") : "") + "</div>";
+      // ---- Was ändern? Feste Regeln
+      var tipps = [];
+      if (!n) tipps.push("Sie hat in den letzten 14 Tagen nicht gespielt. → Beim Besuch gemeinsam spielen, die Kachel per Butler öffnen, oder die KI einmal von sich aus darauf hinweisen lassen.");
+      else {
+        if (kurz / n > 0.5) tipps.push("Mehr als die Hälfte der Runden endet nach weniger als 8 Münzen. → Der Einstieg zündet nicht: Einwurf noch deutlicher machen (größere Schilder, Münze fällt von selbst zur Probe) oder am Anfang schneller einen Gewinn garantieren.");
+        if (wurf > 30 && gew / wurf < 0.5) tipps.push("Es kommt weniger als die Hälfte zurück. → Zu wenig Erfolgserlebnisse: Seiten-Verluste verkleinern oder Goldmünzen häufiger machen.");
+        if (wurf > 30 && gew / wurf > 1.05) tipps.push("Es kommt mehr zurück, als sie einwirft – die Münzen gehen nie aus. → Wenn das Buch und die Aufgaben mehr genutzt werden sollen: knapper einstellen.");
+        if (leerEnde / n > 0.4 && geschafft < leerEnde / 2) tipps.push("Sie hört oft auf, sobald die Börse leer ist, ohne sich neue Münzen zu verdienen. → Die Aufgaben sind die Hürde: Startmünzen erhöhen, die leichteste Aufgabe (Gedicht/Fakten) nach oben stellen oder mehr Münzen dafür geben.");
+        if (vo >= 3 && gewaehlt / vo < 0.4) tipps.push("Das Fenster „Münzen verdienen“ wird meist ohne Auswahl wieder geschlossen. → Weniger Auswahl zeigen (nur zwei große Knöpfe) oder eine Aufgabe direkt vorschlagen.");
+        if (gewaehlt >= 3 && geschafft / gewaehlt < 0.5) tipps.push("Sie beginnt Aufgaben, bringt sie aber oft nicht zu Ende. → Aufgaben kürzen (z. B. zwei statt drei Fakten, zwei statt drei Vogelstimmen).");
+        var top = Object.keys(vOk).sort(function (a, b) { return vOk[b] - vOk[a]; })[0]; if (top && vOk[top] >= 3) tipps.push("Am liebsten verdient sie Münzen mit: " + (NAME[top] || top) + ". → Davon mehr anbieten und es im Fenster nach oben stellen.");
+        if (!vOk.buch && leerEnde >= 2) tipps.push("Fürs Buch hat sie noch keine Münzen verdient. → Belohnung fürs Buch erhöhen oder die KI im Spiel freundlich daran erinnern lassen.");
+        if (wurf > 40 && gruen / wurf < 0.25) tipps.push("Sie wirft selten im grünen Moment ein. → Das Timing wird nicht wahrgenommen: Anzeige deutlicher machen oder weglassen – es soll nicht stören.");
+        if (w2.length >= 3 && w1.length < w2.length * 0.5) tipps.push("Diese Woche deutlich weniger Runden als letzte Woche. → Der Reiz lässt nach: etwas Neues einbauen (neue Ziele, neue Fotos hochladen, Stufen mit neuem Tisch).");
+        if (dauer > 600) tipps.push("Die Runden sind im Schnitt über 10 Minuten lang – das Spiel gefällt ihr. → So lassen; höchstens neue Fotos nachlegen.");
+        if (nT >= 5 && !tipps.length) tipps.push("Sie spielt regelmäßig, nichts fällt auf. → Im Moment nichts ändern.");
+      }
+      if (!tipps.length) tipps.push("Noch zu wenig Daten für eine klare Empfehlung – nach ein paar Tagen steht hier mehr.");
+      h += '<div class="wtitle" style="margin:12px 0 6px">Was ändern?</div><div class="rkl">' + tipps.map(function (t) { var p = t.split(" → "); return '<div class="rkz" style="border-color:#f59e0b;background:#fffbeb"><b>' + p[0] + "</b><span>" + (p[1] ? "→ " + p[1] : "") + "</span></div>"; }).join("") + "</div>" +
+        '<div class="muted" style="font-size:13px;margin-top:8px">Gemeldet werden nur Zahlen pro Spielrunde (Dauer, Münzen, Gewinne), keine Inhalte. Die Hinweise sind feste Regeln – ohne KI.</div>';
+      $("mzAusw").innerHTML = h;
+    }).catch(function () { $("mzAusw").textContent = "Konnte nicht geladen werden."; });
+  };
+
   /* ---------- Auswertung: Wie reagiert Mutti, wenn die KI sich von selbst meldet? ---------- */
   var reakCard = el("div", "card", '<h2>Wie reagiert Mutti, wenn die KI sich meldet?</h2><div id="reak" class="muted">Wird geladen …</div>');
   var vAu = $("vAusw"); vAu.insertBefore(reakCard, vAu.querySelector(".top").nextSibling);
@@ -1682,7 +1732,7 @@ setInterval(function () { if (!document.hidden && token && me && !$("vMain").cla
     if (ADMIN.indexOf(v) > -1 && !adminOffen()) { pinFragen(v); return; }
     if (v === "vFotos") { _show2("vHome"); $("vHome").classList.add("hidden"); vF.classList.remove("hidden"); [].forEach.call(bar.querySelectorAll("button"), function (b) { b.classList.toggle("on", b === tf); }); window.scrollTo(0, 0); fotosLaden(); return; }
     vF.classList.add("hidden"); tf.classList.remove("on"); _show2(v);
-    if (v === "vAusw") reakLaden();
+    if (v === "vAusw") { reakLaden(); mzAuswLaden(); }
     if (!$("vHome").classList.contains("hidden") && !erGeladen) erLaden();
   };
 })();

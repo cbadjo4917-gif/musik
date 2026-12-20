@@ -19,8 +19,17 @@
   function r2(x) { return Math.round(x * 100) / 100; } function r3(x) { return Math.round(x * 1000) / 1000; }
   function sichern() { try { if (welt) S.coins = muenzen.map(function (c) { var p = c.b.translation(), q = c.b.rotation(); return [r2(p.x), r2(p.y), r2(p.z), r3(q.x), r3(q.y), r3(q.z), r3(q.w), c.f ? 2 : c.g ? 1 : 0]; }); localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 
+  /* ---------- Messung fürs Cockpit: pro Spielrunde eine kleine Zeile mit Zahlen (keine Inhalte) ---------- */
+  var runde = null;
+  function melden(row) { if (window.DEMO || window.VORSCHAU || typeof SUPA_URL === "undefined") return; row.t = Date.now(); row.mz = 1;   // gleiches Postfach wie die KI-Messung (ist für kleine Zahlen-Zeilen offen), am Feld mz erkennbar
+    try { fetch(SUPA_URL + "/rest/v1/antworten", { method: "POST", headers: { apikey: SUPA_KEY, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify({ an: "_angebot", text: JSON.stringify(row) }) }).catch(function () {}); } catch (e) {} }
+  function rundeStart() { if (!runde) runde = { t0: Date.now(), w: 0, gr: 0, g: 0, go: 0, fo: 0, leer: 0, vo: 0, vw: {}, b0: S.b, letzt: Date.now() }; }
+  function rundeEnde() { if (!runde) return; var r = runde; runde = null; if (!r.w && !r.vo) return;   // nur hingeschaut, nichts getan: nicht melden
+    melden({ a: "runde", s: Math.round((r.letzt - r.t0) / 1000), w: r.w, gr: r.gr, g: r.g, go: r.go, fo: r.fo, leer: r.leer, vo: r.vo, vw: r.vw, b0: r.b0, b1: S.b }); }
+  function tat() { if (runde) runde.letzt = Date.now(); }
+
   /* ---------- Münzen verdienen (gilt in der ganzen App, auch wenn das Spiel gerade nicht offen ist) ---------- */
-  function gutschrift(n, grund) { if (!welt) S = lies(); S.b += n; sichern(); hud();
+  function gutschrift(n, grund, art) { if (!welt) S = lies(); S.b += n; sichern(); hud(); melden({ a: "verdient", wie: art || "", n: n });
     try { if (window.verlauf) verlauf("spiel", "Münzschieber: " + n + " Münzen verdient – " + grund); } catch (e) {}
     banner("🪙 " + n + " Münzen verdient!", grund); gewinnTon(true); }
   window.muenzenGutschrift = gutschrift;
@@ -35,14 +44,14 @@
     bn.classList.add("on"); clearTimeout(bn._t); bn._t = setTimeout(function () { bn.classList.remove("on"); }, imSpiel ? 3500 : 30000); }
   // Buch: Sobald ein Abschnitt gespeichert wird, gibt es Münzen
   setTimeout(function () { if (!window.buchSpeichern || buchSpeichern._mz) return; var alt = window.buchSpeichern;
-    window.buchSpeichern = function (k, t, ton) { var r = alt.apply(this, arguments); try { if (String(t || "").trim().length >= 40 || ton) Promise.resolve(r).then(function (ok) { if (ok !== false) gutschrift(LOHN.buch, "für den neuen Abschnitt im Buch"); }); } catch (e) {} return r; };
+    window.buchSpeichern = function (k, t, ton) { var r = alt.apply(this, arguments); try { if (String(t || "").trim().length >= 40 || ton) Promise.resolve(r).then(function (ok) { if (ok !== false) gutschrift(LOHN.buch, "für den neuen Abschnitt im Buch", "buch"); }); } catch (e) {} return r; };
     window.buchSpeichern._mz = 1; }, 3000);
   // Gedicht: vorlesen lassen (Knopf „Vorlesen“) oder eine Weile beim Gedicht bleiben
   var gedSeit = 0, gedGezahlt = "";
   setInterval(function () { if (typeof cur === "undefined") return;
     if (cur !== "gedicht") { gedSeit = 0; return; } if (!gedSeit) gedSeit = Date.now();
     var titel = (document.getElementById("gTitle") || {}).textContent || "", spricht = false; try { spricht = speechSynthesis.speaking; } catch (e) {}
-    if (titel && titel !== gedGezahlt && Date.now() - gedSeit > (spricht ? 15000 : 40000) && darf("gedicht")) { gedGezahlt = titel; gezaehlt("gedicht"); gutschrift(LOHN.gedicht, "für das Gedicht „" + titel + "“"); } }, 3000);
+    if (titel && titel !== gedGezahlt && Date.now() - gedSeit > (spricht ? 15000 : 40000) && darf("gedicht")) { gedGezahlt = titel; gezaehlt("gedicht"); gutschrift(LOHN.gedicht, "für das Gedicht „" + titel + "“", "gedicht"); } }, 3000);
 
   /* ---------- Ton ---------- */
   var tonCtx = null;
@@ -182,7 +191,7 @@
   function einwerfen(slot) {
     if (!welt || Date.now() - letzterWurf < 330) return; ctx();
     if (S.b <= 0) { verdienen(true); return; }
-    letzterWurf = Date.now(); S.b--; S.wurf++; var gold = S.wurf % GOLD_JEDE === 0, fm = !gold && S.wurf % FOTO_JEDE === 10 && muenzen.filter(function (c) { return c.f; }).length < 4 ? fotoMesh() : null;
+    letzterWurf = Date.now(); S.b--; S.wurf++; if (runde) { runde.w++; if (gruen()) runde.gr++; if (S.b <= 0) runde.leer++; tat(); } var gold = S.wurf % GOLD_JEDE === 0, fm = !gold && S.wurf % FOTO_JEDE === 10 && muenzen.filter(function (c) { return c.f; }).length < 4 ? fotoMesh() : null;
     if (gruen()) ziel("takt", 1);
     var x = SLOTS[slot], weg = [[x, SLOT_Y]];
     REIHEN.forEach(function (y) { x += (Math.random() < 0.5 ? -1 : 1) * 0.45; x = Math.max(-4.3, Math.min(4.3, x)); weg.push([x, y]); });
@@ -207,7 +216,7 @@
     if (S.ziel.p >= z.n) { S.ziel.i++; S.ziel.p = 0; S.b += z.l; fanfare(); mitte("🎯 Ziel geschafft!  +" + z.l + " Münzen"); } hud(); }
   function gewonnen(c, p) {
     zaehl.vorn++; if (stumm) return;
-    kette = sim - ketteZeit < 1.6 ? kette + 1 : 1; ketteZeit = sim;
+    kette = sim - ketteZeit < 1.6 ? kette + 1 : 1; ketteZeit = sim; if (runde) { runde.g++; if (c.g) runde.go++; if (c.f) runde.fo++; }
     var bonus = kette === 4 ? 1 : kette === 8 ? 2 : 0, mal = bonus ? 2 : 1, w = (c.g ? GOLDWERT : 1) + bonus;   // Kombo: 4 Münzen kurz nacheinander = +1 dazu, 8 = +2
     if (bonus) { mitte(kette === 4 ? "Kombo!  +1 dazu" : "Riesen-Kombo!  +2 dazu"); ziel("kombo", kette === 4 ? 1 : 0); }
     S.b += w; S.heute += w; if (S.heute > S.rekord) S.rekord = S.heute;
@@ -247,7 +256,7 @@
   function aktiv() { return !!(wrap && document.body.contains(wrap) && wrap.offsetParent); }
   var gesichert = 0;
   function schleife(jetzt) {
-    if (!aktiv()) { raf = 0; sichern(); return; }
+    if (!aktiv()) { raf = 0; sichern(); rundeEnde(); return; }
     var dt = Math.min(0.1, (jetzt - (letzt || jetzt)) / 1000); letzt = jetzt; akku += dt; var n = 0;
     var pause = wrap.querySelector(".mzpanel").classList.contains("on");   // solange ein Fenster offen ist, steht der Tisch still
     while (!pause && akku >= 1 / 60 && n < 3) { schritt(1 / 60); akku -= 1 / 60; n++; } if (akku > 0.1) akku = 0;
@@ -338,7 +347,7 @@
   function fakten() { panel("<h3>🎓 Drei erstaunliche Fakten</h3><p>Einen Moment, ich suche etwas Neues heraus …</p>");
     faktenKI().catch(faktenWiki).catch(faktenVorrat).then(function (l) { fakt(0, l); }); }
   function fakt(i, l) {
-    if (i >= l.length) { liesStop(); gezaehlt("quiz"); panel('<h3>🎓 Das waren die drei!</h3><button class="zu" data-v="zu">Weiter spielen</button>').onclick = panelZu; gutschrift(LOHN.quiz, "für die drei Wissensfakten"); return; }
+    if (i >= l.length) { liesStop(); gezaehlt("quiz"); panel('<h3>🎓 Das waren die drei!</h3><button class="zu" data-v="zu">Weiter spielen</button>').onclick = panelZu; gutschrift(LOHN.quiz, "für die drei Wissensfakten", "fakten"); return; }
     var f = l[i]; merkeFakt(f[0]);
     var p = panel("<p>Fakt " + (i + 1) + " von 3</p><h3>" + esc(f[0]) + '</h3><p style="font-size:clamp(17px,2.5vw,23px);line-height:1.35;opacity:1">' + esc(f[1]) + '</p><button data-v="nochmal" style="justify-content:center">🔊 Noch einmal anhören</button><button class="zu" data-v="weiter" disabled>' + (i < 2 ? "Weiter zum nächsten ▶" : "Fertig – Münzen abholen ▶") + "</button>");
     var frei = function () { var k = p.querySelector('[data-v="weiter"]'); if (k) k.disabled = false; };
@@ -346,10 +355,10 @@
     p.onclick = function (e) { var k = e.target.closest("button"); if (!k || k.disabled) return; if (k.getAttribute("data-v") === "nochmal") vorlesen(f[0] + ". " + f[1], frei); else { liesStop(); fakt(i + 1, l); } }; }
   function esc(t) { return String(t).replace(/[&<>]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]; }); }
   /* Vogelstimmen: drei richtig erraten = Münzen */
-  window.muenzenVogel = function () { if (!welt) S = lies(); if (!S.vz) return; S.vz.n++; if (S.vz.n >= 3) { S.vz = null; gezaehlt("vogel"); gutschrift(LOHN.vogel, "für drei richtig erkannte Vogelstimmen"); } else { sichern(); banner("🐦 " + S.vz.n + " von 3 richtig", "Noch " + (3 - S.vz.n) + ", dann gibt es " + LOHN.vogel + " Münzen"); } };
+  window.muenzenVogel = function () { if (!welt) S = lies(); if (!S.vz) return; S.vz.n++; if (S.vz.n >= 3) { S.vz = null; gezaehlt("vogel"); gutschrift(LOHN.vogel, "für drei richtig erkannte Vogelstimmen", "vogel"); } else { sichern(); banner("🐦 " + S.vz.n + " von 3 richtig", "Noch " + (3 - S.vz.n) + ", dann gibt es " + LOHN.vogel + " Münzen"); } };
   function panel(html) { var p = wrap.querySelector(".mzpanel"); p.innerHTML = html; p.classList.add("on"); return p; }
   function panelZu() { liesStop(); if (wrap) wrap.querySelector(".mzpanel").classList.remove("on"); }
-  function verdienen(leer) {
+  function verdienen(leer) { if (runde) { runde.vo++; tat(); }
     var p = panel("<h3>" + (leer ? "Die Börse ist leer" : "Münzen verdienen") + "</h3><p>" + A("So bekommen Sie neue Münzen:", "So bekommst du neue Münzen:") + "</p>" +
       '<button data-v="buch">📖 Etwas für mein Buch erzählen <em>+' + LOHN.buch + "</em></button>" +
       '<button data-v="akt"' + (darf("akt") ? "" : " disabled") + ">🏠 Ich war heute bei etwas im Haus dabei <em>+" + LOHN.akt + "</em></button>" +
@@ -358,6 +367,7 @@
       '<button data-v="gedicht"' + (darf("gedicht") ? "" : " disabled") + ">📜 Ein Gedicht vorlesen lassen <em>+" + LOHN.gedicht + "</em></button>" +
       (S.b > 0 ? '<button class="zu" data-v="zu">Zurück zum Spiel</button>' : ""));
     p.onclick = function (e) { var k = e.target.closest("button"); if (!k || k.disabled) return; var v = k.getAttribute("data-v");
+      if (runde && v !== "zu") runde.vw[v] = (runde.vw[v] || 0) + 1;
       if (v === "zu") panelZu();
       else if (v === "quiz") fakten();
       else if (v === "vogel") { panelZu(); S.vz = { n: 0 }; sichern(); try { ACT.openGame(window.SPIEL_NR ? SPIEL_NR("Vogel") : 3); } catch (x) {} }
@@ -367,7 +377,7 @@
   }
   function aktFrage() { var was = ""; try { was = window.heimText ? (heimText(new Date(), true) || "").split("Essen:")[0].trim() : ""; } catch (e) {}
     var p = panel("<h3>🏠 Heute im Haus</h3><p>" + (was ? was.slice(0, 260) + "<br><br>" : "") + A("Waren Sie heute bei einer Veranstaltung dabei?", "Warst du heute bei einer Veranstaltung dabei?") + '</p><button data-v="ja">Ja, ich war dabei <em>+' + LOHN.akt + '</em></button><button class="zu" data-v="nein">Nein, heute nicht</button>');
-    p.onclick = function (e) { var k = e.target.closest("button"); if (!k) return; if (k.getAttribute("data-v") === "ja") { gezaehlt("akt"); panelZu(); gutschrift(LOHN.akt, "fürs Mitmachen im Haus");
+    p.onclick = function (e) { var k = e.target.closest("button"); if (!k) return; if (k.getAttribute("data-v") === "ja") { gezaehlt("akt"); panelZu(); gutschrift(LOHN.akt, "fürs Mitmachen im Haus", "haus");
         try { if (window.kiErzaehle) kiErzaehle("(Sie hat gerade im Münzspiel angegeben, dass sie heute bei einer Veranstaltung im Haus dabei war. Freu dich kurz mit ihr und frag in einem Satz, wobei sie war und wie es ihr gefallen hat.)"); } catch (x) {} }
       else verdienen(S.b <= 0); }; }
 
@@ -386,12 +396,12 @@
         if (!bu.contains(renderer.domElement)) { bu.insertBefore(renderer.domElement, bu.firstChild);
           renderer.domElement.addEventListener("pointerdown", function (e) { e.preventDefault(); var r = renderer.domElement.getBoundingClientRect(), x = e.clientX - r.left, best = 0, d = 1e9; [].forEach.call(wrap.querySelectorAll(".mzslot"), function (k, i) { var dx = Math.abs(parseFloat(k.style.left) - x); if (dx < d) { d = dx; best = i; } }); einwerfen(best); }); }
         [].forEach.call(wrap.querySelectorAll(".mzslot"), function (k) { k.style.visibility = ""; });
-        groesse(); letzt = 0; ampelAlt = null; if (!raf) raf = requestAnimationFrame(schleife); if (S.b <= 0) verdienen(true);
+        groesse(); letzt = 0; ampelAlt = null; rundeStart(); if (!raf) raf = requestAnimationFrame(schleife); if (S.b <= 0) verdienen(true);
       }).catch(function (e) { var l = wrap.querySelector(".mzlade"); if (l) l.innerHTML = "Der Münzschieber konnte gerade nicht geladen werden.<br>Bitte später noch einmal versuchen."; try { console.error(e); } catch (x) {} });
     },
     tap: function () {}
   };
   window.addEventListener("resize", function () { if (aktiv()) groesse(); });
-  window.addEventListener("pagehide", function () { if (welt) sichern(); });
+  window.addEventListener("pagehide", function () { if (welt) sichern(); rundeEnde(); });
   window.__mz = { foto: function () { var c = muenzen.filter(function (c) { return c.f && !c.won; })[0]; if (!c) return fotos.length; c.b.setTranslation({ x: 0, y: 0.6, z: VORN + 0.8 }, true); return "ok"; }, test: function (n) { var v0 = zaehl.vorn, s0 = zaehl.seite, b0 = S.b, old = klink; S.b += n; for (var i = 0; i < n; i++) { S.b--; S.wurf++; wurfDirekt(S.wurf % GOLD_JEDE === 0); for (var k = 0; k < 70; k++) schritt(1 / 60); } var gold = muenzen.filter(function (c) { return c.g; }).length; return { vorn: zaehl.vorn - v0, seite: zaehl.seite - s0, netto: S.b - b0, liegen: muenzen.length, gold: gold, ziel: S.ziel.i }; }, cam: function (a, b, c, d, e, f, fov, asp) { camera.position.set(a, b, c); camera.fov = fov; if (asp) ASP = asp; camera.lookAt(d, e, f); groesse(); }, zustand: function () { return { n: muenzen.length, w: S.wurf, b: S.b, heute: S.heute, sparsam: sparsam, gruen: welt ? gruen() : null }; } };
 })();
