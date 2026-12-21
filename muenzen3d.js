@@ -63,7 +63,7 @@
       tief.type = "lowpass"; tief.frequency.value = 2600; tief.Q.value = 0.4; hall.delayTime.value = 0.11; rueck.gain.value = 0.28; nass.gain.value = 0.22;
       ein.connect(tief); tief.connect(c.destination); tief.connect(hall); hall.connect(rueck); rueck.connect(hall); hall.connect(nass); nass.connect(c.destination);
       bus = { c: c, ein: ein }; return ein; } catch (e) { return c.destination; } }
-  function ton(f, laut, dauer, wann, art) { var c = ctx(); if (!c) return; try { var aus = ausgang(c), t = c.currentTime + (wann || 0);
+  function ton(f, laut, dauer, wann, art) { if (!LEISE) return; var c = ctx(); if (!c) return; try { var aus = ausgang(c), t = c.currentTime + (wann || 0);
       [[1, 1], [2, 0.18], [3, 0.05]].forEach(function (h) { var o = c.createOscillator(), g = c.createGain(); o.type = art || "sine"; o.frequency.value = f * h[0]; o.connect(g); g.connect(aus);
         g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(laut * h[1], t + 0.008); g.gain.exponentialRampToValueAtTime(0.0005, t + dauer / h[0]); o.start(t); o.stop(t + dauer + 0.05); }); } catch (e) {} }
   // Münzklang: ein weiches „Plink“ in einer freundlichen Tonleiter (Pentatonik) – klingt nie schief
@@ -467,7 +467,8 @@
   document.head.appendChild(css);
 
   function klassikNr() { var R = window.RADIO || []; for (var i = 0; i < R.length; i++) if (/klassik radio/i.test(R[i][0])) return i; for (i = 0; i < R.length; i++) if (/kultur/i.test(R[i][0])) return i; return -1; }
-  function klassikKnopf() { if (!wrap) return; var k = wrap.querySelector(".mzklassik"), an = window.radioAktuell && radioAktuell() === klassikNr() && klassikNr() > -1; if (!an && LEISE === 0) LEISE = 0.35;
+  var klassikAn = false, klassikZeit = 0;
+  function klassikKnopf() { if (!wrap) return; var k = wrap.querySelector(".mzklassik"), an = klassikAn; LEISE = an ? 0 : 0.35;
     k.classList.toggle("an", !!an); k.textContent = an ? "🔇 Musik aus" : "🎻 Klassik"; }
   function hud() { if (!wrap) return; klassikKnopf(); var b = wrap.querySelector(".mzboerse"); b.innerHTML = "🪙 <b>" + S.b + "</b> " + (S.b === 1 ? "Münze" : "Münzen"); b.classList.toggle("leer", S.b <= 0);
     var sd = stufeDaten(stufeVon(S.pkt || 0)), sp = Math.min(100, ((S.pkt || 0) - sd.ab) / (sd.bis - sd.ab) * 100); wrap.querySelector(".mzstufe").innerHTML = "<b>Stufe " + sd.nr + "</b><small>" + sd.name + "</small><i><u style=\"width:" + sp + "%\"></u></i>";
@@ -587,8 +588,8 @@
         wrap.innerHTML = '<div class="mzkopf"><span class="mzboerse"></span><span class="mzstufe"></span><span class="mzziel"></span><button type="button" class="mzklassik">🎻 Klassik</button><button type="button" class="mzverd">＋ Münzen</button></div>' +
           '<div class="mzbuehne"><div class="mzlade">Der Münzschieber wird aufgebaut …<br>(beim ersten Mal dauert es einen Moment)</div>' + SLOTS.map(function (x, i) { return '<button type="button" class="mzslot" data-s="' + i + '">Tippen<small>▼</small></button>'; }).join("") + '<div class="mzinfo gw">★ Gewinn – hier fallen sie hinein</div><div class="mzmitte"></div><div class="mzpanel"></div></div>';
         wrap.querySelector(".mzverd").onclick = function () { verdienen(false); };
-        wrap.querySelector(".mzklassik").onclick = function () { var kr = klassikNr(), an = window.radioAktuell && radioAktuell() === kr && kr > -1;   // ein Tipp: Spiel stumm + Klassik Radio; noch ein Tipp: wieder aus
-          if (an) { if (window.radioAus) radioAus(); LEISE = 0.35; } else if (kr > -1 && window.radioAn) { LEISE = 0; radioAn(kr); } klassikKnopf(); };
+        wrap.querySelector(".mzklassik").onclick = function () { var kr = klassikNr();   // ein Tipp: Spielton aus + Klassik Radio; noch ein Tipp: Radio aus, Spielton wieder an
+          if (klassikAn) { klassikAn = false; if (window.radioAus) radioAus(); LEISE = 0.35; } else { klassikAn = true; klassikZeit = Date.now(); LEISE = 0; if (kr > -1 && window.radioAn) radioAn(kr); } klassikKnopf(); };
         [].forEach.call(wrap.querySelectorAll(".mzslot"), function (k) { k.style.visibility = "hidden"; k.addEventListener("pointerdown", function (e) { e.preventDefault(); e.stopPropagation(); einwerfen(+k.getAttribute("data-s")); }); }); }
       a.innerHTML = ""; a.appendChild(wrap); hud();
       laden().then(function () { var bu = wrap.querySelector(".mzbuehne"), l = bu.querySelector(".mzlade"); if (l) l.remove();
