@@ -134,10 +134,11 @@
   ACT.uebZu = function () { ueb.classList.remove("on"); ueb.innerHTML = ""; };
   ACT.uebWer = function (i) { uWer = +i; uSchritt2(); };
   ACT.uebTaste = function (t) {
-    if (t === "⌫") uCent = uCent.slice(0, -1); else if (t && (uCent + t).replace(/^0+/, "").length <= 4) uCent = (uCent + t).replace(/^0+/, "");   // höchstens 9.999 €
+    var MAX = 1000, neu = (uCent + t).replace(/^0+/, "");
+    if (t === "⌫") uCent = uCent.slice(0, -1); else if (t && +neu <= MAX) uCent = neu; else if (t) { var b = $("uBetrag"); if (b) { b.textContent = "höchstens 1.000 €"; b.style.color = "#b91c1c"; setTimeout(function () { b.style.color = ""; b.textContent = uBetrag(); }, 1600); } return; }   // höchstens 1.000 € pro Überweisung
     $("uBetrag").textContent = uBetrag(); $("uOk").className = "uknopf" + (+uCent > 0 ? "" : " aus"); };
   ACT.uebSenden = function () {
-    if (!(+uCent > 0)) return; var betrag = uBetrag(), an = EMPF[uWer], text = "💶 Überweisungswunsch von Mutti: " + betrag + " an " + an;
+    if (!(+uCent > 0) || +uCent > 1000) return; var betrag = uBetrag(), an = EMPF[uWer], text = "💶 Überweisungswunsch von Mutti: " + betrag + " an " + an;
     if (window.verlauf) verlauf("geld", text);
     try { var ul = JSON.parse(localStorage.getItem("ueberweisungen") || "[]"); ul.push({ t: Date.now(), an: an, e: +uCent }); localStorage.setItem("ueberweisungen", JSON.stringify(ul.slice(-30))); } catch (e) {}
     setTimeout(function () { if (window.loadGeld) loadGeld(); }, 300);   // gleich im Konto abziehen und als Umsatz zeigen
@@ -158,7 +159,8 @@
       var stand = new Date(g.stand).getTime() || 0, eigene = [];
       try { eigene = JSON.parse(localStorage.getItem("ueberweisungen") || "[]").filter(function (x) { return x.t > stand; }); } catch (e) {}
       if (eigene.length) { g = JSON.parse(JSON.stringify(g)); g.kontostand = (Number(g.kontostand) || 0) - eigene.reduce(function (s, x) { return s + x.e; }, 0); }
-      var eigeneUms = eigene.map(function (x) { return { d: new Date(x.t), n: x.an, b: -x.e, art: "Überweisung (Ausgang)" }; });
+      var eigeneUms = eigene.map(function (x) { var d = new Date(x.t), weihn = d.getMonth() === 11 && (x.e === 500 || x.e === 1000);   // Dezember-Überweisungen über 500/1000 € = Weihnachtsgeld
+        return { d: d, n: x.an, b: -x.e, art: weihn ? "Weihnachtsgeld · Überweisung" : "Überweisung (Ausgang)" }; });
       var w = el("div", "kb2"); box.appendChild(w);
       var bar = el("div", "kbar"); bar.innerHTML = '<span class="kic">' + HAUS + "</span>"; bar.appendChild(el("b", "", g.bank || "Mein Konto")); bar.appendChild(el("small", "", "Kontoübersicht")); w.appendChild(bar);
       // Kontokarte
