@@ -124,10 +124,10 @@
     raum.add(new T.Mesh(rg, new T.MeshBasicMaterial({ color: 0x1a0710, side: T.DoubleSide })));
     [[0, 14, 0, 26, 1, 16, 0xfff1d0, 4], [-16, 6, 6, 1, 6, 10, 0xffb347, 2.2], [16, 6, 6, 1, 6, 10, 0xff5fa2, 1.6], [0, 5, 18, 14, 4, 1, 0xffd36b, 1.6], [0, 3, -18, 20, 3, 1, 0x7aa8ff, 1.0]].forEach(function (q) {
       var m = new T.Mesh(new T.BoxGeometry(q[3], q[4], q[5]), new T.MeshBasicMaterial({ color: new T.Color(q[6]).multiplyScalar(q[7]) })); m.position.set(q[0], q[1], q[2]); raum.add(m); });
-    scene.environment = pm.fromScene(raum, 0.03).texture; scene.environmentIntensity = 1.2;
+    scene.environment = pm.fromScene(raum, 0.03).texture; scene.environmentIntensity = 0.85;
     camera = new T.PerspectiveCamera(37, ASP, 0.5, 80); camera.position.set(0, 12.8, 22.5); camera.lookAt(0, 1.35, 5.9);
     // Bloom: Gold, Lämpchen und Truhen leuchten weich nach (halbe Auflösung – das schafft auch ein iPad 8)
-    try { composer = new T.EffectComposer(renderer); composer.addPass(new T.RenderPass(scene, camera)); bloom = new T.UnrealBloomPass(new T.Vector2(512, 512), 0.5, 0.45, 0.9); composer.addPass(bloom); composer.addPass(new T.OutputPass()); } catch (e) { composer = null; }
+    try { composer = new T.EffectComposer(renderer); composer.addPass(new T.RenderPass(scene, camera)); bloom = new T.UnrealBloomPass(new T.Vector2(512, 512), 0.42, 0.45, 0.97); composer.addPass(bloom); composer.addPass(new T.OutputPass()); } catch (e) { composer = null; }
     var sonne = new T.DirectionalLight(0xfff1d6, 2.0); sonne.position.set(-5, 14, 12); sonne.castShadow = true; sonne.shadow.mapSize.set(1024, 1024);
     var sc = sonne.shadow.camera; sc.left = -8; sc.right = 8; sc.top = 9; sc.bottom = -9; sc.near = 2; sc.far = 40; sonne.shadow.bias = -0.0015; sonne.shadow.normalBias = 0.02; sonne.target.position.set(0, 0, 5); scene.add(sonne); scene.add(sonne.target);
     scene.add(new T.HemisphereLight(0xfff4e0, 0x202040, 0.55));
@@ -176,6 +176,8 @@
     for (i = 0; i <= 18; i++) pos.push([-HB - 0.25 + i * (2 * HB + 0.5) / 18, -0.05, VORN + 0.12]);
     birnenN = pos.length; birnen = new T.InstancedMesh(new T.SphereGeometry(0.11, 10, 8), new T.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), birnenN);
     var M = new T.Matrix4(); pos.forEach(function (p, j) { M.makeTranslation(p[0], p[1], p[2]); birnen.setMatrixAt(j, M); birnen.setColorAt(j, new T.Color(0xffd27a)); }); birnen.userData.pos = pos; scene.add(birnen);
+    // Kleine Sammler links und rechts: fällt eine Münze seitlich herunter, fängt einer sie im Korb und trägt sie weg
+    [-1, 1].forEach(function (s) { sammler.push(maennchen(s)); });
     // Funken (beim Gewinnen)
     var fgg = new T.BufferGeometry(); fgg.setAttribute("position", new T.Float32BufferAttribute(new Float32Array(160 * 3), 3)); fgg.setAttribute("color", new T.Float32BufferAttribute(new Float32Array(160 * 3), 3));
     funken = new T.Points(fgg, new T.PointsMaterial({ size: 0.55, map: sternBild(), vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false })); funken.frustumCulled = false; scene.add(funken);
@@ -185,8 +187,8 @@
     schieber.m = kasten(HB - 0.02, PH / 2, 3, 0, PH / 2 + 0.01, PMIN - 3, chrom, true);
     // Münzen (zwei Instanz-Netze: normal und Gold)
     var geo = new T.CylinderGeometry(R, R, HH * 2, 40, 1), geoG = new T.CylinderGeometry(R * GF, R * GF, HH * 2.6, 44, 1);
-    function netz(gold) { var bild = muenzBild(gold), riffel = riffelBild(), seite = new T.MeshStandardMaterial({ color: gold ? 0xffa514 : 0xe4e8ec, roughness: gold ? 0.18 : 0.22, metalness: 1, bumpMap: riffel, bumpScale: 2, emissive: gold ? 0x7a3200 : 0x000000, emissiveIntensity: gold ? 0.5 : 0 }),
-      deckel = new T.MeshStandardMaterial({ map: bild, color: gold ? 0xffb020 : 0xffffff, bumpMap: bild, bumpScale: 1.6, roughness: gold ? 0.34 : 0.3, metalness: gold ? 0.75 : 0.62, emissive: gold ? 0xd96a00 : 0x000000, emissiveIntensity: gold ? 0.45 : 0 });
+    function netz(gold) { var bild = muenzBild(gold), riffel = riffelBild(), seite = new T.MeshStandardMaterial({ color: gold ? 0xffa514 : 0xc4c9cf, roughness: gold ? 0.2 : 0.3, metalness: 1, bumpMap: riffel, bumpScale: 2, emissive: gold ? 0x7a3200 : 0x000000, emissiveIntensity: gold ? 0.5 : 0 }),
+      deckel = new T.MeshStandardMaterial({ map: bild, color: gold ? 0xf0a018 : 0xcfd3d8, bumpMap: bild, bumpScale: 1.6, roughness: gold ? 0.36 : 0.4, metalness: gold ? 0.75 : 0.7, emissive: gold ? 0xd96a00 : 0x000000, emissiveIntensity: gold ? 0.45 : 0 });
       var im = new T.InstancedMesh(gold ? geoG : geo, [seite, deckel, deckel], 220); im.instanceMatrix.setUsage(T.DynamicDrawUsage); im.castShadow = true; im.receiveShadow = true; im.count = 0; im.frustumCulled = false; scene.add(im); return im; }
     meshN = netz(false); meshG = netz(true);
     for (var i = 0; i < 6; i++) { var pc = new T.Mesh(geo, meshN.material); pc.visible = false; pc.castShadow = true; scene.add(pc); pegCoins.push({ m: pc, an: false }); }
@@ -311,8 +313,39 @@
     gewinnTon(c.g, Math.min(5, kette - 1)); plus(p, "+" + w, c.g || mal > 1); hud();
     funkenWurf(p.x, c.g || c.f || c.k ? 34 : 12, c.k ? [1, 0.75, 0.3] : c.f ? [0.5, 0.85, 1] : [1, 0.85, 0.4]); if (c.g || c.f || c.k || bonus) kamWackel = 1.1;
   }
-  function verloren(p) { if (!wrap) return; var v = new T.Vector3(p.x > 0 ? HB + 0.4 : -HB - 0.4, 0.2, Math.min(VORN, Math.max(SEITE, p.z))).project(camera), e = document.createElement("div"); e.className = "mzplus weg"; e.textContent = "✗";
+  function verloren(p) { if (!wrap) return; var v = new T.Vector3(p.x > 0 ? HB + 0.4 : -HB - 0.4, 0.2, Math.min(VORN, Math.max(SEITE, p.z))).project(camera), e = document.createElement("div"); e.className = "mzplus weg"; e.textContent = "🧺";
     e.style.left = ((v.x + 1) / 2 * 100) + "%"; e.style.top = ((1 - v.y) / 2 * 100) + "%"; wrap.querySelector(".mzbuehne").appendChild(e); setTimeout(function () { e.remove(); }, 1200); }
+  /* ---------- Sammler-Männchen ---------- */
+  var sammler = [];
+  function maennchen(seite) {
+    var farben = seite < 0 ? [0x2563eb, 0xfacc15] : [0x16a34a, 0xdc2626], g = new T.Group(), haut = new T.MeshStandardMaterial({ color: 0xf2c6a0, roughness: 0.7 });
+    var koerper = new T.Mesh(T.CapsuleGeometry ? new T.CapsuleGeometry(0.26, 0.42, 4, 10) : new T.CylinderGeometry(0.26, 0.26, 0.9, 10), new T.MeshStandardMaterial({ color: farben[0], roughness: 0.55 })); koerper.position.y = 0.55; g.add(koerper);
+    var kopf = new T.Mesh(new T.SphereGeometry(0.22, 16, 12), haut); kopf.position.y = 1.18; g.add(kopf);
+    var hut = new T.Mesh(new T.CylinderGeometry(0.13, 0.24, 0.22, 14), new T.MeshStandardMaterial({ color: farben[1], roughness: 0.5 })); hut.position.y = 1.42; g.add(hut);
+    [-0.08, 0.08].forEach(function (x) { var a = new T.Mesh(new T.SphereGeometry(0.035, 8, 6), new T.MeshBasicMaterial({ color: 0x111111 })); a.position.set(x, 1.22, 0.2); g.add(a); });
+    var beine = new T.Mesh(new T.BoxGeometry(0.34, 0.24, 0.2), new T.MeshStandardMaterial({ color: 0x3f2a1d })); beine.position.y = 0.12; g.add(beine);
+    var korb = new T.Group(), weide = new T.MeshStandardMaterial({ color: 0xb7793a, roughness: 0.9 });
+    var kb = new T.Mesh(new T.CylinderGeometry(0.42, 0.3, 0.36, 16, 1, true), weide); kb.material.side = T.DoubleSide; korb.add(kb);
+    var boden = new T.Mesh(new T.CylinderGeometry(0.3, 0.3, 0.04, 16), weide); boden.position.y = -0.17; korb.add(boden);
+    var henkel = new T.Mesh(new T.TorusGeometry(0.36, 0.035, 6, 20, Math.PI), weide); henkel.position.y = 0.16; korb.add(henkel);
+    var inhalt = new T.Mesh(new T.CylinderGeometry(0.33, 0.33, 0.05, 16), new T.MeshStandardMaterial({ color: 0xcfd3d8, roughness: 0.35, metalness: 0.8 })); inhalt.visible = false; korb.add(inhalt);
+    korb.position.set(0, 0.85, 0.42); g.add(korb);
+    g.traverse(function (o) { if (o.isMesh) o.castShadow = true; });
+    var heim = { x: seite * (HB + 0.85), y: -0.75, z: (SEITE + VORN) / 2 + 0.6 };
+    g.position.set(heim.x, heim.y, heim.z); g.rotation.y = -seite * 0.5; g.scale.setScalar(1.45); scene.add(g);
+    return { g: g, s: seite, heim: heim, korb: korb, inhalt: inhalt, n: 0, zu: null, weg: 0, t: Math.random() * 5 }; }
+  function sammlerFang(p) { var m = sammler.filter(function (x) { return x.s === (p.x > 0 ? 1 : -1); })[0]; if (!m) return;
+    m.zu = Math.min(VORN + 0.4, Math.max(SEITE + 0.3, p.z)); m.n++; m.inhalt.visible = true; m.inhalt.position.y = Math.min(0.12, -0.12 + m.n * 0.05);
+    if (m.n >= 3 && !m.weg) m.weg = 0.01; }
+  function sammlerSchritt(dt) { sammler.forEach(function (m) { m.t += dt; var g = m.g, ziel = m.heim.z, zx = m.heim.x, laeuft = false;
+      if (m.weg) { m.weg += dt; var ph = m.weg;   // wegtragen: nach außen raus, kurz weg, leer zurück
+        if (ph < 1.2) { zx = m.heim.x + m.s * ph * 2.6; laeuft = true; } else if (ph < 2.2) { zx = m.heim.x + m.s * 3.2; g.visible = false; m.n = 0; m.inhalt.visible = false; } else if (ph < 3.4) { g.visible = true; zx = m.heim.x + m.s * (3.2 - (ph - 2.2) * 2.6); laeuft = true; } else { m.weg = 0; } }
+      else if (m.zu !== null) { ziel = m.zu; laeuft = Math.abs(g.position.z - ziel) > 0.05; if (!laeuft) { m.zuT = (m.zuT || 0) + dt; if (m.zuT > 0.9) { m.zu = null; m.zuT = 0; } } }
+      g.position.x += (zx - g.position.x) * Math.min(1, dt * 6); g.position.z += (ziel - g.position.z) * Math.min(1, dt * 5);
+      var hops = laeuft ? Math.abs(Math.sin(m.t * 12)) * 0.12 : Math.abs(Math.sin(m.t * 2)) * 0.02;
+      g.position.y = m.heim.y + hops; g.rotation.z = laeuft ? Math.sin(m.t * 12) * 0.12 : 0;
+      g.rotation.y = m.weg && m.weg < 1.2 ? m.s * 1.5 : m.weg && m.weg > 2.2 ? -m.s * 1.5 : -m.s * 0.35;
+      m.korb.rotation.z = m.zu !== null && !laeuft ? Math.sin(m.t * 10) * 0.15 : 0; }); }
   function funkenWurf(x, n, farbe) { for (var i = 0; i < n; i++) funkenV.push({ p: [x + (Math.random() - .5) * 0.8, -0.6, VORN + 0.4], v: [(Math.random() - .5) * 0.12, 0.08 + Math.random() * 0.16, 0.02 + Math.random() * 0.06], l: 0.8 + Math.random() * 0.6, c: farbe }); }
   function plus(p, txt, gross) { if (!wrap) return; var v = new T.Vector3(p.x, -1.6, VORN + 1.4).project(camera), e = document.createElement("div"); e.className = "mzplus" + (gross ? " gr" : ""); e.textContent = txt;
     e.style.left = ((v.x + 1) / 2 * 100) + "%"; e.style.top = ((1 - v.y) / 2 * 100) + "%"; wrap.querySelector(".mzbuehne").appendChild(e); setTimeout(function () { e.remove(); }, 1200);
@@ -326,6 +359,7 @@
     for (var i = muenzen.length - 1; i >= 0; i--) { var c = muenzen[i], p = c.b.translation();
       if (c.won) { if (sim - c.won > 1.7 || p.y < -6) entfernen(i); }
       else if (p.y < -1.2 && p.z > VORN - 0.2 && Math.abs(p.x) < HB + 0.3) { c.won = sim; gewonnen(c, p); }
+      else if (p.y < -1.0 && Math.abs(p.x) > HB + 0.2 && !c.gefangen) { c.gefangen = 1; if (!stumm) sammlerFang(p); }
       else if (p.y < -3.5) { zaehl.seite++; if (!stumm) verloren(p); entfernen(i); }
       else if (kipp === 0 && !c.neu) { var q = c.b.rotation(), uy = 1 - 2 * (q.x * q.x + q.z * q.z), v = c.b.linvel(); if (Math.abs(uy) < 0.8 && v.x * v.x + v.y * v.y + v.z * v.z < 0.6) { c.b.applyImpulse({ x: (Math.random() - .5) * 0.25, y: 0.05, z: 0.3 }, true); c.b.applyTorqueImpulse({ x: (Math.random() - .5) * 0.12, y: 0, z: (Math.random() - .5) * 0.12 }, true); } }
       else if (c.neu && Date.now() - c.neu > 260) { c.neu = 0; klink(2100 + Math.random() * 500, 0.06, 0.3); } }
@@ -359,7 +393,7 @@
     var dt = Math.min(0.1, (jetzt - (letzt || jetzt)) / 1000); letzt = jetzt; akku += dt; var n = 0;
     var pause = wrap.querySelector(".mzpanel").classList.contains("on");   // solange ein Fenster offen ist, steht der Tisch still
     while (!pause && akku >= 1 / 60 && n < 3) { schritt(1 / 60); akku -= 1 / 60; n++; } if (akku > 0.1) akku = 0;
-    pegSchritt(dt); zeichnen(); ampel();
+    pegSchritt(dt); sammlerSchritt(dt); zeichnen(); ampel();
     // zu langsam? Dann ohne Schatten und in einfacher Auflösung (ältere iPads)
     if (!sparsam && dt > 0) { bildZeit.push(dt); if (bildZeit.length >= 120) { var m = bildZeit.reduce(function (a, b) { return a + b; }, 0) / bildZeit.length; bildZeit = []; if (m > 0.03 && composer) { composer = null; } else if (m > 0.03) { sparsam = true; renderer.shadowMap.enabled = false; scene.traverse(function (o) { if (o.material) [].concat(o.material).forEach(function (x) { x.needsUpdate = true; }); }); renderer.setPixelRatio(1); groesse(); } } }
     if (Date.now() - gesichert > 5000) { gesichert = Date.now(); sichern(); }
@@ -398,7 +432,7 @@
   function knopfBlitz(i) { var k = wrap.querySelectorAll(".mzslot")[i]; if (!k) return; k.classList.add("blitz"); setTimeout(function () { k.classList.remove("blitz"); }, 120); }
   function groesse() { if (!wrap || !renderer) return; var bu = wrap.querySelector(".mzbuehne"), oben = bu.getBoundingClientRect().top, platz = window.innerHeight - oben - 104, w = Math.min(wrap.clientWidth, Math.max(300, platz * ASP)), h = Math.round(w / ASP);
     bu.style.width = w + "px"; bu.style.height = h + "px"; bu.style.margin = "0 auto"; renderer.setSize(w, h, false); if (composer) { composer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1)); composer.setSize(w, h); if (bloom) bloom.resolution.set(w / 2, h / 2); } camera.aspect = w / h; camera.updateProjectionMatrix(); camera.updateMatrixWorld(true);
-    [[".mzinfo.gw", 0, -1.3, VORN + 3.05], [".mzinfo.l", -HB - 0.9, 0.5, (SEITE + VORN) / 2 + 0.6], [".mzinfo.r", HB + 0.9, 0.5, (SEITE + VORN) / 2 + 0.6]].forEach(function (q) { var e = wrap.querySelector(q[0]), u = new T.Vector3(q[1], q[2], q[3]).project(camera); e.style.left = Math.max(46, Math.min(w - 46, (u.x + 1) / 2 * w)) + "px"; e.style.top = Math.min(h - 14, (1 - u.y) / 2 * h) + "px"; });
+    [[".mzinfo.gw", 0, -1.3, VORN + 3.05], ].forEach(function (q) { var e = wrap.querySelector(q[0]), u = new T.Vector3(q[1], q[2], q[3]).project(camera); e.style.left = Math.max(46, Math.min(w - 46, (u.x + 1) / 2 * w)) + "px"; e.style.top = Math.min(h - 14, (1 - u.y) / 2 * h) + "px"; });
     var ks = wrap.querySelectorAll(".mzslot"), v = new T.Vector3(), l = new T.Vector3(SLOTS[0], SLOT_Y, WAND).project(camera), r = new T.Vector3(SLOTS[1], SLOT_Y, WAND).project(camera), breit = (r.x - l.x) / 2 * w * 0.9;
     SLOTS.forEach(function (x, i) { v.set(x, SLOT_Y + 0.42, WAND).project(camera); ks[i].style.left = ((v.x + 1) / 2 * w) + "px"; ks[i].style.top = Math.max(ks[i].offsetHeight + 2, (1 - v.y) / 2 * h) + "px"; }); }
 
@@ -504,7 +538,7 @@
       if (!welt) S = lies();
       if (!wrap) { wrap = document.createElement("div"); wrap.className = "mz3";
         wrap.innerHTML = '<div class="mzkopf"><span class="mzboerse"></span><span class="mzziel"></span><button type="button" class="mzverd">＋ Münzen verdienen</button></div>' +
-          '<div class="mzbuehne"><div class="mzlade">Der Münzschieber wird aufgebaut …<br>(beim ersten Mal dauert es einen Moment)</div>' + SLOTS.map(function (x, i) { return '<button type="button" class="mzslot" data-s="' + i + '">Tippen<small>▼</small></button>'; }).join("") + '<div class="mzinfo gw">★ Gewinn – hier fallen sie hinein</div><div class="mzinfo vl l">✗ verloren</div><div class="mzinfo vl r">✗ verloren</div><div class="mzmitte"></div><div class="mzpanel"></div></div>';
+          '<div class="mzbuehne"><div class="mzlade">Der Münzschieber wird aufgebaut …<br>(beim ersten Mal dauert es einen Moment)</div>' + SLOTS.map(function (x, i) { return '<button type="button" class="mzslot" data-s="' + i + '">Tippen<small>▼</small></button>'; }).join("") + '<div class="mzinfo gw">★ Gewinn – hier fallen sie hinein</div><div class="mzmitte"></div><div class="mzpanel"></div></div>';
         wrap.querySelector(".mzverd").onclick = function () { verdienen(false); };
         [].forEach.call(wrap.querySelectorAll(".mzslot"), function (k) { k.style.visibility = "hidden"; k.addEventListener("pointerdown", function (e) { e.preventDefault(); e.stopPropagation(); einwerfen(+k.getAttribute("data-s")); }); }); }
       a.innerHTML = ""; a.appendChild(wrap); hud();
@@ -519,5 +553,5 @@
   };
   window.addEventListener("resize", function () { if (aktiv()) groesse(); });
   window.addEventListener("pagehide", function () { if (welt) sichern(); rundeEnde(); });
-  window.__mz = { kiste: function () { var c = muenzen.filter(function (c) { return c.k && !c.won; })[0]; if (!c) return 0; c.b.setTranslation({ x: 0, y: 0.6, z: VORN + 0.9 }, true); return "ok"; }, foto: function () { var c = muenzen.filter(function (c) { return c.f && !c.won; })[0]; if (!c) return fotos.length; c.b.setTranslation({ x: 0, y: 0.6, z: VORN + 0.8 }, true); return "ok"; }, test: function (n) { var v0 = zaehl.vorn, s0 = zaehl.seite, b0 = S.b, old = klink; S.b += n; for (var i = 0; i < n; i++) { S.b--; S.wurf++; wurfDirekt(S.wurf % GOLD_JEDE === 0); for (var k = 0; k < 70; k++) schritt(1 / 60); } var gold = muenzen.filter(function (c) { return c.g; }).length; return { vorn: zaehl.vorn - v0, seite: zaehl.seite - s0, netto: S.b - b0, liegen: muenzen.length, gold: gold, ziel: S.ziel.i }; }, cam: function (a, b, c, d, e, f, fov, asp) { camera.position.set(a, b, c); camera.fov = fov; if (asp) ASP = asp; camera.lookAt(d, e, f); groesse(); }, zustand: function () { return { n: muenzen.length, w: S.wurf, b: S.b, heute: S.heute, sparsam: sparsam, gruen: welt ? gruen() : null }; } };
+  window.__mz = { seite: function (s) { var c = muenzen.filter(function (c) { return !c.k && !c.f && !c.won; })[0]; c.b.setTranslation({ x: s * (HB + 0.6), y: 0.4, z: 7.5 }, true); c.b.setLinvel({ x: s * 2, y: 0, z: 0 }, true); return 1; }, kiste: function () { var c = muenzen.filter(function (c) { return c.k && !c.won; })[0]; if (!c) return 0; c.b.setTranslation({ x: 0, y: 0.6, z: VORN + 0.9 }, true); return "ok"; }, foto: function () { var c = muenzen.filter(function (c) { return c.f && !c.won; })[0]; if (!c) return fotos.length; c.b.setTranslation({ x: 0, y: 0.6, z: VORN + 0.8 }, true); return "ok"; }, test: function (n) { var v0 = zaehl.vorn, s0 = zaehl.seite, b0 = S.b, old = klink; S.b += n; for (var i = 0; i < n; i++) { S.b--; S.wurf++; wurfDirekt(S.wurf % GOLD_JEDE === 0); for (var k = 0; k < 70; k++) schritt(1 / 60); } var gold = muenzen.filter(function (c) { return c.g; }).length; return { vorn: zaehl.vorn - v0, seite: zaehl.seite - s0, netto: S.b - b0, liegen: muenzen.length, gold: gold, ziel: S.ziel.i }; }, cam: function (a, b, c, d, e, f, fov, asp) { camera.position.set(a, b, c); camera.fov = fov; if (asp) ASP = asp; camera.lookAt(d, e, f); groesse(); }, zustand: function () { return { n: muenzen.length, w: S.wurf, b: S.b, heute: S.heute, sparsam: sparsam, gruen: welt ? gruen() : null }; } };
 })();
