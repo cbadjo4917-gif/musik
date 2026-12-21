@@ -219,7 +219,7 @@
   function wurfDirekt(gold) { var x = SLOTS[Math.floor(Math.random() * 5)] + (Math.random() - .5) * 1.8; x = Math.max(-4.3, Math.min(4.3, x)); var c = neueMuenze(x, 2.5, 2.75, gold, [0.2, 0, 0, 0.98]); c.b.setLinvel({ x: (Math.random() - .5) * 1.5, y: -3, z: 1.6 + Math.random() * 0.5 }, true); return c; }
   function vorlaufen() { stumm = true; for (var i = 0; i < 1500; i++) { if (i % 28 === 0 && i < 1300) wurfDirekt(Math.random() < 0.02); schritt(1 / 60); } stumm = false; }
   /* Foto-Plättchen: ein kleines Bild aus der Familien-Galerie liegt zwischen den Münzen. Fällt es in die Schale, öffnet sich das Foto groß. */
-  var fotos = [], FOTO_JEDE = 20, FB = 0.82;
+  var fotos = [], FOTO_JEDE = 45, FB = 0.82;
   function fotoBild(bild) { var c = document.createElement("canvas"); c.width = c.height = 256; var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, 256, 256);
     if (bild) { var s = Math.min(bild.width, bild.height); g.drawImage(bild, (bild.width - s) / 2, (bild.height - s) / 2, s, s, 16, 16, 224, 196); }
     else { g.fillStyle = "#38bdf8"; g.fillRect(16, 16, 224, 196); g.fillStyle = "#fff"; g.font = "120px system-ui"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("📷", 128, 118); }
@@ -236,7 +236,7 @@
     try { if (window.verlauf) verlauf("spiel", "Münzschieber: Foto gewonnen" + (e.text ? " – " + e.text : "")); } catch (x) {}
     if (c.m.userData.url) zeig(c.m.userData.url); else try { imgUrl(e.foto).then(zeig, function () { zeig(""); }); } catch (x) { zeig(""); } }
   /* ---------- Wissensschatztruhen: fällt eine in die Schale, öffnet sich ein Wissensschatz (Wikipedia, auf Wunsch ein kurzes Video) ---------- */
-  var KB = 0.95, KH = 0.5, KISTE_JEDE = 18, kisteMat = null, kistenLeuchten = [];
+  var KB = 0.95, KH = 0.5, KISTE_JEDE = 40, kisteMat = null, kistenLeuchten = [];
   function kisteMesh() {
     if (!kisteMat) { var holz = document.createElement("canvas"); holz.width = holz.height = 128; var g = holz.getContext("2d"); g.fillStyle = "#7c2d12"; g.fillRect(0, 0, 128, 128);
       for (var i = 0; i < 9; i++) { g.fillStyle = i % 2 ? "#6b230d" : "#8a3a16"; g.fillRect(0, i * 14.2, 128, 12); g.fillStyle = "rgba(0,0,0,.35)"; g.fillRect(0, i * 14.2 + 12, 128, 2.2); }
@@ -282,7 +282,7 @@
         '<div class="mzkkn"><button data-v="lies">🔊 Vorlesen</button><button data-v="video">▶ Video</button></div>');
       vorlesen(w.titel + ". " + kurz, function () {});
       k.onclick = function (e) { var b = e.target.closest("button"); if (!b) return; var v = b.getAttribute("data-v");
-        if (v === "lies") vorlesen(w.titel + ". " + kurz, function () {});
+        if (v === "lies") { if (b.classList.contains("mzstopp")) liesStop(); else vorlesen(w.titel + ". " + kurz, function () {}); }
         else if (v === "video") { karteZu(); try { search(w.titel.replace(/\s*\(.*\)$/, "") + " Doku kurz erklärt", w.titel, 60, true); } catch (x) {} }
         else karteZu(); };
     }).catch(function () { karte('<small class="mzkk">🧰 Wissensschatz · +3 Münzen</small><p>Die Truhe klemmt gerade – beim nächsten Mal klappt es.</p>').onclick = karteZu; }); }
@@ -297,8 +297,8 @@
   function einwerfen(slot) {
     if (!welt || Date.now() - letzterWurf < 330) return; ctx();
     if (S.b <= 0) { verdienen(true); return; }
-    letzterWurf = Date.now(); S.b--; S.wurf++; if (runde) { runde.w++; if (gruen()) runde.gr++; if (S.b <= 0) runde.leer++; tat(); } var gold = S.wurf % GOLD_JEDE === 0, fm = !gold && S.wurf % FOTO_JEDE === 10 && muenzen.filter(function (c) { return c.f; }).length < 4 ? fotoMesh() : null;
-    if (!gold && !fm && S.wurf % KISTE_JEDE === 7 && muenzen.filter(function (c) { return c.k; }).length < 2) fm = kisteMesh();
+    letzterWurf = Date.now(); S.b--; S.wurf++; if (runde) { runde.w++; if (gruen()) runde.gr++; if (S.b <= 0) runde.leer++; tat(); } var gold = S.wurf % GOLD_JEDE === 0, fm = !gold && S.wurf % FOTO_JEDE === 22 && muenzen.filter(function (c) { return c.f; }).length < 2 ? fotoMesh() : null;
+    if (!gold && !fm && S.wurf % KISTE_JEDE === 12 && muenzen.filter(function (c) { return c.k; }).length < 1) fm = kisteMesh();
     if (gruen()) ziel("takt", 1);
     var x = SLOTS[slot], weg = [[x, SLOT_Y]];
     REIHEN.forEach(function (y) { x += (Math.random() < 0.5 ? -1 : 1) * 0.45; x = Math.max(-4.3, Math.min(4.3, x)); weg.push([x, y]); });
@@ -462,7 +462,7 @@
     ".mzkarte.auf{animation:mzka .9s cubic-bezier(.3,1.3,.5,1)}@keyframes mzka{0%{transform:translate(-80%,85%) scale(.15) rotate(-14deg);opacity:0}35%{transform:translate(-60%,25%) scale(.4) rotate(9deg);opacity:1}100%{transform:none}}.mzkarte.weg{transition:transform .4s,opacity .4s;transform:translateX(120%);opacity:0}" +
     ".mzkarte h4{margin:4px 30px 6px 0;font:900 clamp(18px,2.4vw,24px)/1.15 Georgia,serif}.mzkarte p{margin:6px 0;font-size:clamp(14px,1.8vw,17px);line-height:1.35}.mzkarte img{display:block;width:100%;max-height:130px;object-fit:cover;border-radius:10px;border:3px solid #f2c14e}" +
     ".mzkk{display:block;font-weight:800;color:#9a3412;font-size:14px;margin-right:30px}.mzkzu{position:absolute;top:6px;right:6px;width:36px;height:36px;border-radius:50%;border:0;background:#7c2d12;color:#fff;font:900 18px system-ui;cursor:pointer}" +
-    ".mzkkn{display:flex;gap:8px;margin-top:8px}.mzkkn button{flex:1;border:0;border-radius:12px;background:#7c3aed;color:#fff;font:800 clamp(14px,1.8vw,17px) system-ui;padding:10px 6px;cursor:pointer}.mzkkn button+button{background:#dc2626}" +
+    ".mzkkn{display:flex;gap:8px;margin-top:8px}.mzkkn button{flex:1;border:0;border-radius:12px;background:#7c3aed;color:#fff;font:800 clamp(14px,1.8vw,17px) system-ui;padding:10px 6px;cursor:pointer}.mzkkn button+button{background:#dc2626}.mzkkn button.mzstopp{background:#b91c1c;animation:mzst 1.6s ease-in-out infinite}@keyframes mzst{50%{opacity:.75}}" +
     ".mzinfo{position:absolute;transform:translate(-50%,-50%);font:800 clamp(11px,1.6vw,15px) system-ui,sans-serif;padding:3px 9px;border-radius:9px;pointer-events:none;white-space:nowrap}.mzinfo.gw{background:#fde047;color:#3b2a00}.mzinfo.vl{background:#dc2626;color:#fff}" +
     ".mzplus{position:absolute;transform:translate(-50%,-50%);font:900 34px system-ui;color:#fff;text-shadow:0 2px 6px #000;pointer-events:none;animation:mzpl 1.2s ease-out forwards}.mzplus.gr{font-size:52px;color:#fde047}.mzplus.weg{color:#f87171;font-size:30px}@keyframes mzpl{to{transform:translate(-50%,-260%);opacity:0}}" +
     ".mzmitte{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%) scale(.7);font:900 clamp(26px,5vw,48px) system-ui;color:#fde047;text-shadow:0 3px 12px #000,0 0 30px rgba(250,204,21,.6);opacity:0;pointer-events:none;white-space:nowrap}.mzmitte.on{animation:mzm 1.8s ease-out}@keyframes mzm{12%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}70%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0}}" +
@@ -529,9 +529,12 @@
       if (l.length < 3) throw 0; return l; }); }
   function faktenVorrat() { var alt = gehoert(), l = VORRAT.filter(function (f) { return alt.indexOf(f[0]) < 0; }); if (l.length < 3) { try { localStorage.removeItem("mzFakten"); } catch (e) {} l = VORRAT.slice(); } return l.sort(function () { return Math.random() - .5; }).slice(0, 3); }
   var liesStop = function () {};
-  function vorlesen(text, ende) { liesStop(); var fertig = false, zu = function () { if (!fertig) { fertig = true; ende(); } }, not = setTimeout(zu, Math.min(60000, 6000 + text.length * 75));
-    liesStop = function () { clearTimeout(not); fertig = true; try { if (window.vorleseStop) vorleseStop(); } catch (e) {} try { speechSynthesis.cancel(); } catch (e) {} };
+  /* Der Vorlese-Knopf auf der Karte wird während des Vorlesens zum roten Stopp-Knopf */
+  function liest(an) { var b = wrap && wrap.querySelector('.mzkarte [data-v=lies]'); if (!b) return; b.textContent = an ? "⏹ Stopp" : "🔊 Vorlesen"; b.classList.toggle("mzstopp", !!an); }
+  function vorlesen(text, ende) { liesStop(); var fertig = false, zu = function () { if (!fertig) { fertig = true; liest(false); ende(); } }, not = setTimeout(zu, Math.min(60000, 6000 + text.length * 75));
+    liesStop = function () { clearTimeout(not); fertig = true; liest(false); try { if (window.ACT && ACT.kiStop) ACT.kiStop(); } catch (e) {} try { if (window.vorleseStop) vorleseStop(); } catch (e) {} try { speechSynthesis.cancel(); } catch (e) {} };
     // zuerst die KI selbst (ihre Stimme, wie im Gespräch), sonst die KI-Vorlesestimme, nur notfalls die Computerstimme
+    setTimeout(function () { if (!fertig) liest(true); }, 50);
     try { if (window.kiErzaehle && kiErzaehle("(Lies ihr jetzt diesen Wissensfakt mit deiner eigenen Stimme vor – warm, lebendig, ohne etwas hinzuzuerfinden und ohne Einleitung. Danach höchstens ein kurzer Satz, wie erstaunlich das ist. Dann still sein. Text: " + text + ")", true)) { clearTimeout(not); not = setTimeout(zu, Math.min(45000, 5000 + text.length * 70)); return; } } catch (e) {}
     try { if (window.kiVorlesen && kiVorlesen(text, zu)) return; } catch (e) {}
     try { speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(text); u.lang = "de-DE"; u.rate = 0.88; u.onend = zu; speechSynthesis.speak(u); } catch (e) {} }
