@@ -919,9 +919,9 @@
     ACT.kiStart(); bleib = true; floAktual(); };
   /* Die KI selbst etwas erzählen lassen (mit ihrer Stimme und dem sprechenden Schwarm), ohne die Seite zu verlassen.
      Danach kann man gleich weiterfragen. */
-  window.kiErzaehle = function (text) {
+  window.kiErzaehle = function (text, selbstAngetippt) {
     if (VORSCHAU_AN || !ls("kiKey", "")) return false;
-    if (window.DEMO && !lauf) return false;   // Vorführung: die KI startet nie von selbst (Ansagen kommen dann mit der Vorlesestimme)
+    if (window.DEMO && !lauf && !selbstAngetippt) return false;   // (selbstAngetippt: sie hat gerade selbst etwas angetippt, z. B. „Fakten anhören“ – dann darf die KI auch in der Vorführung)   // Vorführung: die KI startet nie von selbst (Ansagen kommen dann mit der Vorlesestimme)
     if (lauf && ws && ws.readyState === 1 && bereit) { try { ws.send(JSON.stringify({ realtimeInput: { text: text } })); } catch (e) { return false; } bleib = true; return true; }
     if (lauf) return false;
     // Kennenlern-Zeit: Meldet sich die KI von selbst, sagt sie erst in einem Satz, wer sie ist und dass man einfach mit ihr reden kann

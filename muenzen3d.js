@@ -138,7 +138,7 @@
     var chrom = new T.MeshStandardMaterial({ color: 0xf1f4f8, roughness: 0.08, metalness: 1 });
     var brett = new T.MeshStandardMaterial({ map: rueckBild(), roughness: 0.45, metalness: 0.3 }); brettMat = brett; stufeAussehen();
     var messing = new T.MeshStandardMaterial({ color: 0xf2c14e, roughness: 0.18, metalness: 1 });
-    var dunkel = new T.MeshStandardMaterial({ color: 0x08090f, roughness: 1 });
+    var dunkel = new T.MeshStandardMaterial({ color: 0x9a6a3a, roughness: 0.8 });   // Rand: helles Holz statt schwarz
     // Tisch
     fest(HB, 0.5, VORN / 2, 0, -0.5, VORN / 2, 0.42); kasten(HB, 0.5, VORN / 2, 0, -0.5, VORN / 2, filz);
     // Rückwand mit Nagelbrett (der Schieber fährt darunter hervor; die Wand streift Münzen vom Schieber)
@@ -160,7 +160,7 @@
     fest(HB + 0.3, 0.25, 1.5, 0, -2.75, VORN + 1.45, 0.8); kasten(HB + 0.3, 0.25, 1.5, 0, -2.75, VORN + 1.45, samt);
     fest(HB + 0.3, 0.7, 0.12, 0, -2.0, VORN + 3.0, 0.4); kasten(HB + 0.3, 0.45, 0.12, 0, -2.2, VORN + 3.0, messing);
     [-1, 1].forEach(function (s) { fest(0.12, 0.9, 1.5, s * (HB + 0.3), -1.9, VORN + 1.45, 0.4); kasten(0.12, 0.6, 1.5, s * (HB + 0.3), -2.0, VORN + 1.45, messing); });
-    kasten(HB + 0.3, 1.2, 0.1, 0, -1.3, VORN - 0.1, new T.MeshStandardMaterial({ color: 0x241016, roughness: 0.9 }));
+    kasten(HB + 0.3, 1.2, 0.1, 0, -1.3, VORN - 0.1, new T.MeshStandardMaterial({ color: 0x8a5a2b, roughness: 0.8 }));
     // Seiten-Schächte: hier sind Münzen verloren (rot markiert)
     var rot = new T.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.6, emissive: 0x7f1d1d, emissiveIntensity: 0.6 });
     [-1, 1].forEach(function (s) { kasten(0.06, 0.07, (VORN - SEITE) / 2, s * (HB + 0.02), 0.0, SEITE + (VORN - SEITE) / 2, rot); });
@@ -219,8 +219,8 @@
     else { g.fillStyle = "#38bdf8"; g.fillRect(16, 16, 224, 196); g.fillStyle = "#fff"; g.font = "120px system-ui"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("📷", 128, 118); }
     g.fillStyle = "#0369a1"; g.font = "900 30px system-ui"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("FOTO", 128, 234); return c; }
   function fotoMesh() { if (!fotos.length) return null; S.fi = ((S.fi || 0) + 1) % fotos.length; var eintrag = fotos[S.fi];
-    var tex = new T.CanvasTexture(fotoBild(null)); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4;
-    var rand = new T.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.5, emissive: 0x0369a1, emissiveIntensity: 0.5 }), oben = new T.MeshStandardMaterial({ map: tex, roughness: 0.55, metalness: 0, emissive: 0x000000, emissiveIntensity: 0, color: 0xd8d8d8 });
+    var tex = new T.CanvasTexture(fotoBild(null)); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4; var MATT = { roughness: 1, metalness: 0, envMapIntensity: 0.15 };
+    var rand = new T.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.9, envMapIntensity: 0.2, emissive: 0x0369a1, emissiveIntensity: 0.15 }), oben = new T.MeshStandardMaterial({ map: tex, color: 0xb8b8b8, roughness: 1, metalness: 0, envMapIntensity: 0.15, emissive: 0x000000, emissiveIntensity: 0, color: 0xd8d8d8 });
     var m = new T.Mesh(new T.BoxGeometry(FB * 2, HH * 3.2, FB * 2), [rand, rand, oben, oben, rand, rand]); m.castShadow = true; m.receiveShadow = true; m.userData.eintrag = eintrag; scene.add(m);
     try { imgUrl(eintrag.foto).then(function (u) { m.userData.url = u; var im = new Image(); im.onload = function () { try { tex.image = fotoBild(im); tex.needsUpdate = true; } catch (e) {} }; im.src = u; }).catch(function () {}); } catch (e) {}
     return m; }
@@ -399,12 +399,13 @@
     for (var i = 0; i < muenzen.length; i++) { var c = muenzen[i], p = c.b.translation(), q = c.b.rotation(); P3.set(p.x, p.y, p.z); Q4.set(q.x, q.y, q.z, q.w); M4.compose(P3, Q4, S3);
       if (c.m) { c.m.position.copy(P3); c.m.quaternion.copy(Q4); } else if (c.g) meshG.setMatrixAt(g++, M4); else meshN.setMatrixAt(n++, M4);
       // kurz vorm Fallen: funkeln (Münze ragt schon über die Kante)
-      if (k < 60 && ((p.z > VORN - R * 0.55 && p.y > -0.3 && p.y < 1.2) || ((c.g || c.f || c.k) && Math.sin(t * 2.2 + i) > 0.2))) { var h = 0.55 + 0.45 * Math.sin(t * 7 + i * 1.7); fp[k * 3] = p.x + Math.sin(t * 3 + i) * 0.2; fp[k * 3 + 1] = p.y + 0.25; fp[k * 3 + 2] = p.z + 0.25; fc[k * 3] = h * 0.8; fc[k * 3 + 1] = h * 0.7; fc[k * 3 + 2] = h * 0.35; k++; } }
+      if (k < 60 && ((p.z > VORN - R * 0.55 && p.y > -0.3 && p.y < 1.2) || ((c.g || c.f || c.k) && Math.sin(t * 2.2 + i) > 0.2))) { var h = 0.35 + 0.2 * Math.sin(t * 2.5 + i * 1.7); fp[k * 3] = p.x + Math.sin(t * 3 + i) * 0.2; fp[k * 3 + 1] = p.y + 0.25; fp[k * 3 + 2] = p.z + 0.25; fc[k * 3] = h * 0.8; fc[k * 3 + 1] = h * 0.7; fc[k * 3 + 2] = h * 0.35; k++; } }
     var puls = 0.45 + 0.4 * Math.sin(t * 4); kistenLeuchten.forEach(function (sp) { sp.material.opacity = puls; });
     meshN.count = n; meshG.count = g; meshN.instanceMatrix.needsUpdate = true; meshG.instanceMatrix.needsUpdate = true;
     funkel.geometry.setDrawRange(0, k); funkel.geometry.attributes.position.needsUpdate = true; funkel.geometry.attributes.color.needsUpdate = true;
     // Lauflicht: läuft ruhig, bei Gewinn kurz schnell und bunt
-    if (birnen) { var tempo = kamWackel > 0 ? 18 : 4, farbe = new T.Color(); for (var b = 0; b < birnenN; b++) { var an = ((b + Math.floor(t * tempo)) % 3) === 0; farbe.setHex(kamWackel > 0 ? [0xffd27a, 0xff6fae, 0x7ad7ff][(b + Math.floor(t * 6)) % 3] : 0xffd27a).multiplyScalar(an ? 2.4 : 0.35); birnen.setColorAt(b, farbe); } birnen.instanceColor.needsUpdate = true; }
+    if (birnen) { var farbe = new T.Color(), pz_ = birnen.userData.pos; for (var b = 0; b < birnenN; b++) { var vorn = pz_[b][2] > VORN - 1, h;   // ruhig: vorn gleichmäßig, sonst ganz sanftes, langsames Wandern
+        if (vorn) h = 1.0; else h = 1.0 + 0.45 * Math.sin(t * 1.2 - b * 0.35); if (kamWackel > 0) h += 0.5 * kamWackel; farbe.setHex(0xffd27a).multiplyScalar(h); birnen.setColorAt(b, farbe); } birnen.instanceColor.needsUpdate = true; }
     // Funken fliegen
     if (funken) { var fpp = funken.geometry.attributes.position.array, fcc = funken.geometry.attributes.color.array, nf = 0; funkenV = funkenV.filter(function (f) { f.l -= 1 / 60; return f.l > 0; });
       funkenV.forEach(function (f) { f.v[1] -= 0.012; f.p[0] += f.v[0]; f.p[1] += f.v[1]; f.p[2] += f.v[2]; if (nf < 160) { fpp[nf * 3] = f.p[0]; fpp[nf * 3 + 1] = f.p[1]; fpp[nf * 3 + 2] = f.p[2]; var h = Math.min(1, f.l * 1.5); fcc[nf * 3] = f.c[0] * h; fcc[nf * 3 + 1] = f.c[1] * h; fcc[nf * 3 + 2] = f.c[2] * h; nf++; } });
@@ -509,6 +510,8 @@
   var liesStop = function () {};
   function vorlesen(text, ende) { liesStop(); var fertig = false, zu = function () { if (!fertig) { fertig = true; ende(); } }, not = setTimeout(zu, Math.min(60000, 6000 + text.length * 75));
     liesStop = function () { clearTimeout(not); fertig = true; try { if (window.vorleseStop) vorleseStop(); } catch (e) {} try { speechSynthesis.cancel(); } catch (e) {} };
+    // zuerst die KI selbst (ihre Stimme, wie im Gespräch), sonst die KI-Vorlesestimme, nur notfalls die Computerstimme
+    try { if (window.kiErzaehle && kiErzaehle("(Lies ihr jetzt diesen Wissensfakt mit deiner eigenen Stimme vor – warm, lebendig, ohne etwas hinzuzuerfinden und ohne Einleitung. Danach höchstens ein kurzer Satz, wie erstaunlich das ist. Dann still sein. Text: " + text + ")", true)) { clearTimeout(not); not = setTimeout(zu, Math.min(45000, 5000 + text.length * 70)); return; } } catch (e) {}
     try { if (window.kiVorlesen && kiVorlesen(text, zu)) return; } catch (e) {}
     try { speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(text); u.lang = "de-DE"; u.rate = 0.88; u.onend = zu; speechSynthesis.speak(u); } catch (e) {} }
   function fakten() { panel("<h3>🎓 Drei erstaunliche Fakten</h3><p>Einen Moment, ich suche etwas Neues heraus …</p>");
