@@ -197,6 +197,10 @@
   window.laeuftEtwas = function () { return laeuftEtwas(); };
   function laeuftEtwas() { var radio = document.getElementById("radioLeiste"), rj = document.getElementById("radioJetzt");
     return ["watch", "tvwatch", "lvplay", "weltraum"].indexOf(cur) > -1 || (window.dauermusikLaeuft && dauermusikLaeuft()) || (window.kiLaeuft && kiLaeuft()) || (rj && rj.style.display !== "none" && document.querySelector("#rjPause") && /Pause/.test(document.querySelector("#rjPause").textContent)); }
+  // Jede Berührung zählt – auch eine, die ein Fenster schließt (z. B. „RUHE“), und solange die KI spricht oder etwas vorgelesen wird,
+  // gilt das als „sie ist dabei“: sonst springt die App direkt nach dem Gespräch zur Startseite.
+  ["pointerdown", "touchstart"].forEach(function (ev) { document.addEventListener(ev, function () { zuletztBeruehrt = Date.now(); }, { capture: true, passive: true }); });
+  setInterval(function () { var dabei = (window.kiLaeuft && kiLaeuft()) || (window.vorleseLaeuft && vorleseLaeuft()); try { dabei = dabei || speechSynthesis.speaking; } catch (e) {} if (dabei) zuletztBeruehrt = Date.now(); }, 1000);
   setInterval(function () {
     var n = new Date(); $("nrUhr").textContent = n.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }); $("nrTag").textContent = n.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
     var still = Date.now() - zuletztBeruehrt;

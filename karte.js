@@ -166,7 +166,7 @@
     if (typeof lexExtract === "function") lexExtract(z[4]).then(function (a) { if (zielAktuell !== i) return;
       if (a.text) { var k = typeof lexKurz === "function" ? lexKurz(a.text) : a.text.slice(0, 400); document.getElementById("kzText").textContent = k; } }).catch(function () {});
   }
-  document.addEventListener("pointerdown", function (e) { var b = document.getElementById("kaZiel"); if (b && b.classList.contains("on") && !e.target.closest(".kzbox")) ACT.kzZu(); }, true);
+  document.addEventListener("pointerdown", function (e) { var b = document.getElementById("kaZiel"); if (b && b.classList.contains("on") && !e.target.closest(".kzbox")) { if (window.klickSperre) klickSperre(600); ACT.kzZu(); } }, true);
   ACT.kzZu = function () { document.getElementById("kaZiel").classList.remove("on"); zielAktuell = -1; suchOrt = null; };
   ACT.kzHin = function () { var z = ZIELE[zielAktuell]; if (!z) return; ACT.kzZu(); ACT.kaArt("foto"); karte.flyTo([z[1], z[2]], 16, { duration: 3 }); };
   ACT.kzVorlesen = function () { var t = document.getElementById("kzText"), z = ZIELE[zielAktuell] || (suchOrt && [suchOrt.titel]); if (z && t && window.kiVorlesen) kiVorlesen(z[0] + ". " + t.textContent); };

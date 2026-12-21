@@ -226,7 +226,7 @@
   function diaStopp() { if (!dia.classList.contains("on")) return; dia.classList.remove("on"); clearInterval(diaTimer); [].forEach.call(dia.querySelectorAll("img"), function (i) { i.parentNode.removeChild(i); });
     if (diaRahmen) { diaRahmen = false; show("home"); } }
   ACT.diashow = function () { diaStart(false); };
-  dia.addEventListener("pointerdown", function (e) { e.preventDefault(); e.stopPropagation();
+  dia.addEventListener("pointerdown", function (e) { e.preventDefault(); e.stopPropagation(); if (window.klickSperre) klickSperre(600);
     var p = e.target.closest && e.target.closest(".dpfeil");
     if (p) { diaZeigen(+p.getAttribute("data-r")); clearInterval(diaTimer); diaTimer = setInterval(diaZeigen, 8000); if (diaRahmen) diaEnde = Date.now() + 3 * 60000; return; }   // blättern: ‹ zurück, › weiter
     diaStopp(); });

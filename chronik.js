@@ -150,7 +150,7 @@
   ACT.buchHilfe = function () { var s = "Ganz einfach: Tippen Sie auf Erzählen und erzählen Sie mir etwas aus Ihrem Leben. Ich schreibe es für Sie auf und lese es Ihnen vor. Wenn es Ihnen gefällt, sagen Sie ja – dann steht es in Ihrem Buch."; if (!(window.kiVorlesen && kiVorlesen(s)) && window.sag) sag(s); };
   ACT.buchHoeren = function (url) { if (window.tonSpielen) tonSpielen(url); };
   ACT.buchKapitel = function (k) { buchKap = k; buchZeichnen(); };
-  ACT.buchZurueck = function () { if (buchKap) { buchKap = ""; buchZeichnen(); } else show("home"); };
+  ACT.buchZurueck = function () { if (buchKap) { buchKap = ""; buchZeichnen(); } else show(document.getElementById("m_familie") ? "m_familie" : "home"); };   // das Buch steht jetzt unter „Familie“
   ACT.buchVorlesen = function () { var t = (buchInhalt()[buchKap] || []).join(" "); if (!t) return; if (!(window.kiVorlesen && kiVorlesen(buchKap + ". " + t)) && window.sag) sag(buchKap + ". " + t); };
   ACT.buchSchreiben = function () { try { if (window.kiMessung) kiMessung("angebot_chronik"); if (window.kiErzaehle) kiErzaehle(chronikAuftrag(buchKap || "")); } catch (e) {} };
   var _sB = show; show = function (id) { _sB(id); if (id === "buch") buchZeichnen(); };

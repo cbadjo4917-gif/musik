@@ -12,3 +12,13 @@
   }
   setTimeout(pruefen, 20000); setInterval(pruefen, 120000);
 })();
+
+/* Schutz gegen „Durchtippen“: Wird beim Antippen ein Fenster oder Schild geschlossen, darf der gleich folgende Klick
+   nicht auf dem landen, was darunter liegt (sonst öffnet sich ungewollt die Startseite, ein Bereich o. ä.).
+   klickSperre() verschluckt für kurze Zeit alle Klicks. */
+(function () {
+  var bis = 0, ausnahme = null;
+  window.klickSperre = function (ms, ausser) { bis = Date.now() + (ms || 600); ausnahme = ausser || null; };
+  ["click", "mouseup"].forEach(function (ev) { document.addEventListener(ev, function (e) {
+    if (Date.now() < bis && !(ausnahme && ausnahme.contains && ausnahme.contains(e.target))) { e.stopPropagation(); e.stopImmediatePropagation(); if (e.cancelable && ev !== "touchend") e.preventDefault(); } }, true); });
+})();

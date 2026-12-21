@@ -294,7 +294,7 @@
   function zu() { karte.classList.remove("on"); kartenFlug = null; gewaehlt = ""; kartePflegen(); }
   ACT.hiZu = zu;
   // irgendwo anders hintippen: Fenster verschwindet (ein anderes Flugzeug öffnet danach gleich sein eigenes)
-  document.addEventListener("pointerdown", function (e) { if (karte.classList.contains("on") && !e.target.closest(".hikbox")) zu(); }, true);
+  document.addEventListener("pointerdown", function (e) { if (karte.classList.contains("on") && !e.target.closest(".hikbox")) { if (window.klickSperre) klickSperre(600); zu(); } }, true);
   ACT.hiFlug = function (hex) { var f = flieger.filter(function (x) { return x.hex === hex; })[0]; if (f) zeigeFlug(f, false); };
 
   /* ---------- Sammlung ---------- */
