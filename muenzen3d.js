@@ -56,15 +56,21 @@
   /* ---------- Ton ---------- */
   var tonCtx = null;
   function ctx() { try { if (window.kiAudio) return kiAudio(); if (!tonCtx) tonCtx = new (window.AudioContext || window.webkitAudioContext)(); return tonCtx; } catch (e) { return null; } }
-  var LEISE = 0.3;   // wird 0, solange Klassik-Radio läuft   // Spielgeräusche bewusst leise
-  function klink(hoch, laut, lang) { if (stumm) return; laut = (laut || 0.07) * LEISE; var c = ctx(); if (!c) return; try { var t = c.currentTime, f0 = (hoch || 2300) * (0.94 + Math.random() * 0.12);
-    [1, 2.32, 3.86, 5.1].forEach(function (f, i) { var o = c.createOscillator(), g = c.createGain(); o.type = "sine"; o.frequency.value = f0 * f; o.connect(g); g.connect(c.destination);
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime((laut || 0.07) / (1 + i * 1.3), t + 0.003); g.gain.exponentialRampToValueAtTime(0.0006, t + (lang || 0.32) / (1 + i * 0.5)); o.start(t); o.stop(t + (lang || 0.32) + 0.05); });
-    var n = c.createBufferSource(), nb = c.createBuffer(1, 600, c.sampleRate), d = nb.getChannelData(0); for (var i = 0; i < 600; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / 600);
-    var ng = c.createGain(); ng.gain.value = (laut || 0.07) * 0.6; n.buffer = nb; n.connect(ng); ng.connect(c.destination); n.start(t); } catch (e) {} }
-  function gewinnTon(gross, stufe) { var n = gross ? 7 : 3; for (var i = 0; i < n; i++) (function (i) { setTimeout(function () { klink(1700 + i * 190 + (stufe || 0) * 260, 0.06, 0.4); }, i * 75); })(i); }
-  function fanfare() { var c = ctx(); if (!c) return; try { [523, 659, 784, 1047].forEach(function (f, i) { var o = c.createOscillator(), g = c.createGain(); o.type = "triangle"; o.frequency.value = f; o.connect(g); g.connect(c.destination);
-    var t = c.currentTime + i * 0.13; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.12 * LEISE, t + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + 0.5); o.start(t); o.stop(t + 0.55); }); } catch (e) {} }
+  var LEISE = 0.35;   // wird 0, solange Klassik-Radio läuft   // Spielgeräusche bewusst leise
+  // Weicher Klang: alles läuft durch einen sanften Filter und einen kleinen Raumhall – keine scharfen Höhen, kein Rauschen
+  var bus = null;
+  function ausgang(c) { if (bus && bus.c === c) return bus.ein; try { var ein = c.createGain(), tief = c.createBiquadFilter(), hall = c.createDelay(), rueck = c.createGain(), nass = c.createGain();
+      tief.type = "lowpass"; tief.frequency.value = 2600; tief.Q.value = 0.4; hall.delayTime.value = 0.11; rueck.gain.value = 0.28; nass.gain.value = 0.22;
+      ein.connect(tief); tief.connect(c.destination); tief.connect(hall); hall.connect(rueck); rueck.connect(hall); hall.connect(nass); nass.connect(c.destination);
+      bus = { c: c, ein: ein }; return ein; } catch (e) { return c.destination; } }
+  function ton(f, laut, dauer, wann, art) { var c = ctx(); if (!c) return; try { var aus = ausgang(c), t = c.currentTime + (wann || 0);
+      [[1, 1], [2, 0.18], [3, 0.05]].forEach(function (h) { var o = c.createOscillator(), g = c.createGain(); o.type = art || "sine"; o.frequency.value = f * h[0]; o.connect(g); g.connect(aus);
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(laut * h[1], t + 0.008); g.gain.exponentialRampToValueAtTime(0.0005, t + dauer / h[0]); o.start(t); o.stop(t + dauer + 0.05); }); } catch (e) {} }
+  // Münzklang: ein weiches „Plink“ in einer freundlichen Tonleiter (Pentatonik) – klingt nie schief
+  var PENTA = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5];
+  function klink(hoch, laut, lang) { if (stumm || !LEISE) return; var f = PENTA[Math.floor(Math.random() * 5) + (hoch > 2600 ? 3 : 0)]; ton(f, (laut || 0.07) * LEISE * 0.9, Math.min(0.5, (lang || 0.3) + 0.08)); }
+  function gewinnTon(gross, stufe) { if (!LEISE) return; var n = gross ? 5 : 2, ab = Math.min(3, stufe || 0); for (var i = 0; i < n; i++) ton(PENTA[Math.min(PENTA.length - 1, ab + i)], 0.05 * LEISE * 1.4, 0.55, i * 0.09); }
+  function fanfare() { if (!LEISE) return; [0, 2, 4, 5, 7].forEach(function (k, i) { ton(PENTA[k], 0.06 * LEISE * 1.5, 0.9, i * 0.12); }); ton(PENTA[0] / 2, 0.05 * LEISE * 1.5, 1.4, 0.6); }
 
   /* ---------- Welt ---------- */
   var T = null, RP = null, welt = null, renderer, scene, camera, wrap = null, raf = 0, ladeP = null;
@@ -311,10 +317,13 @@
   function stufeDaten(i) { var j = Math.min(i, STUFEN.length - 1), ab = i < STUFEN.length ? STUFEN[i][0] : STUFEN[STUFEN.length - 1][0] + (i - STUFEN.length + 1) * 300, nx = i + 1 < STUFEN.length ? STUFEN[i + 1][0] : ab + 300;
     return { nr: i + 1, name: STUFEN[j][1] + (i >= STUFEN.length ? " " + (i - STUFEN.length + 2) : ""), filz: STUFEN[j][2], wand: STUFEN[j][3], ab: ab, bis: nx }; }
   function stufeAussehen() { var d = stufeDaten(stufeVon(S.pkt || 0)); if (filzMat) filzMat.color.setHex(d.filz).lerp(new T.Color(0xffffff), 0.0).multiplyScalar(1.6); if (brettMat) brettMat.color.setHex(d.wand); }
+  function stufeZeigen(d, gesch) { if (!wrap) return; var h = wrap.querySelector(".mzstufeneu"); if (!h) { h = document.createElement("div"); h.className = "mzstufeneu"; wrap.querySelector(".mzbuehne").appendChild(h); }
+    h.innerHTML = "<small>⬆ Neue Stufe</small><b>Stufe " + d.nr + " · " + d.name + "</b><span>+" + gesch + " Münzen Geschenk</span>"; h.classList.remove("on"); void h.offsetWidth; h.classList.add("on");
+  }
   function punkte(n) { var alt = stufeVon(S.pkt || 0); S.pkt = (S.pkt || 0) + n; var neu = stufeVon(S.pkt);
     if (neu > alt) { var d = stufeDaten(neu), gesch = 5 + neu * 3; S.b += gesch; stufeAussehen(); fanfare(); kamWackel = 1.6;
       for (var k = 0; k < 5; k++) funkenWurf(-4 + k * 2, 24, [1, 0.85, 0.4]);
-      setTimeout(function () { if (!wrap) return; var p = panel('<p style="color:#fde047;font-weight:800;font-size:clamp(18px,2.6vw,24px)">⬆ Neue Stufe!</p><h3 style="font-size:clamp(30px,5vw,46px)">Stufe ' + d.nr + "<br>" + d.name + "</h3><p>Der Tisch hat eine neue Farbe – und als Geschenk gibt es <b>" + gesch + ' Münzen</b>.</p><button class="zu" data-v="zu">Weiter spielen</button>'); p.onclick = function (e) { if (e.target.closest("button")) panelZu(); }; }, 900);
+      setTimeout(function () { stufeZeigen(d, gesch); }, 500);
       try { if (window.verlauf) verlauf("spiel", "Münzschieber: Stufe " + d.nr + " erreicht – " + d.name); } catch (x) {} if (runde) runde.st = d.nr; }
     hud(); }
   /* ---------- Gewinnen, Kombos, Ziele ---------- */
@@ -444,6 +453,7 @@
     ".mzslot{position:absolute;top:5px;transform:translate(-50%,-100%);border:2px solid #fff;border-radius:10px;background:rgba(71,85,105,.92);color:#fff;font:800 clamp(11px,1.5vw,14px)/1.05 system-ui,sans-serif;text-align:center;padding:4px 5px 2px;width:auto!important;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.4);transition:background .25s,transform .1s}" +
     ".mzslot small{display:block;font-size:1.1em;line-height:.9}.mzslot.jetzt{background:#16a34a;animation:mzp 1s ease-in-out infinite}.mzslot.blitz{transform:translate(-50%,-94%) scale(.92)}" +
     "@keyframes mzp{50%{box-shadow:0 0 0 7px rgba(34,197,94,.45),0 4px 12px rgba(0,0,0,.4)}}" +
+    ".mzstufeneu{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) scale(.8);z-index:5;background:rgba(30,10,20,.82);border:3px solid #fde047;border-radius:20px;padding:12px 26px;color:#fff;text-align:center;opacity:0;pointer-events:none;font-family:system-ui,sans-serif;box-shadow:0 0 40px rgba(250,204,21,.45)}.mzstufeneu small{display:block;color:#fde047;font-weight:800;font-size:18px}.mzstufeneu b{display:block;font-size:clamp(24px,4vw,38px);font-weight:900;margin:2px 0}.mzstufeneu span{display:block;font-size:18px;opacity:.9}.mzstufeneu.on{animation:mzsn 4.2s ease-out}@keyframes mzsn{8%{opacity:1;transform:translate(-50%,-50%) scale(1.05)}14%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0}}" +
     ".mzinfo{position:absolute;transform:translate(-50%,-50%);font:800 clamp(11px,1.6vw,15px) system-ui,sans-serif;padding:3px 9px;border-radius:9px;pointer-events:none;white-space:nowrap}.mzinfo.gw{background:#fde047;color:#3b2a00}.mzinfo.vl{background:#dc2626;color:#fff}" +
     ".mzplus{position:absolute;transform:translate(-50%,-50%);font:900 34px system-ui;color:#fff;text-shadow:0 2px 6px #000;pointer-events:none;animation:mzpl 1.2s ease-out forwards}.mzplus.gr{font-size:52px;color:#fde047}.mzplus.weg{color:#f87171;font-size:30px}@keyframes mzpl{to{transform:translate(-50%,-260%);opacity:0}}" +
     ".mzmitte{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%) scale(.7);font:900 clamp(26px,5vw,48px) system-ui;color:#fde047;text-shadow:0 3px 12px #000,0 0 30px rgba(250,204,21,.6);opacity:0;pointer-events:none;white-space:nowrap}.mzmitte.on{animation:mzm 1.8s ease-out}@keyframes mzm{12%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}70%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0}}" +
@@ -457,7 +467,7 @@
   document.head.appendChild(css);
 
   function klassikNr() { var R = window.RADIO || []; for (var i = 0; i < R.length; i++) if (/klassik radio/i.test(R[i][0])) return i; for (i = 0; i < R.length; i++) if (/kultur/i.test(R[i][0])) return i; return -1; }
-  function klassikKnopf() { if (!wrap) return; var k = wrap.querySelector(".mzklassik"), an = window.radioAktuell && radioAktuell() === klassikNr() && klassikNr() > -1; if (!an && LEISE === 0) LEISE = 0.3;
+  function klassikKnopf() { if (!wrap) return; var k = wrap.querySelector(".mzklassik"), an = window.radioAktuell && radioAktuell() === klassikNr() && klassikNr() > -1; if (!an && LEISE === 0) LEISE = 0.35;
     k.classList.toggle("an", !!an); k.textContent = an ? "🔇 Musik aus" : "🎻 Klassik"; }
   function hud() { if (!wrap) return; klassikKnopf(); var b = wrap.querySelector(".mzboerse"); b.innerHTML = "🪙 <b>" + S.b + "</b> " + (S.b === 1 ? "Münze" : "Münzen"); b.classList.toggle("leer", S.b <= 0);
     var sd = stufeDaten(stufeVon(S.pkt || 0)), sp = Math.min(100, ((S.pkt || 0) - sd.ab) / (sd.bis - sd.ab) * 100); wrap.querySelector(".mzstufe").innerHTML = "<b>Stufe " + sd.nr + "</b><small>" + sd.name + "</small><i><u style=\"width:" + sp + "%\"></u></i>";
@@ -578,7 +588,7 @@
           '<div class="mzbuehne"><div class="mzlade">Der Münzschieber wird aufgebaut …<br>(beim ersten Mal dauert es einen Moment)</div>' + SLOTS.map(function (x, i) { return '<button type="button" class="mzslot" data-s="' + i + '">Tippen<small>▼</small></button>'; }).join("") + '<div class="mzinfo gw">★ Gewinn – hier fallen sie hinein</div><div class="mzmitte"></div><div class="mzpanel"></div></div>';
         wrap.querySelector(".mzverd").onclick = function () { verdienen(false); };
         wrap.querySelector(".mzklassik").onclick = function () { var kr = klassikNr(), an = window.radioAktuell && radioAktuell() === kr && kr > -1;   // ein Tipp: Spiel stumm + Klassik Radio; noch ein Tipp: wieder aus
-          if (an) { if (window.radioAus) radioAus(); LEISE = 0.3; } else if (kr > -1 && window.radioAn) { LEISE = 0; radioAn(kr); } klassikKnopf(); };
+          if (an) { if (window.radioAus) radioAus(); LEISE = 0.35; } else if (kr > -1 && window.radioAn) { LEISE = 0; radioAn(kr); } klassikKnopf(); };
         [].forEach.call(wrap.querySelectorAll(".mzslot"), function (k) { k.style.visibility = "hidden"; k.addEventListener("pointerdown", function (e) { e.preventDefault(); e.stopPropagation(); einwerfen(+k.getAttribute("data-s")); }); }); }
       a.innerHTML = ""; a.appendChild(wrap); hud();
       laden().then(function () { var bu = wrap.querySelector(".mzbuehne"), l = bu.querySelector(".mzlade"); if (l) l.remove();
