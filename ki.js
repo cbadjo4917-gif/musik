@@ -776,6 +776,7 @@
       if (Date.now() - start > (aufn || buchSitzung ? 25 : MAX_MIN_GESPRAECH) * 60000) { zeig("kiSie", anr("Wir machen eine kleine Pause. Tippen Sie einfach wieder auf den Kreis.", "Wir machen eine kleine Pause. Tipp einfach wieder auf den Kreis.")); beenden(); }
       else if (window.DEMO && Date.now() - start > 180000) { zeig("kiSie", "Das war die Vorführung – drei Minuten sind um. Schön, dass Sie es ausprobiert haben!"); beenden(); }
       else if (!spieltNoch() && Date.now() - letzteSprache > STILLE_ENDE * 1000) beenden();
+      else if (!spieltNoch() && kiFertig && vonSelbst && !sieSprach && !ohrSek && !buchSitzung && Date.now() - kiFertig > 9000) beenden();   // von selbst gemeldet, sie hat nichts gesagt: nach 9 Sekunden aus
       else if (!spieltNoch() && kiFertig && letzteSprache < kiFertig && Date.now() - kiFertig > (ohrSek || ANTWORT_WARTEN) * 1000) beenden();   // keine Antwort auf das, was die KI gesagt hat
     }, 2000);
   };
@@ -810,7 +811,7 @@
     stumm(); proc = src = stream = null;
     try { if (ctx) ctx.close(); } catch (e) {} ctx = null;
   }
-  function beenden() { if (!lauf) return; lauf = false; clearTimeout(notT); ohrSek = 0; buchSitzung = false;
+  function beenden() { if (!lauf) return; lauf = false; vonSelbst = false; clearTimeout(notT); ohrSek = 0; buchSitzung = false;
     try { var s0 = sitz; sitz = null; if (s0 && window.verlaufSitzung) verlaufSitzung(s0, messung ? messung.art : ""); } catch (e) {}
     messungFertig(); try { if (ws) ws.close(); } catch (e) {} ws = null; aufraeumen();
     var n = nachher; nachher = null; endeNachAntwort = false;
@@ -819,7 +820,7 @@
   window.kiLaeuft = function () { return lauf; };
   window.kiBeenden = function () { beenden(); };
   /* ---------- Anstoß: neue Nachricht oder Hinweis aus dem Cockpit -> Karte zum Antippen, die KI spricht es an ---------- */
-  var anstossText = "";
+  var anstossText = "", vonSelbst = false;   // vonSelbst: die KI hat von sich aus angefangen (Ansage, Vorlesen) – antwortet Frau Thies nicht, geht sie bald wieder aus
   var acss = document.createElement("style");
   acss.textContent = "#kiAnstoss{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 58px);transform:translateX(-50%);z-index:65;width:min(94vw,460px);box-sizing:border-box;display:none;align-items:center;gap:10px;" +
     "background:#1e1b4b;color:#fff;border-radius:24px;padding:8px 10px 8px 6px;box-shadow:0 16px 36px rgba(30,27,75,.5);animation:kanst .5s ease-out}#kiAnstoss.on{display:flex}" +
@@ -931,7 +932,7 @@
     if (false && an.kennenlernen !== false && vz < 2 && Math.random() < 0.35) {   // zurzeit kein Vorstellen von sich aus try { localStorage.setItem("vorstellTag", heuteV); localStorage.setItem("vorstellZahl", vz + 1); } catch (e) {}
       var STIL = ["frech und kurz, wie ein Nachbar, der den Kopf zur Tür reinsteckt", "mit einem kleinen Augenzwinkern über dich als Computer", "wie ein Radiosprecher, der sich kurz meldet", "ganz beiläufig, mitten im Satz", "mit einer kleinen Übertreibung"];
       text = "(Zuerst – " + STIL[Math.floor(Math.random() * STIL.length)] + " – in einem Satz und mit eigenen Worten: dass sie einfach mit dir reden kann, ohne Knopf, einfach antworten. Sag NICHT „Stimme aus dem iPad“ oder „kleine Stimme“. Dann:) " + text; }
-    anstossText = text; ACT.kiStart(); bleib = true; try { kachel(); } catch (e) {} return lauf;
+    anstossText = text; vonSelbst = true; ACT.kiStart(); bleib = true; try { kachel(); } catch (e) {} return lauf;
   };
   // Ansage mit der echten KI-Stimme (dieselbe wie im Gespräch). Klappt das nicht, liest die Vorlesestimme den Satz.
   window.kiAnsage = function (satz) {

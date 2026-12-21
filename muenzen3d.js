@@ -269,19 +269,22 @@
     return fetch("https://de.wikipedia.org/w/api.php?format=json&origin=*&action=query&list=search&srnamespace=0&srlimit=20&srsort=random&srsearch=" + encodeURIComponent('incategory:"Wikipedia:Exzellent" ' + th))
       .then(function (r) { return r.json(); }).then(function (d) { var alt = wGesehen(), l = ((d.query && d.query.search) || []).filter(function (h) { return alt.indexOf(h.title) < 0 && h.wordcount > 4000 && !/^Liste/.test(h.title); }); if (!l.length) throw 0; return wSumm(l[0].title); }); }
   function wVorrat() { var alt = wGesehen(), l = WVORRAT.filter(function (t) { return alt.indexOf(t) < 0; }); if (!l.length) l = WVORRAT; return wSumm(l[Math.floor(Math.random() * l.length)]); }
+  /* Der Wissensschatz öffnet sich als kleine Karte am Rand – sie fällt erst aus der Truhe und gleitet dann an die Seite; das Spiel läuft weiter */
+  function karte(html) { var b = wrap.querySelector(".mzbuehne"), k = b.querySelector(".mzkarte"); if (!k) { k = document.createElement("div"); k.className = "mzkarte"; b.appendChild(k); }
+    k.innerHTML = '<button class="mzkzu" data-v="zu" aria-label="Schließen">✕</button>' + html; if (!k.classList.contains("auf")) { k.classList.remove("auf"); void k.offsetWidth; k.classList.add("auf"); } return k; }
+  function karteZu() { var k = wrap && wrap.querySelector(".mzkarte"); if (!k) return; liesStop(); k.classList.add("weg"); setTimeout(function () { k.remove(); }, 450); }
   function kisteGewinn() { S.b += 3; fanfare(); hud();
-    panel('<h3 style="font-size:clamp(24px,3.6vw,34px)">🧰 Ein Wissensschatz!</h3><p>Die Truhe geht auf …</p>');
+    karte('<small class="mzkk">🧰 Wissensschatz · +3 Münzen</small><p>Die Truhe geht auf …</p>').onclick = function (e) { if (e.target.closest("[data-v=zu]")) karteZu(); };
     wKI().catch(wSuche).catch(wVorrat).then(function (w) { wMerk(w.titel); try { if (window.verlauf) verlauf("spiel", "Münzschieber: Wissensschatz – " + w.titel); } catch (x) {}
-      var satz = w.text.match(/[^.!?]+[.!?]+/g) || [w.text], kurz = satz.slice(0, 4).join(" ").trim();
-      var p = panel('<p style="color:#fde047;font-weight:800">🧰 Wissensschatz · +3 Münzen</p><h3>' + esc(w.titel) + "</h3>" + (w.bild ? '<img alt="" src="' + w.bild + '" style="max-width:min(420px,80%);max-height:30vh;border-radius:12px;border:4px solid #fde047">' : "") +
-        '<p style="font-size:clamp(17px,2.4vw,22px);line-height:1.35;opacity:1;max-width:720px">' + esc(kurz) + "</p>" +
-        '<button data-v="lies" style="justify-content:center">🔊 Vorlesen</button><button data-v="video" style="justify-content:center;background:#fecaca">▶ Ein kurzes Video dazu</button><button class="zu" data-v="zu">Weiter spielen</button>');
+      var satz = w.text.match(/[^.!?]+[.!?]+/g) || [w.text], kurz = satz.slice(0, 3).join(" ").trim();
+      var k = karte('<small class="mzkk">🧰 Wissensschatz · +3 Münzen</small><h4>' + esc(w.titel) + "</h4>" + (w.bild ? '<img alt="" src="' + w.bild + '">' : "") + "<p>" + esc(kurz) + "</p>" +
+        '<div class="mzkkn"><button data-v="lies">🔊 Vorlesen</button><button data-v="video">▶ Video</button></div>');
       vorlesen(w.titel + ". " + kurz, function () {});
-      p.onclick = function (e) { var k = e.target.closest("button"); if (!k) return; var v = k.getAttribute("data-v");
+      k.onclick = function (e) { var b = e.target.closest("button"); if (!b) return; var v = b.getAttribute("data-v");
         if (v === "lies") vorlesen(w.titel + ". " + kurz, function () {});
-        else if (v === "video") { panelZu(); try { search(w.titel.replace(/\s*\(.*\)$/, "") + " Doku kurz erklärt", w.titel, 60, true); } catch (x) {} }
-        else panelZu(); };
-    }).catch(function () { panel('<h3>🧰 Ein Wissensschatz!</h3><p>Die Truhe klemmt gerade – beim nächsten Mal klappt es. Die 3 Münzen gibt es trotzdem.</p><button class="zu" data-v="zu">Weiter spielen</button>').onclick = panelZu; }); }
+        else if (v === "video") { karteZu(); try { search(w.titel.replace(/\s*\(.*\)$/, "") + " Doku kurz erklärt", w.titel, 60, true); } catch (x) {} }
+        else karteZu(); };
+    }).catch(function () { karte('<small class="mzkk">🧰 Wissensschatz · +3 Münzen</small><p>Die Truhe klemmt gerade – beim nächsten Mal klappt es.</p>').onclick = karteZu; }); }
   function entfernen(i) { var c = muenzen[i]; if (c.m) { scene.remove(c.m); if (c.k) c.m.traverse(function (o) { var j = kistenLeuchten.indexOf(o); if (j > -1) kistenLeuchten.splice(j, 1); }); try { c.m.material[2].map.dispose(); c.m.geometry.dispose(); } catch (e) {} } welt.removeRigidBody(c.b); muenzen.splice(i, 1); }
   function neueMuenze(x, y, z, gold, q, foto) {
     var d = RP.RigidBodyDesc.dynamic().setTranslation(x, y, z).setLinearDamping(0.25).setAngularDamping(0.7); if (q) d.setRotation({ x: q[0], y: q[1], z: q[2], w: q[3] });
@@ -454,6 +457,11 @@
     ".mzslot small{display:block;font-size:1.1em;line-height:.9}.mzslot.jetzt{background:#16a34a;animation:mzp 1s ease-in-out infinite}.mzslot.blitz{transform:translate(-50%,-94%) scale(.92)}" +
     "@keyframes mzp{50%{box-shadow:0 0 0 7px rgba(34,197,94,.45),0 4px 12px rgba(0,0,0,.4)}}" +
     ".mzstufeneu{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) scale(.8);z-index:5;background:rgba(30,10,20,.82);border:3px solid #fde047;border-radius:20px;padding:12px 26px;color:#fff;text-align:center;opacity:0;pointer-events:none;font-family:system-ui,sans-serif;box-shadow:0 0 40px rgba(250,204,21,.45)}.mzstufeneu small{display:block;color:#fde047;font-weight:800;font-size:18px}.mzstufeneu b{display:block;font-size:clamp(24px,4vw,38px);font-weight:900;margin:2px 0}.mzstufeneu span{display:block;font-size:18px;opacity:.9}.mzstufeneu.on{animation:mzsn 4.2s ease-out}@keyframes mzsn{8%{opacity:1;transform:translate(-50%,-50%) scale(1.05)}14%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0}}" +
+    ".mzkarte{position:absolute;right:2%;top:17%;width:min(38%,320px);max-height:70%;overflow:auto;z-index:4;background:linear-gradient(180deg,#fffaf0,#f6e7c8);color:#2b1a0d;border:4px solid #f2c14e;border-radius:18px;padding:12px 14px 12px;box-shadow:0 10px 30px rgba(0,0,0,.5);font-family:system-ui,sans-serif}" +
+    ".mzkarte.auf{animation:mzka .9s cubic-bezier(.3,1.3,.5,1)}@keyframes mzka{0%{transform:translate(-90%,70%) scale(.15) rotate(-12deg);opacity:0}35%{transform:translate(-90%,10%) scale(.35) rotate(8deg);opacity:1}100%{transform:none}}.mzkarte.weg{transition:transform .4s,opacity .4s;transform:translateX(120%);opacity:0}" +
+    ".mzkarte h4{margin:4px 30px 6px 0;font:900 clamp(18px,2.4vw,24px)/1.15 Georgia,serif}.mzkarte p{margin:6px 0;font-size:clamp(14px,1.8vw,17px);line-height:1.35}.mzkarte img{display:block;width:100%;max-height:130px;object-fit:cover;border-radius:10px;border:3px solid #f2c14e}" +
+    ".mzkk{display:block;font-weight:800;color:#9a3412;font-size:14px;margin-right:30px}.mzkzu{position:absolute;top:6px;right:6px;width:36px;height:36px;border-radius:50%;border:0;background:#7c2d12;color:#fff;font:900 18px system-ui;cursor:pointer}" +
+    ".mzkkn{display:flex;gap:8px;margin-top:8px}.mzkkn button{flex:1;border:0;border-radius:12px;background:#7c3aed;color:#fff;font:800 clamp(14px,1.8vw,17px) system-ui;padding:10px 6px;cursor:pointer}.mzkkn button+button{background:#dc2626}" +
     ".mzinfo{position:absolute;transform:translate(-50%,-50%);font:800 clamp(11px,1.6vw,15px) system-ui,sans-serif;padding:3px 9px;border-radius:9px;pointer-events:none;white-space:nowrap}.mzinfo.gw{background:#fde047;color:#3b2a00}.mzinfo.vl{background:#dc2626;color:#fff}" +
     ".mzplus{position:absolute;transform:translate(-50%,-50%);font:900 34px system-ui;color:#fff;text-shadow:0 2px 6px #000;pointer-events:none;animation:mzpl 1.2s ease-out forwards}.mzplus.gr{font-size:52px;color:#fde047}.mzplus.weg{color:#f87171;font-size:30px}@keyframes mzpl{to{transform:translate(-50%,-260%);opacity:0}}" +
     ".mzmitte{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%) scale(.7);font:900 clamp(26px,5vw,48px) system-ui;color:#fde047;text-shadow:0 3px 12px #000,0 0 30px rgba(250,204,21,.6);opacity:0;pointer-events:none;white-space:nowrap}.mzmitte.on{animation:mzm 1.8s ease-out}@keyframes mzm{12%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}70%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0}}" +
