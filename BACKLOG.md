@@ -13,6 +13,7 @@ Die App ist täglich in Benutzung, und ein Merge auf `main` geht nach ein bis zw
 
 ## Aufgaben
 
+- [ ] **B07 Barrierefreiheit testen:** Alle Hauptbereiche im Browser in iPad- und iPhone-Größe durchgehen, für eine hochbetagte Person mit schwacher Sicht und unsicherer Hand. Prüfen: Schriftgröße, Kontrast (mindestens 4,5:1, wichtige Texte 7:1), Tastengröße und Abstand (mindestens 60 px), langes oder doppeltes Tippen, versehentliches Wischen, Vorlesen mit VoiceOver (Beschriftungen, Reihenfolge), vergrößerte Schrift, reduzierte Bewegung, verständliche Meldungen, immer ein klarer Weg zurück. Ergebnis mit Schweregrad als `docs/barrierefreiheit.md`. Unsichtbare Mängel wie fehlende Beschriftungen gleich beheben. Sichtbare Änderungen nur vorschlagen, mit Vorher-Nachher-Bild im Browser geprüft, nicht einbauen.
 - [ ] **B01 Prüfskript:** `tools/pruefen.sh` prüft die Syntax aller JS-Dateien, gültiges JSON, ob alle eingebundenen Dateien existieren und ob `VERSION` und `version.txt` übereinstimmen.
 - [ ] **B02 README:** Aufbau, Dateien und ihre Aufgaben, Veröffentlichung und Versionsnummer beschreiben. Nur Technik, nichts Privates.
 - [ ] **B03 Starttest:** Kleiner Browser-Test in `tools/`, der `index.html` lädt, die Hauptbereiche öffnet und bei Konsolenfehlern scheitert. Externe Dienste dabei abfangen.
