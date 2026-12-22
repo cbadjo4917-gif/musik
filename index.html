@@ -345,9 +345,9 @@
 } catch (e) {} })();
 </script>
 
-<script src="waechter.js?v=296"></script>
-<script src="demo.js?v=296"></script>
-<script src="siegel.js?v=296"></script>
+<script src="waechter.js?v=297"></script>
+<script src="demo.js?v=297"></script>
+<script src="siegel.js?v=297"></script>
 </head>
 <body>
 
@@ -667,7 +667,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "296";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "297";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 try { document.getElementById("hVersion").textContent = "Version " + VERSION; } catch (e) {}
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
@@ -2418,7 +2418,8 @@ function checkUpdate() {
 }
 checkUpdate();
 document.addEventListener("visibilitychange", function () { if (!document.hidden) checkUpdate(); });
-setInterval(function () { if (cur === "home" || document.hidden) checkUpdate(); }, 5 * 60000);   // neue Version: nur auf dem Startbildschirm oder im Hintergrund laden
+setInterval(function () { var ruhig = window.zuletztBeruehrtMin && zuletztBeruehrtMin() >= 3 && !(window.kiLaeuft && kiLaeuft()) && !(window.speechSynthesis && speechSynthesis.speaking) && !/^(game|musik|radio|tv|watch|tvwatch|lvplay|kbs|setup)$/.test(cur);
+  if (cur === "home" || cur === "geld" && window.zuletztBeruehrtMin && zuletztBeruehrtMin() >= 1 || ruhig || document.hidden) checkUpdate(); }, 2 * 60000);   // neue Version: auf dem Startbildschirm, im Hintergrund, oder wenn eine Weile niemand tippt   // neue Version: nur auf dem Startbildschirm oder im Hintergrund laden
 /* Herunterziehen soll die App NICHT neu laden (Safari/Chrome „Ziehen zum Aktualisieren“) */
 (function () {
   var st = document.createElement("style"); st.textContent = "html,body{overscroll-behavior-y:none}"; document.head.appendChild(st);
@@ -2429,43 +2430,43 @@ setInterval(function () { if (cur === "home" || document.hidden) checkUpdate(); 
     if (dy > 0 && (window.scrollY || document.documentElement.scrollTop) <= 0 && (!innen || innen.scrollTop <= 0)) e.preventDefault(); }, { passive: false });
 })();
 </script>
-<script src="muenzen3d.js?v=296"></script>
-<script src="spiele.js?v=296"></script>
-<script src="radio.js?v=296"></script>
-<script src="bedienung.js?v=296"></script>
-<script src="ki.js?v=296"></script>
-<script src="kiruhe.js?v=296"></script>
-<script src="retro.js?v=296"></script>
-<script src="mitte.js?v=296"></script>
-<script src="satellite.min.js?v=296"></script>
-<script src="himmel.js?v=296"></script>
+<script src="muenzen3d.js?v=297"></script>
+<script src="spiele.js?v=297"></script>
+<script src="radio.js?v=297"></script>
+<script src="bedienung.js?v=297"></script>
+<script src="ki.js?v=297"></script>
+<script src="kiruhe.js?v=297"></script>
+<script src="retro.js?v=297"></script>
+<script src="mitte.js?v=297"></script>
+<script src="satellite.min.js?v=297"></script>
+<script src="himmel.js?v=297"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="karte.js?v=296"></script>
-<script src="weltraum.js?v=296"></script>
-<script src="welt.js?v=296"></script>
-<script src="ordnung.js?v=296"></script>
-<script src="bereiche.js?v=296"></script>
-<script src="kachelbild.js?v=296"></script>
-<script src="konto.js?v=296"></script>
-<script src="spulen.js?v=296"></script>
-<script src="lesen.js?v=296"></script>
-<script src="nutzung.js?v=296"></script>
-<script src="akku.js?v=296"></script>
-<script src="fein.js?v=296"></script>
-<script src="hoerbuch.js?v=296"></script>
-<script src="werbung.js?v=296"></script>
-<script src="heim.js?v=296"></script>
-<script src="besuch.js?v=296"></script>
-<script src="live.js?v=296"></script>
-<script src="verlauf.js?v=296"></script>
-<script src="riesig.js?v=296"></script>
-<script src="chronik.js?v=296"></script>
-<script src="voegel.js?v=296"></script>
-<script src="dauermusik.js?v=296"></script>
-<script src="angebote.js?v=296"></script>
-<script src="zurueck.js?v=296"></script>
-<script src="ytersatz.js?v=296"></script>
-<script src="medien.js?v=296"></script>
+<script src="karte.js?v=297"></script>
+<script src="weltraum.js?v=297"></script>
+<script src="welt.js?v=297"></script>
+<script src="ordnung.js?v=297"></script>
+<script src="bereiche.js?v=297"></script>
+<script src="kachelbild.js?v=297"></script>
+<script src="konto.js?v=297"></script>
+<script src="spulen.js?v=297"></script>
+<script src="lesen.js?v=297"></script>
+<script src="nutzung.js?v=297"></script>
+<script src="akku.js?v=297"></script>
+<script src="fein.js?v=297"></script>
+<script src="hoerbuch.js?v=297"></script>
+<script src="werbung.js?v=297"></script>
+<script src="heim.js?v=297"></script>
+<script src="besuch.js?v=297"></script>
+<script src="live.js?v=297"></script>
+<script src="verlauf.js?v=297"></script>
+<script src="riesig.js?v=297"></script>
+<script src="chronik.js?v=297"></script>
+<script src="voegel.js?v=297"></script>
+<script src="dauermusik.js?v=297"></script>
+<script src="angebote.js?v=297"></script>
+<script src="zurueck.js?v=297"></script>
+<script src="ytersatz.js?v=297"></script>
+<script src="medien.js?v=297"></script>
 </body>
 </html>
