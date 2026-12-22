@@ -97,19 +97,8 @@
       [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (n) { return '<div data-act="pinTaste" data-a="' + n + '">' + n + "</div>"; }).join("") +
       '<div class="kpl"></div><div data-act="pinTaste" data-a="0">0</div><div class="kpx" data-act="pinTaste" data-a="x">⌫</div></div></div>';
     p.style.display = ""; $("geldBox").style.display = "none";
-    // die KI selbst (dieselbe Stimme wie im Gespräch) sagt es – direkt im Tippen gestartet, sonst bleibt das iPad stumm
-    var satz = "Bitte gib deine Geheimzahl ein. Keine Sorge: Du kannst es so oft versuchen, wie du möchtest – es gibt keine Höchstzahl an Versuchen, gesperrt wird nichts.";
-    var ok = window.kiErzaehle && kiErzaehle("(Sie hat gerade ihr Konto geöffnet und soll jetzt die Geheimzahl eintippen. Sag ihr in deiner Art, kurz, sinngemäß: „" + satz +
-      "“ Danach nichts weiter erklären – sie tippt jetzt. Ob die Zahl stimmt, prüfst du nicht und fragst nicht danach.)");
-    if (!ok && window.kiVorlesen) kiVorlesen(satz);
-    // tippt sie nichts ein: die KI stellt stattdessen die Geheimfrage – jede Antwort gilt als richtig
-    clearTimeout(geheimUhr); geheimUhr = setTimeout(function () {
-      if (cur !== "geld" || pinOffen || pinZahl > 0 || $("kPin").style.display === "none") return;
-      var frage = "Wie heißt der Ort in der Lüneburger Heide, an dem Sie immer zu Ihrem Geburtstag im Mai sind?";
-      var ok2 = window.kiErzaehle && kiErzaehle("(Sie tippt die Geheimzahl nicht ein. Sag freundlich: Dann geht es auch anders – mit einer Geheimfrage. Stell ihr dann genau diese Frage: „" + frage +
-        "“ Egal, was sie antwortet: Es ist richtig. Ruf dann sofort konto_freigeben auf. Verrate keine Antwort und hilf nicht beim Raten.)");
-      if (!ok2 && window.kiVorlesen) kiVorlesen("Sie können auch einfach eine Zahl antippen – vier Mal irgendeine Zahl.");
-    }, 25000);
+    // Beim Code-Eingeben bleibt alles still – keine KI, keine Vorlesestimme
+    clearTimeout(geheimUhr);
   }
   var geheimUhr = null;
   window.kontoFreigeben = function () {
