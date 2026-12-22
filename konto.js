@@ -15,6 +15,12 @@
     "#geld .ksal{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-top:12px;flex-wrap:wrap}#geld .ksal span{font-size:18px;color:#4b5563}" +
     "#geld .ksal b{font-size:44px;font-weight:800;letter-spacing:-.5px;font-variant-numeric:tabular-nums;line-height:1}#geld .ksal b.neg{color:#b91c1c}" +
     "#geld .kstand{display:flex;align-items:center;gap:8px;margin-top:12px;padding:9px 12px;border-radius:10px;background:#f0f6ff;color:#1e3a5f;font-size:16px;line-height:1.3}" +
+    "#geld .kmsp{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 12px 4px}@media(max-width:520px){#geld .kmsp{grid-template-columns:1fr}}" +
+    "#geld .kmc{border-radius:14px;padding:10px 12px}#geld .kmin{background:#ecfdf3;color:#14532d}#geld .kmout{background:#fef2f2;color:#7f1d1d}" +
+    "#geld .kmt{font-size:20px;font-weight:900;margin-bottom:6px}#geld .kmz,#geld .kms{display:flex;justify-content:space-between;gap:8px;font-size:18px;padding:4px 0}#geld .kmz b{white-space:nowrap}" +
+    "#geld .kms{border-top:2px solid currentColor;margin-top:4px;padding-top:6px;font-weight:900;font-size:20px}" +
+    "#geld .kmrest{display:flex;justify-content:space-between;align-items:center;margin:8px 12px 12px;padding:12px 14px;border-radius:14px;background:#15803d;color:#fff;font-size:20px;font-weight:800}#geld .kmrest b{font-size:26px;white-space:nowrap}#geld .kmrest.neg{background:#b91c1c}" +
+    "#geld .calc .cbil{display:none}" +
     "#geld .kstand.alt{background:#fff7e6;color:#7a4b00}#geld .kstand i{font-style:normal;font-size:20px}" +
     "#geld .kblock{background:#fff;border:1px solid #e5e7eb;border-radius:16px;overflow:hidden;margin-bottom:14px;box-shadow:0 2px 8px rgba(0,0,0,.06)}" +
     "#geld .khead{display:flex;justify-content:space-between;align-items:center;padding:12px 18px;font-size:18px;font-weight:800;color:#374151;border-bottom:1px solid #eef0f3;background:#fafafa}" +
@@ -50,7 +56,7 @@
   }
   function umsaetze(g) {
     if (g.umsaetze && g.umsaetze.length) return g.umsaetze.map(function (u) { return { d: new Date(u.datum), n: u.name, b: Number(u.betrag) || 0, art: u.art, z: u.zweck }; }).filter(function (u) { return !isNaN(u.d); });
-    var l = [], heute = new Date();
+    var l = [], heute = isNaN(new Date(g.stand)) ? new Date() : new Date(g.stand);
     for (var m = 0; m < 4; m++) {
       var mon = new Date(heute.getFullYear(), heute.getMonth() - m, 1);
       (g.eingaenge || []).forEach(function (x) { var d = new Date(mon.getFullYear(), mon.getMonth(), x.tag || 1); if (d <= heute) l.push({ d: d, n: x.name, b: +x.betrag || 0 }); });
@@ -58,6 +64,14 @@
     }
     return l;
   }
+
+  /* Regelmäßige Ein- und Ausgänge, die seit Jos letztem Spiegeln fällig waren, werden selbst gebucht –
+     so stimmt der Kontostand jeden Tag, ohne dass Jo nachtragen muss. */
+  function seitStand(g) { var ab = new Date(g.stand), jetzt = new Date(), l = []; if (isNaN(ab)) return l;
+    for (var m = new Date(ab.getFullYear(), ab.getMonth(), 1); m <= jetzt; m = new Date(m.getFullYear(), m.getMonth() + 1, 1)) {
+      (g.eingaenge || []).forEach(function (x) { var d = new Date(m.getFullYear(), m.getMonth(), x.tag || 1, 6); if (d > ab && d <= jetzt) l.push({ d: d, n: x.name, b: +x.betrag || 0 }); });
+      (g.ausgaben || []).forEach(function (x) { var d = new Date(m.getFullYear(), m.getMonth(), x.tag || 3, 6); if (d > ab && d <= jetzt) l.push({ d: d, n: x.name, b: -(+x.betrag || 0), art: "Lastschrift" }); }); }
+    return l; }
 
   /* ---------- Geheimzahl: nur zur Anschauung, jede Eingabe ist richtig ----------
      Beim Öffnen des Kontos erscheint ein PIN-Feld wie bei der Bank. Die KI sagt dazu, dass es keine Begrenzung der Versuche gibt. */
@@ -158,7 +172,8 @@
       // eigene Überweisungen, die im gespiegelten Kontostand noch nicht drin sind: abziehen und als Umsatz zeigen
       var stand = new Date(g.stand).getTime() || 0, eigene = [];
       try { eigene = JSON.parse(localStorage.getItem("ueberweisungen") || "[]").filter(function (x) { return x.t > stand; }); } catch (e) {}
-      if (eigene.length) { g = JSON.parse(JSON.stringify(g)); g.kontostand = (Number(g.kontostand) || 0) - eigene.reduce(function (s, x) { return s + x.e; }, 0); }
+      var neu = seitStand(g);
+      if (eigene.length || neu.length) { g = JSON.parse(JSON.stringify(g)); g.kontostand = (Number(g.kontostand) || 0) - eigene.reduce(function (s, x) { return s + x.e; }, 0) + neu.reduce(function (s, x) { return s + x.b; }, 0); } geldData = g;
       var eigeneUms = eigene.map(function (x) { var d = new Date(x.t), weihn = d.getMonth() === 11 && (x.e === 500 || x.e === 1000);   // Dezember-Überweisungen über 500/1000 € = Weihnachtsgeld
         return { d: d, n: x.an, b: -x.e, art: weihn ? "Weihnachtsgeld · Überweisung" : "Überweisung (Ausgang)" }; });
       var w = el("div", "kb2"); box.appendChild(w);
@@ -167,13 +182,12 @@
       var k = el("div", "kkarte"), kk = el("div", "kkopf"); kk.appendChild(el("span", "kart", g.kontoart || "Girokonto")); if (g.inhaber) kk.appendChild(el("span", "kinh", g.inhaber)); k.appendChild(kk);
       if (g.iban_ende) k.appendChild(el("div", "kiban", "DE•• •••• •••• •••• •• " + String(g.iban_ende).replace(/\D/g, "").slice(-4)));
       var s = el("div", "ksal"); s.appendChild(el("span", "", "Kontostand")); var bb = el("b", Number(g.kontostand) < 0 ? "neg" : "", euro(g.kontostand)); s.appendChild(bb); k.appendChild(s);
-      var d = new Date(g.stand), alt = isNaN(d) ? true : Date.now() - d > 10 * 864e5;
-      var st = el("div", "kstand" + (alt ? " alt" : "")); st.appendChild(el("i", "", alt ? "🕰" : "✓"));
-      st.appendChild(el("span", "", isNaN(d) ? "Stand unbekannt" : "Stand: " + d.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" }) + ", " + d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) + " Uhr"));
+      var d = new Date(), st = el("div", "kstand"); st.appendChild(el("i", "", "✓"));
+      st.appendChild(el("span", "", "Stand: heute, " + d.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" }) + ", " + d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) + " Uhr"));
       k.appendChild(st); w.appendChild(k);
       var ue = el("button", "kueb", "💶 Überweisung"); ue.setAttribute("data-act", "uebStart"); w.appendChild(ue);
       // Umsätze mit Saldo nach jeder Buchung (rückwärts vom heutigen Kontostand gerechnet)
-      var l = umsaetze(g).concat(eigeneUms).sort(function (a, b) { return b.d - a.d; });
+      var l = umsaetze(g).concat(neu, eigeneUms).sort(function (a, b) { return b.d - a.d; });
       if (l.length) {
         var ub = el("div", "kblock"), h = el("div", "khead"); h.appendChild(el("span", "", "Letzte Umsätze")); ub.appendChild(h);
         var u = el("div", "kums umsatz"), monat = "", saldo = Number(g.kontostand) || 0;
@@ -188,13 +202,19 @@
         if (!(g.umsaetze && g.umsaetze.length)) ub.appendChild(el("div", "kfuss", "Regelmäßige Buchungen der letzten Monate."));
         w.appendChild(ub);
       }
-      // Daueraufträge und Lastschriften
-      var da = (g.eingaenge || []).map(function (x) { return [x.name, +x.betrag || 0, "jeden Monat"]; }).concat((g.ausgaben || []).map(function (x) { return [x.name, -(+x.betrag || 0), "Lastschrift monatlich"]; }));
-      if (da.length) {
-        var db = el("div", "kblock kda"), dh = el("div", "khead"); dh.appendChild(el("span", "", "Regelmäßige Zahlungen")); db.appendChild(dh);
-        da.forEach(function (x) { var r = el("div", "kxz"), n = el("span", "kxn", x[0]); n.appendChild(el("span", "kxv", x[1] >= 0 ? "Eingang " + x[2] : x[2])); r.appendChild(n);
-          r.appendChild(el("span", "kxb" + (x[1] >= 0 ? " in" : ""), (x[1] < 0 ? "−" : "+") + " " + euro(Math.abs(x[1])))); db.appendChild(r); });
-        w.appendChild(db);
+      // Jeden Monat: was reinkommt, was abgeht, was übrig bleibt – ganz einfach
+      var ein = (g.eingaenge || []).filter(function (x) { return +x.betrag; }), aus = (g.ausgaben || []).filter(function (x) { return +x.betrag; });
+      if (ein.length || aus.length) {
+        var sum = function (a) { return a.reduce(function (t, x) { return t + (+x.betrag || 0); }, 0); }, se = sum(ein), sa = sum(aus), rest = se - sa;
+        var mb = el("div", "kblock kmonat"), mh = el("div", "khead"); mh.appendChild(el("span", "", "Jeden Monat")); mb.appendChild(mh);
+        var sp = el("div", "kmsp");
+        [["kmin", "Kommt rein", ein, "+", se], ["kmout", "Geht ab", aus, "−", sa]].forEach(function (k2) {
+          var c2 = el("div", "kmc " + k2[0]); c2.appendChild(el("div", "kmt", k2[1]));
+          k2[2].forEach(function (x) { var r = el("div", "kmz"); r.appendChild(el("span", "", x.name)); r.appendChild(el("b", "", k2[3] + " " + euro(+x.betrag))); c2.appendChild(r); });
+          var su = el("div", "kms"); su.appendChild(el("span", "", "Zusammen")); su.appendChild(el("b", "", k2[3] + " " + euro(k2[4]))); c2.appendChild(su); sp.appendChild(c2); });
+        mb.appendChild(sp);
+        var rb = el("div", "kmrest" + (rest < 0 ? " neg" : "")); rb.appendChild(el("span", "", rest >= 0 ? "Jeden Monat bleiben übrig" : "Jeden Monat fehlen")); rb.appendChild(el("b", "", (rest >= 0 ? "+ " : "− ") + euro(Math.abs(rest)))); mb.appendChild(rb);
+        w.appendChild(mb);
       }
       // Reichweite (vorhandener Rechner)
       var c = el("div", "bank calc"); c.innerHTML = '<div class="bsec" style="margin-top:0">Wie lange reicht das Geld?</div><div class="cbox"><div class="clbl">Monatliche Zahlung</div>' +
@@ -208,3 +228,7 @@
     });
   };
 })();
+/* Uhrzeit beim Kontostand läuft mit, solange das Konto offen ist; um Mitternacht wird neu gerechnet (fällige Rente/Lastschriften) */
+(function () { var tag = new Date().getDate(); setInterval(function () { var sp = document.querySelector("#geld .kstand span"); if (!sp) return; var d = new Date();
+  if (d.getDate() !== tag) { tag = d.getDate(); if (window.loadGeld) loadGeld(); return; }
+  sp.textContent = "Stand: heute, " + d.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" }) + ", " + d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) + " Uhr"; }, 30000); })();
