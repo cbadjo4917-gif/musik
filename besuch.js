@@ -36,7 +36,7 @@
     setTimeout(function () {
       var ok = false; try { ok = window.kiErzaehle && kiErzaehle("(Wichtige Nachricht, sag sie ihr jetzt sofort von dir aus, fröhlich und deutlich in ein bis zwei Sätzen: " + b.wer + " hat gerade Bescheid gegeben und kommt " + w + " zu Besuch. " +
         "Nenn die Zeit so, dass sie sie sich gut merken kann. Danach kurz abwarten, ob sie etwas sagen möchte.)"); } catch (e) {}
-      if (!ok && window.kiAnsage) kiAnsage(satz);
+      if (!ok && window.kiAnsage) kiAnsage(satz, true);
     }, 5200);
   };
 })();

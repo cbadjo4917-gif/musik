@@ -280,7 +280,6 @@
       var satz = w.text.match(/[^.!?]+[.!?]+/g) || [w.text], kurz = satz.slice(0, 3).join(" ").trim();
       var k = karte('<small class="mzkk">🧰 Wissensschatz · +3 Münzen</small><h4>' + esc(w.titel) + "</h4>" + (w.bild ? '<img alt="" src="' + w.bild + '">' : "") + "<p>" + esc(kurz) + "</p>" +
         '<div class="mzkkn"><button data-v="lies">🔊 Vorlesen</button><button data-v="video">▶ Video</button></div>');
-      vorlesen(w.titel + ". " + kurz, function () {});
       k.onclick = function (e) { var b = e.target.closest("button"); if (!b) return; var v = b.getAttribute("data-v");
         if (v === "lies") { if (b.classList.contains("mzstopp")) liesStop(); else vorlesen(w.titel + ". " + kurz, function () {}); }
         else if (v === "video") { karteZu(); try { search(w.titel.replace(/\s*\(.*\)$/, "") + " Doku kurz erklärt", w.titel, 60, true); } catch (x) {} }

@@ -17,7 +17,7 @@
   var zuT = 0;
   ACT.liveZu = function () { box.classList.remove("on"); clearTimeout(zuT); box.querySelector(".lzi").innerHTML = ""; };
   function wecken() { var nr = document.getElementById("nachtruhe"); if (nr) nr.classList.remove("on"); }
-  function sprich(auftrag, satz) { var ok = false; try { ok = window.kiErzaehle && kiErzaehle(auftrag); } catch (e) {} if (!ok && window.kiAnsage) kiAnsage(satz); }
+  function sprich(auftrag, satz) { var ok = false; try { ok = window.kiErzaehle && kiErzaehle(auftrag); } catch (e) {} if (!ok && window.kiAnsage) kiAnsage(satz, true); }
 
   window.liveZeigen = function (c) {
     var wer = String(c.wer || "Die Familie").slice(0, 40); wecken();

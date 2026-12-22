@@ -56,7 +56,7 @@
     var d = new Date(); d.setDate(d.getDate() + tagOffset);
     var t = heimText(d, true); if (!t) return;
     var ok = false; try { ok = window.kiErzaehle && kiErzaehle("(Sie möchte wissen, was " + (tagOffset === 0 ? "heute" : tagOffset === 1 ? "morgen" : "an diesem Tag") + " im Haus los ist. Erzähl es ihr kurz und gemütlich, nicht als Liste, und frag, worauf sie Lust hätte: " + t + ")"); } catch (x) {}
-    if (!ok && window.kiAnsage) kiAnsage(t);
+    if (!ok && window.kiAnsage) kiAnsage(t, true);
   };
 
   /* ---------- Wissen für die KI ---------- */

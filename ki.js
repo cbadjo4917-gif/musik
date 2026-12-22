@@ -920,8 +920,12 @@
     ACT.kiStart(); bleib = true; floAktual(); };
   /* Die KI selbst etwas erzählen lassen (mit ihrer Stimme und dem sprechenden Schwarm), ohne die Seite zu verlassen.
      Danach kann man gleich weiterfragen. */
+  /* Die KI spricht nur noch, wenn sie selbst auf „Sprechen“ (bzw. die KI) getippt hat – nie von sich aus, auch nicht beim ersten Tippen.
+     Läuft schon ein Gespräch, darf die App der KI weiter Hinweise geben. */
+  var NUR_KNOPF = true; window.kiNurKnopf = function () { return NUR_KNOPF; };
   window.kiErzaehle = function (text, selbstAngetippt) {
     if (VORSCHAU_AN || !ls("kiKey", "")) return false;
+    if (NUR_KNOPF && !lauf) return false;
     if (window.DEMO && !lauf && !selbstAngetippt) return false;   // (selbstAngetippt: sie hat gerade selbst etwas angetippt, z. B. „Fakten anhören“ – dann darf die KI auch in der Vorführung)   // Vorführung: die KI startet nie von selbst (Ansagen kommen dann mit der Vorlesestimme)
     if (lauf && ws && ws.readyState === 1 && bereit) { try { ws.send(JSON.stringify({ realtimeInput: { text: text } })); } catch (e) { return false; } bleib = true; return true; }
     if (lauf) return false;
@@ -935,7 +939,8 @@
     anstossText = text; vonSelbst = true; ACT.kiStart(); bleib = true; try { kachel(); } catch (e) {} return lauf;
   };
   // Ansage mit der echten KI-Stimme (dieselbe wie im Gespräch). Klappt das nicht, liest die Vorlesestimme den Satz.
-  window.kiAnsage = function (satz) {
+  window.kiAnsage = function (satz, erlaubt) {   // erlaubt: von der Familie geschickt oder von ihr angetippt – dann liest die Vorlesestimme
+    if (NUR_KNOPF && !lauf && !erlaubt) return false;
     var ok = false; try { ok = window.kiErzaehle("(Ansage für sie, bitte jetzt gleich in deiner Art und in ein bis zwei Sätzen sagen, sinngemäß: „" + satz + "“ Danach kurz abwarten, ob sie etwas dazu sagen möchte.)"); } catch (e) {}
     if (!ok && !(window.kiVorlesen && kiVorlesen(satz))) { try { speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(satz); u.lang = "de-DE"; u.rate = .9; speechSynthesis.speak(u); } catch (e) {} }   // ohne KI: Computerstimme
     if (!ok) messung = null;   // ohne KI-Gespräch nichts messen
@@ -957,7 +962,7 @@
      sagt kurz, was sie bemerkt hat, und fragt, wobei sie helfen kann. Im Cockpit: aus / bei Schwierigkeiten / auch beim ersten Tippen. */
   var wache = { leer: [], wechsel: [], letzteHilfe: 0, letzteBeruehrung: 0, runter: null, ersteBeruehrung: false };   // 0: auch die erste Berührung nach dem Öffnen zählt
   var NAMEN_ORT = { home: "auf dem Startbildschirm" };
-  function hilfeModus() { if (window.DEMO) return "aus"; var a = {}; try { a = JSON.parse(ls("ansicht", "{}")); } catch (e) {} return a.kiHilfe || "immer"; }
+  function hilfeModus() { if (window.DEMO || NUR_KNOPF) return "aus"; var a = {}; try { a = JSON.parse(ls("ansicht", "{}")); } catch (e) {} return a.kiHilfe || "immer"; }
   function hilfeAnbieten(grund) {
     if (VORSCHAU_AN || !ls("kiKey", "") || lauf || einfach()) return false;
     if (MEDIEN.indexOf(cur) > -1 || ["kbs", "ki", "setup", "confirm"].indexOf(cur) > -1) return false;
