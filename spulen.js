@@ -63,6 +63,6 @@
     }
     leisten.push({ sec: secId, aktual: aktual });
   }
-  bauen("watch", quelleYT); bauen("tvwatch", quelleTV);
+  bauen("watch", quelleYT);   // Fernsehen: ohne Spul-Leiste, ganz einfach
   setInterval(function () { if (typeof cur === "undefined") return; leisten.forEach(function (x) { if (cur === x.sec) x.aktual(); }); }, 500);
 })();

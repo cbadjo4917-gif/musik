@@ -37,7 +37,7 @@
     ".rat:active,.rat.an{transform:translateY(4px);box-shadow:0 1px 0 #2b1a0d}.rat.an{background:linear-gradient(180deg,#fde68a,#f59e0b)}.rat.aus{background:linear-gradient(180deg,#fecaca,#f87171)}" +
     /* ---- der Fernseher ---- */
     ".tvalt{border-radius:26px;padding:14px;background:linear-gradient(180deg,#3f3f46,#18181b);box-shadow:0 6px 0 #09090b,inset 0 2px 0 rgba(255,255,255,.15);color:#fff}" +
-    ".tvtasten{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}" +
+    ".tvtasten{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.tvtasten.tveins{grid-template-columns:1fr}.tveins .tvt{min-height:130px}.tveins .tvt b{font-size:clamp(28px,4vw,40px)}" +
     ".tvt{border-radius:16px;background:radial-gradient(ellipse at 50% 30%,#3b82f6,#1e3a8a 75%);padding:14px 8px 12px;text-align:center;cursor:pointer;box-shadow:inset 0 0 0 4px #0b1020,0 4px 0 #09090b;min-height:104px;display:flex;flex-direction:column;justify-content:center;gap:4px;user-select:none;-webkit-user-select:none}" +
     ".tvt b{font:900 clamp(20px,2.8vw,28px)/1.05 Figtree,system-ui,sans-serif}.tvt span{font:600 clamp(13px,1.7vw,17px)/1.2 Figtree,system-ui,sans-serif;opacity:.9;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.tvt i{font:800 12px system-ui;font-style:normal;background:#dc2626;border-radius:5px;padding:2px 6px;align-self:center}" +
     "@media (max-width:560px){.mdheute{grid-template-columns:1fr}.ragrill{display:none}.tvtasten{grid-template-columns:1fr}}";
@@ -91,7 +91,7 @@
     var neu = document.createElement("div"); neu.id = "tvNeu";
     var filme = flach(FILME, 200), aw = auswahl(filme, saison()), SENDER = [0, 1, 2].filter(function (i) { return typeof TV !== "undefined" && TV[i]; });
     neu.innerHTML =
-      '<div class="tvalt"><div class="tvtasten">' + SENDER.map(function (i) { return '<div class="tvt" data-act="tv" data-a="' + i + '"><i>LIVE</i><b>' + TV[i][1] + '</b><span id="tvJetzt' + i + '"></span></div>'; }).join("") + "</div></div>" +
+      '<div class="tvalt"><div class="tvtasten tveins"><div class="tvt" data-act="tvEin"><i>LIVE</i><b>📺 Fernsehen</b><span>Sender auf dem Bildschirm umschalten</span></div></div></div>' +
       '<div class="mdh">Heute für ' + A("Sie", "dich") + ' <small>jeden Tag neu</small></div><div class="mdheute">' + aw.drei.map(function (x, i) { return kachel(x, FARBEN[(i + 4) % 10]); }).join("") + "</div>" +
       '<div class="mdh">Top 10 Filme <small>läuft durch – einfach antippen</small></div><div class="mdlauf" id="tvLauf"><div class="mdband">' + aw.top.concat(aw.top).map(function (x, i) { return kachel(x, FARBEN[(i % 10 + 6) % 10], i % 10 + 1); }).join("") + "</div></div>" +
       '<div class="mdfuss"><div data-act="guide" data-a="jetzt">📋 Fernsehprogramm</div><div data-act="guide" data-a="krimi">🕵 Krimis heute</div><div data-act="mdAlles" data-a="tv">☰ Alle Sender &amp; Filme</div></div>';
