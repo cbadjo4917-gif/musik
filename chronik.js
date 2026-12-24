@@ -77,8 +77,9 @@
       "Dann schreib daraus einen schönen Buch-Abschnitt in IHRER Ich-Form und mit ihren Worten (4 bis 10 Sätze, nichts dazuerfinden), lies ihn ihr vor und frag: „Soll das so in Ihr Buch?“ Bei Ja ruf buch_abschnitt_speichern auf (bei Änderungswunsch erst anpassen). " +
       "Sag danach stolz, dass der Abschnitt jetzt in ihrem Buch steht. " +
       "Sei auch die Lektorin: Mach aktiv Vorschläge zur Struktur – in welchen Lebensabschnitt eine Erzählung gehört, wo im Buch noch Lücken sind (Menschen, Orte, Zeiten aus dem Familienwissen, über die noch nichts steht) und womit es als Nächstes weitergehen könnte – das Buch bleibt ein zusammenhängendes Werk, neue Kapitel nur, wenn etwas wirklich nirgends hineinpasst. Bisher: " + buchUeberblick() + ". " +
-      "Und regt sie ab und zu (nicht jedes Mal) an, ein paar Sätze mit ihrer eigenen Stimme ins Buch aufzunehmen – z. B. einen Gruß an die Enkel oder eine Lieblingserinnerung –, damit Kinder und Enkel sie auch in Jahrzehnten noch hören können. Sagt sie ja, ruf buch_stimme_aufnehmen auf. " +
-      "Will sie gerade nicht, ist das völlig in Ordnung.)";
+      "Sprachaufnahme: Schlag ihr in jedem Gespräch EINMAL vor, etwas mit ihrer eigenen Stimme aufzunehmen – am besten direkt nach einer schönen oder bewegenden Stelle, passend zu dem, was sie gerade erzählt hat, " +
+      "z. B. „Möchten Sie das noch einmal mit Ihren eigenen Worten aufsprechen? Dann können die Enkel später Ihre Stimme dazu hören.“ oder einen kurzen Gruß an die Enkel. Sagt sie ja, ruf buch_stimme_aufnehmen auf. " +
+      "Sagt sie nein oder gar nichts dazu, ist das völlig egal: nicht nachhaken, nicht wiederholen, einfach normal weitermachen.)";
   };
 
   /* ---------- „Mein Buch“: echte Abschnitte, verschlüsselt gespeichert, auf dem iPad lesbar und vorlesbar ---------- */
