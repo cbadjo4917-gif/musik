@@ -160,7 +160,10 @@
       geldData = g; box.innerHTML = "";
       // eigene Überweisungen, die im gespiegelten Kontostand noch nicht drin sind: abziehen und als Umsatz zeigen
       var stand = new Date(g.stand).getTime() || 0, eigene = [];
-      try { eigene = JSON.parse(localStorage.getItem("ueberweisungen") || "[]").filter(function (x) { return x.t > stand; }); } catch (e) {}
+      try { eigene = JSON.parse(localStorage.getItem("ueberweisungen") || "[]").filter(function (x) {
+        // Ihre Überweisungen zählen immer – auch wenn Jo danach neu gespiegelt hat. Nur wenn Jo sie selbst als Umsatz eingetragen hat
+        // (gleicher Betrag, Datum bis 7 Tage danach), ist sie schon im Kontostand drin.
+        return !(g.umsaetze || []).some(function (u) { var d = new Date(u.datum + "T12:00:00").getTime(); return Math.abs(+u.betrag + x.e) < 0.01 && d >= x.t - 864e5 && d - x.t < 8 * 864e5; }); }); } catch (e) {}
       var neu = seitStand(g);
       if (eigene.length || neu.length) { g = JSON.parse(JSON.stringify(g)); g.kontostand = (Number(g.kontostand) || 0) - eigene.reduce(function (s, x) { return s + x.e; }, 0) + neu.reduce(function (s, x) { return s + x.b; }, 0); } geldData = g;
       var eigeneUms = eigene.map(function (x) { var d = new Date(x.t), weihn = d.getMonth() === 11 && (x.e === 500 || x.e === 1000);   // Dezember-Überweisungen über 500/1000 € = Weihnachtsgeld
