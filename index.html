@@ -345,9 +345,9 @@
 } catch (e) {} })();
 </script>
 
-<script src="waechter.js?v=305"></script>
-<script src="demo.js?v=305"></script>
-<script src="siegel.js?v=305"></script>
+<script src="waechter.js?v=306"></script>
+<script src="demo.js?v=306"></script>
+<script src="siegel.js?v=306"></script>
 <style>
 #tvwatch .tvkopf{font:800 clamp(22px,3vw,30px)/1.2 Figtree,system-ui,sans-serif;text-align:center;margin:4px 0 10px}
 #tvwatch video{pointer-events:none;width:100%;height:100%;object-fit:contain}#tvwatch .playerbox{height:min(47vh,56vw);width:auto;aspect-ratio:16/9;max-width:100%;margin:0 auto;padding:0;background:#000}#tvwatch .controls{margin-top:0}
@@ -673,7 +673,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "305";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "306";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 try { document.getElementById("hVersion").textContent = "Version " + VERSION; } catch (e) {}
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
@@ -864,7 +864,16 @@ document.addEventListener("contextmenu", function (e) { if (e.target.tagName !==
 function vollbildAus() {
   var b = document.querySelector(".playerbox.fs"); if (b) b.classList.remove("fs"); document.body.classList.remove("fsan");
   try { if (document.fullscreenElement) document.exitFullscreen(); else if (document.webkitFullscreenElement) document.webkitExitFullscreen(); } catch (e) {}
+  [].forEach.call(document.querySelectorAll("video"), function (v) { try { if (v.webkitDisplayingFullscreen) v.webkitExitFullscreen(); } catch (e) {} });   // iPad: Video-Vollbild von iOS
 }
+/* Notausgang: Tippt sie bei Fernsehen/Video sehr oft hintereinander und es passiert nichts, geht es zurück zum Startbildschirm */
+(function () { var t = [], seite = "";
+  document.addEventListener("touchstart", function () { if (["tvwatch", "watch", "lvplay"].indexOf(cur) < 0) { t = []; return; }
+    var j = Date.now(); if (seite !== cur) { t = []; seite = cur; } t = t.filter(function (x) { return j - x < 6000; }); t.push(j);
+    if (t.length >= 8) { t = []; vollbildAus(); [].forEach.call(document.querySelectorAll("video"), function (v) { try { v.pause(); } catch (e) {} });
+      try { if (player && player.pauseVideo) player.pauseVideo(); } catch (e) {} if (window.verlauf) verlauf("hilfe", "Notausgang: viele Tipps im Video – zurück zum Start"); ACT.go("home"); } }, true);
+  document.addEventListener("webkitendfullscreen", function () { setTimeout(function () { if (cur === "tvwatch") { var v = $("tvvideo"); try { v.play(); } catch (e) {} } }, 300); }, true);
+})();
 ACT.vollbild = function () {
   var b = document.querySelector("#" + cur + " .playerbox"); if (!b) return;
   b.classList.add("fs"); document.body.classList.add("fsan"); window.scrollTo(0, 0);
@@ -2455,43 +2464,43 @@ setInterval(function () { var ruhig = window.zuletztBeruehrtMin && zuletztBerueh
     if (dy > 0 && (window.scrollY || document.documentElement.scrollTop) <= 0 && (!innen || innen.scrollTop <= 0)) e.preventDefault(); }, { passive: false });
 })();
 </script>
-<script src="muenzen3d.js?v=305"></script>
-<script src="spiele.js?v=305"></script>
-<script src="radio.js?v=305"></script>
-<script src="bedienung.js?v=305"></script>
-<script src="ki.js?v=305"></script>
-<script src="kiruhe.js?v=305"></script>
-<script src="retro.js?v=305"></script>
-<script src="mitte.js?v=305"></script>
-<script src="satellite.min.js?v=305"></script>
-<script src="himmel.js?v=305"></script>
+<script src="muenzen3d.js?v=306"></script>
+<script src="spiele.js?v=306"></script>
+<script src="radio.js?v=306"></script>
+<script src="bedienung.js?v=306"></script>
+<script src="ki.js?v=306"></script>
+<script src="kiruhe.js?v=306"></script>
+<script src="retro.js?v=306"></script>
+<script src="mitte.js?v=306"></script>
+<script src="satellite.min.js?v=306"></script>
+<script src="himmel.js?v=306"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="karte.js?v=305"></script>
-<script src="weltraum.js?v=305"></script>
-<script src="welt.js?v=305"></script>
-<script src="ordnung.js?v=305"></script>
-<script src="bereiche.js?v=305"></script>
-<script src="kachelbild.js?v=305"></script>
-<script src="konto.js?v=305"></script>
-<script src="spulen.js?v=305"></script>
-<script src="lesen.js?v=305"></script>
-<script src="nutzung.js?v=305"></script>
-<script src="akku.js?v=305"></script>
-<script src="fein.js?v=305"></script>
-<script src="hoerbuch.js?v=305"></script>
-<script src="werbung.js?v=305"></script>
-<script src="heim.js?v=305"></script>
-<script src="besuch.js?v=305"></script>
-<script src="live.js?v=305"></script>
-<script src="verlauf.js?v=305"></script>
-<script src="riesig.js?v=305"></script>
-<script src="chronik.js?v=305"></script>
-<script src="voegel.js?v=305"></script>
-<script src="dauermusik.js?v=305"></script>
-<script src="angebote.js?v=305"></script>
-<script src="zurueck.js?v=305"></script>
-<script src="ytersatz.js?v=305"></script>
-<script src="medien.js?v=305"></script>
+<script src="karte.js?v=306"></script>
+<script src="weltraum.js?v=306"></script>
+<script src="welt.js?v=306"></script>
+<script src="ordnung.js?v=306"></script>
+<script src="bereiche.js?v=306"></script>
+<script src="kachelbild.js?v=306"></script>
+<script src="konto.js?v=306"></script>
+<script src="spulen.js?v=306"></script>
+<script src="lesen.js?v=306"></script>
+<script src="nutzung.js?v=306"></script>
+<script src="akku.js?v=306"></script>
+<script src="fein.js?v=306"></script>
+<script src="hoerbuch.js?v=306"></script>
+<script src="werbung.js?v=306"></script>
+<script src="heim.js?v=306"></script>
+<script src="besuch.js?v=306"></script>
+<script src="live.js?v=306"></script>
+<script src="verlauf.js?v=306"></script>
+<script src="riesig.js?v=306"></script>
+<script src="chronik.js?v=306"></script>
+<script src="voegel.js?v=306"></script>
+<script src="dauermusik.js?v=306"></script>
+<script src="angebote.js?v=306"></script>
+<script src="zurueck.js?v=306"></script>
+<script src="ytersatz.js?v=306"></script>
+<script src="medien.js?v=306"></script>
 </body>
 </html>
