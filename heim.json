@@ -974,7 +974,7 @@
   }
  ],
  "meal_plan": {
-  "period": "07.12.2026 – 13.12.2026",
+  "period": "21.12.2026 – 27.12.2026",
   "daily_notes": {
    "breakfast": "Reichhaltiges Frühstücksbuffet",
    "salad_bar": "Tägliches Angebot eines hausgemachten Salatbuffets mit verschiedenen Hausdressings zur Wahl",
@@ -982,108 +982,108 @@
   },
   "days": [
    {
-    "date": "2026-12-07",
+    "date": "2026-12-21",
     "weekday": "Montag",
     "special_label": null,
     "lunch": {
-     "starter": "Tomatencremesuppe",
-     "main_1": "Hähnchenbrustfilet mit Broccoli, dazu Ofenkartoffel mit Kräuterquark",
-     "main_2": "Gnocchi mit gebratenen frischen Champignons, dazu herzhafte Käsesauce",
-     "dessert": "Schokoladenpudding mit Sahne (oder Fruchtdessert / Eisdessert)"
+     "starter": "Champignoncremesuppe",
+     "main_1": "Nudeleintopf mit Hackbällchen",
+     "main_2": "Nudeleintopf mit frischen Kräutern",
+     "dessert": "Cremiger Milchreis mit Kirschkompott (oder Fruchtdessert / Eisdessert)"
     },
     "dinner": {
      "daily_soup_and_buffet": "Wechselndes Buffetangebot + Tagessuppe",
-     "evening_special": "Bratwurst mit Senf"
+     "evening_special": "Hand Käs mit Musik (Harzer Käse)"
     }
    },
    {
-    "date": "2026-12-08",
+    "date": "2026-12-22",
     "weekday": "Dienstag",
     "special_label": null,
     "lunch": {
-     "starter": "Spinatcremesuppe",
-     "main_1": "Paniertes Seehechtfilet, dazu cremiges Risotto Milanese und ein Winterlicher Salat",
-     "main_2": "Mandel-Grieß-Auflauf, dazu Orangersauce",
-     "dessert": "Apfelbeignets mit Vanillesauce (oder Fruchtdessert / Eisdessert)"
+     "starter": "Rinderbouillon mit Markklößchen",
+     "main_1": "Seehechtfilet unter der Kräuterkruste an Schmorgurken in Dillsauce, dazu Kartoffeln",
+     "main_2": "Linsen-Moussaka-Auflauf mit Aubergine, Tomatensoße und Parmesan",
+     "dessert": "Kleine Windbeutel an Blaubeermark (oder Fruchtdessert / Eisdessert)"
     },
     "dinner": {
      "daily_soup_and_buffet": "Wechselndes Buffetangebot + Tagessuppe",
-     "evening_special": "Schinken-Käse-Croissant"
+     "evening_special": "Toast Hawaii"
     }
    },
    {
-    "date": "2026-12-09",
+    "date": "2026-12-23",
     "weekday": "Mittwoch",
     "special_label": null,
     "lunch": {
-     "starter": "Rindfleischsuppe mit Markklößchen",
-     "main_1": "Kohlroulade mit Kümmelsauce, Kohlgemüse, dazu Salzkartoffeln",
-     "main_2": "Penne mit geschmortem Spitzkohl, dazu Rahmsauce",
-     "dessert": "Zimtjoghurt mit Birnenkompott und Nusscrumble (oder Fruchtdessert / Eisdessert)"
+     "starter": "Karotten-Ingwer-Suppe",
+     "main_1": "Putenpfannengyros mit Zaziki und Tomatenreis, dazu Krautsalat",
+     "main_2": "Kartoffel-Kürbis-Curry mit Kokosnussmilch und Zitronengras",
+     "dessert": "Apfelgrütze mit Vanillesoße (oder Fruchtdessert / Eisdessert)"
     },
     "dinner": {
      "daily_soup_and_buffet": "Wechselndes Buffetangebot + Tagessuppe",
-     "evening_special": "Räucherlachs auf Röstie mit Schmand"
+     "evening_special": "Italienischer Nudelsalat"
     }
    },
    {
-    "date": "2026-12-10",
+    "date": "2026-12-24",
     "weekday": "Donnerstag",
-    "special_label": null,
+    "special_label": "Heiligabend",
     "lunch": {
-     "starter": "Pikante rote Linsensuppe",
-     "main_1": "Grünkohl mit Kohlwurst, Kasseler und Senf, dazu Röstkartoffeln",
-     "main_2": "Gemüse-Quiche mit Brokkoli, Karotten und Lauchzwiebeln, dazu Kressesauce",
-     "dessert": "Mandarinenterrine mit Zitronenmoussenocke (oder Fruchtdessert / Eisdessert)"
+     "starter": "Maronencremesuppe",
+     "main_1": "Rinderroulade mit Rosenkohl und Kartoffelstampf",
+     "main_2": "Pilze in Rahm, dazu Kartoffelrösti",
+     "dessert": "Walnuss-Eis mit Eierlikör (oder Fruchtdessert / Eisdessert)"
     },
     "dinner": {
-     "daily_soup_and_buffet": "Wechselndes Buffetangebot + Tagessuppe",
-     "evening_special": "Leckereien aus der Küche"
+     "daily_soup_and_buffet": "Festtagsbuffet + Tagessuppe",
+     "evening_special": "Wiener Würstchen, dazu Kartoffelsalat"
     }
    },
    {
-    "date": "2026-12-11",
+    "date": "2026-12-25",
     "weekday": "Freitag",
-    "special_label": null,
+    "special_label": "1. Weihnachtsfeiertag",
     "lunch": {
-     "starter": "Glasnudelsuppe",
-     "main_1": "Matjeshappen \"Hausfrauen Art\" mit saurer Gurke und Apfel, dazu Salzkartoffeln",
-     "main_2": "Karotten-Kartoffeluntereinander mit zwei Spiegeleiern",
-     "dessert": "Panacotta mit Himbeere (oder Fruchtdessert / Eisdessert)"
+     "starter": "Pastinakencremesuppe",
+     "main_1": "Entenkeule mit Jus, Apfelrotkohl, dazu Herzoginkartoffeln",
+     "main_2": "Milchreis mit Apfelkompott",
+     "dessert": "Spekulatius-Mousse mit Kirschen (oder Fruchtdessert / Eisdessert)"
     },
     "dinner": {
-     "daily_soup_and_buffet": "Wechselndes Buffetangebot + Tagessuppe",
-     "evening_special": "Burgunder Braten mit Weißkraut Salat"
+     "daily_soup_and_buffet": "Festtagsbuffet + Tagessuppe",
+     "evening_special": "Nordseekrabben-Salat"
     }
    },
    {
-    "date": "2026-12-12",
+    "date": "2026-12-26",
     "weekday": "Samstag",
-    "special_label": null,
+    "special_label": "2. Weihnachtsfeiertag",
     "lunch": {
-     "starter": "Grillgemüse",
-     "main_1": "Weißer Bohneneintopf mit Gemüse und Rauchfleisch, dazu rustikales Baguette",
-     "main_2": "Tortellini mit Spinatfüllung, dazu Tomatenrahmsauce mit Basilikum und Salat",
-     "dessert": "Grießpudding mit Preiselbeeren (oder Fruchtdessert / Eisdessert)"
+     "starter": "Geflügelbrühe mit Gemüsestreifen",
+     "main_1": "Forelle blau mit Salzkartoffeln und Salat",
+     "main_2": "Kartoffel-Steckrüben-Gratin, dazu Rosmarinsauce",
+     "dessert": "Pastéis de Nata mit Amaretto-Mandel-Creme (oder Fruchtdessert / Eisdessert)"
     },
     "dinner": {
-     "daily_soup_and_buffet": "Wechselndes Buffetangebot + Tagessuppe",
-     "evening_special": "Rettich-Salat mit Apfel, Walnüssen und Joghurtdressing"
+     "daily_soup_and_buffet": "Festtagsbuffet + Tagessuppe",
+     "evening_special": "Räucherlachs mit Sahnemeerrettich"
     }
    },
    {
-    "date": "2026-12-13",
+    "date": "2026-12-27",
     "weekday": "Sonntag",
-    "special_label": "3. ADVENT",
+    "special_label": null,
     "lunch": {
-     "starter": "Champignoncremesuppe",
-     "main_1": "Hirschgulasch mit Preiselbeerbirne, dazu Apfelrotkohl und Kartoffelknödel",
-     "main_2": "Kaiserschmarrn mit Kirschen und Vanillesauce",
-     "dessert": "Bratapfelcrumble mit Vanilleeis (oder Fruchtdessert / Eisdessert)"
+     "starter": "Süß-sauer eingelegter Kürbis",
+     "main_1": "Tafelspitz mit Meerrettichsauce, Bouillonkartoffeln und Rote-Bete-Salat",
+     "main_2": "Käse überbacken, dazu Semmelknödel mit Waldpilzen",
+     "dessert": "Rote Grütze mit Sahne (oder Fruchtdessert / Eisdessert)"
     },
     "dinner": {
      "daily_soup_and_buffet": "Wechselndes Buffetangebot + Tagessuppe",
-     "evening_special": "Gebratene Champignons dazu Cocktailsauce"
+     "evening_special": "Mini-Schnitzel mit Ketchup"
     }
    }
   ]

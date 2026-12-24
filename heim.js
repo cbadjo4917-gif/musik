@@ -47,7 +47,7 @@
     var es = document.getElementById("hmEssen");
     if (!e) es.innerHTML = '<div class="hmleer">Der Speiseplan für diesen Tag ist noch nicht da.</div>';
     else es.innerHTML = '<div class="hmes"><p><i>Mittag</i>' + esc(e.lunch.starter) + "</p><p><i>Gericht 1</i>" + esc(e.lunch.main_1) + "</p><p><i>Gericht 2</i>" + esc(e.lunch.main_2) + "</p><p><i>Nachtisch</i>" + esc(e.lunch.dessert) + "</p>" +
-      (e.dinner && e.dinner.evening_special ? "<p><i>Abends</i>Buffet und Tagessuppe, dazu: " + esc(e.dinner.evening_special) + "</p>" : "") + "</div>";
+      (e.dinner && e.dinner.evening_special ? "<p><i>Abends</i>" + (/Festtag/.test(e.dinner.daily_soup_and_buffet || "") ? "Festtagsbuffet" : "Buffet") + " und Tagessuppe, dazu: " + esc(e.dinner.evening_special) + "</p>" : "") + "</div>";
   }
   var _show = show; show = function (id) { var r = _show.apply(this, arguments); if (id === "heim") { zeichnen(); laden().then(zeichnen); } return r; };
   ACT.heimZeigen = function () { tagOffset = 0; show("heim"); window.scrollTo(0, 0); };
