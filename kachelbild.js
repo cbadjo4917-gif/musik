@@ -26,6 +26,7 @@
   /* ---- Fernsehen: Standbild ---- */
   var tvV = null, tvZuletzt = 0, TV_ALLE = 3 * 3600e3;
   function tvBild() {
+    return;   // abgeschaltet: kein Live-Bild mehr auf der Fernsehen-Kachel
     var k = kachel("tv"); if (!k || ruhig() || typeof streamAn !== "function" || typeof TV === "undefined") return;
     if (typeof cur !== "undefined" && cur !== "home") return;
     if (window.laeuftEtwas && laeuftEtwas()) return;   // läuft schon Musik/Film: nichts dazwischenfunken
