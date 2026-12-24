@@ -38,7 +38,7 @@
     if (window.ruheJetzt && ruheJetzt()) return false;
     try { if (typeof player !== "undefined" && player && player.pauseVideo) player.pauseVideo(); } catch (e) {}
     $("dmName").textContent = SENDER[art].name; box.classList.add("on"); start = frageZuletzt = Date.now(); leise = false; frageAbstand = 2 * 60000;
-    streamFuer(art).then(function (u) { if (!dauermusikLaeuft()) return; audio.src = u; audio.volume = 1; var p = audio.play(); if (p && p.catch) p.catch(function () {}); });
+    streamFuer(art).then(function (u) { if (!dauermusikLaeuft()) return; audio.src = u; audio.volume = 1; if (window.vollLaut) vollLaut(); var p = audio.play(); if (p && p.catch) p.catch(function () {}); });
     clearInterval(uhr); uhr = setInterval(pruefen, 5000); if (window.statusSenden) setTimeout(statusSenden, 1500); return true;
   };
   window.dauermusikStopp = function () { var war = box.classList.contains("on"); clearInterval(uhr); box.classList.remove("on"); if (war && window.statusSenden) setTimeout(statusSenden, 1500); try { audio.pause(); audio.removeAttribute("src"); audio.load(); } catch (e) {} };

@@ -345,9 +345,9 @@
 } catch (e) {} })();
 </script>
 
-<script src="waechter.js?v=301"></script>
-<script src="demo.js?v=301"></script>
-<script src="siegel.js?v=301"></script>
+<script src="waechter.js?v=302"></script>
+<script src="demo.js?v=302"></script>
+<script src="siegel.js?v=302"></script>
 </head>
 <body>
 
@@ -667,7 +667,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "301";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "302";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 try { document.getElementById("hVersion").textContent = "Version " + VERSION; } catch (e) {}
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
@@ -887,6 +887,7 @@ function show(id) {
   if (id === "post") loadPost(true);
   if (id === "advent") buildAdvent();
   if (id === "geld") loadGeld();
+  if (/^(watch|tvwatch|lvplay)$/.test(id) && window.vollLaut) vollLaut();   // Videos und Fernsehen: volle Lautstärke
   if (id === "tv") { tvNowLine(); setTimeout(tvVorschauStart, 400); } else tvVorschauStop();
   if (id === "chat" && chatWith) loadPostData().then(renderChat);
   if (id === "chat") { $("toBack").setAttribute("data-a", "chat"); $("sentBack").setAttribute("data-a", "chat"); $("sentBack").textContent = "← Zurück zur Unterhaltung"; }
@@ -1386,7 +1387,7 @@ function load(id, ab) {
   player = new YT.Player("player", { videoId: id,
     playerVars: { start: ab, playsinline: 1, autoplay: 1, rel: 0, modestbranding: 1, fs: 0, hl: "de", controls: 0, disablekb: 1, iv_load_policy: 3, enablejsapi: 1, origin: location.origin, widget_referrer: location.href },
     events: {
-      onReady: function (e) { e.target.playVideo(); },
+      onReady: function (e) { try { e.target.unMute(); e.target.setVolume(100); } catch (x) {} vollLaut(); e.target.playVideo(); },
       onStateChange: function (e) { if (e.data === 1) setPlayLabel(true); if (e.data === 2) setPlayLabel(false); if (e.data === 0) playNext(); },
       onError: function (e) { window.ytFehler = e && e.data; $("nowTitle").textContent = "Dieses Video geht leider nicht" + (items.length > 1 ? " – das nächste kommt." : ".") + " (Fehler " + (e && e.data) + ")"; setTimeout(playNext, 2500); }
     } });
@@ -2310,6 +2311,8 @@ function applyAnsicht(a) {
   var h = $("hinweis"); if (h) { h.textContent = a.hinweis || ""; h.style.display = a.hinweis ? "" : "none"; }
 }
 try { applyAnsicht(JSON.parse(localStorage.getItem("ansicht") || "{}")); } catch (e) {}
+/* Musik und Videos immer mit voller Lautstärke: in der nahbei-App stellt das iPad die Systemlautstärke ganz hoch */
+function vollLaut() { try { if (window.webkit && webkit.messageHandlers && webkit.messageHandlers.nahbei) webkit.messageHandlers.nahbei.postMessage("laut"); } catch (e) {} }
 function supaLast(an) { return fetch(SUPA_URL + "/rest/v1/antworten?select=id,text,created_at&an=eq." + an + "&order=id.desc&limit=1", { headers: { apikey: SUPA_KEY } })
   .then(function (r) { return r.ok ? r.json() : []; }).then(function (l) { return l[0] || null; }); }
 var FERN_NO = { lvTrack: 1, lvToggle: 1, lvNext: 1, lvPick: 1, gedSay: 1, sendReply: 1, callGo: 1, callPick: 1, saveTels: 1, saveSetup: 1, verTap: 1, melden: 1, quickReply: 1, pickTo: 1, key: 1, sugg: 1, kbDo: 1, voice: 1, stopListen: 1, g: 1, gNew: 1, calc: 1, sayToday: 1, lexSay: 1 };
@@ -2430,43 +2433,43 @@ setInterval(function () { var ruhig = window.zuletztBeruehrtMin && zuletztBerueh
     if (dy > 0 && (window.scrollY || document.documentElement.scrollTop) <= 0 && (!innen || innen.scrollTop <= 0)) e.preventDefault(); }, { passive: false });
 })();
 </script>
-<script src="muenzen3d.js?v=301"></script>
-<script src="spiele.js?v=301"></script>
-<script src="radio.js?v=301"></script>
-<script src="bedienung.js?v=301"></script>
-<script src="ki.js?v=301"></script>
-<script src="kiruhe.js?v=301"></script>
-<script src="retro.js?v=301"></script>
-<script src="mitte.js?v=301"></script>
-<script src="satellite.min.js?v=301"></script>
-<script src="himmel.js?v=301"></script>
+<script src="muenzen3d.js?v=302"></script>
+<script src="spiele.js?v=302"></script>
+<script src="radio.js?v=302"></script>
+<script src="bedienung.js?v=302"></script>
+<script src="ki.js?v=302"></script>
+<script src="kiruhe.js?v=302"></script>
+<script src="retro.js?v=302"></script>
+<script src="mitte.js?v=302"></script>
+<script src="satellite.min.js?v=302"></script>
+<script src="himmel.js?v=302"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="karte.js?v=301"></script>
-<script src="weltraum.js?v=301"></script>
-<script src="welt.js?v=301"></script>
-<script src="ordnung.js?v=301"></script>
-<script src="bereiche.js?v=301"></script>
-<script src="kachelbild.js?v=301"></script>
-<script src="konto.js?v=301"></script>
-<script src="spulen.js?v=301"></script>
-<script src="lesen.js?v=301"></script>
-<script src="nutzung.js?v=301"></script>
-<script src="akku.js?v=301"></script>
-<script src="fein.js?v=301"></script>
-<script src="hoerbuch.js?v=301"></script>
-<script src="werbung.js?v=301"></script>
-<script src="heim.js?v=301"></script>
-<script src="besuch.js?v=301"></script>
-<script src="live.js?v=301"></script>
-<script src="verlauf.js?v=301"></script>
-<script src="riesig.js?v=301"></script>
-<script src="chronik.js?v=301"></script>
-<script src="voegel.js?v=301"></script>
-<script src="dauermusik.js?v=301"></script>
-<script src="angebote.js?v=301"></script>
-<script src="zurueck.js?v=301"></script>
-<script src="ytersatz.js?v=301"></script>
-<script src="medien.js?v=301"></script>
+<script src="karte.js?v=302"></script>
+<script src="weltraum.js?v=302"></script>
+<script src="welt.js?v=302"></script>
+<script src="ordnung.js?v=302"></script>
+<script src="bereiche.js?v=302"></script>
+<script src="kachelbild.js?v=302"></script>
+<script src="konto.js?v=302"></script>
+<script src="spulen.js?v=302"></script>
+<script src="lesen.js?v=302"></script>
+<script src="nutzung.js?v=302"></script>
+<script src="akku.js?v=302"></script>
+<script src="fein.js?v=302"></script>
+<script src="hoerbuch.js?v=302"></script>
+<script src="werbung.js?v=302"></script>
+<script src="heim.js?v=302"></script>
+<script src="besuch.js?v=302"></script>
+<script src="live.js?v=302"></script>
+<script src="verlauf.js?v=302"></script>
+<script src="riesig.js?v=302"></script>
+<script src="chronik.js?v=302"></script>
+<script src="voegel.js?v=302"></script>
+<script src="dauermusik.js?v=302"></script>
+<script src="angebote.js?v=302"></script>
+<script src="zurueck.js?v=302"></script>
+<script src="ytersatz.js?v=302"></script>
+<script src="medien.js?v=302"></script>
 </body>
 </html>

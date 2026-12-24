@@ -85,7 +85,7 @@
         if (!x) throw 0; SENDER[i][2] = x.url_resolved; return x.url_resolved; });
   }
   function spiele(i, url) {
-    au.src = url; au.load(); var p = au.play(); info("Wird eingeschaltet …");
+    au.src = url; au.load(); au.volume = 1; if (window.vollLaut) vollLaut(); var p = au.play(); info("Wird eingeschaltet …");
     if (p && p.then) p.then(function () { info(SENDER[i][1]); }, function () { info("Bitte noch einmal auf den Sender tippen."); });
   }
   au.addEventListener("playing", function () { if (aktuell > -1) info(SENDER[aktuell][1]); });

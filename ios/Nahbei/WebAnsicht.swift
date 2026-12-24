@@ -1,5 +1,6 @@
 import SwiftUI
 import WebKit
+import MediaPlayer
 
 enum Ziel {
     static let start = URL(string: "https://cbadjo4917-gif.github.io/musik/")!
@@ -193,6 +194,7 @@ struct WebAnsicht: UIViewRepresentable {
                 UIScreen.main.brightness = 0.01 }
             case "hell": DispatchQueue.main.async {                      // aufgeweckt: vorige Helligkeit zurück
                 if let h = self.helligkeitVorher { UIScreen.main.brightness = h; self.helligkeitVorher = nil } }
+            case "laut": DispatchQueue.main.async { Lautstaerke.voll() }   // Musik/Video startet: Systemlautstärke ganz hoch
             default: break
             }
         }
@@ -201,5 +203,21 @@ struct WebAnsicht: UIViewRepresentable {
             if g.state == .began { zustand.adminOffen = true }
         }
         func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
+    }
+}
+
+/// Setzt die Systemlautstärke des iPads auf 100 % – über den (unsichtbaren) Lautstärke-Regler von iOS.
+enum Lautstaerke {
+    private static let ansicht: MPVolumeView = {
+        let v = MPVolumeView(frame: CGRect(x: -2000, y: -2000, width: 10, height: 10))
+        v.alpha = 0.01
+        return v
+    }()
+    static func voll() {
+        if ansicht.superview == nil, let fenster = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.windows.first }).first {
+            fenster.addSubview(ansicht)
+        }
+        guard let regler = ansicht.subviews.compactMap({ $0 as? UISlider }).first else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { regler.setValue(1.0, animated: false); regler.sendActions(for: .valueChanged) }
     }
 }
