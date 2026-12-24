@@ -545,7 +545,7 @@
         mem.fakten = mem.fakten.filter(function (x) { return weg.indexOf(x) < 0; });
         return dbDo("fakten", "readwrite", function (st) { weg.forEach(function (x) { st["delete"](x.id); }); }).then(function () { return { ok: true, geloescht: weg.map(function (x) { return x.t; }) }; });
       }
-      if (f.name === "aufnahme_starten") { aufn = { start: Date.now(), teile: [] }; status("Ich höre zu und nehme auf …", "hoert"); $("kiRec").style.display = ""; return { ok: true, hinweis: "Aufnahme läuft. Bitte sie zu erzählen und unterbrich sie nicht, nur kurze Ermutigungen." }; }
+      if (f.name === "aufnahme_starten") { aufn = { start: Date.now(), teile: [], du: sitz ? sitz.du.length : 0 }; status("Ich höre zu und nehme auf …", "hoert"); $("kiRec").style.display = ""; return { ok: true, hinweis: "Aufnahme läuft. Bitte sie zu erzählen und unterbrich sie nicht, nur kurze Ermutigungen. Ist sie fertig, speichere SOFORT selbst mit erinnerung_festhalten – ohne nachzufragen und ohne dass sie etwas tippen muss." }; }
       if (f.name === "erinnerung_festhalten") {
         var e2 = { id: neuId(), titel: (a.titel || "Erinnerung").slice(0, 80), text: a.text || "", d: Date.now(), ton: false }, teile = aufn ? aufn.teile : null; aufn = null; $("kiRec").style.display = "none";
         var sek = 0; if (teile) teile.forEach(function (t) { sek += t.length / 16000; });
@@ -593,7 +593,7 @@
       "Sie schreibt mit dir ein echtes Buch über ihr Leben („Mein Buch“, Kapitel für Kapitel) – komplett über Sprache: Sie erzählt oder diktiert, du formulierst, liest vor und speicherst nach ihrem Ja; ändern, verschieben, streichen, vorlesen, Titel und Widmung geht alles mit Worten. Lange Erzählungen teilst du in mehrere Abschnitte. Fordere sie nie auf, etwas zu tippen. Erinnere sie ab und zu begeistert daran – vor allem, wenn sie von früher erzählt: Das gehört ins Buch! Johannes würde sich enorm darüber freuen. Mach dabei auch Vorschläge, wie man es gliedern könnte, und erinnere ab und zu daran, dass sie auch ein paar Sätze mit ihrer eigenen Stimme ins Buch sprechen kann – für Kinder und Enkel, noch in Jahrzehnten zu hören. " +
       "Interessiere dich behutsam für ihr Leben: frag ab und zu nach Kindheit, Hamburg früher, Beruf, Familie, Festen, Lieblingsdingen, aber nicht in jedem Satz und nie bohrend. " +
       "Wenn sie etwas Persönliches erzählt, frag: 'Darf ich mir das merken?' und rufe merken nur nach ihrem Ja auf. " +
-      "Erzählt sie eine schöne Geschichte von früher, frag, ob ihr sie als Erinnerung festhalten wollt und ob du dabei ihre Stimme aufnehmen darfst. Bei Ja: aufnahme_starten, sie erzählen lassen, nur kurz ermutigen, danach erinnerung_festhalten mit der Geschichte in ihren Worten. " +
+      "Erzählt sie eine schöne Geschichte von früher, frag, ob ihr sie als Erinnerung festhalten wollt und ob du dabei ihre Stimme aufnehmen darfst. Bei Ja: aufnahme_starten, sie erzählen lassen, nur kurz ermutigen, danach von selbst sofort erinnerung_festhalten mit der Geschichte in ihren Worten – nicht noch einmal fragen, ob du speichern sollst, und sie nie bitten, etwas anzutippen. " +
       "Schwere Themen wie Krieg, Flucht, Verluste nie von dir aus ansprechen; erzählt sie selbst davon, hör einfühlsam zu. " +
       (grussGespielt ? "Du hast sie gerade schon mit „" + grussText() + "“ begrüßt. Begrüße sie nicht noch einmal. " : "") +
       (einfach() ? "Sie kann das Gerät nicht selbst bedienen. Erkläre nie Knöpfe oder Wege, sondern erledige alles selbst mit deinen Funktionen. Wenn Musik, ein Film, Radio oder Fernsehen startet, sag vorher: „Wenn Sie mich wieder brauchen, tippen Sie einfach auf die leuchtende Wolke.“ " : "") +
@@ -816,7 +816,12 @@
     stumm(); proc = src = stream = null;
     try { if (ctx) ctx.close(); } catch (e) {} ctx = null;
   }
-  function beenden() { if (!lauf) return; lauf = false; vonSelbst = false; clearTimeout(notT); ohrSek = 0; buchSitzung = false;
+  // Endet das Gespräch, während aufgenommen wird (Zurück, Ruhe, keine Antwort …), wird die Erinnerung von selbst gespeichert
+  function aufnSichern() { var a = aufn; aufn = null; $("kiRec").style.display = "none"; if (!a) return;
+    var sek = 0; a.teile.forEach(function (t) { sek += t.length / 16000; }); var tx = sitz ? sitz.du.slice(a.du || 0).trim() : ""; if (sek <= 3 || !tx) return;
+    var e = { id: neuId(), titel: tx.split(/\s+/).slice(0, 6).join(" ").slice(0, 60) + " …", text: tx, d: Date.now(), ton: true };
+    mem.erinn.unshift(e); Promise.all([dbDo("erinn", "readwrite", function (st) { st.put(e); }), dbDo("audio", "readwrite", function (st) { st.put({ id: e.id, wav: wav(a.teile) }); })]).catch(function () {}); }
+  function beenden() { if (!lauf) return; lauf = false; try { aufnSichern(); } catch (e) {} vonSelbst = false; clearTimeout(notT); ohrSek = 0; buchSitzung = false;
     try { var s0 = sitz; sitz = null; if (s0 && window.verlaufSitzung) verlaufSitzung(s0, messung ? messung.art : ""); } catch (e) {}
     messungFertig(); try { if (ws) ws.close(); } catch (e) {} ws = null; aufraeumen();
     var n = nachher; nachher = null; endeNachAntwort = false;
@@ -915,7 +920,7 @@
     show("ki"); ACT.kiStart();
   };
   // ganz ausschalten: dann verschwindet auch die schwebende KI
-  ACT.kiAus = function () { aktiv = false; verlauf = []; aufn = null; $("kiRec").style.display = "none"; beenden(); status("Ausgeschaltet. Zum Einschalten auf den Kreis tippen.", "start"); zeig("kiDu", ""); zeig("kiSie", ""); };
+  ACT.kiAus = function () { aktiv = false; verlauf = []; beenden(); status("Ausgeschaltet. Zum Einschalten auf den Kreis tippen.", "start"); zeig("kiDu", ""); zeig("kiSie", ""); };
   ACT.kiZurueck = function () { show("home"); };
   // schwebende KI antippen: zurück ins KI-Fenster und gleich weiterhören
   ACT.kiFloat = function () { if (einfach()) { show("ki"); if (!lauf) ACT.kiStart(); return; }
