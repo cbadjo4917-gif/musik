@@ -654,9 +654,9 @@
     return "Hallo" + (nm ? " " + nm : "") + ", ich bin da. " + (einfach() ? "Wie kann ich " + (du ? "dir" : "Ihnen") + " helfen?" : "Was kann ich für " + (du ? "dich" : "Sie") + " tun?"); }
   function grussText() { var nm = grussName(); return "Hallo" + (nm ? " " + nm : "") + "!"; }   // nur dieser kurze Gruß wird gespeichert und erklingt sofort
   function weiterNachGruss() { return "(Du hast sie gerade eben schon mit „" + grussText() + "“ begrüßt – sag nicht noch einmal Hallo und nenn ihren Namen jetzt nicht wieder. " +
-    "Sag jetzt einen einzigen kurzen, natürlichen Satz in deiner Art und frag dabei, jedes Mal mit anderen Worten, was sie gern machen möchte. " +
+    "Sag jetzt EINEN kurzen Satz (höchstens etwa 15 Wörter), jedes Mal mit anderen Worten: dass du ihr alles einstellen kannst – jedes Video, jedes Musikstück, jedes Gedicht oder einen geschichtlichen Fakt –, sie muss es nur sagen. Dann still sein und zuhören, nichts weiter erzählen. " +
     "Klinge echt und aufrichtig, nicht scheinheilig: kein übertriebenes Mitleid, kein Gejammer, keine gespielte Begeisterung, nicht übers Wetter klagen (nicht „furchtbar“, „schmuddelig“, „ungemütlich“ o. Ä.). " +
-    "Lieber etwas Konkretes und Freundliches, das stimmt – z. B. was heute ansteht oder einfach direkt ein Angebot. Öffne oder spiele jetzt nichts von selbst ab, auch nicht das, was zuletzt lief – erst wenn sie es sagt. Nie die Formel „Was kann ich für " + (duzen() ? "dich" : "Sie") + " tun?“.)"; }
+    "Öffne oder spiele jetzt nichts von selbst ab, auch nicht das, was zuletzt lief – erst wenn sie es sagt. Nie die Formel „Was kann ich für " + (duzen() ? "dich" : "Sie") + " tun?“.)"; }
   function grussKey() { var t = grussText(), h = 0; for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return "kiGruss_" + ls("kiVoice", "Aoede") + "_" + (h >>> 0).toString(36); }
   function grussHolen() {
     var k = ls("kiKey", ""), gk = grussKey(); if (!k || k === "DEMO" || VORSCHAU_AN || ls(gk, "")) return;
@@ -918,7 +918,7 @@
   ACT.kiFloat = function () { if (einfach()) { show("ki"); if (!lauf) ACT.kiStart(); return; }
     if (cur === "home") { if (lauf) { beenden(); kachel(); return; } ACT.kiStart(); bleib = true; kachel(); return; }   // auf dem Startbildschirm: gleich hier sprechen
     if (lauf) { beenden(); floAktual(); return; } if (cur === "ki") { ACT.kiStart(); return; }
-    anstossText = "(Sie hat unten auf „Hier tippen zum Sprechen“ getippt und ist gerade " + (ORTE[cur] ? "auf der Seite „" + ORTE[cur] + "“" : "in der App") + ". Sag nur ganz kurz, dass du zuhörst, und frag, was sie möchte. Öffne nichts von selbst.)";
+    anstossText = "(Sie hat unten auf „Hier tippen zum Sprechen“ getippt und ist gerade " + (ORTE[cur] ? "auf der Seite „" + ORTE[cur] + "“" : "in der App") + ". Sag in EINEM kurzen Satz (höchstens etwa 15 Wörter), jedes Mal anders, dass du ihr alles einstellen kannst – jedes Video, jedes Musikstück, jedes Gedicht oder einen geschichtlichen Fakt –, sie muss es nur sagen. Dann zuhören. Öffne nichts von selbst.)";
     ACT.kiStart(); bleib = true; floAktual(); };
   /* Die KI selbst etwas erzählen lassen (mit ihrer Stimme und dem sprechenden Schwarm), ohne die Seite zu verlassen.
      Danach kann man gleich weiterfragen. */
