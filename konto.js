@@ -143,7 +143,7 @@
   ACT.uebSenden = function () {
     if (!(+uCent > 0) || +uCent > 1000) return; var betrag = uBetrag(), an = EMPF[uWer], text = "💶 Überweisungswunsch von Mutti: " + betrag + " an " + an;
     if (window.verlauf) verlauf("geld", text);
-    try { var ul = JSON.parse(localStorage.getItem("ueberweisungen") || "[]"); ul.push({ t: Date.now(), an: an, e: +uCent }); localStorage.setItem("ueberweisungen", JSON.stringify(ul.slice(-30))); } catch (e) {}
+    try { var ul = JSON.parse(localStorage.getItem("ueberweisungen") || "[]"); var ux = { t: Date.now(), an: an, e: +uCent }; ul.push(ux); localStorage.setItem("ueberweisungen", JSON.stringify(ul.slice(-60))); ueberweisungTeilen(ux); } catch (e) {}
     setTimeout(function () { if (window.loadGeld) loadGeld(); }, 300);   // gleich im Konto abziehen und als Umsatz zeigen
     try { var jo = Object.keys(typeof contacts !== "undefined" ? contacts : {}).filter(function (id) { return /^jo(hannes)?\b/i.test(contacts[id].name || "") || id === "jo"; })[0];
       if (jo && window.ECHT_GERAET) fetch(SUPA_URL + "/rest/v1/antworten", { method: "POST", headers: { apikey: SUPA_KEY, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify({ an: jo, text: text }) }).catch(function () {}); } catch (e) {}
@@ -153,9 +153,42 @@
   if (typeof FERN_NO !== "undefined") FERN_NO.uebSenden = 1;   // Überweisen nur von Mutti selbst, nicht aus der Ferne
   var _showU = show; show = function (id) { if (id !== "geld") ACT.uebZu(); _showU(id); };
 
+  /* Ihre Überweisungen liegen nicht nur auf dem Gerät, sondern (mit dem Familien-Zugangscode verschlüsselt) im Postfach „_ueberweisungen“.
+     So sieht jedes Gerät – iPad, Live-Ansicht im Cockpit – dieselben Überweisungen, auch nach Neuinstallation der App.
+     Ältere Überweisungen werden einmalig aus den Nachrichten an Jo („Überweisungswunsch von Mutti …“) übernommen. */
+  function uTok() { try { return (typeof postToken !== "undefined" && postToken) || localStorage.getItem("postToken") || ""; } catch (e) { return ""; } }
+  var uKey = null;
+  function uSchluessel() { if (uKey) return uKey; var t = uTok(); if (!t || !window.crypto || !crypto.subtle) return Promise.reject(new Error("kein Code"));
+    return uKey = crypto.subtle.digest("SHA-256", new TextEncoder().encode("nahbei-ueberweisung:" + t)).then(function (h) { return crypto.subtle.importKey("raw", h, "AES-GCM", false, ["encrypt", "decrypt"]); }); }
+  function u64(u8) { var x = ""; for (var i = 0; i < u8.length; i++) x += String.fromCharCode(u8[i]); return btoa(x); }
+  function uLokal() { try { return JSON.parse(localStorage.getItem("ueberweisungen") || "[]"); } catch (e) { return []; } }
+  function uMerken(l) { var g = {}, r = []; l.forEach(function (x) { if (!x || !(x.e > 0) || !x.t) return; var k = Math.round(x.t / 60000) + "|" + x.e + "|" + x.an; if (!g[k]) { g[k] = 1; r.push(x); } });
+    r.sort(function (a, b) { return a.t - b.t; }); try { localStorage.setItem("ueberweisungen", JSON.stringify(r.slice(-60))); } catch (e) {} }
+  window.ueberweisungTeilen = function (x) { if (window.DEMO) return; x.geteilt = 1; uTeilen(x); };
+  function uTeilen(x) { var y = { t: x.t, an: x.an, e: x.e };
+    uSchluessel().then(function (k) { var iv = crypto.getRandomValues(new Uint8Array(12));
+      return crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, k, new TextEncoder().encode(JSON.stringify(y))).then(function (c) { var ct = new Uint8Array(c), a = new Uint8Array(12 + ct.length); a.set(iv); a.set(ct, 12);
+        return fetch(SUPA_URL + "/rest/v1/antworten", { method: "POST", headers: { apikey: SUPA_KEY, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify({ an: "_ueberweisungen", text: u64(a) }) }); }); }).catch(function () {}); }
+  function uSync() {
+    if (window.DEMO || typeof SUPA_URL === "undefined") return Promise.resolve();
+    var H = { headers: { apikey: SUPA_KEY } }, j = function (r) { return r.ok ? r.json() : []; };
+    var a = uSchluessel().then(function (k) { return fetch(SUPA_URL + "/rest/v1/antworten?select=text&an=eq._ueberweisungen&order=id.desc&limit=60", H).then(j).then(function (l) {
+      return Promise.all(l.map(function (row) { try { var b = Uint8Array.from(atob(row.text), function (c) { return c.charCodeAt(0); });
+        return crypto.subtle.decrypt({ name: "AES-GCM", iv: b.slice(0, 12) }, k, b.slice(12)).then(function (p) { return JSON.parse(new TextDecoder().decode(p)); }, function () { return null; }); } catch (e) { return null; } })); }); }).catch(function () { return []; });
+    var b = fetch(SUPA_URL + "/rest/v1/antworten?select=text,created_at&text=like." + encodeURIComponent("*Überweisungswunsch von Mutti:*") + "&order=id.desc&limit=60", H).then(j).then(function (l) {
+      return l.map(function (row) { var m = /Mutti:\s*([\d.]+,\d{2})\s*€\s*an\s+(.+?)\s*$/.exec(row.text || ""); if (!m) return null;
+        return { t: new Date(row.created_at).getTime(), an: m[2], e: +m[1].replace(/\./g, "").replace(",", ".") }; }); }).catch(function () { return []; });
+    var alles = Promise.all([a, b]).then(function (r) { var lok = uLokal(), neu = r[0].concat(r[1]).filter(Boolean), imPostfach = r[0].filter(Boolean);
+      // Überweisungen, die bisher nur auf diesem Gerät lagen, einmal ins Postfach legen – dann sehen alle Geräte sie
+      lok.forEach(function (y) { if (!y.geteilt && !imPostfach.some(function (x) { return x.e === y.e && x.an === y.an && Math.abs(x.t - y.t) < 120000; })) { y.geteilt = 1; uTeilen(y); } else y.geteilt = 1; });
+      // Gleiche Überweisung aus Postfach und Nachricht nur einmal (bis 2 Min. Abstand)
+      neu.forEach(function (x) { if (!lok.some(function (y) { return y.e === x.e && y.an === x.an && Math.abs(y.t - x.t) < 120000; })) lok.push(x); }); uMerken(lok); });
+    return Promise.race([alles, new Promise(function (r) { setTimeout(r, 3500); })]);
+  }
+
   window.loadGeld = loadGeld = function () {
     var box = $("geldBox");
-    raw("geld.json").catch(function () { return fetch("geld.json?t=" + Date.now()).then(function (r) { if (!r.ok) throw new Error(r.status); return r; }); })
+    uSync().then(function () { return raw("geld.json"); }).catch(function () { return fetch("geld.json?t=" + Date.now()).then(function (r) { if (!r.ok) throw new Error(r.status); return r; }); })
     .then(function (r) { return r.json(); }).then(function (g) {
       geldData = g; box.innerHTML = "";
       // eigene Überweisungen, die im gespiegelten Kontostand noch nicht drin sind: abziehen und als Umsatz zeigen
