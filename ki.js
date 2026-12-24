@@ -48,12 +48,12 @@
   document.head.appendChild(css);
   var MIC = '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="17" y="6" width="14" height="24" rx="7" fill="#fff" fill-opacity=".25" stroke="#fff" stroke-width="3"/><path d="M11 23a13 13 0 0 0 26 0M24 36v6M17 42h14" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>';
   var sec = document.createElement("section"); sec.id = "ki"; sec.className = "screen";
-  sec.innerHTML = '<div class="big back" data-act="kiZurueck">← Zurück zum Start</div><h1 style="text-align:center">Künstliche Intelligenz</h1>' +
+  sec.innerHTML = '<div class="big back" data-act="kiZurueck">← Zurück zum Start</div><h1 style="text-align:center">Ihr Butler</h1>' +
     '<div id="kiOrb" data-act="kiStart" class="kiorb start"><canvas class="kiswarm" width="600" height="600"></canvas></div><div class="kistat" id="kiStat">Zum Sprechen auf den Kreis tippen</div>' +
     '<div class="kitxt du" id="kiDu" style="display:none"><b>Sie</b><span></span></div><div class="kitxt" id="kiSie" style="display:none"><b>Antwort</b><span></span></div>' +
     '<div id="kiRec" style="display:none;text-align:center;font-size:22px;font-weight:900;color:#b91c1c;margin:-4px 0 10px">' + anr("● Ihre Stimme wird aufgenommen", "● Deine Stimme wird aufgenommen") + '</div>' +
     '<div class="big" data-act="go" data-a="erinn" style="background:#5b21b6">Meine Erinnerungen</div>' +
-    '<div class="big" data-act="kiAus" id="kiStopBtn" style="background:#b22222;display:none">Künstliche Intelligenz ausschalten</div>' +
+    '<div class="big" data-act="kiAus" id="kiStopBtn" style="background:#b22222;display:none">Butler ausschalten</div>' +
     '<div class="hint" style="font-size:19px">Sie können einfach fragen, zum Beispiel:<br>„Spiel mir Heintje.“ · „Lies mir ein Gedicht von Rilke vor.“ · „Schreib Jo, dass ich mich gefreut habe.“ · „Ruf Jo an.“</div>';
   var home = document.getElementById("home"); home.parentNode.insertBefore(sec, home.nextSibling);
   var sec2 = document.createElement("section"); sec2.id = "erinn"; sec2.className = "screen";
@@ -70,7 +70,7 @@
   // Kachel oben, über die ganze Breite
   var grid = home.querySelector(".hgrid"), tile = document.createElement("div");
   tile.className = "ht wide c13"; tile.setAttribute("data-act", "kiFloat");
-  tile.innerHTML = '<span class="ic"><canvas class="kiswarm" width="240" height="240"></canvas></span><span class="kt">Hier tippen und sprechen</span><small class="ks">Ihre Künstliche Intelligenz hilft</small>';
+  tile.innerHTML = '<span class="ic"><canvas class="kiswarm" width="240" height="240"></canvas></span><span class="kt">Hier tippen und sprechen</span><small class="ks">Ihr Butler hilft</small>';
   grid.insertBefore(tile, grid.firstChild);
   if (typeof GO_OK !== "undefined") GO_OK.push("ki");
 
@@ -119,7 +119,7 @@
     kiPruefen(k).then(function (ok) { if (ok) { lsSet("kiKey", k); $("kiKey").value = ""; } });
   };
 
-  var flo = document.createElement("div"); flo.id = "kiFloat"; flo.setAttribute("data-act", "kiFloat"); flo.setAttribute("aria-label", "Künstliche Intelligenz");
+  var flo = document.createElement("div"); flo.id = "kiFloat"; flo.setAttribute("data-act", "kiFloat"); flo.setAttribute("aria-label", "Butler");
   flo.innerHTML = '<canvas class="kiswarm" width="272" height="272"></canvas>'; document.body.appendChild(flo);
   var zustand = "start";   // start | hoert | spricht | denkt | aus
   var floTxt = document.createElement("span"); floTxt.className = "kfl"; flo.appendChild(floTxt);
@@ -139,7 +139,7 @@
     var nie = ["home", "ki", "kbs", "setup", "confirm", "game"], video = ["watch", "tvwatch", "lvplay"];
     var zeigen = (nie.indexOf(cur) < 0 || (cur === "home" && lauf)) && !!ls("kiKey", "");  /* Startseite: nur solange die KI läuft (Stopp-Knopf) */
     var c1 = zeigen ? "on" + (lauf ? " aktiv" + (spieltNoch() ? " spricht" : "") : " ruht") : ""; if (flo.className !== c1) flo.className = c1;
-    var t = lauf ? (spieltNoch() ? "STOPP – hier tippen" : "KI ausschalten") : "Hier tippen";
+    var t = lauf ? (spieltNoch() ? "STOPP – hier tippen" : "Butler ausschalten") : "Hier tippen";
     var u = lauf ? "hier tippen" : "zum Sprechen";
     var h = "<b>" + t + "</b><small>" + u + "</small>"; if (floTxt.innerHTML !== h) floTxt.innerHTML = h; }
   setInterval(function () { floAktual(); liveAktual(); }, 400);
@@ -304,7 +304,7 @@
   function kachel() { var k = document.querySelector("#home .ht.c13"); if (!k) return; var KT = still(k.querySelector(".kt")), KS = still(k.querySelector(".ks")); var an = lauf && cur === "home";
     if (!an && kachelMeldung && Date.now() < kachelMeldung.bis) { KT.textContent = kachelMeldung.t; KS.textContent = kachelMeldung.u; return; }
     k.classList.toggle("laeuft", an); KT.textContent = an ? ($("kiStat").textContent || "Ich höre zu …") : (ruhe.an && ruhe.wort ? ruhe.wort.replace(/!$/, "") : "Hier tippen und sprechen"); k.classList.toggle("sagt", !an && ruhe.an);
-    var sie2 = $("kiSie").style.display === "none" ? "" : $("kiSie").querySelector("span").textContent; KS.textContent = an ? (sie2 ? letzterSatz(sie2, 90) : "Einfach sprechen – ich höre zu.") : (ls("kiDu", "0") === "1" ? "Deine" : "Ihre") + " Künstliche Intelligenz hilft"; }
+    var sie2 = $("kiSie").style.display === "none" ? "" : $("kiSie").querySelector("span").textContent; KS.textContent = an ? (sie2 ? letzterSatz(sie2, 90) : "Einfach sprechen – ich höre zu.") : (ls("kiDu", "0") === "1" ? "Dein" : "Ihr") + " Butler hilft"; }
   setInterval(kachel, 250);
 
   /* ---------- Was die KI in der App tun darf ---------- */
@@ -756,7 +756,7 @@
   ACT.kiStart = function () {
     if (VORSCHAU_AN) { status("In der Vorschau aus. Nur auf Muttis Gerät.", "aus"); return; }
     if (lauf) return;
-    if (!ls("kiKey", "")) { status("Noch nicht eingerichtet.", "aus"); zeig("kiSie", "Jo muss die Künstliche Intelligenz erst einrichten."); meldenKachel("Noch nicht eingerichtet", "Jo richtet mich bald ein."); return; }
+    if (!ls("kiKey", "")) { status("Noch nicht eingerichtet.", "aus"); zeig("kiSie", "Jo muss den Butler erst einrichten."); meldenKachel("Noch nicht eingerichtet", "Jo richtet mich bald ein."); return; }
     if (heuteMin() >= maxTag()) { status("Für heute genug geplaudert.", "aus"); zeig("kiSie", "Morgen geht es wieder. Bei Fragen gern die Familie anrufen."); meldenKachel("Für heute genug geplaudert", "Morgen bin ich wieder da."); return; }
     if (!window.WebSocket || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { status("Geht auf diesem Gerät leider nicht.", "aus"); return; }
     if (aufn && Date.now() - aufn.start > 30 * 60000) aufn = null; $("kiRec").style.display = aufn ? "" : "none";

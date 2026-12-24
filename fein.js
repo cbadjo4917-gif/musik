@@ -11,6 +11,11 @@
     "body:not(.mitte) #home .ht.c13 .kt{color:#fff!important;text-shadow:0 2px 6px rgba(0,0,0,.5)!important;font-size:clamp(26px,4.2vw,40px)!important;line-height:1.1}" +
     "body:not(.mitte) #home .ht.c13 .ks{color:#cfe6ff!important;text-shadow:none!important;font-size:clamp(17px,2.5vw,23px)!important;max-height:none!important;white-space:normal!important;overflow:visible!important;line-height:1.2}" +
     "body:not(.mitte) #home .ht.c13 .ic canvas{width:calc(var(--rh,100px)*1.15)!important;height:calc(var(--rh,100px)*1.15)!important;max-width:44vw;max-height:44vw}" +
+    /* Mund genau in der Mitte: links „Hier tippen“, rechts „Ihr Butler hilft“ */
+    "body:not(.mitte) #home .ht.c13{display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important;grid-template-rows:1fr!important;align-items:center!important;column-gap:clamp(10px,2vw,24px)!important;padding:0 18px!important;text-align:center}" +
+    "body:not(.mitte) #home .ht.c13 .ic{grid-column:2!important;grid-row:1!important}" +
+    "body:not(.mitte) #home .ht.c13 .kt{grid-column:1!important;grid-row:1!important;align-self:center!important;text-align:right!important}" +
+    "body:not(.mitte) #home .ht.c13 .ks{grid-column:3!important;grid-row:1!important;align-self:center!important;text-align:left!important;margin:0!important}" +
     "body:not(.mitte) #home .ht.c13.sagt .kt{color:#ffd400!important}" +
     /* 4 Startseite: Bilder und Schrift in den Kacheln größer (der Platz ist da) */
     "@media (min-width:700px){#home .ht:not(.c13){font-size:clamp(22px,calc(var(--rh,100px)*.1),30px)!important;-webkit-hyphens:auto;hyphens:auto;line-height:1.1}#home .ht:not(.c13) .ic{width:clamp(60px,calc(var(--rh,100px)*.46),150px)!important;height:clamp(60px,calc(var(--rh,100px)*.46),150px)!important}}" +
