@@ -25,7 +25,14 @@
   o.innerHTML = '<canvas class="kiswarm" width="420" height="420"></canvas><div class="krs">RUHE</div><small>Antippen – dann ist die KI still</small>';
   document.body.appendChild(o);
   var mund = o.querySelector("canvas");
-  function stopp(e) { if (window.klickSperre) klickSperre(700); if (e) { e.preventDefault(); e.stopPropagation(); } try { if (window.ACT && ACT.kiStop) ACT.kiStop(); } catch (x) {} weg(); }
+  function stopp(e) {
+    // Liegt unter dem Finger ein „Zurück“, geht es sofort zurück (der Butler hört dabei auf) – nicht erst beim zweiten Tippen
+    var ziel = null; if (e && document.elementsFromPoint && typeof findAct === "function") { var l = document.elementsFromPoint(e.clientX, e.clientY);
+      for (var i = 0; i < l.length; i++) { if (o.contains(l[i])) continue; var z = findAct(l[i]); if (z) { if (window.istZurueckKnopf && istZurueckKnopf(z)) ziel = z; break; } } }
+    if (e) { e.preventDefault(); e.stopPropagation(); }
+    try { if (window.ACT && ACT.kiStop) ACT.kiStop(); } catch (x) {}
+    if (ziel) { weg(true); try { fire(ziel); } catch (x) {} return; }
+    if (window.klickSperre) klickSperre(700); weg(); }
   o.addEventListener("pointerdown", stopp); o.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); });
 
   var KURZ = ["geld", "buch", "karte", "weltraum", "lexart", "photo", "gedicht", "post", "anrufen"], NIE = ["setup", "kbs", "game", "watch", "tvwatch", "lvplay", "results"];   // Videos: nichts verdecken, „Zurück“ muss sofort gehen   // im Spiel: nichts verdecken, nur der blinkende Knopf am Rand

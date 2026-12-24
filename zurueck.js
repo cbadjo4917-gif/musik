@@ -17,7 +17,10 @@
   };
   function istZurueck(el) { if (!el) return false; var a = el.getAttribute("data-act");
     return el.id === "fback" || (/(^|\s)back(\s|$)/.test(el.className || "") && (a === "go" || a === "fback")); }
+  window.istZurueckKnopf = function (el) { return istZurueck(el) || /zurueck/i.test((el && el.getAttribute("data-act")) || ""); };
   var _fire = fire; fire = function (el) {
+    // Zurück beendet auch ein laufendes Gespräch – sonst öffnet der Butler die Seite womöglich gleich wieder
+    if (istZurueckKnopf(el) && cur !== "ki") { try { if (window.kiLaeuft && kiLaeuft() && ACT.kiStop) ACT.kiStop(); } catch (e) {} }
     if (istZurueck(el) && weg.length) { var j = Date.now(); if (j - lastShow < 600 || j < (window.tippSperreBis || 0)) return;
       if (j - (window.__zurLetzt || 0) < 500) return; window.__zurLetzt = j;   // doppelt getippt
       if (wegZurueck()) return; }

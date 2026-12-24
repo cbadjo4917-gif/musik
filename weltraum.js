@@ -43,7 +43,7 @@
     if (Date.now() - seit > 15 * 60000) { show("home"); return; }   // nach einer Viertelstunde ohne neuen Wunsch: zurück zur Startseite (spart Daten)
     zeige(nr + 1); }, 30000); }
   function stopp() { clearInterval(timer); if (ifr) { ifr.remove(); ifr = null; } }
-  ACT.wrZurueck = function () { show("m_welt"); };
+  ACT.wrZurueck = function () { if (!(window.wegZurueck && wegZurueck())) show("m_welt"); };   // dorthin, wo sie vorher war
   // für die KI: „Flieg zum Saturn“
   window.weltraumZiele = function () { return FLUG.map(function (f) { return f[0]; }); };
   window.weltraumZeige = function (name) {
