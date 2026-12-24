@@ -161,6 +161,13 @@ details.werkzeug>summary{cursor:pointer;font-weight:800;font-size:18px;padding:1
     <div class="bchips"><button onclick="musikFern('weihnachten')">Weihnachtslieder starten</button><button onclick="musikFern('klassik')">Klassik starten</button><button onclick="musikFern('aus')" style="background:#b91c1c;color:#fff;font-weight:800">⏹ Sofort alles still</button></div>
     <div class="muted" id="musikSt" style="margin-top:6px">Läuft 10 Minuten mit großem „Musik aus“-Knopf auf dem iPad.</div>
   </div>
+  <div class="card" id="festeCard">
+    <h2>⭐ Feste Lieblingsstücke</h2>
+    <div class="muted" style="font-size:14px">Sagt oder tippt Mutti das Stichwort, spielt immer genau dieses Video – ohne Suche.</div>
+    <div id="feListe" style="margin:8px 0"></div>
+    <div class="brow"><input id="feWort" placeholder="Stichwort, z. B. Pelle zieht aus"><input id="feLink" placeholder="YouTube-Link"><button onclick="festeDazu()">Hinzufügen</button></div>
+    <div class="status" id="feSt"></div>
+  </div>
   <div class="card" id="besuchCard">
     <h2>🔔 Ich komme vorbei</h2>
     <div class="bchips"><button onclick="besuchSenden(15)">in 15 Min.</button><button onclick="besuchSenden(30)">in 30 Min.</button><button onclick="besuchSenden(60)">in 1 Std.</button><button onclick="besuchSenden(120)">in 2 Std.</button><button onclick="besuchSenden('morgen')">morgen</button><button onclick="besuchSenden('uebermorgen')">übermorgen</button></div>
@@ -386,6 +393,21 @@ function put(path, b64, msg, sha, versuch) {
       throw new Error(m); }); return r.json(); });
 }
 function b64(s) { return btoa(unescape(encodeURIComponent(s))); }
+/* ---------- Feste Lieblingsstücke (feste.json im Post-Speicher) ---------- */
+var feste = [], festeSha = null;
+function festeLaden() { gh("feste.json").then(function (r) { return r.ok ? r.json() : null; }).then(function (f) { if (!f) { feste = []; festeSha = null; } else { festeSha = f.sha; try { feste = JSON.parse(decodeURIComponent(escape(atob(f.content.replace(/\n/g, ""))))) || []; } catch (e) { feste = []; } } festeZeigen(); }).catch(function () {}); }
+function festeZeigen() { var b = document.getElementById("feListe"); if (!b) return; b.innerHTML = feste.length ? "" : '<div class="muted">Noch keine.</div>';
+  feste.forEach(function (x, i) { var d = document.createElement("div"); d.style.cssText = "display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #eee";
+    d.innerHTML = '<b style="flex:1"></b><a target="_blank" rel="noopener" style="font-size:13px">ansehen</a><button style="padding:6px 10px">✕</button>';
+    d.querySelector("b").textContent = x.wort; d.querySelector("a").href = "https://youtu.be/" + x.id; d.querySelector("button").onclick = function () { feste.splice(i, 1); festeSpeichern(); }; b.appendChild(d); }); }
+function festeSpeichern() { document.getElementById("feSt").textContent = "Wird gespeichert…";
+  put("feste.json", b64(JSON.stringify(feste)), "Feste Lieblingsstücke", festeSha).then(function (r) { festeSha = r && r.content && r.content.sha; festeZeigen(); document.getElementById("feSt").textContent = "✓ Gespeichert – gilt beim nächsten Laden der App."; })
+    .catch(function (e) { document.getElementById("feSt").textContent = "Fehler: " + e.message; festeLaden(); }); }
+function festeDazu() { var w = document.getElementById("feWort").value.trim(), l = document.getElementById("feLink").value.trim();
+  var m = /(?:youtu\.be\/|v=|shorts\/|embed\/|live\/)([\w-]{11})/.exec(l) || (/^[\w-]{11}$/.test(l) ? [0, l] : null);
+  if (w.length < 3 || !m) { document.getElementById("feSt").textContent = "Bitte Stichwort und einen YouTube-Link eingeben."; return; }
+  feste.push({ wort: w, id: m[1], titel: w }); document.getElementById("feWort").value = ""; document.getElementById("feLink").value = ""; festeSpeichern(); }
+setTimeout(function () { if (typeof token !== "undefined" && token) festeLaden(); }, 1500);
 function stamp() { var d = new Date(), p = function (n) { return ("0" + n).slice(-2); };
   return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + "-" + p(d.getMinutes()) + "-" + p(d.getSeconds()); }
 function rnd() { return Math.random().toString(36).slice(2, 6); }
