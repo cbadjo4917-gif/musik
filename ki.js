@@ -957,7 +957,7 @@
     if (_lexAsk) _lexAsk();   // Fenster mit Suchfeld und Tastatur öffnet sich immer – sie kann sprechen oder tippen
     var ok = false; try { ok = window.kiErzaehle("(Sie hat im Lexikon auf „Etwas nachschlagen“ getippt. Vor ihr ist jetzt ein leeres Suchfeld mit Tastatur. Frag sie kurz und freundlich, wonach du für sie suchen sollst. " +
       "Sobald sie es sagt: Überleg, was sie meint, und such dort, wo es am besten passt – Wissen und Erklärungen im Lexikon, Lieder und Interpreten in der Musik, Filme, Gedichte und Märchen, Fernsehsender und Programm, Radio, Orte auf der Weltkarte, Wetter, Flugzeuge am Himmel. " +
-      "Ruf dafür sofort die passende Funktion mit einem kurzen, klaren Suchbegriff auf: Der Begriff erscheint in ihrem Suchfeld, danach öffnet sich das Ergebnis. Sag in ein bis zwei Sätzen, was du gefunden hast. Ist es eine Wissensfrage, nimm lexikon_zeigen. Ist unklar, was sie meint, frag einmal kurz nach. Findest du nichts, sag das ehrlich und schlag etwas Ähnliches vor.)"); } catch (e) {}
+      "Ruf dafür sofort die passende Funktion mit einem kurzen, klaren Suchbegriff auf: Der Begriff erscheint in ihrem Suchfeld, danach öffnet sich das Ergebnis. Sag in ein bis zwei Sätzen, was du gefunden hast. Ist es eine Wissensfrage, nimm lexikon_zeigen. Ist unklar, was sie meint, frag einmal kurz nach. Findest du nichts, sag das ehrlich und schlag etwas Ähnliches vor.)", true, true); } catch (e) {}
     nachschlag = !!ok;
     if (ok) { try { $("kblabel").textContent = anr("Sagen Sie es der KI – oder tippen Sie:", "Sag es der KI – oder tippe:"); } catch (e) {} }
   };

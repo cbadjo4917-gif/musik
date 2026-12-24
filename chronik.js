@@ -59,11 +59,16 @@
     var n = buchAnzahl();
     return "(Du schreibst mit ihr zusammen ein ECHTES BUCH: ihre Lebensgeschichte „Mein Leben“, Kapitel für Kapitel – es wird wirklich aufgeschrieben, sie kann es jederzeit unter „Mein Buch“ ansehen und sich vorlesen lassen, und die Familie bekommt es später gedruckt. " +
       (n ? "Es hat schon " + n + " Abschnitte. " : "Es ist noch ganz neu – heute beginnt es. ") +
-      "Sag ihr das mit Begeisterung in eigenen Worten, und auch, dass es nicht nur für sie ist: Johannes würde sich ganz enorm darüber freuen, und die Enkel später auch. " + (c.frei && !thema ? "" : "Lebensabschnitt jetzt: „" + c.thema + "“. ") +
+      (n ? "Keine lange Einleitung – höchstens ein halber Satz, dann gleich zum Vorschlag. " : "Sag ihr in einem Satz, dass Johannes und die Enkel sich sehr darüber freuen werden, dann gleich zum Vorschlag. ") + (c.frei && !thema ? "" : "Lebensabschnitt jetzt: „" + c.thema + "“. ") +
       (c.frei && !thema ? "Das Buch ist EIN zusammenhängendes Werk über ihr Leben, chronologisch erzählt; die Kapitel sind nur die Lebensabschnitte: " + KAPITEL.map(function (x) { return x[0]; }).join(", ") + ". " +
         "Dein Grundgerüst ist das Familienwissen (Menschen, Orte, Zeiten, Hinweise der Familie). Such dir daraus selbst EINEN Faden aus, der im Buch noch fehlt – ein Mensch, ein Wohnort, eine Zeit, ein Erlebnis –, frag gezielt danach und ordne ihre Erzählung dem passenden Lebensabschnitt zu. " +
         "Folge den Hinweisen der Familie (z. B. wen du nicht ansprechen sollst, was unsicher ist und nachgefragt werden soll, wie etwas eingeleitet werden soll). Falls dir gerade nichts einfällt, frag: „" + c.frage + "“ " :
         "Stell diese Frage: „" + c.frage + "“ ") +
+      " WICHTIG – kau es ihr vor, sie soll NICHT bei null anfangen müssen: Stell keine offene Frage wie „Erzählen Sie mal …“. " +
+      "Sag stattdessen in ein, zwei Sätzen, was du zu diesem Faden schon weißt (aus dem Familienwissen und den bisherigen Abschnitten im Buch), " +
+      "und schlag ihr gleich einen fertigen Anfang in ihrer Ich-Form vor, z. B. „Ich könnte so anfangen: ‚Ich bin 1934 in … geboren, mein Vater war …‘ – stimmt das so?“. " +
+      "Dann frag nur nach EINER Kleinigkeit, die leicht zu beantworten ist (ein Name, ein Ort, ja oder nein, wie es sich angefühlt hat). Sie muss nur bestätigen, verbessern oder ergänzen. " +
+      "Baut ein Abschnitt auf einen früheren auf, erinnere kurz daran, wo ihr stehen geblieben seid. Erfinde nichts: Was du nicht weißt, sag als Frage, nicht als Tatsache. " +
       " Hör geduldig und lange zu, unterbrich nicht, frag ein-, zweimal interessiert nach Einzelheiten (Namen, Orte, Gerüche, wie es sich angefühlt hat). " +
       "Dann schreib daraus einen schönen Buch-Abschnitt in IHRER Ich-Form und mit ihren Worten (3 bis 8 Sätze, nichts dazuerfinden), lies ihn ihr vor und frag: „Soll das so in Ihr Buch?“ Bei Ja ruf buch_abschnitt_speichern auf (bei Änderungswunsch erst anpassen). " +
       "Sag danach stolz, dass der Abschnitt jetzt in ihrem Buch steht. " +
@@ -136,7 +141,7 @@
   function buchZeichnen() { var g = buchInhalt(), el = document.getElementById("buchInhalt");
     if (!buchKap) { var akt = aktuell(), n = akt.length, meta = akt.meta || {};
       el.innerHTML = '<div class="btitel">' + esc(meta.titel || "Mein Leben") + '</div>' + (meta.widmung ? '<div class="bunter" style="font-style:italic">' + esc(meta.widmung) + "</div>" : "") + '<div class="bunter">Mein Buch · ' + (n ? n + " Abschnitte" : "noch leer – erzählen Sie der KI einfach etwas") + "</div>" +
-        '<div class="bknoepfe" style="margin:0 0 14px"><div class="big" data-act="buchSchreiben" style="background:#15803d">✍️ Erzählen</div>' + (n ? '<div class="big" data-act="buchAllesVorlesen" style="background:#6b3fa0">🔊 Vorlesen</div>' : '<div class="big" data-act="buchHilfe" style="background:#6b3fa0">❓ Wie geht das?</div>') + "</div>" +
+        '<div class="bknoepfe" style="margin:0 0 14px"><div class="big" data-act="buchSchreiben" style="background:#15803d">✍️ Erinnerungen festhalten</div>' + (n ? '<div class="big" data-act="buchAllesVorlesen" style="background:#6b3fa0">🔊 Vorlesen</div>' : '<div class="big" data-act="buchHilfe" style="background:#6b3fa0">❓ Wie geht das?</div>') + "</div>" +
         KAPITEL.map(function (k) { var a = (g[k[0]] || []).length; return '<div class="bkap" data-act="buchKapitel" data-a="' + esc(k[0]) + '">' + esc(k[0]) + "<small>" + (a ? a + (a === 1 ? " Abschnitt" : " Abschnitte") : "noch nichts – antippen und erzählen") + "</small></div>"; }).join("") +
         Object.keys(g).filter(function (k) { return !KAPITEL.some(function (x) { return x[0] === k; }); }).map(function (k) { return '<div class="bkap" data-act="buchKapitel" data-a="' + esc(k) + '">' + esc(k) + "<small>" + g[k].length + " Abschnitte</small></div>"; }).join("");
       return; }
@@ -147,11 +152,11 @@
       '<div class="bknoepfe">' + (t.length ? '<div class="big" data-act="buchVorlesen" style="background:#6b3fa0">Vorlesen</div>' : "") + '<div class="big" data-act="buchSchreiben" style="background:#15803d">✍️ ' + (t.length ? "Weiterschreiben" : "Erzählen") + "</div></div>" +
       '<div class="big" data-act="buchStimme" style="background:#b45309">🎙 Meine Stimme ins Buch aufnehmen</div><div class="bunter" style="margin-top:6px">Ein paar Sätze in Ihrer eigenen Stimme – damit Kinder und Enkel Sie auch in vielen Jahren noch hören können.</div>'; window.scrollTo(0, 0); }
   ACT.buchAllesVorlesen = function () { var g = buchInhalt(), t = Object.keys(g).map(function (k) { return k + ". " + g[k].join(" "); }).join(" "); if (!t) return; if (!(window.kiVorlesen && kiVorlesen(t.slice(0, 4000))) && window.sag) sag(t.slice(0, 4000)); };
-  ACT.buchHilfe = function () { var s = "Ganz einfach: Tippen Sie auf Erzählen und erzählen Sie mir etwas aus Ihrem Leben. Ich schreibe es für Sie auf und lese es Ihnen vor. Wenn es Ihnen gefällt, sagen Sie ja – dann steht es in Ihrem Buch."; if (!(window.kiVorlesen && kiVorlesen(s)) && window.sag) sag(s); };
+  ACT.buchHilfe = function () { var s = "Ganz einfach: Tippen Sie auf „Erinnerungen festhalten“ und erzählen Sie mir etwas aus Ihrem Leben. Ich schreibe es für Sie auf und lese es Ihnen vor. Wenn es Ihnen gefällt, sagen Sie ja – dann steht es in Ihrem Buch."; if (!(window.kiVorlesen && kiVorlesen(s)) && window.sag) sag(s); };
   ACT.buchHoeren = function (url) { if (window.tonSpielen) tonSpielen(url); };
   ACT.buchKapitel = function (k) { buchKap = k; buchZeichnen(); };
   ACT.buchZurueck = function () { if (buchKap) { buchKap = ""; buchZeichnen(); } else show(document.getElementById("m_familie") ? "m_familie" : "home"); };   // das Buch steht jetzt unter „Familie“
   ACT.buchVorlesen = function () { var t = (buchInhalt()[buchKap] || []).join(" "); if (!t) return; if (!(window.kiVorlesen && kiVorlesen(buchKap + ". " + t)) && window.sag) sag(buchKap + ". " + t); };
-  ACT.buchSchreiben = function () { try { if (window.kiMessung) kiMessung("angebot_chronik"); if (window.kiErzaehle) kiErzaehle(chronikAuftrag(buchKap || "")); } catch (e) {} };
+  ACT.buchSchreiben = function () { try { if (window.kiMessung) kiMessung("angebot_chronik"); if (window.kiErzaehle) kiErzaehle(chronikAuftrag(buchKap || ""), true, true); } catch (e) {} };   // sie hat selbst getippt – die KI darf anfangen
   var _sB = show; show = function (id) { _sB(id); if (id === "buch") buchZeichnen(); };
 })();

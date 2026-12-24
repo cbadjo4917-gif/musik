@@ -10,7 +10,7 @@
 
   /* ---------- Unterseiten (Mappen) ---------- */
   var MAPPEN = {
-    familie: { titel: "Familie", teile: [["buch", "📘", "Mein Buch", "Meine Lebensgeschichte"], ["post", "📮", "Post", "Nachrichten lesen und antworten"], ["anrufen", "📞", "Anrufen", ""], ["fotos", "📷", "Alle Fotos", "Was die Familie geschickt hat"]] },
+    familie: { titel: "Familie", teile: [["buch", "📘", "Mein Buch", "Erinnerungen festhalten"], ["post", "📮", "Post", "Nachrichten lesen und antworten"], ["anrufen", "📞", "Anrufen", ""], ["fotos", "📷", "Alle Fotos", "Was die Familie geschickt hat"]] },
     welt: { titel: "Himmel & Welt", teile: [["himmel", "✈", "Himmel über Reinbek", "Flugzeuge live"], ["karte", "🗺", "Karte", "Zuhause und die ganze Welt"], ["weltraum", "🪐", "Weltraum", "Planeten und Galaxien"]] },
     zeit: { titel: "Zeitvertreib", teile: [["heim", "🗓", "Heute im Haus", "Veranstaltungen und Essen"], ["welt", "✈", "Himmel & Welt", "Flugzeuge, Karte, Weltraum"], ["wetter", "🌤", "Wetter", ""], ["advent", "🎁", "Adventskalender", ""], ["hoeren", "📖", "Gedichte & Geschichten", ""], ["lex", "🌍", "Lexikon", ""], ["spiele", "🎲", "Spiele", ""]] }
   };
