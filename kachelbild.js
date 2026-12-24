@@ -47,6 +47,7 @@
   /* ---- Familie: hochgeladenes Foto ---- */
   var fotoZuletzt = 0, fotoNr = -1, FOTO_ALLE = 20 * 60000;
   function fotoBild() {
+    return;   // abgeschaltet: Familie-Kachel wieder ohne Foto
     var k = kachel("familie"); if (!k || ruhig() || !window.fotosHolenKachel || typeof imgUrl !== "function") return;
     fotoZuletzt = Date.now();
     fotosHolenKachel().then(function (l) { if (!l || !l.length) return;
