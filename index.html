@@ -345,11 +345,16 @@
 } catch (e) {} })();
 </script>
 
-<script src="waechter.js?v=307"></script>
-<script src="demo.js?v=307"></script>
-<script src="siegel.js?v=307"></script>
+<script src="waechter.js?v=308"></script>
+<script src="demo.js?v=308"></script>
+<script src="siegel.js?v=308"></script>
 <style>
 #tvwatch .tvkopf{font:800 clamp(22px,3vw,30px)/1.2 Figtree,system-ui,sans-serif;text-align:center;margin:4px 0 10px}
+.pbtns{position:absolute;right:10px;bottom:10px;z-index:4;display:flex;gap:10px}
+.pbtns>div{background:rgba(23,32,29,.82);color:#fff;font:800 clamp(18px,2.4vw,24px)/1 Figtree,system-ui,sans-serif;padding:12px 16px;border-radius:14px;border:3px solid #fff;cursor:pointer;user-select:none;-webkit-user-select:none}
+.pbtns .ovPause.weiter{background:#15803d}.playerbox.fs .ovFs{display:none}.playerbox.fs .pbtns{bottom:calc(env(safe-area-inset-bottom) + 16px);right:calc(env(safe-area-inset-right) + 16px)}
+#watch .playerbox{height:min(60vh,56vw);width:auto;aspect-ratio:16/9;max-width:100%;margin:0 auto;padding-top:0}
+#watch .playerbox.fs,#tvwatch .playerbox.fs{height:100%;width:100%;max-width:none;aspect-ratio:auto}
 #tvwatch video{pointer-events:none;width:100%;height:100%;object-fit:contain}#tvwatch .playerbox{height:min(47vh,56vw);width:auto;aspect-ratio:16/9;max-width:100%;margin:0 auto;padding:0;background:#000}#tvwatch .controls{margin-top:0}
 .tvum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
 .tvumk{border-radius:16px;background:radial-gradient(ellipse at 50% 30%,#3b82f6,#1e3a8a 75%);color:#fff;font:900 clamp(20px,2.8vw,28px)/1.1 Figtree,system-ui,sans-serif;text-align:center;padding:18px 6px;box-shadow:0 4px 0 #09090b;cursor:pointer;user-select:none}
@@ -482,8 +487,7 @@
 <!-- ========== VIDEO ========== -->
 <section id="watch" class="screen">
   <div class="big back" data-act="go" data-a="watchBack">← Zurück</div>
-  <div class="playerbox"><div id="player"></div><div class="fsExit" data-act="vollbildAus">✕ Vollbild beenden</div></div>
-  <div class="big fsBtn" data-act="vollbild">⛶ Vollbild</div>
+  <div class="playerbox"><div id="player"></div><div class="fsExit" data-act="vollbildAus">✕ Vollbild beenden</div><div class="pbtns"><div class="ovPause" data-act="ytPlay">⏸ Pause</div><div class="ovFs" data-act="vollbild">⛶ Vollbild</div></div></div>
   <div class="nowtitle" id="nowTitle"></div>
   <div class="hint">Werbung? Einfach kurz warten, sie hört von selbst auf. Bedienen geht nur mit den Knöpfen unten.</div>
   <div class="controls">
@@ -511,7 +515,7 @@
 <section id="tvwatch" class="screen">
   <div class="back" data-act="go" data-a="tv" style="display:none"></div>
   <div class="tvkopf">📺 Fernsehen · <b id="tvTitle"></b></div>
-  <div class="playerbox" data-act="tvPlay"><video id="tvvideo" playsinline webkit-playsinline autoplay></video></div>
+  <div class="playerbox"><video id="tvvideo" playsinline webkit-playsinline autoplay></video><div class="fsExit" data-act="vollbildAus">✕ Vollbild beenden</div><div class="pbtns"><div class="ovPause" data-act="tvPlay">⏸ Pause</div><div class="ovFs" data-act="vollbild">⛶ Vollbild</div></div></div>
   <div id="tvMsg" class="hint" style="display:none"></div>
   <div class="tvum" id="tvUm"></div>
   <div class="controls">
@@ -673,7 +677,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "307";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "308";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 try { document.getElementById("hVersion").textContent = "Version " + VERSION; } catch (e) {}
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
@@ -1095,8 +1099,8 @@ function tvPlay(i) {
 }
 (function () {
   var v = $("tvvideo");
-  v.addEventListener("playing", function () { $("btnTvPlay").innerHTML = "⏸ Pause"; $("tvMsg").style.display = "none"; });
-  v.addEventListener("pause", function () { $("btnTvPlay").innerHTML = "▶ Weiter"; });
+  v.addEventListener("playing", function () { ovLabel("tvwatch", true); $("btnTvPlay").innerHTML = "⏸ Pause"; $("tvMsg").style.display = "none"; });
+  v.addEventListener("pause", function () { $("btnTvPlay").innerHTML = "▶ Weiter"; ovLabel("tvwatch", false); });
   v.addEventListener("error", function () {
     if (!v.getAttribute("src") && !v._hls) return;
     $("tvMsg").innerHTML = "😕 <b>Dieser Sender geht gerade nicht.</b><br>Bitte einen anderen wählen.";
@@ -1414,7 +1418,8 @@ function load(id, ab) {
       onError: function (e) { window.ytFehler = e && e.data; $("nowTitle").textContent = "Dieses Video geht leider nicht" + (items.length > 1 ? " – das nächste kommt." : ".") + " (Fehler " + (e && e.data) + ")"; setTimeout(playNext, 2500); }
     } });
 }
-function setPlayLabel(p) { $("btnPlay").innerHTML = p ? "⏸ Pause" : "▶ Weiter"; }
+function setPlayLabel(p) { $("btnPlay").innerHTML = p ? "⏸ Pause" : "▶ Weiter"; ovLabel("watch", p); }
+function ovLabel(sec, p) { var o = document.querySelector("#" + sec + " .ovPause"); if (o) { o.innerHTML = p ? "⏸ Pause" : "▶ Weiter"; o.classList.toggle("weiter", !p); } }
 function togglePlay() { if (!player || !player.getPlayerState) return;
   if (player.getPlayerState() === 1) { player.pauseVideo(); setPlayLabel(false); } else { player.playVideo(); setPlayLabel(true); } }
 function toggleMute() { if (!player || !player.isMuted) return;
@@ -2464,43 +2469,43 @@ setInterval(function () { var ruhig = window.zuletztBeruehrtMin && zuletztBerueh
     if (dy > 0 && (window.scrollY || document.documentElement.scrollTop) <= 0 && (!innen || innen.scrollTop <= 0)) e.preventDefault(); }, { passive: false });
 })();
 </script>
-<script src="muenzen3d.js?v=307"></script>
-<script src="spiele.js?v=307"></script>
-<script src="radio.js?v=307"></script>
-<script src="bedienung.js?v=307"></script>
-<script src="ki.js?v=307"></script>
-<script src="kiruhe.js?v=307"></script>
-<script src="retro.js?v=307"></script>
-<script src="mitte.js?v=307"></script>
-<script src="satellite.min.js?v=307"></script>
-<script src="himmel.js?v=307"></script>
+<script src="muenzen3d.js?v=308"></script>
+<script src="spiele.js?v=308"></script>
+<script src="radio.js?v=308"></script>
+<script src="bedienung.js?v=308"></script>
+<script src="ki.js?v=308"></script>
+<script src="kiruhe.js?v=308"></script>
+<script src="retro.js?v=308"></script>
+<script src="mitte.js?v=308"></script>
+<script src="satellite.min.js?v=308"></script>
+<script src="himmel.js?v=308"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="karte.js?v=307"></script>
-<script src="weltraum.js?v=307"></script>
-<script src="welt.js?v=307"></script>
-<script src="ordnung.js?v=307"></script>
-<script src="bereiche.js?v=307"></script>
-<script src="kachelbild.js?v=307"></script>
-<script src="konto.js?v=307"></script>
-<script src="spulen.js?v=307"></script>
-<script src="lesen.js?v=307"></script>
-<script src="nutzung.js?v=307"></script>
-<script src="akku.js?v=307"></script>
-<script src="fein.js?v=307"></script>
-<script src="hoerbuch.js?v=307"></script>
-<script src="werbung.js?v=307"></script>
-<script src="heim.js?v=307"></script>
-<script src="besuch.js?v=307"></script>
-<script src="live.js?v=307"></script>
-<script src="verlauf.js?v=307"></script>
-<script src="riesig.js?v=307"></script>
-<script src="chronik.js?v=307"></script>
-<script src="voegel.js?v=307"></script>
-<script src="dauermusik.js?v=307"></script>
-<script src="angebote.js?v=307"></script>
-<script src="zurueck.js?v=307"></script>
-<script src="ytersatz.js?v=307"></script>
-<script src="medien.js?v=307"></script>
+<script src="karte.js?v=308"></script>
+<script src="weltraum.js?v=308"></script>
+<script src="welt.js?v=308"></script>
+<script src="ordnung.js?v=308"></script>
+<script src="bereiche.js?v=308"></script>
+<script src="kachelbild.js?v=308"></script>
+<script src="konto.js?v=308"></script>
+<script src="spulen.js?v=308"></script>
+<script src="lesen.js?v=308"></script>
+<script src="nutzung.js?v=308"></script>
+<script src="akku.js?v=308"></script>
+<script src="fein.js?v=308"></script>
+<script src="hoerbuch.js?v=308"></script>
+<script src="werbung.js?v=308"></script>
+<script src="heim.js?v=308"></script>
+<script src="besuch.js?v=308"></script>
+<script src="live.js?v=308"></script>
+<script src="verlauf.js?v=308"></script>
+<script src="riesig.js?v=308"></script>
+<script src="chronik.js?v=308"></script>
+<script src="voegel.js?v=308"></script>
+<script src="dauermusik.js?v=308"></script>
+<script src="angebote.js?v=308"></script>
+<script src="zurueck.js?v=308"></script>
+<script src="ytersatz.js?v=308"></script>
+<script src="medien.js?v=308"></script>
 </body>
 </html>
