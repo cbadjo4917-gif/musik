@@ -40,7 +40,10 @@
     ".tvtasten{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.tvtasten.tveins{grid-template-columns:1fr}.tveins .tvt{min-height:130px}.tveins .tvt b{font-size:clamp(28px,4vw,40px)}" +
     ".tvt{border-radius:16px;background:radial-gradient(ellipse at 50% 30%,#3b82f6,#1e3a8a 75%);padding:14px 8px 12px;text-align:center;cursor:pointer;box-shadow:inset 0 0 0 4px #0b1020,0 4px 0 #09090b;min-height:104px;display:flex;flex-direction:column;justify-content:center;gap:4px;user-select:none;-webkit-user-select:none}" +
     ".tvt b{font:900 clamp(20px,2.8vw,28px)/1.05 Figtree,system-ui,sans-serif}.tvt span{font:600 clamp(13px,1.7vw,17px)/1.2 Figtree,system-ui,sans-serif;opacity:.9;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.tvt i{font:800 12px system-ui;font-style:normal;background:#dc2626;border-radius:5px;padding:2px 6px;align-self:center}" +
-    "@media (max-width:560px){.mdheute{grid-template-columns:1fr}.ragrill{display:none}.tvtasten{grid-template-columns:1fr}}";
+    ".fvor{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.fvk{border-radius:20px;color:#fff;padding:12px 10px;min-height:clamp(120px,17vw,160px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.25);user-select:none;-webkit-user-select:none}" +
+    ".fvk .em{font-size:clamp(34px,5vw,50px);line-height:1}.fvk b{font:900 clamp(18px,2.4vw,24px)/1.12 Figtree,system-ui,sans-serif}.fvk small{font:600 clamp(13px,1.6vw,16px)/1.2 Figtree,system-ui,sans-serif;opacity:.92}.fvk:active{transform:translateY(3px)}" +
+    ".fneu{margin:12px auto 0;width:max-content;max-width:100%;border:3px solid #d9c9a8;background:#fff;border-radius:16px;padding:12px 22px;font:800 clamp(17px,2.2vw,21px) Figtree,system-ui,sans-serif;cursor:pointer}" +
+    "@media (max-width:560px){.fvor{grid-template-columns:1fr 1fr}.mdheute{grid-template-columns:1fr}.ragrill{display:none}.tvtasten{grid-template-columns:1fr}}";
   document.head.appendChild(css);
 
   function kachel(x, farbe, nr) { return '<div class="mdk" style="background:' + farbe + '" data-act="quick" data-a="' + x.a + '" data-b="' + x.b + '">' + (nr ? '<span class="nr">' + nr + "</span>" : "") + '<span class="em">' + x.e + "</span>" + x.t + "</div>"; }
@@ -92,11 +95,31 @@
     var filme = flach(FILME, 200), aw = auswahl(filme, saison()), SENDER = [0, 1, 2].filter(function (i) { return typeof TV !== "undefined" && TV[i]; });
     neu.innerHTML =
       '<div class="tvalt"><div class="tvtasten tveins"><div class="tvt" data-act="tvEin"><i>LIVE</i><b>📺 Fernsehen</b><span>Sender auf dem Bildschirm umschalten</span></div></div></div>' +
-      '<div class="mdh">Heute für ' + A("Sie", "dich") + ' <small>jeden Tag neu</small></div><div class="mdheute">' + aw.drei.map(function (x, i) { return kachel(x, FARBEN[(i + 4) % 10]); }).join("") + "</div>" +
-      '<div class="mdh">Top 10 Filme <small>läuft durch – einfach antippen</small></div><div class="mdlauf" id="tvLauf"><div class="mdband">' + aw.top.concat(aw.top).map(function (x, i) { return kachel(x, FARBEN[(i % 10 + 6) % 10], i % 10 + 1); }).join("") + "</div></div>" +
+      '<div class="mdh">Filme zum Anschauen <small>einfach antippen</small></div><div class="fvor" id="fVor"></div>' +
+      '<div class="fneu" data-act="filmeNeu">🔄 Andere Filme zeigen</div>' +
       '<div class="mdfuss"><div data-act="guide" data-a="jetzt">📋 Fernsehprogramm</div><div data-act="guide" data-a="krimi">🕵 Krimis heute</div><div data-act="mdAlles" data-a="tv">☰ Alle Sender &amp; Filme</div></div>';
     var wc = $("weiterCard"); if (wc && wc.nextSibling) sec.insertBefore(neu, wc.nextSibling); else sec.appendChild(neu);
-    sec.appendChild(alt); band($("tvLauf"), "tv");
+    sec.appendChild(alt);
+    /* Konkrete Filme statt Rubriken – bei jedem Öffnen sechs andere */
+    var FV = [["🎄", "Der kleine Lord", "1980 · Weihnachtsklassiker"], ["🎄", "Drei Haselnüsse für Aschenbrödel", "1973 · Märchen zu Weihnachten"], ["🎄", "Ist das Leben nicht schön?", "1946 · James Stewart"],
+      ["🔥", "Die Feuerzangenbowle", "1944 · Heinz Rühmann"], ["✈️", "Quax, der Bruchpilot", "1941 · Heinz Rühmann"], ["🎩", "Der Hauptmann von Köpenick", "1956 · Heinz Rühmann"], ["👵", "Charleys Tante", "1956 · Heinz Rühmann"],
+      ["⚓", "Große Freiheit Nr. 7", "1944 · Hans Albers in Hamburg"], ["⚓", "Auf der Reeperbahn nachts um halb eins", "1954 · Hans Albers"], ["🌊", "Das Herz von St. Pauli", "1957 · Hans Albers"],
+      ["🏰", "Das Wirtshaus im Spessart", "1958 · Liselotte Pulver"], ["👻", "Das Spukschloss im Spessart", "1960 · Liselotte Pulver"], ["👑", "Sissi", "1955 · Romy Schneider"], ["👑", "Sissi – Die junge Kaiserin", "1956 · Romy Schneider"],
+      ["🌸", "Ich denke oft an Piroschka", "1955 · Liselotte Pulver"], ["🌲", "Grün ist die Heide", "1951 · Heimatfilm"], ["🌲", "Schwarzwaldmädel", "1950 · Heimatfilm"], ["🐴", "Die Mädels vom Immenhof", "1955 · Heimatfilm"],
+      ["🎶", "Die Trapp-Familie", "1956 · Ruth Leuwerik"], ["🎶", "Der Kongreß tanzt", "1931 · Lilian Harvey"], ["🔍", "Der Frosch mit der Maske", "1959 · Edgar Wallace"], ["🔍", "Der Hexer", "1964 · Edgar Wallace"],
+      ["🔍", "Die toten Augen von London", "1961 · Edgar Wallace"], ["🕵️", "Der Hund von Baskerville", "1959 · Sherlock Holmes"], ["🔎", "Es geschah am hellichten Tag", "1958 · Heinz Rühmann, Gert Fröbe"],
+      ["🤠", "Der Schatz im Silbersee", "1962 · Karl May"], ["🤠", "Winnetou 1. Teil", "1963 · Pierre Brice"], ["🎩", "Charlie Chaplin – Goldrausch", "1925 · Stummfilm-Klassiker"], ["🎩", "Moderne Zeiten", "1936 · Charlie Chaplin"],
+      ["😂", "Dick und Doof – Die Wüstensöhne", "1933 · Laurel & Hardy"], ["😂", "Das fliegende Klassenzimmer", "1954 · Erich Kästner"], ["🐘", "Das doppelte Lottchen", "1950 · Erich Kästner"], ["🚂", "Emil und die Detektive", "1954 · Erich Kästner"],
+      ["💃", "Der weiße Traum", "1943 · Eisrevue"], ["🎻", "Wenn der weiße Flieder wieder blüht", "1953 · Romy Schneiders erster Film"], ["🌹", "Die Försterchristl", "1952 · Heimatfilm"], ["🏔", "Der Förster vom Silberwald", "1954 · Heimatfilm"],
+      ["🚢", "Das Traumschiff – Bali", "1981 · ZDF-Klassiker"], ["🏰", "Der Hauptmann und sein Held", "1955 · Komödie"], ["🍷", "Die Drei von der Tankstelle", "1955 · Musikfilm"]];
+    var fvMix = 0;
+    function filmeZeigen() { var box = $("fVor"); if (!box) return; var rnd = zufall(Date.now() % 100000 + (++fvMix) * 131), l = mische(FV, rnd).slice(0, 6);
+      if (new Date().getMonth() === 11 && !l.some(function (x) { return x[0] === "🎄"; })) l[0] = FV[Math.floor(rnd() * 3)];   // im Dezember immer ein Weihnachtsfilm dabei
+      box.innerHTML = l.map(function (x, i) { return '<div class="fvk" style="background:' + FARBEN[(i * 3 + fvMix) % 10] + '" data-act="filmAn" data-a="' + x[1].replace(/"/g, "") + '"><span class="em">' + x[0] + "</span><b>" + x[1] + "</b><small>" + x[2] + "</small></div>"; }).join(""); }
+    ACT.filmeNeu = filmeZeigen;
+    ACT.filmAn = function (t) { if (typeof search === "function") search(t + " ganzer Film deutsch", t, 2400, true); };
+    var _shF = show; show = function (id) { if (id === "tv" && cur !== "tv" && cur !== "tvwatch" && cur !== "watch" && cur !== "results") filmeZeigen(); return _shF.apply(this, arguments); };
+    filmeZeigen();
     function jetzt() { SENDER.forEach(function (i) { var s = document.querySelector('#tvTiles .tile[data-a="' + i + '"] small'), z = $("tvJetzt" + i); if (z) z.textContent = s ? s.textContent.replace(/^Jetzt:\s*/, "") : ""; }); }
     setInterval(function () { if (typeof cur !== "undefined" && cur === "tv") jetzt(); }, 3000); setTimeout(jetzt, 2500);
   })();
