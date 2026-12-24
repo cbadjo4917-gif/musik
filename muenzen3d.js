@@ -472,6 +472,11 @@
     ".mzpanel button em{font-style:normal;background:#fde047;border-radius:12px;padding:4px 12px;white-space:nowrap}.mzpanel button:disabled{opacity:.45}.mzpanel button.zu{background:transparent;color:#fff;border:3px solid #fff;justify-content:center}.mzpanel button.gut{background:#bbf7d0}.mzpanel button.falsch{background:#fecaca}" +
     "#mzBanner{position:fixed;left:50%;bottom:24px;transform:translate(-50%,160%);z-index:9700;background:#111827;color:#fff;border:4px solid #fde047;border-radius:22px;padding:14px 22px;display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.45);transition:transform .4s;max-width:92vw}" +
     "#mzBanner.on{transform:translate(-50%,0)}#mzBanner b{font:900 30px system-ui;color:#fde047}#mzBanner span{font:600 20px system-ui}#mzBanner button{margin-top:6px;border:0;border-radius:16px;background:#fde047;color:#111;font:800 24px system-ui;padding:14px 22px;cursor:pointer}";
+  css.textContent += "body:has(#game.active .mz3) #game .gtop{display:none}" +
+    "@media (min-width:700px) and (min-aspect-ratio:11/10){body:has(#game.active .mz3){padding-bottom:0!important}body:has(#game.active .mz3) #dock{display:none!important}" +
+    "#game .mz3{max-width:none}#game .mzkopf{position:absolute;left:0;top:0;width:222px;margin:0;flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:12px}" +
+    "#game .mzboerse{text-align:center;padding:8px 6px;font-size:22px}#game .mzboerse b{font-size:44px}#game .mzziel{flex:none;font-size:18px}#game .mzklassik,#game .mzverd{font-size:22px;padding:15px 10px}#game .mzstufe{font-size:16px}#game .mzstufe b{font-size:24px}" +
+    "body:has(#game.active .mz3) #kiFloat{left:14px!important;right:auto!important;max-width:222px!important;box-sizing:border-box;bottom:calc(env(safe-area-inset-bottom) + 100px)!important}}";
   document.head.appendChild(css);
 
   function klassikNr() { var R = window.RADIO || []; for (var i = 0; i < R.length; i++) if (/klassik radio/i.test(R[i][0])) return i; for (i = 0; i < R.length; i++) if (/kultur/i.test(R[i][0])) return i; return -1; }
@@ -484,9 +489,22 @@
   var ampelAlt = null;
   function ampel() { var g = gruen() && S.b > 0; if (g === ampelAlt) return; ampelAlt = g; [].forEach.call(wrap.querySelectorAll(".mzslot"), function (k) { k.classList.toggle("jetzt", g); k.firstChild.textContent = g ? "Jetzt!" : "Tippen"; }); if (slotLicht) slotLicht.emissiveIntensity = g ? 1.6 : 0; }
   function knopfBlitz(i) { var k = wrap.querySelectorAll(".mzslot")[i]; if (!k) return; k.classList.add("blitz"); setTimeout(function () { k.classList.remove("blitz"); }, 120); }
-  function groesse() { if (!wrap || !renderer) return; var bu = wrap.querySelector(".mzbuehne"), oben = bu.getBoundingClientRect().top, platz = window.innerHeight - oben - 104, KW = 300, frei = wrap.clientWidth - (karteOffen ? KW + 16 : 0), w = Math.min(frei, Math.max(260, platz * ASP)), h = Math.round(w / ASP);
-    bu.style.width = w + "px"; bu.style.height = h + "px"; bu.style.margin = karteOffen ? "0" : "0 auto";
-    var kk = wrap.querySelector(".mzkarte"); if (kk) { kk.style.left = (w + 16) + "px"; kk.style.top = bu.offsetTop + "px"; kk.style.width = Math.min(KW + 60, wrap.clientWidth - w - 16) + "px"; kk.style.maxHeight = h + "px"; } renderer.setSize(w, h, false); if (composer) { composer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1)); composer.setSize(w, h); if (bloom) bloom.resolution.set(w / 2, h / 2); } camera.aspect = w / h; camera.updateProjectionMatrix(); camera.updateMatrixWorld(true);
+  /* Quer: Anzeigen und Knöpfe stehen links in einer Spalte, das Spielfeld bekommt die ganze Höhe. Hoch: Anzeigen oben, Spielfeld über die ganze Breite.
+     Das Blickfeld der Kamera richtet sich nach der Breite, damit der Tisch immer den ganzen Rahmen füllt. */
+  var SPALTE = 236, KW = 316;
+  function quer() { return window.innerWidth > window.innerHeight * 1.1 && window.innerWidth >= 700; }
+  function groesse() { if (!wrap || !renderer) return; var bu = wrap.querySelector(".mzbuehne"), kk = wrap.querySelector(".mzkarte"), q = quer(), w, h;
+    wrap.style.paddingLeft = q ? (karteOffen ? KW : SPALTE) + "px" : "";
+    var oben = wrap.getBoundingClientRect().top + bu.offsetTop + window.scrollY;
+    if (q) { h = Math.max(240, window.innerHeight - oben - 10); w = Math.min(wrap.clientWidth - (karteOffen ? KW : SPALTE), h * 1.25); h = Math.min(h, w / 0.95);
+      bu.style.margin = "0 auto"; if (kk) { kk.style.left = "0"; kk.style.top = "0"; kk.style.width = (KW - 14) + "px"; kk.style.maxHeight = Math.max(200, window.innerHeight - oben - 196) + "px"; } }
+    else { var frei = wrap.clientWidth - (karteOffen ? KW : 0), platz = Math.max(240, window.innerHeight - oben - 116); w = Math.min(frei, platz * ASP); h = Math.min(platz, w / 0.95);
+      bu.style.margin = karteOffen ? "0" : "0 auto"; if (kk) { kk.style.left = (w + 16) + "px"; kk.style.top = bu.offsetTop + "px"; kk.style.width = Math.min(360, wrap.clientWidth - w - 16) + "px"; kk.style.maxHeight = h + "px"; } }
+    w = Math.floor(w); h = Math.floor(h); bu.style.width = w + "px"; bu.style.height = h + "px";
+    camera.fov = 2 * Math.atan(Math.max(0.334, 0.334 * 1.11 / (w / h))) * 180 / Math.PI;
+    // größeres Bild, aber höchstens rund 1 Million Bildpunkte – sonst ruckelt es auf dem iPad 8
+    var pr = Math.min(1.5, window.devicePixelRatio || 1, Math.sqrt(1.05e6 / (w * h))); renderer.setPixelRatio(pr);
+    renderer.setSize(w, h, false); if (composer) { composer.setPixelRatio(pr); composer.setSize(w, h); if (bloom) bloom.resolution.set(w / 2, h / 2); } camera.aspect = w / h; camera.updateProjectionMatrix(); camera.updateMatrixWorld(true);
     [[".mzinfo.gw", 0, -1.3, VORN + 3.05], ].forEach(function (q) { var e = wrap.querySelector(q[0]), u = new T.Vector3(q[1], q[2], q[3]).project(camera); e.style.left = Math.max(46, Math.min(w - 46, (u.x + 1) / 2 * w)) + "px"; e.style.top = Math.min(h - 14, (1 - u.y) / 2 * h) + "px"; });
     var ks = wrap.querySelectorAll(".mzslot"), v = new T.Vector3(), l = new T.Vector3(SLOTS[0], SLOT_Y, WAND).project(camera), r = new T.Vector3(SLOTS[1], SLOT_Y, WAND).project(camera), breit = (r.x - l.x) / 2 * w * 0.9;
     SLOTS.forEach(function (x, i) { v.set(x, SLOT_Y + 0.42, WAND).project(camera); ks[i].style.left = ((v.x + 1) / 2 * w) + "px"; ks[i].style.top = Math.max(ks[i].offsetHeight + 2, (1 - v.y) / 2 * h) + "px"; }); }
