@@ -345,9 +345,9 @@
 } catch (e) {} })();
 </script>
 
-<script src="waechter.js?v=302"></script>
-<script src="demo.js?v=302"></script>
-<script src="siegel.js?v=302"></script>
+<script src="waechter.js?v=303"></script>
+<script src="demo.js?v=303"></script>
+<script src="siegel.js?v=303"></script>
 </head>
 <body>
 
@@ -667,7 +667,7 @@
 
 <script>
 /* ================= EINSTELLUNGEN ================= */
-var VERSION = "302";          // bei jeder Änderung erhöhen UND in version.txt eintragen
+var VERSION = "303";          // bei jeder Änderung erhöhen UND in version.txt eintragen
 try { document.getElementById("hVersion").textContent = "Version " + VERSION; } catch (e) {}
 var API_KEY = "";           // optional: YouTube-API-Schlüssel (zuverlässigere Suche)
 var RESULTS = 8;
@@ -763,7 +763,7 @@ var TV = [
 /* ================================================= */
 
 function $(id) { return document.getElementById(id); }
-var watchBack = "results", cur = "home", prevList = "home", items = [], current = -1, player = null, apiReady = false, pendingId = null, lastQuery = "";
+var autoZurueck = "", watchBack = "results", cur = "home", prevList = "home", items = [], current = -1, player = null, apiReady = false, pendingId = null, lastQuery = "";
 $("ver").textContent = "Version " + VERSION;
 
 /* ---------- Tippen: idiotensicher (kurz, lang, doppelt) ---------- */
@@ -877,6 +877,7 @@ function show(id) {
   if (cur === "watch" && id !== "watch") posSave();
   if (id === "tv") setTimeout(weiterZeigen, 0);
   if (cur === "watch" && player && player.pauseVideo) { try { player.pauseVideo(); } catch (e) {} }
+  if (cur === "watch" && id !== "watch" && window.__videoFrage) { window.__videoFrage = false; try { if (window.kiLaeuft && kiLaeuft() && ACT.kiStop) ACT.kiStop(); } catch (e) {} }   // Zurück: die Frage nach dem nächsten Video endet sofort
   if (cur === "tvwatch" && id !== "tvwatch") { var v = $("tvvideo"); v.pause(); v.removeAttribute("src"); v.load(); }
   var s = document.querySelectorAll(".screen");
   for (var i = 0; i < s.length; i++) s[i].classList.remove("active");
@@ -1189,6 +1190,8 @@ function label(s) { var t = document.createElement("div"); t.innerHTML = s; retu
 
 var MINSEC = 90, autoPlayFirst = false, lastMin = 90;
 function search(q, title, minSec, autoPlay) {
+  if (autoPlay && ["results", "watch", "kbs"].indexOf(cur) < 0) autoZurueck = cur;   // von der KI gestartet: Zurück führt direkt dorthin
+  else if (!autoPlay) autoZurueck = "";
   lastQuery = q; MINSEC = lastMin = minSec || 90; autoPlayFirst = !!autoPlay;
   $("resTitle").textContent = label(title);
   show("results");
@@ -1328,7 +1331,7 @@ function durText(s) { var min = Math.round(s / 60); if (min < 60) return min + "
 
 function render(list) {
   items = list;
-  if (autoPlayFirst && list.length) { autoPlayFirst = false; setTimeout(function () { watchBack = "results"; play(0); }, 10); }
+  if (autoPlayFirst && list.length) { autoPlayFirst = false; setTimeout(function () { watchBack = autoZurueck || "results"; play(0); }, 10); }
   if (!list.length) { $("resList").innerHTML = '<div class="msg">Nichts gefunden.</div>'; return; }
   var box = $("resList"); box.innerHTML = "";
   list.forEach(function (it, i) {
@@ -1388,7 +1391,7 @@ function load(id, ab) {
     playerVars: { start: ab, playsinline: 1, autoplay: 1, rel: 0, modestbranding: 1, fs: 0, hl: "de", controls: 0, disablekb: 1, iv_load_policy: 3, enablejsapi: 1, origin: location.origin, widget_referrer: location.href },
     events: {
       onReady: function (e) { try { e.target.unMute(); e.target.setVolume(100); } catch (x) {} vollLaut(); e.target.playVideo(); },
-      onStateChange: function (e) { if (e.data === 1) setPlayLabel(true); if (e.data === 2) setPlayLabel(false); if (e.data === 0) playNext(); },
+      onStateChange: function (e) { if (e.data === 1) setPlayLabel(true); if (e.data === 2) setPlayLabel(false); if (e.data === 0) videoZuEnde(); },
       onError: function (e) { window.ytFehler = e && e.data; $("nowTitle").textContent = "Dieses Video geht leider nicht" + (items.length > 1 ? " – das nächste kommt." : ".") + " (Fehler " + (e && e.data) + ")"; setTimeout(playNext, 2500); }
     } });
 }
@@ -1397,6 +1400,15 @@ function togglePlay() { if (!player || !player.getPlayerState) return;
   if (player.getPlayerState() === 1) { player.pauseVideo(); setPlayLabel(false); } else { player.playVideo(); setPlayLabel(true); } }
 function toggleMute() { if (!player || !player.isMuted) return;
   if (player.isMuted()) { player.unMute(); $("btnMute").innerHTML = "🔇 Ton aus"; } else { player.mute(); $("btnMute").innerHTML = "🔊 Ton an"; } }
+function videoZuEnde() {
+  setPlayLabel(false); if (cur !== "watch") return;
+  var t = (items[current] && items[current].title) || "das Video";
+  window.__videoFrage = true;
+  var ok = false; try { ok = window.kiErzaehle && kiErzaehle("(Das Video „" + t + "“ ist gerade zu Ende. Frag sie kurz und freundlich, was als Nächstes laufen soll – zum Beispiel etwas Ähnliches, " +
+    "dasselbe noch einmal oder etwas ganz anderes. Sagt sie „nochmal“, ruf video_nochmal auf; bei etwas Ähnlichem such mit musik_abspielen bzw. film_abspielen passend zu diesem Video. Spiel nichts von selbst ab. Antwortet sie nicht, sag nichts weiter.)", false, true); } catch (x) {}
+  // ohne KI: einfach Stopp – nichts läuft von selbst weiter
+}
+ACT.videoNochmal = function () { if (player && player.seekTo) { player.seekTo(0, true); player.playVideo(); setPlayLabel(true); } };
 function playNext() { if (items.length < 2) return; play((current + 1) % items.length); }
 
 /* ---------- Sprechen ---------- */
@@ -2433,43 +2445,43 @@ setInterval(function () { var ruhig = window.zuletztBeruehrtMin && zuletztBerueh
     if (dy > 0 && (window.scrollY || document.documentElement.scrollTop) <= 0 && (!innen || innen.scrollTop <= 0)) e.preventDefault(); }, { passive: false });
 })();
 </script>
-<script src="muenzen3d.js?v=302"></script>
-<script src="spiele.js?v=302"></script>
-<script src="radio.js?v=302"></script>
-<script src="bedienung.js?v=302"></script>
-<script src="ki.js?v=302"></script>
-<script src="kiruhe.js?v=302"></script>
-<script src="retro.js?v=302"></script>
-<script src="mitte.js?v=302"></script>
-<script src="satellite.min.js?v=302"></script>
-<script src="himmel.js?v=302"></script>
+<script src="muenzen3d.js?v=303"></script>
+<script src="spiele.js?v=303"></script>
+<script src="radio.js?v=303"></script>
+<script src="bedienung.js?v=303"></script>
+<script src="ki.js?v=303"></script>
+<script src="kiruhe.js?v=303"></script>
+<script src="retro.js?v=303"></script>
+<script src="mitte.js?v=303"></script>
+<script src="satellite.min.js?v=303"></script>
+<script src="himmel.js?v=303"></script>
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js"></script>
-<script src="karte.js?v=302"></script>
-<script src="weltraum.js?v=302"></script>
-<script src="welt.js?v=302"></script>
-<script src="ordnung.js?v=302"></script>
-<script src="bereiche.js?v=302"></script>
-<script src="kachelbild.js?v=302"></script>
-<script src="konto.js?v=302"></script>
-<script src="spulen.js?v=302"></script>
-<script src="lesen.js?v=302"></script>
-<script src="nutzung.js?v=302"></script>
-<script src="akku.js?v=302"></script>
-<script src="fein.js?v=302"></script>
-<script src="hoerbuch.js?v=302"></script>
-<script src="werbung.js?v=302"></script>
-<script src="heim.js?v=302"></script>
-<script src="besuch.js?v=302"></script>
-<script src="live.js?v=302"></script>
-<script src="verlauf.js?v=302"></script>
-<script src="riesig.js?v=302"></script>
-<script src="chronik.js?v=302"></script>
-<script src="voegel.js?v=302"></script>
-<script src="dauermusik.js?v=302"></script>
-<script src="angebote.js?v=302"></script>
-<script src="zurueck.js?v=302"></script>
-<script src="ytersatz.js?v=302"></script>
-<script src="medien.js?v=302"></script>
+<script src="karte.js?v=303"></script>
+<script src="weltraum.js?v=303"></script>
+<script src="welt.js?v=303"></script>
+<script src="ordnung.js?v=303"></script>
+<script src="bereiche.js?v=303"></script>
+<script src="kachelbild.js?v=303"></script>
+<script src="konto.js?v=303"></script>
+<script src="spulen.js?v=303"></script>
+<script src="lesen.js?v=303"></script>
+<script src="nutzung.js?v=303"></script>
+<script src="akku.js?v=303"></script>
+<script src="fein.js?v=303"></script>
+<script src="hoerbuch.js?v=303"></script>
+<script src="werbung.js?v=303"></script>
+<script src="heim.js?v=303"></script>
+<script src="besuch.js?v=303"></script>
+<script src="live.js?v=303"></script>
+<script src="verlauf.js?v=303"></script>
+<script src="riesig.js?v=303"></script>
+<script src="chronik.js?v=303"></script>
+<script src="voegel.js?v=303"></script>
+<script src="dauermusik.js?v=303"></script>
+<script src="angebote.js?v=303"></script>
+<script src="zurueck.js?v=303"></script>
+<script src="ytersatz.js?v=303"></script>
+<script src="medien.js?v=303"></script>
 </body>
 </html>

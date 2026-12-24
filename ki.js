@@ -380,6 +380,7 @@
     { name: "karte_zeigen", description: "Öffnet die Karte, fliegt zu JEDEM Ort und zeigt dazu mehrere Fotos nacheinander: Dörfer und kleine Städte (auch in Deutschland), Landschaften und Regionen (z. B. Lüneburger Heide, Sylt, Harz), Sehenswürdigkeiten, Länder – oder ihr Zuhause („zuhause“) bzw. „welt“. Bei Orten mit gleichem Namen die Gegend dazuschreiben (z. B. „Neustadt in Holstein“). Danach erzähl ihr etwas Schönes über den Ort.", parameters: { type: "OBJECT", properties: { ort: { type: "STRING", description: "Name des Ortes, der Landschaft oder Sehenswürdigkeit, „zuhause“ oder „welt“" } } } },
     { name: "himmel_abfragen", description: "Was gerade am Himmel über der Villa in Reinbek los ist: welche Flugzeuge vom Fenster aus zu sehen sind (Fluggesellschaft, Ziel, Richtung), wann die Raumstation ISS das nächste Mal sichtbar ist und wie viel sie schon gesammelt hat. Ihr Fenster schaut nach Westen.", parameters: { type: "OBJECT", properties: {} } },
     { name: "himmel_zeigen", description: "Öffnet die Seite „Himmel über Reinbek“ mit den Flugzeugen live und ihrer Sammlung. Danach weiter erzählen (himmel_abfragen).", parameters: { type: "OBJECT", properties: { was: { type: "STRING", description: "himmel oder sammlung" } } } },
+    { name: "video_nochmal", description: "Spielt das Video, das gerade zu Ende gegangen ist, noch einmal von vorn ab. Nur wenn sie das möchte.", parameters: { type: "OBJECT", properties: {} } },
     { name: "film_abspielen", description: "Sucht einen ganzen Film und spielt ihn ab, z. B. einen Krimi, Edgar Wallace, Heinz Rühmann, Heimatfilm, Western oder einen bestimmten Filmtitel. Für 'mach mir einen Krimi an' ohne passenden Krimi gerade im Fernsehen.", parameters: { type: "OBJECT", properties: { suche: { type: S, description: "z. B. 'Edgar Wallace' oder 'Krimi Klassiker' oder ein Filmtitel" } }, required: ["suche"] } },
     { name: "fernsehprogramm_zeigen", description: "Öffnet das Fernsehprogramm auf dem Bildschirm: jetzt, heute Abend, morgen Abend oder Krimis heute. Das Gespräch läuft weiter.", parameters: { type: "OBJECT", properties: { was: { type: S, enum: ["jetzt", "abend", "morgen", "krimi"] } }, required: ["was"] } },
     { name: "fernsehprogramm_abfragen", description: "Liefert, was zu einer Zeit im Fernsehen läuft, damit du es ihr vorlesen kannst.", parameters: { type: "OBJECT", properties: { tag: { type: S, enum: ["heute", "morgen", "übermorgen"] }, zeit: { type: S, enum: ["jetzt", "vormittag", "nachmittag", "abend", "nacht"] }, sender: { type: S } }, required: ["tag", "zeit"] } },
@@ -430,7 +431,7 @@
       var th = thema || (titel.match(/januar|februar|märz|april|mai|juni|juli|august|september|oktober|november|dezember|frühling|sommer|herbst|winter|weihnacht|advent|ostern|mond|rose|wald/i) || [""])[0];
       return such('incategory:"Gedicht" ' + (th || titel), false).then(function (l) { throw { alternativen: l.slice(0, 4).map(function (x) { return x.split("/").pop() + (x.indexOf("/") > -1 ? " (" + x.split("/")[0] + ")" : ""); }) }; }); });
   }
-  var NUR_AUF_WUNSCH = ["musik_abspielen", "musik_laufen_lassen", "ruhe_einschalten", "voegel_zaehlen_starten", "buch_vorlesen", "buch_stimme_aufnehmen", "film_abspielen", "fernsehen_einschalten", "radio_einschalten", "gedicht_oeffnen", "app_oeffnen", "lexikon_zeigen", "himmel_zeigen", "karte_zeigen", "weltraum_zeigen", "welt_hinfliegen", "fernsehprogramm_zeigen", "erinnerungen_zeigen", "anrufen"];
+  var NUR_AUF_WUNSCH = ["musik_abspielen", "video_nochmal", "musik_laufen_lassen", "ruhe_einschalten", "voegel_zaehlen_starten", "buch_vorlesen", "buch_stimme_aufnehmen", "film_abspielen", "fernsehen_einschalten", "radio_einschalten", "gedicht_oeffnen", "app_oeffnen", "lexikon_zeigen", "himmel_zeigen", "karte_zeigen", "weltraum_zeigen", "welt_hinfliegen", "fernsehprogramm_zeigen", "erinnerungen_zeigen", "anrufen"];
   function ausfuehrenJetzt(f) {
     var a = f.args || {};
     if (sieSprach && messung && !messung.angen && NUR_AUF_WUNSCH.indexOf(f.name) > -1) messung.angen = f.name;
@@ -520,6 +521,7 @@
       if (f.name === "himmel_abfragen") { if (!window.himmelJetzt) return { ok: false }; var hj = himmelJetzt(); if (!hj.daten_aktuell && window.himmelHolen) return himmelHolen().then(function () { return { ok: true, himmel: himmelJetzt() }; }); return { ok: true, himmel: hj }; }
       if (f.name === "himmel_zeigen") { offen(function () { if (a.was === "sammlung" && ACT.hiAlbum) ACT.hiAlbum(); else show("himmel"); }); return { ok: true, hinweis: "Geöffnet. Sag es kurz und erzähl, was gerade am Himmel los ist (himmel_abfragen)." }; }
       if (f.name === "radio_aus") { if (window.radioAus) radioAus(); return { ok: true }; }
+      if (f.name === "video_nochmal") { plan(function () { if (cur !== "watch") show("watch"); ACT.videoNochmal(); }); return { ok: true, hinweis: "Läuft wieder von vorn." }; }
       if (f.name === "film_abspielen") { var fs = (a.suche || "").trim(); if (fs.length < 3) return { ok: false, fehler: "Welcher Film? Frag kurz nach." };
         plan(function () { search(fs + " ganzer Film deutsch", fs, 2400, true); }); return { ok: true, hinweis: "Film wird gesucht und startet gleich." }; }
       if (f.name === "fernsehprogramm_zeigen") { offen(function () { ACT.guide(a.was || "jetzt"); }); return { ok: true, hinweis: "Programm ist geöffnet. Sag kurz, dass du es geöffnet hast, und erzähl trotzdem, was läuft (fernsehprogramm_abfragen)." }; }
@@ -923,9 +925,9 @@
   /* Die KI spricht nur noch, wenn sie selbst auf „Sprechen“ (bzw. die KI) getippt hat – nie von sich aus, auch nicht beim ersten Tippen.
      Läuft schon ein Gespräch, darf die App der KI weiter Hinweise geben. */
   var NUR_KNOPF = true; window.kiNurKnopf = function () { return NUR_KNOPF; };
-  window.kiErzaehle = function (text, selbstAngetippt) {
+  window.kiErzaehle = function (text, selbstAngetippt, ausnahme) {   // ausnahme: ausdrücklich gewollt (z. B. Frage nach dem Video-Ende)
     if (VORSCHAU_AN || !ls("kiKey", "")) return false;
-    if (NUR_KNOPF && !lauf) return false;
+    if (NUR_KNOPF && !lauf && !ausnahme) return false;
     if (window.DEMO && !lauf && !selbstAngetippt) return false;   // (selbstAngetippt: sie hat gerade selbst etwas angetippt, z. B. „Fakten anhören“ – dann darf die KI auch in der Vorführung)   // Vorführung: die KI startet nie von selbst (Ansagen kommen dann mit der Vorlesestimme)
     if (lauf && ws && ws.readyState === 1 && bereit) { try { ws.send(JSON.stringify({ realtimeInput: { text: text } })); } catch (e) { return false; } bleib = true; return true; }
     if (lauf) return false;

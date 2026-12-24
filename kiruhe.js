@@ -28,7 +28,7 @@
   function stopp(e) { if (window.klickSperre) klickSperre(700); if (e) { e.preventDefault(); e.stopPropagation(); } try { if (window.ACT && ACT.kiStop) ACT.kiStop(); } catch (x) {} weg(); }
   o.addEventListener("pointerdown", stopp); o.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); });
 
-  var KURZ = ["geld", "buch", "karte", "weltraum", "watch", "tvwatch", "lvplay", "lexart", "photo", "gedicht", "post", "anrufen"], NIE = ["setup", "kbs", "game"];   // im Spiel: nichts verdecken, nur der blinkende Knopf am Rand
+  var KURZ = ["geld", "buch", "karte", "weltraum", "lexart", "photo", "gedicht", "post", "anrufen"], NIE = ["setup", "kbs", "game", "watch", "tvwatch", "lvplay", "results"];   // Videos: nichts verdecken, „Zurück“ muss sofort gehen   // im Spiel: nichts verdecken, nur der blinkende Knopf am Rand
   function etwasOffen() { return !!document.querySelector("#liveZeig.on, #riesig.on, #themaFotos.on, #diashow.on, #hiKarte.on, #voegel.on, #kaZiel.on, .kazielover.on"); }
   function modus() { var c = typeof cur === "undefined" ? "home" : cur; if (NIE.indexOf(c) > -1 || document.querySelector("#nachtruhe.on")) return "nie"; return KURZ.indexOf(c) > -1 || etwasOffen() ? "kurz" : "voll"; }
   var an = false, fliegt = false, zuletzt = 0, seit = 0, kurzFertig = false, stille = 0;
