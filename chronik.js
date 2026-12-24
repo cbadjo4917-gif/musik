@@ -39,6 +39,48 @@
     ["Was ich weitergeben möchte", ["Was möchten Sie Ihren Enkeln fürs Leben mitgeben?"]]
   ];
 
+  /* Fragenfäden: eine leichte, bildhafte Einstiegsfrage und kleine Nachfragen, die sich fast von selbst beantworten.
+     [Thema, Lebensabschnitt, Fragen, Monate (0 = Januar) – dann bevorzugt]. Namen der Familie stehen hier bewusst nicht,
+     die setzt der Butler aus dem verschlüsselten Familienwissen ein. */
+  var FAEDEN = [
+    ["Weihnachten", "Kindheit", ["Welches Weihnachten ist das erste, an das Sie sich erinnern?", "Wo war das?", "Wer war alles dabei?", "Waren Ihre Großeltern auch da?", "Was gab es zu essen?", "Wurde gesungen?", "Erinnern Sie sich an ein Geschenk?"], [10, 11]],
+    ["Weihnachten mit den eigenen Kindern", "Die Kinder", ["Wer hat bei Ihnen den Baum geschmückt?", "Wann war Bescherung?", "Kam auch Besuch aus der Familie?", "Was haben sich die Kinder am meisten gewünscht?"], [10, 11]],
+    ["Silvester", "Jugend", ["Wie haben Sie früher Silvester gefeiert?", "Waren Sie tanzen?", "Mit wem?", "Was hatten Sie an?"], [11, 0]],
+    ["Winter", "Kindheit", ["Sind Sie als Kind Schlitten gefahren?", "Wo war der Hügel?", "Wer war dabei?", "Wie wurde es danach zu Hause wieder warm?"], [0, 1]],
+    ["Ostern", "Kindheit", ["Wie haben Sie als Kind Ostern gefeiert?", "Wo wurden die Eier versteckt?", "Wer hat mitgesucht?", "Kamen die Großeltern dazu?", "Gab es etwas Besonderes zu essen?"], [2, 3]],
+    ["Geburtstag", "Kindheit", ["Wie wurde Ihr Geburtstag gefeiert, als Sie klein waren?", "Gab es einen Kuchen, und wer hat ihn gebacken?", "Wer durfte kommen?"], [4]],
+    ["Sommer", "Reisen und Ferien", ["Wohin ging es im Sommer?", "Wie sind Sie dorthin gekommen?", "Wer fuhr mit?", "Haben Sie dort gebadet?"], [5, 6, 7]],
+    ["Großeltern", "Herkunft", ["Haben Sie Ihre Großeltern noch gekannt?", "Wo haben sie gewohnt?", "Wie oft waren Sie dort?", "Wonach roch es bei ihnen?"]],
+    ["Die Eltern", "Herkunft", ["Was hat Ihr Vater gearbeitet?", "Was konnte Ihre Mutter besonders gut?", "Wem von beiden sind Sie ähnlicher?"]],
+    ["Zuhause als Kind", "Kindheit", ["Wo haben Sie als Kind geschlafen?", "Hatten Sie das Zimmer für sich?", "Wie wurde geheizt?", "Was sah man aus dem Fenster?"]],
+    ["Sonntage", "Kindheit", ["Was gab es bei Ihnen sonntags zu essen?", "Wer saß mit am Tisch?", "Was haben Sie nachmittags gemacht?"]],
+    ["Schule", "Jugend", ["Wie kamen Sie zur Schule, zu Fuß?", "Mit wem sind Sie gegangen?", "Welchen Lehrer haben Sie nicht vergessen?", "Was mochten Sie am liebsten?"]],
+    ["Freundinnen", "Jugend", ["Wer war Ihre beste Freundin?", "Wie haben Sie sich kennengelernt?", "Was haben Sie zusammen angestellt?"]],
+    ["Tanzen", "Jugend", ["Wo sind Sie tanzen gegangen?", "Was wurde gespielt?", "Wer hat Sie nach Hause gebracht?"]],
+    ["Kennenlernen", "Werner und die ersten gemeinsamen Jahre", ["Wo haben Sie Werner zum ersten Mal gesehen?", "Wer hat wen angesprochen?", "Was hat Ihnen an ihm gefallen?", "Was haben Ihre Eltern gesagt?"]],
+    ["Hochzeit", "Werner und die ersten gemeinsamen Jahre", ["Wo haben Sie geheiratet?", "Wie sah Ihr Kleid aus?", "Wer war dabei?", "Wie war das Wetter?"]],
+    ["Erste Wohnung", "Werner und die ersten gemeinsamen Jahre", ["Wo war Ihre erste gemeinsame Wohnung?", "Wie viele Zimmer hatte sie?", "Welches Möbelstück haben Sie zuerst gekauft?"]],
+    ["Als die Kinder klein waren", "Die Kinder", ["Was haben die Kinder am liebsten gespielt?", "Wer war der größte Frechdachs?", "Was haben Sie ihnen abends vorgesungen?"]],
+    ["Alltag", "Die mittleren Jahre", ["Wie fing bei Ihnen ein ganz normaler Tag an?", "Wo haben Sie eingekauft?", "Was haben Sie am liebsten gekocht?"]],
+    ["Besuch", "Die mittleren Jahre", ["Wer kam bei Ihnen oft zu Besuch?", "Wann haben Sie sich gesehen – nur zu Festen oder auch zwischendurch?", "Was haben Sie dann gemacht?"]],
+    ["Wieder zu zweit", "Die späteren Jahre", ["Was haben Sie und Werner gemacht, als die Kinder aus dem Haus waren?", "Wohin sind Sie zusammen gefahren?", "Worüber haben Sie beide gelacht?"]],
+    ["Enkel", "Die späteren Jahre", ["Was haben Sie mit den Enkeln am liebsten gemacht?", "Was gab es bei Ihnen immer zu essen?"]],
+    ["Heute", "Heute", ["Was ist heute das Schönste an Ihrem Tag?", "Worüber haben Sie zuletzt gelacht?"]],
+    ["Für die Enkel", "Was ich weitergeben möchte", ["Welchen Rat hätten Sie selbst gern früher gehört?", "Von wem haben Sie am meisten gelernt?"]]
+  ];
+  // nächster Faden: passt zum gewählten Kapitel, sonst zur Jahreszeit; am längsten nicht gefragte zuerst
+  function fadenNaechster(kapitel) {
+    var war = lesen("buchFaeden", {}), mon = new Date().getMonth(), l = FAEDEN.filter(function (f) { return kapitel ? f[1] === kapitel : !f[3] || f[3].indexOf(mon) > -1; });
+    if (!l.length) return null;
+    l = l.map(function (f, i) { return { f: f, z: (war[f[0]] || 0), i: i, s: f[3] && f[3].indexOf(mon) > -1 ? 0 : 1 }; }).sort(function (a, b) { return a.z - b.z || a.s - b.s || a.i - b.i; });
+    var f = l[0].f; war[f[0]] = Date.now(); schreiben("buchFaeden", war); return f; }
+  var FRAGEART = "So fragst du: kurz, konkret und bildhaft, sodass ihr sofort etwas vor Augen steht. Immer nur EINE Frage, dann warten und zuhören. " +
+    "Gut sind: Wo war das? Wer war dabei? Waren die Großeltern auch da? Kam jemand dazu, oder habt ihr euch da nie gesehen? Was gab es zu essen? Wann hat sie einen bestimmten Menschen immer gesehen? " +
+    "Nimm dafür die Namen aus dem Familienwissen und frag nach diesen Menschen (außer nach denen, die du laut Familie nicht ansprechen sollst). " +
+    "Vermeide große, allgemeine Fragen wie „Wie war Ihre Kindheit?“ oder „Erzählen Sie mal“. Weiß sie etwas nicht mehr, ist das nicht schlimm: Sag das freundlich und stell eine leichtere Frage, nie abfragen oder verbessern. " +
+    "Sprich sie so an wie sonst auch (du oder Sie). ";
+  window.butlerFrageart = function () { return FRAGEART; };
+
   function lesen(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
   function schreiben(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   // Menschen, über die sie im Buch erzählen soll – stehen verschlüsselt im Familienwissen als Zeilen „Buch: Name | Hinweis für die KI“
@@ -46,32 +88,23 @@
     var re = /Buch:\s*([^|\n]+?)\s*(?:\|\s*([^\n]*?))?\s*(?=Buch:|\n|$)/gi, m;   // auch wenn Zeilenumbrüche beim Einfügen verloren gingen
     while ((m = re.exec(String(wissen || "")))) { var n = m[1].trim(); if (n && !l.some(function (x) { return x.name === n; })) l.push({ name: n.slice(0, 60), hinweis: (m[2] || "").trim() }); }
     return l; };
-  window.chronikNaechste = function () {
-    var n = lesen("chronikNr", 0); schreiben("chronikNr", n + 1);
-    var k = KAPITEL[n % KAPITEL.length], f = k[1][Math.floor(n / KAPITEL.length) % k[1].length];
-    window.__chronikThema = k[0]; return { thema: k[0], frage: f, frei: !!wissen };
-  };
+  window.chronikNaechste = function (kapitel) {
+    var f = fadenNaechster(kapitel) || [kapitel, kapitel, ["Woran denken Sie bei „" + kapitel + "“ zuerst?", "Wo war das?", "Wer war dabei?", "Wann ungefähr war das?"]]; window.__chronikThema = kapitel || f[1];
+    return { thema: kapitel || f[1], faden: f[0], frage: f[2][0], nachfragen: f[2].slice(1), art: FRAGEART, frei: !!wissen }; };
 
   window.chronikAuftrag = function (thema) {
-    var c = chronikNaechste(); if (thema) { c.thema = thema; window.__chronikThema = thema; c.hinweis = ""; var k = KAPITEL.filter(function (x) { return x[0] === thema; })[0]; if (k) c.frage = k[1][Math.floor(Math.random() * k[1].length)];
-      else c.frage = "Erzählen Sie mir mehr zu „" + thema + "“."; }
+    var c = chronikNaechste(thema || "");
     if (window.kiGanzOhr) kiGanzOhr(60);
     var n = buchAnzahl();
     return "(Du schreibst mit ihr zusammen ein ECHTES BUCH: ihre Lebensgeschichte „Mein Leben“, Kapitel für Kapitel – es wird wirklich aufgeschrieben, sie kann es jederzeit unter „Mein Buch“ ansehen und sich vorlesen lassen, und die Familie bekommt es später gedruckt. " +
       (n ? "Es hat schon " + n + " Abschnitte. " : "Es ist noch ganz neu – heute beginnt es. ") +
-      (n ? "Keine lange Einleitung – höchstens ein halber Satz, dann gleich zum Vorschlag. " : "Sag ihr in einem Satz, dass Johannes und die Enkel sich sehr darüber freuen werden, dann gleich zum Vorschlag. ") + (c.frei && !thema ? "" : "Lebensabschnitt jetzt: „" + c.thema + "“. ") +
-      (c.frei && !thema ? "Das Buch ist EIN zusammenhängendes Werk über ihr Leben, chronologisch erzählt; die Kapitel sind nur die Lebensabschnitte: " + KAPITEL.map(function (x) { return x[0]; }).join(", ") + ". " +
-        "Dein Grundgerüst ist das Familienwissen (Menschen, Orte, Zeiten, Hinweise der Familie). Such dir daraus selbst EINEN Faden aus, der im Buch noch fehlt – ein Mensch, ein Wohnort, eine Zeit, ein Erlebnis –, frag gezielt danach und ordne ihre Erzählung dem passenden Lebensabschnitt zu. " +
-        "Folge den Hinweisen der Familie (z. B. wen du nicht ansprechen sollst, was unsicher ist und nachgefragt werden soll, wie etwas eingeleitet werden soll). Falls dir gerade nichts einfällt, frag: „" + c.frage + "“ " :
-        "Stell diese Frage: „" + c.frage + "“ ") +
-      " WICHTIG – kau es ihr vor, sie soll NICHT bei null anfangen müssen: Stell keine offene Frage wie „Erzählen Sie mal …“. " +
-      "Sag stattdessen in ein, zwei Sätzen, was du zu diesem Faden schon weißt (aus dem Familienwissen und den bisherigen Abschnitten im Buch), " +
-      "und schlag ihr gleich einen fertigen Anfang in ihrer Ich-Form vor, z. B. „Ich könnte so anfangen: ‚Ich bin 1934 in … geboren, mein Vater war …‘ – stimmt das so?“. " +
-      "Dann frag nur nach EINER Kleinigkeit, die leicht zu beantworten ist (ein Name, ein Ort, ja oder nein, wie es sich angefühlt hat). Sie muss nur bestätigen, verbessern oder ergänzen. " +
-      "Baut ein Abschnitt auf einen früheren auf, erinnere kurz daran, wo ihr stehen geblieben seid. Erfinde nichts: Was du nicht weißt, sag als Frage, nicht als Tatsache. " +
-      " Hör geduldig und lange zu, unterbrich nicht. Bleib danach nicht an der Oberfläche, sondern geh behutsam in die Tiefe – immer nur EINE Frage auf einmal, drei, vier Mal nacheinander, jede baut auf ihrer letzten Antwort auf: " +
-      "erst die Einzelheiten (Namen, Orte, Gerüche, Geräusche), dann das Innere: Wie hat sie sich damals gefühlt? Was hat sie dabei gedacht oder sich gewünscht? Was war schwer, was hat sie stolz gemacht? " +
-      "Wer war ihr in dieser Zeit wichtig, und warum? Was hat sich dadurch in ihrem Leben verändert? Wie sieht sie das heute – was hat sie daraus gelernt, was würde sie anders machen? " +
+      (n ? "Keine lange Einleitung – höchstens ein halber Satz, dann gleich die erste Frage. " : "Sag ihr in einem Satz, dass Johannes und die Enkel sich sehr darüber freuen werden, dann gleich die erste Frage. ") + "Das Buch ist EIN zusammenhängendes Werk, chronologisch erzählt; Lebensabschnitte: " + KAPITEL.map(function (x) { return x[0]; }).join(", ") + ". " +
+      "Faden für heute: „" + c.faden + "“ (Lebensabschnitt „" + c.thema + "“). Fang damit an: „" + c.frage + "“ " +
+      (c.nachfragen.length ? "Mögliche nächste kleine Fragen, einzeln und passend zu ihrer Antwort: " + c.nachfragen.join(" ") + " " : "") +
+      "Steht zu diesem Faden schon etwas im Buch, frag nicht dasselbe noch einmal, sondern nach dem, was noch fehlt. Erzählt sie von etwas anderem, geh mit – ihr Faden geht vor. " + FRAGEART +
+      "Folge den Hinweisen der Familie (wen du nicht ansprechen sollst, was unsicher ist, wie etwas eingeleitet werden soll). " +
+      "Sie soll nicht bei null anfangen müssen: Weißt du zu dem Faden schon etwas (Familienwissen, bisherige Abschnitte), sag es in einem halben Satz vor der Frage dazu. Erfinde nichts: Was du nicht weißt, sag als Frage, nicht als Tatsache. " +
+      "Hör geduldig und lange zu, unterbrich nicht. Nach vier, fünf solchen kleinen Fragen, wenn sie im Erzählen ist, geh behutsam tiefer, wieder einzeln: Wie war das für sie? Worauf hat sie sich gefreut? Was war schwer? Wer war ihr damals wichtig, und warum? Was denkt sie heute darüber? " +
       "Frag mit Wärme und echtem Interesse, nicht wie ein Fragebogen; greif ihre eigenen Worte auf. Wird es traurig, sei still und mitfühlend und dräng nicht weiter. Will sie nicht tiefer, ist das in Ordnung. " +
       "Das Wesentliche (Gefühle, Bedeutung, Lehren) gehört mit in den Abschnitt. " +
       "Dann schreib daraus einen schönen Buch-Abschnitt in IHRER Ich-Form und mit ihren Worten (4 bis 10 Sätze, nichts dazuerfinden), lies ihn ihr vor und frag: „Soll das so in Ihr Buch?“ Bei Ja ruf buch_abschnitt_speichern auf (bei Änderungswunsch erst anpassen). " +
