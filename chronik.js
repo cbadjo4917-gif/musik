@@ -74,7 +74,8 @@
     if (!l.length) return null;
     l = l.map(function (f, i) { return { f: f, z: (war[f[0]] || 0), i: i, s: f[3] && f[3].indexOf(mon) > -1 ? 0 : 1 }; }).sort(function (a, b) { return a.z - b.z || a.s - b.s || a.i - b.i; });
     var f = l[0].f; war[f[0]] = Date.now(); schreiben("buchFaeden", war); return f; }
-  var FRAGEART = "So fragst du: kurz, konkret und bildhaft, sodass ihr sofort etwas vor Augen steht. Immer nur EINE Frage, dann warten und zuhören. " +
+  var FRAGEART = "Alle genannten Fragen sind nur BEISPIELE für die Art zu fragen, keine Liste zum Abarbeiten: Denk dir selbst immer neue aus, die genau zu ihr, zu ihrer Familie und zu dem passen, was sie gerade gesagt hat – über alles im Leben: Menschen, Orte, Feste, Arbeit, Essen, Kleidung, Musik, Tiere, Reisen, Nachbarn, Streiche, Alltag. Wiederhole keine Frage. " +
+    "So fragst du: kurz, konkret und bildhaft, sodass ihr sofort etwas vor Augen steht. Immer nur EINE Frage, dann warten und zuhören. " +
     "Gut sind: Wo war das? Wer war dabei? Waren die Großeltern auch da? Kam jemand dazu, oder habt ihr euch da nie gesehen? Was gab es zu essen? Wann hat sie einen bestimmten Menschen immer gesehen? " +
     "Nimm dafür die Namen aus dem Familienwissen und frag nach diesen Menschen (außer nach denen, die du laut Familie nicht ansprechen sollst). " +
     "Vermeide große, allgemeine Fragen wie „Wie war Ihre Kindheit?“ oder „Erzählen Sie mal“. Weiß sie etwas nicht mehr, ist das nicht schlimm: Sag das freundlich und stell eine leichtere Frage, nie abfragen oder verbessern. " +
@@ -90,7 +91,10 @@
     return l; };
   window.chronikNaechste = function (kapitel) {
     var f = fadenNaechster(kapitel) || [kapitel, kapitel, ["Woran denken Sie bei „" + kapitel + "“ zuerst?", "Wo war das?", "Wer war dabei?", "Wann ungefähr war das?"]]; window.__chronikThema = kapitel || f[1];
-    return { thema: kapitel || f[1], faden: f[0], frage: f[2][0], nachfragen: f[2].slice(1), art: FRAGEART, frei: !!wissen }; };
+    var selbst = !kapitel && schreibZahl() % 2 === 0, war = lesen("buchFaeden", {});
+    if (selbst) { delete war[f[0]]; schreiben("buchFaeden", war); }   // nur Ersatz, noch nicht wirklich gefragt
+    return { thema: kapitel || f[1], faden: f[0], frage: f[2][0], nachfragen: f[2].slice(1), art: FRAGEART, frei: !!wissen, selbst: selbst, gefragt: Object.keys(war).join(", ") }; };
+  function schreibZahl() { var n = lesen("chronikNr", 0) + 1; schreiben("chronikNr", n); return n; }   // jedes zweite Mal sucht der Butler den Faden ganz selbst aus
 
   window.chronikAuftrag = function (thema) {
     var c = chronikNaechste(thema || "");
@@ -99,8 +103,9 @@
     return "(Du schreibst mit ihr zusammen ein ECHTES BUCH: ihre Lebensgeschichte „Mein Leben“, Kapitel für Kapitel – es wird wirklich aufgeschrieben, sie kann es jederzeit unter „Mein Buch“ ansehen und sich vorlesen lassen, und die Familie bekommt es später gedruckt. " +
       (n ? "Es hat schon " + n + " Abschnitte. " : "Es ist noch ganz neu – heute beginnt es. ") +
       (n ? "Keine lange Einleitung – höchstens ein halber Satz, dann gleich die erste Frage. " : "Sag ihr in einem Satz, dass Johannes und die Enkel sich sehr darüber freuen werden, dann gleich die erste Frage. ") + "Das Buch ist EIN zusammenhängendes Werk, chronologisch erzählt; Lebensabschnitte: " + KAPITEL.map(function (x) { return x[0]; }).join(", ") + ". " +
-      "Faden für heute: „" + c.faden + "“ (Lebensabschnitt „" + c.thema + "“). Fang damit an: „" + c.frage + "“ " +
-      (c.nachfragen.length ? "Mögliche nächste kleine Fragen, einzeln und passend zu ihrer Antwort: " + c.nachfragen.join(" ") + " " : "") +
+      (c.selbst ? "Such dir heute selbst einen Faden aus, nach dem noch nie gefragt wurde – am liebsten aus dem Familienwissen (ein Mensch, ein Ort, eine Zeit) oder aus etwas, das sie neulich erwähnt hat. Schon dran waren: " + c.gefragt + ". Fällt dir nichts ein, nimm diesen: " : "") +
+      "Faden für heute: „" + c.faden + "“ (Lebensabschnitt „" + c.thema + "“). Eine mögliche erste Frage: „" + c.frage + "“ " +
+      (c.nachfragen.length ? "Mögliche weitere: " + c.nachfragen.join(" ") + " " : "") +
       "Steht zu diesem Faden schon etwas im Buch, frag nicht dasselbe noch einmal, sondern nach dem, was noch fehlt. Erzählt sie von etwas anderem, geh mit – ihr Faden geht vor. " + FRAGEART +
       "Folge den Hinweisen der Familie (wen du nicht ansprechen sollst, was unsicher ist, wie etwas eingeleitet werden soll). " +
       "Sie soll nicht bei null anfangen müssen: Weißt du zu dem Faden schon etwas (Familienwissen, bisherige Abschnitte), sag es in einem halben Satz vor der Frage dazu. Erfinde nichts: Was du nicht weißt, sag als Frage, nicht als Tatsache. " +
