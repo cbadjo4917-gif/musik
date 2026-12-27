@@ -4545,7 +4545,8 @@ float weich(sampler2DShadow m,vec2 g,float k,float bias,float r,vec4 c){ c.xyz/=
  wP=(modelMatrix*q).xyz; }`);let r=nt.lights_fragment_begin.replace("directionalLightShadow.shadowIntensity","(directionalLightShadow.shadowIntensity*an(5))").replace("getShadow( directionalShadowMap","weich( directionalShadowMap").replace("getDirectionalLightInfo( directionalLight, directLight );",`getDirectionalLightInfo( directionalLight, directLight );
 #if LAGEN>2
 `+(t.trocken?"":"directLight.color*=1.-.62*wolkS;")+`
-#endif`);i.fragmentShader=`#define LAGEN ${Ka.n}
+#endif
+`+(t.direkt||""));i.fragmentShader=`#define LAGEN ${Ka.n}
 #define TAPS ${Ka.taps}
 `+P_+`
 `+(t.kopf||"")+`
@@ -4563,12 +4564,13 @@ ${t.leuchten||""}`).replace("#include <lights_fragment_begin>",`
 #if LAGEN>2
 float wolkS=`+(t.trocken?"0.":"wolkenSchatten(wP.xz)")+`;
 #endif
-`+r).replace("#include <opaque_fragment>",`{ vec3 V=normalize(cameraPosition-wP); float gegen=saturate(dot(-V,uSonne)*.6+.4);
+`+r).replace("#include <aomap_fragment>",`#include <aomap_fragment>
+${t.umg||""}`).replace("#include <opaque_fragment>",`{ vec3 V=normalize(cameraPosition-wP); float gegen=saturate(dot(-V,uSonne)*.6+.4);
         ${t.rand===0?"":`float fr=pow(1.-saturate(dot(normalize(vViewPosition),normal)),2.4); outgoingLight+=mix(uRandF,uSonneF,gegen*.7)*fr*${(t.rand??.16).toFixed(2)}*an(1)*(.25+.95*gegen);`}
         ${t.sss?`{ vec3 wn=normalize((vec4(normal,0.)*viewMatrix).xyz); float tr=pow(saturate(dot(-V,normalize(uSonne+wn*.35))),2.5)*1.5+saturate(-dot(wn,uSonne))*.42; outgoingLight+=diffuseColor.rgb*uSonneF*tr*${t.sss.toFixed(2)}*an(4)*(1.-uNacht*.85); }`:""}
         ${t.ende||""}
         if(uPost<.5){ vec3 st=wP-cameraPosition; float L=length(st); float ne=1.-exp(-max(0.,L-uNebel.z)*uNebel.x*.8); outgoingLight=mix(outgoingLight,uNebelF,ne*an(0)); } }
-        #include <opaque_fragment>`)},e.customProgramCacheKey=()=>"p"+Ka.n+"|"+Ka.taps+JSON.stringify([t.farbe,t.loch,t.rand,t.rauheit,t.leuchten,t.grau,t.vVor,t.sss,t.ende,t.tief,t.normal,t.trocken]),e}var zb=new He,Bb=new He,Ja={a:Ke(new He),b:Ke(new He),s:rt.uSonne,sf:rt.uSonneF,t:rt.uZeit,n:Ke(0),w:Ke(.45),lin:Ke(1),uRau:rt.uRau,zug:Ke(0),blz:Ke(0),uW:Ke(0),wk:Ke(null),wpx:Ke(new Me)},L_=e=>new ut(new Rt(1,32,18),new Jt({side:Kt,depthWrite:!1,defines:e?{NURWOLKEN:1}:{},uniforms:Ja,vertexShader:"varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*position*50.,1.); gl_Position.z=gl_Position.w*.9999999; }",fragmentShader:`#define LAGEN 4
+        #include <opaque_fragment>`)},e.customProgramCacheKey=()=>"p"+Ka.n+"|"+Ka.taps+JSON.stringify([t.farbe,t.loch,t.rand,t.rauheit,t.leuchten,t.grau,t.vVor,t.sss,t.ende,t.tief,t.normal,t.trocken,t.direkt,t.umg]),e}var zb=new He,Bb=new He,Ja={a:Ke(new He),b:Ke(new He),s:rt.uSonne,sf:rt.uSonneF,t:rt.uZeit,n:Ke(0),w:Ke(.45),lin:Ke(1),uRau:rt.uRau,zug:Ke(0),blz:Ke(0),uW:Ke(0),wk:Ke(null),wpx:Ke(new Me)},L_=e=>new ut(new Rt(1,32,18),new Jt({side:Kt,depthWrite:!1,defines:e?{NURWOLKEN:1}:{},uniforms:Ja,vertexShader:"varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*position*50.,1.); gl_Position.z=gl_Position.w*.9999999; }",fragmentShader:`#define LAGEN 4
 varying vec3 d; uniform vec3 a,b,s,sf; uniform float t,n,w,zug,blz,uW; uniform sampler2D wk; uniform vec2 wpx; float uZeit=0.; ${cp}
 vec4 wolken(vec3 q,float y,float so){ vec3 c=vec3(0.); float al=0.;
  if(q.y>.015){ // Haufenwolken: verwirbeltes Rauschen, zur Sonne hin zweimal abgetastet, dadurch dunkle Unterseiten und helle Ränder
